@@ -1,0 +1,10 @@
+# Repo-wide allowlist notes for the quarantine scanner.
+#
+# This file is documentation, not executed. Per-line false positives are suppressed
+# in the source itself with a trailing `scan:allow <category>` comment (REVIEW-level
+# findings only — secrets, hidden unicode and prebuilt binaries can never be suppressed).
+#
+# Known, intentional REVIEW-level mentions in this repo:
+#   docs/FEASIBILITY.md  — discusses the firmware-signature wall as the honest blocker.
+#                          These are documentation (REVIEW, not BLOCK) and are expected.
+#   SECURITY-REVIEW.md   — describes the gate, including the words it screens for.

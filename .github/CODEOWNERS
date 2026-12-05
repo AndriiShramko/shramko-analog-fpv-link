@@ -1,0 +1,12 @@
+# Every change to `main` is reviewed by the owner (branch protection enforces this).
+# The safety-critical paths are listed again so they always require the owner,
+# even if finer-grained rules are added later.
+* @AndriiShramko
+
+/.github/            @AndriiShramko
+/security/           @AndriiShramko
+/AGENTS.md           @AndriiShramko
+/CLAUDE.md           @AndriiShramko
+/SECURITY.md         @AndriiShramko
+/SECURITY-REVIEW.md  @AndriiShramko
+/tools/recon/        @AndriiShramko

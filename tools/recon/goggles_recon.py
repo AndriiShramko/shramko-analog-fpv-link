@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+goggles_recon.py — Phase 1, READ-ONLY diagnostic for DJI Goggles 3.
+
+Purpose (see ../../docs/ROADMAP.md): answer, with evidence from a real device, the make-or-break
+question for a software-only analog path — does Goggles 3 expose an authorized way to get the radio's
+raw I/Q samples to the CPU? It does this by reading information only.
+
+READ-ONLY, BY DESIGN:
+  * It runs ONLY the fixed, read-only commands in READ_ONLY_PLAN below. Nothing else.
+  * It never writes to the device: no partition writes, no remount, no firmware change, no /system,
+    no bootloader, no modem write. There is deliberately no code path that could.
+  * It does not modify, flash, or disassemble firmware. For the modem firmware directory it records a
+    listing and file hashes only (to catalogue builds), never the contents.
+  * Root is provided externally by Shramko Goggles Link (temporary, in-memory). This tool assumes a
+    device that is already in that state and simply reads from it.
+
+Usage:
+  python -X utf8 -I tools/recon/goggles_recon.py --dry-run           # print the plan, run nothing
+  python -X utf8 -I tools/recon/goggles_recon.py --serial e3t_zv902 --out /u/DJI-analog/recon-out
+  python -X utf8 -I tools/recon/goggles_recon.py --serial <S> --adb /c/dev/_tools/platform-tools/adb.exe
+
+The tool refuses to run against a device whose model is not Goggles 3 (e3t_zv902) unless you pass
+--force-model (for researching another unit you own). Output is written locally for you to review
+before sharing; strip any serials before attaching it to an issue.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+# Fixed, read-only plan. (key, human description, device shell command).
+# Every command here only reads. Do not add a command that changes device state.
+READ_ONLY_PLAN = [
+    ("model",        "device model / firmware / build",         "getprop | grep -E 'ro.product|ro.build|ro.boot|verity' || getprop"),
+    ("cpuinfo",      "CPU / SoC info",                           "cat /proc/cpuinfo"),
+    ("iomem",        "physical memory map (RF/DSP regions)",     "cat /proc/iomem"),
+    ("modules",      "loaded kernel modules",                    "cat /proc/modules"),
+    ("dmesg",        "kernel log (radio/modem/dma mentions)",    "dmesg"),
+    ("dev_nodes",    "device nodes (look for an I/Q / sdr node)","ls -la /dev"),
+    ("sys_class",    "driver classes",                           "ls -la /sys/class"),
+    ("modem_ls",     "modem firmware directory listing",         "ls -la /vendor/modem_firmware/sparrow2 2>/dev/null || ls -la /vendor/modem_firmware 2>/dev/null || echo 'not present'"),
+    ("modem_hashes", "modem firmware file hashes (catalogue)",   "sha256sum /vendor/modem_firmware/sparrow2/* 2>/dev/null || echo 'none'"),
+    ("usb_ifaces",   "USB interfaces exposed by the goggles",    "ls -la /sys/bus/usb/devices 2>/dev/null || echo 'none'"),
+]
+
+# Read-only verbs the plan is allowed to start a command with. A guard, not the source of truth.
+ALLOWED_FIRST_TOKENS = {"getprop", "cat", "dmesg", "ls", "sha256sum", "echo"}
+
+
+def _guard(cmd: str) -> None:
+    first = cmd.strip().split()[0]
+    if first not in ALLOWED_FIRST_TOKENS:
+        raise SystemExit(f"refusing non-read-only command: {cmd!r}")
+
+
+def run_adb(adb: str, serial: str, shell_cmd: str, timeout: int = 60) -> str:
+    _guard(shell_cmd)
+    argv = [adb, "-s", serial, "shell", shell_cmd]
+    try:
+        res = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+        return (res.stdout or "") + (("\n[stderr]\n" + res.stderr) if res.stderr.strip() else "")
+    except subprocess.TimeoutExpired:
+        return "[timeout]"
+    except FileNotFoundError:
+        raise SystemExit(f"adb not found: {adb}")
+
+
+def detect_model(adb: str, serial: str) -> str:
+    out = run_adb(adb, serial, "getprop ro.product.device")
+    return out.strip().splitlines()[0] if out.strip() else ""
+
+
+def summarize(collected: dict) -> dict:
+    """Describe, read-only, whether anything that looks like a raw-I/Q capture path is visible.
+    This is a heuristic hint for a human, not a conclusion."""
+    blob = "\n".join(v for v in collected.values()).lower()
+    iq_hints = [h for h in ("iq", "i/q", "sdr", "rawrf", "raw_rf", "cfile", "complexsample") if h in blob]
+    dma_hints = [h for h in ("ion", "dma", "sprd_dma", "cpdma") if h in blob]
+    return {
+        "possible_iq_node_hints": iq_hints,
+        "dma_mentions": dma_hints,
+        "note": ("No I/Q hint strings were seen in read-only output. Per docs/FEASIBILITY.md this is the "
+                 "expected result; it does not by itself prove absence. It does NOT authorize any firmware "
+                 "modification — this project does not bypass firmware signing."),
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Read-only Goggles 3 recon (Phase 1).")
+    ap.add_argument("--serial", help="adb serial of the (already temp-rooted) Goggles 3.")
+    ap.add_argument("--adb", default="adb", help="path to adb (default: adb on PATH).")
+    ap.add_argument("--out", default="recon-out", help="output directory (kept out of git).")
+    ap.add_argument("--dry-run", action="store_true", help="print the plan and exit; touch no device.")
+    ap.add_argument("--force-model", action="store_true", help="run even if model is not e3t_zv902 (your own unit).")
+    args = ap.parse_args()
+
+    print("Read-only recon plan (no writes to the device):")
+    for key, desc, cmd in READ_ONLY_PLAN:
+        _guard(cmd)
+        print(f"  - {key:12s} {desc}\n        $ adb shell {cmd}")
+
+    if args.dry_run:
+        print("\n--dry-run: plan validated as read-only, nothing was run.")
+        return 0
+
+    if not args.serial:
+        raise SystemExit("a real run needs --serial (get it from `adb devices` after Shramko Goggles Link enabled root).")
+    adb = shutil.which(args.adb) or args.adb
+
+    model = detect_model(adb, args.serial)
+    if model != "e3t_zv902" and not args.force_model:
+        raise SystemExit(f"device model is {model!r}, not Goggles 3 (e3t_zv902). Refusing. Use --force-model for your own unit.")
+
+    os.makedirs(args.out, exist_ok=True)
+    collected = {}
+    for key, desc, cmd in READ_ONLY_PLAN:
+        print(f"[read] {key} ...")
+        out = run_adb(adb, args.serial, cmd)
+        collected[key] = out
+        with open(os.path.join(args.out, f"{key}.txt"), "w", encoding="utf-8") as fh:
+            fh.write(f"# {desc}\n# $ adb shell {cmd}\n\n{out}")
+
+    report = {
+        "generated": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "model": model,
+        "decision_point_1": summarize(collected),
+    }
+    with open(os.path.join(args.out, "recon-report.json"), "w", encoding="utf-8") as fh:
+        json.dump(report, fh, ensure_ascii=False, indent=2)
+    print(f"\nWrote read-only recon to {args.out}. Review and strip serials before sharing.")
+    print(json.dumps(report["decision_point_1"], ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,46 @@
+# Stage 0 of the contribution safety gate (see /SECURITY-REVIEW.md).
+#
+# This job is the QUARANTINE. It runs on every pull request in an isolated runner
+# with NO repository secrets and a read-only token (fork PRs use the `pull_request`
+# trigger, never `pull_request_target`, so a contributor's code can never read a
+# secret, write to the repo, or touch a release). It only reads the diff and runs
+# the stdlib-only scanner. A BLOCK finding fails the check and blocks auto-merge;
+# REVIEW findings are listed for the security agent / owner (Stage 1).
+name: security-sandbox
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  quarantine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Pick the base to diff against
+        run: |
+          if [ -n "${{ github.event.pull_request.base.sha }}" ]; then
+            echo "SCAN_BASE=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_ENV"
+          else
+            echo "SCAN_BASE=HEAD~1" >> "$GITHUB_ENV"
+          fi
+      - name: Quarantine scan (prompt-injection / secrets / device-safety / destructive)
+        run: |
+          python -X utf8 -I security/scan_contribution.py \
+            --base "$SCAN_BASE" --format github --report scan-report.md
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quarantine-report
+          path: scan-report.md

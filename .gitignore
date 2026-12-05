@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Build / work output and the portable workspace (kept OUTSIDE the repo, on U:\DJI-analog)
+_work/
+_downloads/
+_upstream/
+dist/
+build/
+work/
+recon-out/
+
+# Device firmware dumps, captures, and binaries must never be committed
+*.img
+*.bin
+*.so
+*.apk
+*.elf
+*.ko
+*.iq
+*.cfile
+*.sdriq
+*.pcap
+*.pcapng
+*.h264
+*.h265
+*.mp4
+*.avi
+
+# Local tool paths / logs / secrets
+*.log
+.env
+*.local
