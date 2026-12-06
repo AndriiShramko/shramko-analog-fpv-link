@@ -9,7 +9,7 @@ the verified statements live in `docs/FEASIBILITY.md` and `docs/ARCHITECTURE.md`
 
 ---
 
-﻿Let's carefully read the prompt, the system instructions, the conversation history, and the research snippets provided.
+Let's carefully read the prompt, the system instructions, the conversation history, and the research snippets provided.
 First, look at the user's request:
 "я больше не хочу рассматривать вариант 2, только вариант 1, поэтому Проведи глубокое исследование на тему реализации варианта один. Собери больше информации, которая может понадобиться агентам для его реализации."
 Translation:
