@@ -136,10 +136,115 @@ as an end state.
    apply to decoding **inside the goggles**, where the samples never leave the SoC — which is what Visor does. Route
    A should be framed as "demodulate on-device", with host-side raw capture demoted to an analysis aid.
 
+## 7. How root on Goggles 3 is actually obtained (no flashing involved)
+
+`grom-labs/toolya` (Rust, 44 stars, active 2026-12-06) is the tool that opens the device. Its README states the
+principle plainly: it enables ADB on Goggles 3 (Unisoc E3T, `zv902`) over internal DUML — and therefore root,
+**"since `adbd` on the goggles already runs as uid 0"**.
+
+Mechanism (quoted/paraphrased from the README):
+
+1. DUML handshake/init packets on the USB bulk endpoint (device `2ca3:0020`, interface 4, endpoints `0x04`/`0x85`).
+2. A **cmd_id scan**: "the exact command that enables ADB shifts between boots", so toolya computes candidate
+   command ids and sends them until the goggles re-enumerate (the moment they drop off USB).
+3. ADB appears on the bus after ~5 s.
+
+Constraints stated by the author:
+
+| Item | Value |
+|---|---|
+| Tested firmware | v01.00.0900, v01.00.1500, v01.00.1600 ("latest as of 2026-11") |
+| ADB lifetime | **"ADB does not survive a reboot — run the enable step again after each power cycle"** |
+| Mods lifetime | **"Mods installed via natartos persist on `/vendor` across reboots"** |
+| Install (GUI) | WebUSB page **toolya.dev** (Chrome/Edge). Windows needs the USB device bound to WinUSB (Zadig); macOS/Linux need nothing |
+| Install (CLI) | `toolya adb` |
+| Legal framing | "unauthorized modification of your own device", voids warranty |
+| Deliberate safety | **"No bricking automation. We don't wrap the factory `burn_otp` / `create_partition` / `clr_factory` scripts."** |
+
+**Reading for us:** root is *cheap and reversible* (a USB command sequence, gone after reboot) — the expensive part of
+the internal route is not getting root, it is the SDR command contract, exactly as section 3 concluded. Note the
+conflict to resolve empirically: toolya says natartos mods persist on `/vendor`, while the PC-display project below
+says its mods are temporary until reboot. Both may be true (different install locations: `/vendor/natartos/` vs
+`/data/local/tmp/`).
+
+## 8. The PC → goggles leg is ~10 ms, not ~47 ms
+
+`suhocki/dji-goggles3-pc-display` (6 stars, updated 2026-12-02) drives the panel directly:
+`bin/sckenc` captures the screen with ScreenCaptureKit → Mac hardware H.264 (VideoToolbox, drops stale frames) →
+over **adb** to the goggles → the **natartos Eyepiece bridge** decodes with the goggles' **hardware video decoder**
+straight to the panel.
+
+| Measurement (author's) | Value |
+|---|---|
+| Send → screen | **8–12 ms** |
+| Decode on goggles | **~3 ms** |
+| Frame rate | 96–101 fps (panel 100 Hz) |
+| Requires | toolya root, natartos mods in `/vendor/natartos/` and `/data/local/tmp/`, overlay fix (natartos PR #4) to hide the goggles UI |
+
+**Reading:** this re-frames the fallback budget in section 4. The goggles side of an external chain (transport +
+display) is ~10 ms, so the 46.6 ms figure of the `goggles3-analog` chain is dominated by the **SDR capture + encode**
+side, not by the goggles. Any improvement of the fallback must come from the receiver/encoder, and it will still not
+reach the internal route's ~20 ms.
+
+## 9. DUML framing is independently corroborated (we can build frames ourselves)
+
+Two unrelated sources agree bit-for-bit, which is what makes a small off-device Python client realistic:
+
+- `refs/Rosiv-analog-rx/duml.py` (ported from `grom-labs/toolya` `core/src/lib.rs`): header
+  `0x55, len_lo, ((len_hi & 3) | 4)`, CRC8 (poly `0x8C`, init `0x77`) over the header; body
+  `HOST(0x2A = PC) dst seq_lo seq_hi ack(0x40) cmd_set cmd_id payload`; trailer CRC16 (poly `0x8408`, init `0x3692`)
+  over the whole frame. Verified self-test: `packet(0x1B, 0x07, 0x64, b"\x01").hex() == "550e04662a1b112740076401349d"`.
+- `wdunn001/dji-goggles3-device-reference`: `duml_dial.py` (DUML v1 dialer, USB **bulk iface 4**), with
+  `usb0link.py` (libusb0 fallback), `kallsyms_from_dump.py` (rebuild kallsyms from `/dev/mem`),
+  `disasm_fn.py` (Capstone disassembly of kernel symbols). Documented lines: identity
+  `duml-dial once 00 bc 2a 00 01 40` / `... 00 bc 2a 00 51 40` (glass id `0xbc`) and **ADB enable**
+  `duml-dial once 01 1b 2a 07 64 40`.
+
+The ADB-enable line maps exactly onto Rosiv's verified vector (`dst 0x1b`, `cmd_set 0x07`, `cmd_id 0x64`,
+payload `0x01`, `host 0x2a`, `ack 0x40`) — two independent implementations of the same frame, so our codec
+assumptions are sound.
+
+**Reading:** the DUML path is a *pre-root* surface — iface 4 exists before ADB comes up. Read-only identity/diag
+queries over it do not need root at all, which is attractive under this project's scope rules. The kernel-symbol
+tooling (`/dev/mem` kallsyms + Capstone) is the offline route to the RF driver once we have any memory dump.
+
+## 10. Independent corroboration of the blocker model, and the leads we have not run yet
+
+`refs/Rosiv-analog-rx/PLAN.md` (a third-party RE diary, 2026-12-03) reached the same conclusion as section 3 from a
+different direction: no IQ API in userspace, no public analog tune/capture command, firmware images encrypted, and the
+stock radio blind to an analog VTX. Its stated continuation order (and ours):
+
+1. **frida-server** on the goggles (userspace only, reboot clears it): hook `write`/`ioctl` on the CP file descriptor
+   and diff the command stream across boot, link-to-drone, channel change and signal loss. Its words: "do first".
+2. Find the `mmap`/`ioctl` that maps CP sample memory into userspace and dump it under a known RF input —
+   **make-or-break**: raw IQ vs post-demodulated data.
+3. Pull the S2 image from a DJI OTA update bundle (off-device) — turns "encrypted" into a pure decryption problem.
+4. Ask the authors who already crossed this wall (Visor, grom-labs, kepyur).
+5. Hardware tap (oscilloscope/SDR on the FPC) — confirmation only, not a product path.
+
+Unexploited leads recorded for the next iteration:
+- `dji_sdrs_agent` contains an embedded `dji_mb_ctrl ... -g 9 -t 0 -s 6 -c 0x2f -1 0x01` (to the *peer* S2,
+  cmd_set 6) — a command path we have not exercised.
+- Red herrings already identified: `freq` / `real:%.2fHz` strings in `dji_sdrs_agent` are the parameter-manager poll
+  rate; `0x91a` in `dji_wlm` is a **source line number** (`wlm_agt_mgr.c:2330`), not a command.
+- Its own conclusion: "static RE of the files we have has reached its useful limit" — the next information has to come
+  from dynamic tracing, an OTA bundle, or the authors.
+
 ## Sources
 
 - oscarliang.com/fpv-system-latency/ — latency table and half-frame methodology.
 - blog.unmanned.tech/dji-goggles-3-visor-mod-osd-usb/ — Visor Analog hands-on, install and reset requirements.
 - visor.technology — vendor marketplace (SPA; no machine-readable specs obtainable).
-- Local read-only clones: `refs/Rosiv-analog-rx` (PLAN.md, DUML probes, S2 console logs),
+- `github.com/grom-labs/toolya` — root/ADB enable on Goggles 3 over internal DUML on USB: mechanism (handshake,
+  `cmd_id` scan, re-enumeration), tested firmware matrix, "ADB does not survive a reboot", "mods installed via
+  natartos persist on `/vendor`", installer at toolya.dev, and the explicit no-bricking exclusions
+  (`burn_otp` / `create_partition` / `clr_factory`). Basis for section 7.
+- `github.com/suhocki/dji-goggles3-pc-display` — measured PC→goggles transport: ScreenCaptureKit + VideoToolbox
+  H.264 over ADB into the on-device hardware decoder via the natartos Eyepiece bridge; 8–12 ms send-to-screen,
+  ~3 ms decode, 96–101 fps. Basis for section 8.
+- `github.com/wdunn001/dji-goggles3-device-reference` — independent DUML v1 dialer (USB bulk **iface 4**, glass id
+  `0xbc`), including the ADB-enable frame `01 1b 2a 07 64 40` that matches our verified vector, plus `/dev/mem`
+  kallsyms-rebuild and Capstone disassembly helpers. Basis for section 9.
+- Local read-only clones: `refs/Rosiv-analog-rx` (PLAN.md, DUML probes, S2 console logs — its blocker model and
+  continuation plan independently match sections 3, 9 and 10),
   `refs/goggles3-analog` (kepyur + tinkerglass PC Display chain, stage latency budget).
