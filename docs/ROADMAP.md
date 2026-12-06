@@ -6,18 +6,30 @@ worth doing. We do not bet the project on an unproven step. Read [FEASIBILITY.md
 ## Phase 1 — Read-only recon (now)
 
 **Goal:** answer, with evidence from a real device, the make-or-break question for the software-only path:
-*does Goggles 3 expose an authorized way to get the radio's raw I/Q samples to the CPU?*
+*can we get analog video out of the Goggles 3 radio without writing signed firmware?* Two sub-questions:
+(a) does the device expose an authorized way to get the radio's raw I/Q samples to the CPU, and
+(b) is there a reachable command path into Sparrow2 that puts it in an analog/wideband RX state — the stock radio
+ignores an analog VTX entirely, so analog reception has to be *commanded*.
 
 - Tool: `tools/recon/goggles_recon.py` — read-only, over the temporary in-memory root from Shramko Goggles Link.
   It does not write to the device.
 - Collect (read-only): SoC / model / firmware (`getprop`), `/proc/cpuinfo`, `/proc/iomem`, `dmesg`, loaded kernel
   modules, `/dev` nodes, and the listing + hashes (not contents) of the modem firmware directory.
+- Log-level observation (already productive, read-only): `/blackbox/flightNNNN/sdrs/SDUART-*.log` shows the CP
+  command flow — a periodic `[LOCAL_CMD][capture][RX] local cmd: 0x8018`, `0x8001` at connect, and
+  `cmd 0x091a set to cp ret 0` — i.e. RX-capture grabs are commanded by CP firmware, and CP commands fire on state
+  transitions, not while idle.
 - **Decision point 1:**
   - If an authorized raw-I/Q capture interface exists → go to Phase 2 (build the software demodulator against it).
-    This would be a true no-hardware, no-signature-bypass path.
-  - If not (the current evidence says there is no such channel, and USB bandwidth can't carry raw I/Q anyway) →
-    the fully-on-goggles software path is walled by the modem's signed firmware, which this project does not
-    bypass. We say so plainly and focus on the demodulator (useful anyway) and the documented fallback.
+    This would be a true no-hardware, no-signature-bypass path. Note that raw I/Q cannot be streamed to a PC over
+    USB 2.0 (~40–100 MB/s needed), so the demodulator has to run **inside** the goggles.
+  - If no raw I/Q, but a command path into the existing SDR is reachable → target the on-device variant of Route B:
+    command the existing firmware to deliver analog frames, rather than decoding I/Q ourselves.
+  - If neither is reachable with read-only tools → the software-only path is blocked for us by **private knowledge of
+    the modem's command contract**, not (necessarily) by the signature check — the released Visor Analog plugin runs
+    on stock, already-signed firmware, uses the goggles' own radio with no extra hardware, and reviews at ~20 ms
+    average, versus ~47 ms for the external-dongle fallback. We say so plainly, keep the recon tooling and the
+    demodulator (useful anyway), and offer the documented fallback rather than attempting a bypass.
 
 ## Phase 2 — FM/NTSC software demodulator
 
