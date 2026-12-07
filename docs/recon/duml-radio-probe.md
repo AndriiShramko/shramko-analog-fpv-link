@@ -129,15 +129,35 @@ adb не использовался, записей на очки нет):
 - `0x09`/`0x0a` Sweep Frequency Set / Freq Energy Push: response = 32 байта
   энергии спектра.
 
-## План зонда (GGL-P8 — следующая задача тестеру)
+## GGL-P8 РЕЗУЛЬТАТ: живая карта команд радиомодуля (cmd_set 0x09 @ 0x0e)
 
-1. `idscan 0e 09 00 ff` — отобразить все cmd_id сета `0x09` (HD Link), которые
-   отвечают на receiver `0x0e` → живая карта команд радиомодуля.
-2. `listen` вокруг скана — unsolicited-кадры (статус радиомодуля).
-3. По карте — прицельный зонд кандидатов аналога (`0x34` Liveview Mode Set,
-   `0x06`/`0x07` HW Reg, `0x09` Sweep Freq, `0x12` Factory Test, `0x26`/`0x27`
-   SDR Debug Read/Write) с их payload; параллельно консоль SDRUART (TCP 8902 /
-   `/blackbox/.../sdrs/`) вокруг переходов.
+`idscan 0e 09 00 ff` (пустой payload) — радиомодуль ответил на cmd_id:
+`00, 09, 0d, 15, 1a, 27, 28, 2f, 39, 45, 5c, 80, 89, 94, a4, a5, a7, b8, ec, ee, f1`
++ `2c` (hw-ver «Sparrow»). Сопоставление с таблицей диссектора:
+
+- **Ответили (документированные):** `0x09` Sweep Freq Set→`00`, `0x0d` VT Config
+  Set→`00`, `0x15` Max Video BW→`00`, `0x27` SDR Debug/Assistant Write→`fe`,
+  `0x28` SDR Start Log Set→`fe`, `0x2f` SDR Link Test→`00`, `0x39` Liveview Config
+  Set→`00`, `0x2c` Amt Process→«Sparrow».
+- `0x1a`→`00` — CP-команда «set to cp» (Rosiv), в таблице диссектора её нет.
+- **НЕ ответили** (на пустой payload): `0x06`/`0x07` (HW Reg AD9363 — это
+  Lightbridge дронов, **не Sparrow2, отброшены**); `0x34` Liveview Mode Set и
+  `0x55` sdr_shell — требуют payload.
+- **Не документированы в диссекторе** (вероятно Sparrow2-специфичные): `0x45`
+  (10 байт `01 00 02 00 00 00 00 00 00 00`), `0x89` (`16 00 00 16`), `0x5c` (`00 00`),
+  `0x80`/`0xb8`/`0xec`/`0xee` (`01`), `0x94`/`0xa5`/`0xa7`/`0xf1` (`00`), `0xa4` (`00 00`).
+- Пробы `0x07` (HW Reg Read) и `0x0c` (VT Config) на `0x0e` ответа не дали — только
+  heartbeat glass «ZV902» (set=00 id=81, sender=bc). Подтверждает: HW Reg — не Sparrow2.
+
+## План зонда (GGL-P9 — следующая задача тестеру)
+
+1. **Консоль SDRUART по TCP 8902** (RNDIS, host 192.168.2.1, без adb) — «окно в
+   радиомодуль» (Rosiv: `mode: GND`, `[LOCAL_CMD][capture][RX] 0x8018`, `cmd 0x091a
+   set to cp`). RNDIS-сеть поднята («Ethernet 4», DJI VID_2CA3).
+2. **sdr_shell-текст** (cmd_set `0x09`, cmd_id `0x55`, payload `00640018`+«help\r») —
+   проверить, слушает ли S2 CLI (Rosiv: молчал через dji_mb_ctrl;_iface 4 — другой транспорт).
+3. **Прицельный зонд кандидатов аналога с payload** (одновременно с захватом консоли):
+   `0x34` Liveview Mode Set (00/01), `0x09` Sweep Freq Set (08/09).
 
 ## Безопасность
 
