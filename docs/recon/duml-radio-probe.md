@@ -227,6 +227,52 @@ sanity шины (`0x2c`→«Sparrow») → живой зонд `0x34`/`0x35`/`0x
 target_idx 0/1/7 (hdvt/pigeon/wlm) с наблюдением ttyS1 до/после. Ноль изменений →
 эмпирическое «строго цифровой OcuSync». Расшифровку `cp.img` по-прежнему отложить.
 
+## Rosiv-analog-rx — prior-art (refs/Rosiv-analog-rx/PLAN.md)
+
+Почти полный RE аналогового RX на Sparrow2 / Goggles 3 (fw 32055, 2026-12-03).
+Подтверждает и уточняет нашу стратегию:
+
+- Permissive через `busybox devmem` poke `selinux_state` (у toolya есть готовый
+  session-toggle) — с ним `dji_mb_ctrl`/`sdr_shell` работают из ADB. Подтверждённая
+  команда: `dji_mb_ctrl -S test -R diag -g 14 -t 0 -s 9 -c 0x2c 544D190500000000`
+  → «Sparrow» (host `0x0e00`, sdr_agent).
+- **0x55 (sdr_shell текстовый CLI) мёртв** — `error -1002` (нет ответа) даже с
+  permissive. Лёгкий путь закрыт, только бинарный DUML.
+- **Штатная прошивка слепа к аналогу**: аналоговый VTX не вызвал вообще никакой
+  реакции (осталась в цифровом GND-поиске). Аналоговый RX нужно *скомандовать*
+  (raw-RX mode), а не ждать.
+- **Tune/capture-логика — в зашифрованном CP-образе** (bootarea.img/cmpu), не в
+  userspace-бинарях (`dji_sdrs_agent`/`dji_wlm`/`dji_amt` лишь форвардят opaque
+  payload на шину).
+- **LOCAL_CMD `0x8018`** = живой RX-capture (периодический), **`0x8001`** = RX
+  init/config (на connect) — control surface радио, самый перспективный lead к raw
+  IQ. CP-команда `0x091a` срабатывает на переходах линка.
+- Пути Rosiv: (1) frida-трасс CP-команд на переходах (boot/link/channel-change),
+  (2) поиск sample-buffer (mmap/ioctl), (3) расшифровка прошивки (ключ в
+  bootrom/secure-world), (4) спросить авторов (grom-labs/toolya, kepyur/tinkerglass
+  — НЕ Visor).
+
+## cp.img-расшифровка — негативный результат (путь b, этот раунд)
+
+o-gs инструмент `dji_imah_fwsig.py` (IM*H un-signer/decryptor; поставил
+pycryptodome) разобрал заголовок cp.img: enc_key=`TBIE`, auth_key=`PRAK`, type
+`TBLD`, payload 508672 Б, чанки `BLLK`+`CP2`. Контрольная сумма контейнера
+совпала, но **ни один из 6 опубликованных ключей TBIE (2018–2021) не дешифрует в
+plain_cksum `0xFEC70F3C`** — каждый даёт разное неверное значение. Вывод: ключ
+новее опубликованных (прошивка Goggles 3 — дек 2026) либо в secure-world/bootrom.
+Путь (b) через известные ключи — тупик; оценка Rosiv подтверждена.
+
+## Уточнение стратегии
+
+GGL-P14 (permissive + зонд 0x34/0x35/0x55) — нужная разблокировка, но с учётом
+Rosiv «ноль смены состояния» от него *ожиданен* (штатная прошивка слепа к аналогу)
+и не является финальным доказательством «строго цифровой». Реальные lead'ы —
+LOCAL_CMD capture-surface (0x8018/0x8001) и CP-команды на переходах. Следующий
+шаг после GGL-P14: (a) frida-трасс write/ioctl к дескриптору модема на переходах
+(нужен frida-server arm64 на устройстве), либо (c) вопрос в комьюнити (авторы
+grom-labs/toolya, kepyur/tinkerglass — не Visor). cp.img — только с новым ключом
+TBIE или глубоким secure-world RE.
+
 ## Безопасность
 
 Зонд — только чтение/DUML-запросы по iface 4. Записи во флеш нет. Очки не
