@@ -1,0 +1,87 @@
+# DUML-зонд радиомодуля Sparrow2 через USB bulk iface 4 (без adb)
+
+Дата: 2026-12-07. Источник: `wdunn001/dji-goggles3-device-reference` (клон в
+`refs/wdunn001-device-ref`) + собственные зонды GGL-P6/P7.
+
+## Зачем это здесь
+
+Цель — найти конкретную команду перевода Sparrow2 в приём аналога 5.8 ГГц.
+Офлайн-анализ зашёл в тупик (см. ниже «cp.img — тулуп»), поэтому командный
+контракт надо снимать **живым DUML-зондом** по USB bulk interface 4, минуя
+adb и SELinux-лок-файл `dji_mb_ctrl` (который ломал GGL-P3).
+
+## Ключевые факты об очках (e3t_zv902)
+
+- **Два wzаимноисключающих USB-режима** (из `setup_usb.sh` + DEVICE-REFERENCE §9/§11):
+  - boot-конфиг `rndis,mass_storage,bulk,acm` — **есть** USB bulk iface 4 (DUML pipe,
+    EP OUT `0x04` / IN `0x85`), но **adb выключен** (adbd не стартует);
+  - `acm,adb` — **есть** adb (root, `u:r:su:s0`), но DUML bulk iface 4 **исчезает**.
+  - Переключение: hardware power off ~5 с, или `echo b > /proc/sysrq-trigger`
+    (нужен SELinux permissive). `adb reboot` **не работает** (init игнорирует).
+- В GGL-P6 тестер зафиксировал очки именно в boot-конфиге (RNDIS «Ethernet 4» Up +
+  mass_storage + MI03–MI07 как libusb-win32) → **iface 4 доступен, adb не нужен**.
+- **Включение adb одним DUML-пакетом** (из boot-конфига):
+  `python duml_dial.py once 01 1b 2a 07 64 40` (cmd_set `0x07`, cmd_id `0x64`,
+  payload `01`, sender `0x2a`, receiver `0x1b`, attr `0x40`) → gadget станет
+  `acm,adb`, iface 4 при этом отвалится до перезагрузки.
+- **pigeon = host 14** (`dji.json`: `{"name":"pigeon","host":14,"index":1}`;
+  `hdvt` = host 14 idx 0, `wlm` = host 14 idx 7). Опорная команда hw-version
+  `dji_mb_ctrl -g 14 -t 0 -s 9 -c 0x2c 544D190500000000` → host `0x0e00`,
+  ответ «Sparrow» (GGL-P4).
+- **Консоль модема** = `/dev/ttyS1`, зеркалируется в blackbox SDR-логи
+  (`/blackbox/flightNNNN/sdrs/SDRUART-*.log` через `idx/SDRUART_latest`).
+  Также `dji_sdrs_agent` стримит DA-лог по **TCP 8902** (RNDIS-сеть,
+  host `192.168.2.1` ↔ тестер `192.168.2.2`, без DHCP).
+
+## Инструмент: duml_dial.py (wdunn001)
+
+PC-side DUML v1 dialer через USB bulk iface 4 (pyusb, либо `usb0link.py` →
+`libusb0.dll` от DJI Assistant 2 / libusb-win32). На Windows при libusb-win32
+фильтре на MI03–MI07 нужен `libusb0.dll` (путь через `LIBUSB0_DLL`).
+Режимы: `once`, `send`, `hello`, `addrsweep <cmd_set> <cmd_id> [payload] [lo] [hi]`,
+`idscan <recv> <cmd_set> <lo> <hi>`, `probeall`, `sweep`, `listen`, `batch`.
+DUML-кадр: `SOF 0x55 | len|ver | crc8 | sender | receiver | seq(2) | flags | cmd_set | cmd_id | payload | crc16`.
+sender/receiver = `(module_type & 0x1f) | (index << 5)` — это **другое** пространство
+нумерации, чем `cmd_set`/`cmd_id` и чем host-адрес шины (`0x0e00`). Типичный sender ПК = `0x2a`.
+
+## Таблица командных сетов (из DEVICE-REFERENCE §8.4)
+
+`0x00` General · `0x01` Special · `0x02` Camera · `0x03` Flight Control ·
+`0x04` Gimbal · `0x06` Remote Control · `0x07` Wi-Fi · `0x08` DM36x ·
+**`0x09` HD Link** · `0x0a` Vision · `0x0b` Simulator · `0x0d` Battery ·
+`0x11` ADSB · `0x12` BVision · `0x15` Glass.
+
+Известные id: `0x00/0x01` Version Inquiry, `0x00/0x0b` Reboot Chip,
+`0x07/0x64` enable-ADB, `0x09/0x2c` hw-version («Sparrow»), `0x09/0x1a` CP-команда
+(при подключении дрона, Rosiv), локальные capture-команды `0x8018`/`0x8001` (консоль SDRUART).
+Пер-id имена для многих сетов — в публичных Wireshark-диссекторах `o-gs/dji-firmware-tools`.
+
+**Важно:** `-c 0x2f` (cmd_set `0x06` Remote Control) из прошлой цели — команда
+**спаривания** (`sa_pair.c`, peer-хост `0x0900`), а не аналогового тюнинга (см. FEASIBILITY «Вывод», GGL-P4/P5 п.4).
+
+## cp.img — тулуп (офлайн-расшифровка)
+
+`cp.img` (509312 B) — контейнер DJI `IM*H` v2: магия `IM*H`, теги секций
+`cp`/`TBLD`/`BLLK`/`CP2`, префикс `PRAKTBIE`+2 байта на образ. Payload (от 640 B)
+**сильно зашифрован**: 31792 блока по 16 байт — все уникальны (0 повторов → не ECB,
+значит AES-CBC/CTR или потоковой шифр), энтропия ≈8.0, ключа в заголовке нет.
+Ключ — в secure-world/bootrom (Unisoc), как писал Rosiv. **Офлайн-расшифровка
+cp.img отложена** как тулуп; путь к команде — живой DUML-зонд.
+
+## План зонда (GGL-P7 в почте тестера)
+
+1. `duml_dial.py hello` — подтвердить DUML-линк по iface 4 (ACK от glass `0xbc`).
+2. `duml_dial.py addrsweep 09 2c 544D190500000000` — sweep receiver-адресов
+   `0x00..0xFF` командой hw-version; какой адрес ответит «Sparrow» — тот и
+   receiver-адрес радиомодуля (pigeon).
+3. Затем (следующая задача) `idscan <recv> 09 00 ff` — отобразить все cmd_id
+   сета `0x09` (HD Link) для радиомодуля → найти кандидатов на аналоговый тюнинг.
+4. Параллельно — консоль: `listen` (unsolicited-кадры) и/или TCP 8902 (DA-лог
+   модема) вокруг переходов состояний.
+
+## Безопасность
+
+Зонд — только чтение/DUML-запросы по iface 4. Записи во флеш нет. Очки не
+перезагружаются, adb не включается (boot-конфиг сохраняется). Radio-команды
+пишут только в RAM радиомодуля (сброс при выключении). Перезагрузка очков —
+единственная «дорогая» операция, по правилам проекта.
