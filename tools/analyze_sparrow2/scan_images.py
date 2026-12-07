@@ -26,6 +26,12 @@ EXPECTED_SHA256 = {
     "bootarea.img": "dea39f592c13af365c4ead309160e62e9894519a24adac298848a0ec90c91b46",
     "ap.img": "b619c7aa83859201b436f5cc47304a77616cea8e35afc9dc5007d38b7a85469b",
     "rf_nvram.bin": "c9e59a112d25eec6e965bc53bc5dfc3c37bbfd9f846ffaf36311679a8e0788d7",
+    # GGL-P3 extra pull (2026-12-07): the remaining /vendor/modem_firmware/sparrow2 files.
+    "amt.bin": "4eb9af2c8bfed30e7ebccfe398649d488bf88a4a134220db052fc8b254db4639",
+    "cp_nvram.bin": "04993c92ed3cc537bfa85856b765b85285c3da59858757a1e6aa94428039fdc9",
+    "pwr.bin": "e23b9980a5d4d701f27af627fd0d0f70ada996b2a3be92fef27b938fbe357a7b",
+    "scp.img": "c979d4669689d5b6f175c88d6244ff0851f39afbb341f5be0c40340c2687dcd9",
+    "share_info.bin": "15b4f6d6b296a86d11fd906db0e6147a093d20349a5708b46affc785b020400f",
 }
 
 # Done-when #2 keyword set, plus terms we learned matter from the live console.
