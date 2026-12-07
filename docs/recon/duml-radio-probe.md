@@ -203,13 +203,29 @@ OS = Linux 5.4.123-rt59 PREEMPT_RT aarch64. Радиоконфиги (`/system/e
 (nvram `pigeon_current_type`) = `za530_pro`. Аналогового пути нет ни в одном
 конфиге.
 
-**Текущая стратегия (решение Claude).** Блокер — мёртвый респондер, а не отсутствие
-команд. GGL-P13: вручную поднять `dji_sdrs_agent` (root, RAM, без записи во флеш),
-подтвердить привязку к модему (fd + handshake в ttyS1), затем живьём зондить
-`0x34`/`0x55` НЕ пустым payload (это enum-селекторы), а integers 00/01/02/03, и
-смотреть смену полей ttyS1 (`sdr_band`, `cp_role`, `conn_state`, `sdr state`).
-Ноль изменений состояния → эмпирическое «строго цифровой OcuSync». Расшифровку
-`cp.img` отложить (ключ в secure-world, низкий ROI до эмпирического зонда).
+**GGL-P13 РЕЗУЛЬТАТ (PARTIAL).** Запуск агента — PASS: `start dji_sdrs_agent`
+(init ctl, бинарник `/system/bin/dji_sdrs_agent`, старт из `/system/etc/init/init.boot.rc`)
+→ `init.svc.dji_sdrs_agent=running`. Живое состояние с ttyS1 — PASS:
+`hw ver=0x8ccd0000, cp_role=2, conn_state=0, sdr state=6, sdr_band=2`.
+Активный зонд — BLOCKED: `dji_mb_ctrl`/`duss_shell` не могут инициализировать
+DUSS-шину — `lock_client:126: Unable to open file '/tmp/dji_mb_ctrl_*.flock'!
+Permission denied` → `Create route table fail! -1001`. Домен шелла `u:r:su:s0`,
+SELinux enforcing, из него не пишется ни один tmpfs (/tmp, /dev, /data/local/tmp),
+даже `getenforce` → Permission denied. Все 8 проб (0x34/0x55 × 00–03) на шину не
+ушли; состояние до/после идентично (нечего сравнивать). `logcat` на сборке нет;
+`pidof`/`ps` из su:s0 не видят процессы чужого домена. Агент возвращён в stopped.
+
+**Текущая стратегия (GGL-P14).** Блокер — SELinux-клэмп на flock в /tmp, а не
+радио. Device-reference §10.6 (проверено на этой же модели): permissive разблокирует
+под su `/tmp`, `/dev`, `/proc/sysrq-trigger`. Permissive берётся НЕ через setenforce
+(отбит под su:s0), а записью байта 0x00 в физ. адрес `selinux_state+1` через
+`busybox devmem`; адрес выводится из kdump-дампа THIS-прошивки
+(`kallsyms_from_dump.py`, §10.3–10.5), действует сразу без перезагрузки, откат —
+байт 0x01 обратно или power-off. GGL-P14: kdump → kallsyms → проверка структуры
+(статус-слово `0x01000100`, pointers +16/+24 = selinux_avc/ss) → permissive →
+sanity шины (`0x2c`→«Sparrow») → живой зонд `0x34`/`0x35`/`0x55` × payload 00–03 ×
+target_idx 0/1/7 (hdvt/pigeon/wlm) с наблюдением ttyS1 до/после. Ноль изменений →
+эмпирическое «строго цифровой OcuSync». Расшифровку `cp.img` по-прежнему отложить.
 
 ## Безопасность
 
