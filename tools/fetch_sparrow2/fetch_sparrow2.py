@@ -72,12 +72,15 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
+def hash_cmd(names: list) -> str:
+    return "sha256sum " + " ".join(f"{DEVICE_DIR}/{n}" for n in names) + " 2>/dev/null"
+
+
 def device_hashes(adb: str, serial: str, names: list) -> dict:
-    cmd = "sha256sum " + " ".join(f"{DEVICE_DIR}/{n}" for n in names) + " 2>/dev/null || echo none"
     out = {}
-    for line in shell(adb, serial, cmd).splitlines():
+    for line in shell(adb, serial, hash_cmd(names)).splitlines():
         line = line.strip()
-        if not line or line == "none" or "sha256sum" in line.lower() and ":" not in line:
+        if not line or ("sha256sum" in line.lower() and ":" not in line):
             continue
         parts = line.split()
         if len(parts) >= 2 and len(parts[0]) == 64:
