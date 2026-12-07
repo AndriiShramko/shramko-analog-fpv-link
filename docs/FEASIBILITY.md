@@ -192,15 +192,15 @@ vault-почте (`GGL-P4-out/`, `GGL-P5-out/`). Ключевое:
 `ext4 ro`. Единственное изменение среды — root-ADB, оно живёт в памяти и исчезает при выключении очков.
 Отдельной команды возврата не требуется; `/system` не тронут, `/vendor` смонтирован read-only.
 
-### Состояние репозитория (снимок 2026-12-07 14:50)
+### Состояние репозитория (снимок 2026-12-07 14:41)
 
 ```
 $ git ls-remote origin recon/phase1-goggles3 main
 83d2c38c9ba66d327ecec65d1692734481720fbd        refs/heads/main
-b9dcf1ce133f65d03e7edc1102e9f02422ed5ef8        refs/heads/recon/phase1-goggles3
+8fea05333a0fd8de61ac2a9e150e87f4582fd418        refs/heads/recon/phase1-goggles3
 ```
 
-`main` не тронут (`83d2c38`); вся работа — в ветке `recon/phase1-goggles3`.
+`main` не тронут (`83d2c38`); вся работа — в ветке `recon/phase1-goggles3` (HEAD `8fea053`).
 
 ## What we build
 
