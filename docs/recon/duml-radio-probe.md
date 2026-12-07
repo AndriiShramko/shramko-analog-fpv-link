@@ -100,16 +100,44 @@ reg_addr uint16 + reg_val uint8 для 0x06/0x07). Кандидат №1 на а
 Ключ — в secure-world/bootrom (Unisoc), как писал Rosiv. **Офлайн-расшифровка
 cp.img отложена** как тулуп; путь к команде — живой DUML-зонд.
 
-## План зонда (GGL-P7 в почте тестера)
+## GGL-P7 РЕЗУЛЬТАТ: receiver радиомодуля = `0x0e` (iface 4, без adb)
 
-1. `duml_dial.py hello` — подтвердить DUML-линк по iface 4 (ACK от glass `0xbc`).
-2. `duml_dial.py addrsweep 09 2c 544D190500000000` — sweep receiver-адресов
-   `0x00..0xFF` командой hw-version; какой адрес ответит «Sparrow» — тот и
-   receiver-адрес радиомодуля (pigeon).
-3. Затем (следующая задача) `idscan <recv> 09 00 ff` — отобразить все cmd_id
-   сета `0x09` (HD Link) для радиомодуля → найти кандидатов на аналоговый тюнинг.
-4. Параллельно — консоль: `listen` (unsolicited-кадры) и/или TCP 8902 (DA-лог
-   модема) вокруг переходов состояний.
+Тестер выполнил GGL-P7 (07.12 16:16–16:19; libusb0.dll из DJI Assistant, pyusb 1.2.1,
+adb не использовался, записей на очки нет):
+
+- `hello` → `set=00 id=01 sender=bc` ACK от glass `0xbc` — DUML-линк по iface 4 жив.
+- `addrsweep 09 2c 544D190500000000` → **только receiver `0x0e`** дал содержательный
+  ответ: `len=28 54 4d 1a 05 14 … cd 8c 53 70 61 72 72 6f 77` = «Sparrow» + hw ver
+  `0x8ccd`. Остальные ответившие (0a, 2a, 4a, 4f, 6a, aa, e7) — эхо запроса (len 8).
+  **Значит receiver-адрес радиомодуля Sparrow2 = `0x0e`** (= host 14 / pigeon из
+  dji.json; совпадает с `dji_mb_ctrl -g 14` → host `0x0e00` из GGL-P4).
+- `listen 10000` → glass (0xbc) периодически пушит identity «ZV902» (set=00 id=81).
+
+**Прорыв:** теперь в Sparrow2 можно слать DUML-команды напрямую (receiver `0x0e`)
+через USB bulk iface 4 — **без adb, без SELinux, без лок-файла `dji_mb_ctrl`**.
+Вся поверхность cmd_set `0x09` (HD Link) доступна для зонда.
+
+## Payload-структуры cmd_set 0x09 (из диссектора o-gs `dji-dumlv1-proto.lua`)
+
+- `0x06` HDLnk HW Reg **Write**: request = `reg_addr`(uint16 LE) + `reg_val`(uint8)
+  = 3 байта; response = status-байт. Регистр — «within AD9363, FPGA or special
+  value recognized by Lightbridge MCU».
+- `0x07` HDLnk HW Reg **Read**: request = `reg_addr`(uint16 LE) = 2 байта;
+  response = `reg_val`(uint8).
+- `0x0c` HDLnk VT Config Info Get/Push: response = channel, unknown, is_auto,
+  is_master, mcs, single_or_double, band_width_percent, working_freq, …
+- `0x09`/`0x0a` Sweep Frequency Set / Freq Energy Push: response = 32 байта
+  энергии спектра.
+
+## План зонда (GGL-P8 — следующая задача тестеру)
+
+1. `idscan 0e 09 00 ff` — отобразить все cmd_id сета `0x09` (HD Link), которые
+   отвечают на receiver `0x0e` → живая карта команд радиомодуля.
+2. `listen` вокруг скана — unsolicited-кадры (статус радиомодуля).
+3. По карте — прицельный зонд кандидатов аналога (`0x34` Liveview Mode Set,
+   `0x06`/`0x07` HW Reg, `0x09` Sweep Freq, `0x12` Factory Test, `0x26`/`0x27`
+   SDR Debug Read/Write) с их payload; параллельно консоль SDRUART (TCP 8902 /
+   `/blackbox/.../sdrs/`) вокруг переходов.
 
 ## Безопасность
 
