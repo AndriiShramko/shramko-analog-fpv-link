@@ -191,10 +191,25 @@ payload `01`, sender `0x2a`, receiver `0x1b`, attr `0x40`) — **без адми
 интересов — мы open source, разрабатываем отдельно). Разблокировку ищем сами,
 только софтом внутри очков.
 
-**Текущая стратегия.** GGL-P12 (recon: радиоконфиги `/system/etc` + интерфейс
-модема `dji_sdrs_agent` + OS/arch) → затем frida-трассировка write/ioctl
-дескриптора модема (путь (a)) и/или прицельный DUML-зонд cmd_set `0x09` с
-наблюдением консоли ttyS1.
+**GGL-P12 РЕЗУЛЬТАТ (recon в acm,adb+root).** Критично: **`dji_sdrs_agent` НЕ
+запущен** в acm,adb (pidof/ps пусто; вариантов имени нет) — поэтому 0x34/0x55 в
+GGL-P9 промолчали (мёртв респондер, а не «команд нет»). Модем жив (ttyS1 стримит
+SDRAP: `mode: GND`, `sdr_band:2`, `cp_role=2`, `conn_state=0`, `sdr state=6`), но
+host-агент, который грузит/переключает персоналити, в этом режиме не поднят.
+OS = Linux 5.4.123-rt59 PREEMPT_RT aarch64. Радиоконфиги (`/system/etc`,
+`/vendor/etc`) по `analog|demod|tuner|fm|5.8` — пусто; `gfsk_agent_cfg.json` =
+только 2.4 ГГц GFSK-канал управления (center 2467 МГц, bw 16) + service_type GND
++ product_type ZV902 + spi `/dev/master_nrf52810_rx`. Активная персоналити модема
+(nvram `pigeon_current_type`) = `za530_pro`. Аналогового пути нет ни в одном
+конфиге.
+
+**Текущая стратегия (решение Claude).** Блокер — мёртвый респондер, а не отсутствие
+команд. GGL-P13: вручную поднять `dji_sdrs_agent` (root, RAM, без записи во флеш),
+подтвердить привязку к модему (fd + handshake в ttyS1), затем живьём зондить
+`0x34`/`0x55` НЕ пустым payload (это enum-селекторы), а integers 00/01/02/03, и
+смотреть смену полей ttyS1 (`sdr_band`, `cp_role`, `conn_state`, `sdr state`).
+Ноль изменений состояния → эмпирическое «строго цифровой OcuSync». Расшифровку
+`cp.img` отложить (ключ в secure-world, низкий ROI до эмпирического зонда).
 
 ## Безопасность
 
