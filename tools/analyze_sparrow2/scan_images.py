@@ -10,7 +10,9 @@ Usage:
 """
 
 import argparse
+import collections
 import hashlib
+import math
 import os
 import re
 import sys
@@ -45,6 +47,17 @@ def sha256_file(path):
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def entropy_and_header(path):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    head = data[:8].hex()
+    if not data:
+        return head, 0.0
+    counts = collections.Counter(data)
+    ent = -sum((c / len(data)) * math.log2(c / len(data)) for c in counts.values())
+    return head, ent
 
 
 def strings_of(path):
@@ -83,6 +96,21 @@ def main():
         out.write("| %s | %s | %s |\n" % (n, digest, ok))
     for n in missing:
         out.write("| %s | *absent* | - |\n" % n)
+
+    out.write("\n## Encryption / entropy\n\n")
+    out.write("Shannon entropy near 8.0 means the blob is encrypted or compressed, so a plaintext\n")
+    out.write("strings/grep for `analog|NTSC|PAL|channel|freq|tune|rf_mode` can never hit it. The\n")
+    out.write("`IM*H` magic (0x494d2a48) is DJI's image-container header.\n\n")
+    out.write("| file | header (8 bytes) | entropy | verdict |\n|---|---|---|---|\n")
+    for n in names:
+        head, ent = entropy_and_header(os.path.join(args.image_dir, n))
+        if ent >= 7.9:
+            verdict = "encrypted/compressed — no plaintext"
+        elif ent >= 6.0:
+            verdict = "mixed / partly structured"
+        else:
+            verdict = "plaintext-readable"
+        out.write("| %s | %s | %.3f | %s |\n" % (n, head, ent, verdict))
 
     out.write("\n## Keyword hits\n\n")
     for n in names:
