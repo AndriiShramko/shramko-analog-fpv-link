@@ -4,7 +4,9 @@ This is the honest engineering picture, synthesized from public community resear
 discussion, `Ammaar-Alam/goggles-bridge`, `ggurov/dji-goggles3-display-unit`, `grom-labs/toolya`, the
 `shramko-goggles-link` work) and FCC filings. It describes **what is possible, what is unproven, and where the
 hard wall is**, so contributors spend effort where it can pay off — and don't brick a €/$500 device chasing a
-dead end. It intentionally does **not** contain any step toward defeating a firmware signature.
+dead end. The owner's rule for this project is stated in
+[«Where this project stops»](#where-this-project-stops): writing to the device and bypassing a firmware signature
+are both allowed, the only hard constraint is that the goggles stay bootable and working.
 
 ## The goal
 
@@ -57,22 +59,81 @@ generic I/Q pipe.
 
 ## Where this project stops
 
-**We do not develop, accept, or orchestrate a bypass of the modem's firmware-signature / secure-boot check**, and
-we do not reverse-engineer the signed firmware *in order to* load unauthorized firmware past that check. Reasons:
+The owner's standing rule (2026-12-07, superseding the earlier "no signature bypass" wording that used to live
+here):
 
-1. **Safety.** Writing the modem/bootloader of a retail device with no A/B rollback can brick it with no known
-   recovery; poking Sparrow2 power/RF registers risks burning the power amplifier without an antenna. The sibling
-   project already treats `/system` and the bootloader as never-touch for the same reason.
-2. **Scope.** Defeating a device's code-signing is circumvention of a protection measure. Understanding your own
-   device (reading logs, drivers, enumerating interfaces) is fine and welcome; breaking the signature to run
-   unauthorized firmware is out of scope here.
+> «Если, чтобы прийти к цели, нам надо что-то и записывать в очки, изменять, то ты это должен делать, только
+> должен продумывать, как возвращать это все к исходному варианту… Если нужно обходить подписи — то обходи.
+> Мне нужен результат любыми методами, при которых у меня останутся рабочие очки, а не кирпич.»
 
-The practical consequence, stated plainly: **if Phase 1 confirms there is no authorized raw-I/Q (or unsigned-load)
-path, then a no-hardware, no-signature-bypass "analog in the goggles" is not reachable *by us* through this
-project.** What the released Visor plugin proves is that the internal radio is capable of analog reception today,
-which makes this a knowledge problem (the private command contract) before it is a signing problem. The remaining
-options if our read-only dig does not close that knowledge gap are the closed Visor product, or the hardware
-fallback below — not a bypass by us.
+So the project boundary is **not** a signature rule. It is one constraint plus a procedure:
+
+1. **The goggles must survive.** No step may leave the device unbootable or its radio dead. Before any write we
+   take an offline copy of the original and record its SHA-256, and we have a written restore command ready.
+   `bootarea.img`, `cali/`, `env/` and the modem NVRAM are never written without such an offline copy first.
+2. **Signature bypass is allowed** when it is the only way to reach the goal — including loading our own
+   Sparrow2 firmware. It is a means, not a deliverable: we do not rewrite `/system`, and we do not run the
+   reflash/OTP scripts (`burn_otp_sparrow2_0.sh`, `pro_sparrow2_0.sh`, `get_upload_sparrow2_0.sh`) without a
+   recovery path in hand.
+3. **Everything reversible is preferred.** Diagnostics and mode switches that live in RAM are free; flash writes
+   need the copy-and-restore procedure above.
+
+The practical consequence: the wall on the internal-radio route is **knowledge** — the private command contract
+for putting Sparrow2 into analog reception — not a signing rule. We may cross the signing line if that is what
+it takes; we may not brick the device.
+
+## Вывод: аналог через внутренний тракт — работает / не работает / что для этого нужно
+
+**Статус на 2026-12-07: штатными средствами — НЕ РАБОТАЕТ. Путь существует, но не подтверждён командой.**
+Это не «невозможно»: железо способно (доказано платным Visor на тех же очках и той же прошивке), а барьер — не
+доступ и не подпись, а **неизвестная конкретная команда** перевода радиомодуля Sparrow2 в приём аналога.
+
+### Что уже доказано на реальных очках (e3t_zv902, fw 01.00.1600, build 32055)
+
+1. **Доступ есть.** Root-ADB по USB держится после обычных сеансов Goggles Link; `/vendor` смонтирован
+   `ext4 ro`, но файлы радиомодуля `-rw-r--r-- root root`, то есть читаемы без записи. Сняты 7 образов
+   (`cp.img l1c.img dsp.img ipc.bin bootarea.img ap.img rf_nvram.bin`), SHA-256 сошлись с очками (тест GGL-P2).
+2. **Сырого сигнала в Android нет.** В `dji_sdrs_agent` / `dji_wlm` / `dji_amt` отсутствуют символы
+   `iq`/`adc`/`spectrum`/`capture`; в `/sys/class` нет узлов `sdr`/`iq`/`rf`. Значит приём и оцифровка живут
+   **внутри радиомодуля**, и наружу их надо командой, а не вызовом из userspace.
+3. **Штатная прошивка аналог игнорирует.** С включённым аналоговым VTX консоль радиомодуля не изменилась:
+   осталась цифра `mode: GND`, `cps: link0 search`. Готового «аналогового режима» в прошивке нет — приёмник
+   нужно **переключать командой** (raw-RX), а не ждать.
+4. **Шину мы умеем дёргать и читать ответы.**DUML-чтение `dji_mb_ctrl -S test -R diag -g 14 -t 0 -s 9 -c 0x2c
+   544D190500000000` вернуло `Resp message len=28 … 53 70 61 72 72 6f 77` = ASCII **"Sparrow"**,
+   `hw ver=0x8ccd0000`. Транспорт рабочий, это не гипотеза.
+5. **Интерфейс захвата найден.** В консоли SDRUART виден `[LOCAL_CMD][capture][RX]local cmd: 0x8018`
+   (периодически, в покое) и `0x8001` (однократно при смене состояния) — это и есть «ручки» приёма.
+6. **Команды к сопроцессору срабатывают на переходе.** При подключении дрона: `cmd 0x091a set to cp ret 0`,
+   а набор прыжков частот расширяется с 8–11 до 9,10,11,18,21,22,26,31,38 (индексы, не МГц). В покое новых
+   команд нет → нужно ловить **смену состояния**, а не покой.
+
+### Что мешает прямо сейчас
+
+- Логика захвата и настройки живёт в **зашифрованном** образе радиомодуля (`bootarea.img` / cmpu-blob);
+  в читаемом userspace её нет, а «безопасные» скрипты прошивки её не отдают.
+- Текстовая оболочка радиомодуля (`sdr_shell`, cmd 0x55) молчит: всегда `error -1002`.
+- Фабричный RF-тест `dji_amt` закрыт: `mp_state=production`, `secure_debug=0`.
+- Активная проба `dji_mb_ctrl -S test -R diag -g 9 -t 0 -s 6 -c 0x2f -1 0x01` **не выполнена**: тестер требует
+  прямого слова владельца, потому что это смена состояния железа, а не чтение.
+
+### Что для этого нужно (порядок шагов)
+
+1. **Одна активная команда с разрешения владельца** + снимок консоли SDRUART вокруг неё — это и есть проверка
+   «работает / не работает». Команда работает в RAM, на флеш ничего не пишется, после выключения очков состояние
+   возвращается само.
+2. **Офлайн-скан снятых образов** на `analog|NTSC|PAL|channel|freq|5658|5917|tune|rf_mode` —
+   `tools/analyze_sparrow2/scan_images.py` (готов, проверяет SHA-256 и печатает найденные строки).
+3. **Если образов недостаточно — frida-трассировка** `write`/`ioctl` к дескриптору CP с диффом по
+   загрузке / подключению / смене канала / потере сигнала (задача GGL-P3).
+4. **Только если и это не даст команду — обход подписи** и своя прошивка Sparrow2. По правилу проекта это
+   разрешено; тогда обязательны офлайн-копия оригинала, SHA-256 и готовый план возврата.
+
+### Состояние очков после тестов
+
+**Ничего не записывалось.** Все выполненные команды — чтения (`getprop`, `ls`, `df`, `sha256sum`, `adb pull`,
+`which`, `mount`, `ps`). Единственное изменение среды — root-ADB, оно живёт в памяти и исчезает при выключении
+очков. Отдельной команды возврата не требуется; `/system` не тронут, `/vendor` смонтирован read-only.
 
 ## What we build
 

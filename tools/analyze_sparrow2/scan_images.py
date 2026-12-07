@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Offline strings/grep scan over the pulled Sparrow2 firmware images.
+
+Read-only: opens files, never writes to the device. Produces a markdown report
+listing unique matched strings per image, which is what we need to decide
+whether the analog RX path is reachable by command or locked in firmware.
+
+Usage:
+    python scan_images.py <dir_with_images> [-o report.md]
+"""
+
+import argparse
+import hashlib
+import os
+import re
+import sys
+
+# Captured from the goggles on 2026-12-07 (GGL-P2, branch recon/phase1-goggles3).
+EXPECTED_SHA256 = {
+    "cp.img": "93586b518f44e16e69361c3454df8fc86b79f9e670dee4fdaf9eeb1d9054cb33",
+    "l1c.img": "668ccb3d25386beb6d2f7d71df0ef9cd978086a9aa21cf6805555c2b338bf3f2",
+    "dsp.img": "44862532af144af8f71dbec0dc5482df9752b1feab8777dd62df242db3b5069d",
+    "ipc.bin": "48062f16d7ca416c9c3b3364d9da5955ee8f2d73bf8b133e7de474281f4b57e5",
+    "bootarea.img": "dea39f592c13af365c4ead309160e62e9894519a24adac298848a0ec90c91b46",
+    "ap.img": "b619c7aa83859201b436f5cc47304a77616cea8e35afc9dc5007d38b7a85469b",
+    "rf_nvram.bin": "c9e59a112d25eec6e965bc53bc5dfc3c37bbfd9f846ffaf36311679a8e0788d7",
+}
+
+# Done-when #2 keyword set, plus terms we learned matter from the live console.
+PATTERNS = [
+    r"analog", r"NTSC", r"PAL", r"channel", r"freq", r"5658", r"5917",
+    r"tune", r"rf_mode", r"capture", r"LOCAL_CMD", r"raceband", r"band",
+    r"vtx", r"video", r"58[0-9][0-9]", r"5[67][0-9][0-9]", r"sdr",
+    r"iq", r"adc", r"demod", r"FM",
+]
+COMPILED = [(p, re.compile(p, re.IGNORECASE)) for p in PATTERNS]
+
+PRINTABLE = re.compile(rb"[\x20-\x7e]{4,}")
+MAX_HITS_PER_PATTERN = 40
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def strings_of(path):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    return [s.decode("ascii") for s in PRINTABLE.findall(data)]
+
+
+def scan(path):
+    hits = {p: [] for p, _ in COMPILED}
+    for s in strings_of(path):
+        for name, rx in COMPILED:
+            if rx.search(s) and len(hits[name]) < MAX_HITS_PER_PATTERN:
+                if s not in hits[name]:
+                    hits[name].append(s)
+    return hits
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("image_dir")
+    ap.add_argument("-o", "--out", default=None)
+    args = ap.parse_args()
+
+    out = open(args.out, "w", encoding="utf-8") if args.out else sys.stdout
+    names = sorted(n for n in EXPECTED_SHA256
+                   if os.path.isfile(os.path.join(args.image_dir, n)))
+    missing = sorted(set(EXPECTED_SHA256) - set(names))
+
+    out.write("# Sparrow2 images: offline strings scan\n\n")
+    out.write("Source dir: `%s`\n\n## Integrity\n\n" % args.image_dir)
+    out.write("| file | sha256 | matches GGL-P2 |\n|---|---|---|\n")
+    for n in names:
+        digest = sha256_file(os.path.join(args.image_dir, n))
+        ok = "yes" if digest == EXPECTED_SHA256[n] else "NO"
+        out.write("| %s | %s | %s |\n" % (n, digest, ok))
+    for n in missing:
+        out.write("| %s | *absent* | - |\n" % n)
+
+    out.write("\n## Keyword hits\n\n")
+    for n in names:
+        hits = scan(os.path.join(args.image_dir, n))
+        total = sum(len(v) for v in hits.values())
+        out.write("### %s — %d matched strings\n\n" % (n, total))
+        for name, _ in COMPILED:
+            if hits[name]:
+                out.write("- **%s** (%d)\n" % (name, len(hits[name])))
+                for s in hits[name]:
+                    out.write("  - `%s`\n" % s.replace("|", "\\|"))
+        out.write("\n")
+
+    if args.out:
+        out.close()
+        print("report written: %s" % args.out)
+
+
+if __name__ == "__main__":
+    main()

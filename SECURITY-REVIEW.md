@@ -85,13 +85,13 @@ merge itself (no agent has merge rights), read a secret (Stage 0/CI has none), p
 (owner-only), or reach a device (review agents never run contributor code against hardware). The gate
 is layered on purpose: each layer assumes the previous one may have missed something.
 
-## This project does not pursue firmware-signature bypass
+## The one hard rule: the goggles stay working
 
-The honest blocker for fully-on-goggles analog reception is the goggles' signed modem firmware
-(see [docs/FEASIBILITY.md](docs/FEASIBILITY.md)). This project documents that wall but **does not
-develop or accept code to defeat a firmware signature / secure-boot check**. Pull requests that do
-are declined. Reverse-engineering for understanding (reading your own device) is welcome; defeating a
-cryptographic protection to load unauthorized firmware is out of scope.
+Writing to the device and bypassing a firmware signature are both allowed when the goal needs it
+(see [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). The rule that is NOT
+negotiable is reversibility: before any write there must be an offline copy of the original, its
+SHA-256, and a written restore command. A pull request that touches the device without that is
+rejected, because the owner must never end up with a bricked pair of goggles.
 
 ## Reporting a vulnerability
 
