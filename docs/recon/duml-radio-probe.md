@@ -59,6 +59,38 @@ sender/receiver = `(module_type & 0x1f) | (index << 5)` — это **друго�
 **Важно:** `-c 0x2f` (cmd_set `0x06` Remote Control) из прошлой цели — команда
 **спаривания** (`sa_pair.c`, peer-хост `0x0900`), а не аналогового тюнинга (см. FEASIBILITY «Вывод», GGL-P4/P5 п.4).
 
+## cmd_set 0x09 (HD Link) — таблица команд из диссектора o-gs
+
+Источник: `o-gs/dji-firmware-tools` → `comm_dissector/wireshark/dji-dumlv1-proto.lua`,
+таблица `HD_LINK_UART_CMD_TEXT`. **Совпадение с Goggles 3 подтверждено:** опорная
+команда `-s 9 -c 0x2c 544D190500000000` → «Sparrow» = `[0x2c] = 'HDLnk SDR Amt Process'`.
+Значит этот сет — рабочая карта радиокманд Sparrow2.
+
+Кандидаты на перевод радиотракта в аналог / RF-тюнинг (cmd_set `0x09`):
+
+| cmd_id | Имя (из диссектора) | Зачем кандидат |
+|---|---|---|
+| `0x06` | TCX Hardware Reg **Write** (register in AD9363) | прямая запись регистра RF-трансивера (частота/режим) |
+| `0x07` | TCX Hardware Reg **Read** (from AD9363) | чтение регистра RF-трансивера |
+| `0x09` | Sweep Frequency **Set** (Req Freq Energy) | установка частоты / запрос энергии спектра |
+| `0x0a` | Sweep Frequency Get/Push | чтение энергии спектра (поиск сигнала) |
+| `0x12` | Factory Test **Set** (Set Transceiver Config to test) | фиксированная конфигурация трансивера |
+| `0x13` | Factory Test Get | чтение factory-теста |
+| `0x26` | SDR Debug/Assistant **Read** | произвольное чтение SDR |
+| `0x27` | SDR Debug/Assistant **Write** | произвольная запись SDR |
+| `0x31` | SDR Scan Freq Cfg | сканирование частот |
+| `0x34` | **SDR Liveview Mode Set** (Image Transmission Mode Set) | смена режима передачи (кандидат на «analog mode») |
+| `0x35` | SDR Liveview Mode Get | чтение режима |
+| `0x39` | SDR Config Info Set | конфиг SDR |
+| `0x3a` | Dl Freq Energy Push (SDR Nf Params) | шумовой порог / энергия вниз |
+
+Полная таблица сета 0x09 (0x01…0x72) — в диссекторе; здесь только RF-релевантные.
+**План:** после GGL-P7 (receiver-адрес радиомодуля) — `idscan <recv> 09 00 ff`
+отобразит, какие из этих cmd_id реально отвечают на очках, и payload-формат
+(диссектор `hd_link_write_hardware_reg_dissector` и соседние дают структуру:
+reg_addr uint16 + reg_val uint8 для 0x06/0x07). Кандидат №1 на аналог — `0x34`
+(Liveview Mode Set) и/или `0x06` (Hardware Reg Write в RF-трансивер).
+
 ## cp.img — тулуп (офлайн-расшифровка)
 
 `cp.img` (509312 B) — контейнер DJI `IM*H` v2: магия `IM*H`, теги секций
