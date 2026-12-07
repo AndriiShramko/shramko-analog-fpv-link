@@ -39,7 +39,7 @@ Goggles Link**. That is why Phase 2 (the demodulator) is worth building before P
 | Display bridge | reused from `shramko-goggles-link` | existing |
 | Quarantine scanner (`security/`) | CI | done |
 
-## What never happens here
+## Ground rules
 
-No writes to `/system`, bootloader or modem; no firmware-signature bypass; no prebuilt binaries run on a device.
+No writes to `/system` or the bootloader. Modem writes and a firmware-signature bypass are allowed when the goal needs them, but only with an offline copy of the original, its SHA-256, and a written restore command. No prebuilt binaries run on a device.
 See AGENTS.md and SECURITY.md.

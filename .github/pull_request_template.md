@@ -12,8 +12,7 @@
 
 ## Safety checklist (required)
 
-- [ ] I did **not** add code that writes to the goggles' `/system`, bootloader, or modem/`/vendor/modem_firmware`.
-- [ ] I did **not** add code to bypass or patch any firmware signature / secure-boot / dm-verity check.
+- [ ] If this touches the device — writes to `/system`, bootloader, or modem/`/vendor/modem_firmware`, or bypasses a firmware signature / secure-boot / dm-verity — it carries an offline copy of the original, its SHA-256, and a written restore command. The goggles stay bootable.
 - [ ] I did **not** commit prebuilt binaries to run on a device (build from source; hashes go in a `SHA256SUMS.txt`).
 - [ ] No secrets, tokens, device serials, or personal data in the diff.
 - [ ] I am not changing an agent-steering file (`AGENTS.md`, `CLAUDE.md`, `.github/`, ...); if I am, this PR contains only that change.

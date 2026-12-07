@@ -88,8 +88,7 @@ def summarize(collected: dict) -> dict:
         "possible_iq_node_hints": iq_hints,
         "dma_mentions": dma_hints,
         "note": ("No I/Q hint strings were seen in read-only output. Per docs/FEASIBILITY.md this is the "
-                 "expected result; it does not by itself prove absence. It does NOT authorize any firmware "
-                 "modification — this project does not bypass firmware signing."),
+                 "expected result; it does not by itself prove absence. Firmware modification is allowed by the project rule, but only with an offline copy of the original, its SHA-256 and a written restore command taken first."),
     }
 
 

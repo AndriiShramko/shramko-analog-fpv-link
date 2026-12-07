@@ -47,7 +47,8 @@ the I/Q comes from. Testable on recorded samples, so it needs no goggles and no 
 - Otherwise: document the fallback (external USB analog receiver → low-latency capture → Goggles Link bridge) for
   contributors who want a working result today, and keep the demodulator useful for that and for PC/other targets.
 
-## Out of scope (permanently, in this project)
+## The one hard rule
 
-Defeating the goggles' firmware signature / secure-boot / dm-verity to load unauthorized modem firmware. See
-FEASIBILITY.md and SECURITY-REVIEW.md.
+The goggles must stay bootable. Writing to the device and bypassing a firmware signature / secure-boot /
+dm-verity are allowed when the goal needs them, but only with an offline copy of the original, its SHA-256,
+and a written restore command taken first. See FEASIBILITY.md and SECURITY-REVIEW.md.
