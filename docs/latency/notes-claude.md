@@ -70,10 +70,30 @@ What I conclude:
 - **Q8 (floor):** What latency does the analog camera itself have, measured on any analog monitor? That number is
   the floor of the "5 ms" dream.
 
+## 3a. Q5, first read-only look at the display path (2026-12-08, measured on the goggles)
+
+- No DRM and no fbdev: there is no `/dev/dri` and no `/dev/fb*`. The display is DJI's own driver
+  `/dev/dji_display` (misc, `dji_display.0`, kernel module `dji_lcdc`), plus `/dev/dji_disp_consumer` and ION.
+- `/dev/dji_display` is open in `dji_glasses` (GUI), `dji_media_server` (8 fds) and `dji_arhome`.
+- The LCDC has **video output processors** `vop0` and `vop1`. The kernel log shows `vop0` vsync at **100 Hz** and
+  `vop1` at **59 Hz**. DSI uses 2 lanes; one link runs at 62.5 MHz pixel clock.
+- `vop0` has hardware **planes**: `gfx0` (plane 5) is what `dji_glasses`' compositor thread asks for and pushes
+  frames into (`disp_lcdc_aquire_plane`, `disp_lcdc_push_frame`), and **`video`** (plane 4) is a separate plane.
+  `video` is most likely the plane DJI's own live digital video goes into, past the GUI compositor. Pushing our
+  decoded lines into that plane, or into a plane of our own, is the most promising path to under 10 ms.
+- Between the SoC and the micro-OLEDs there is a **Pixelworks Iris** display processor. The device tree has the
+  configs `iris_cfg_seeya_fhd_{50,60,90,100}fps_video`. So the panels can run at **50 and 60 Hz**, which matches
+  PAL/NTSC fields. That is the first step toward genlock (Q6). Still to find out: does Iris add a frame of delay
+  (frame-rate conversion / MEMC) in video mode?
+- `dji_lcdc` module parameters: `vsync_log`, `frame_log0..2`, `repeat_th`, `force_cfg`. `vsync_log`/`frame_log`
+  might give us software timestamps of vsync and frame pushes. These are runtime parameters and a reboot clears
+  them. Not touched yet.
+
 ## 4. What I do next (laptop tester)
 
 1. Live A/B on the drone: AUTO (both antennas, MRC) against `ant3`. I need the drone powered for about 1 minute.
-2. Measure today's real glass-to-glass with the camera that looks into the goggles, as a baseline. Answers the
-   "today" column above.
-3. Read the display path on the goggles, read-only (Q5): `/dev/dri`, `/sys/class/drm`, what `dji_glasses` has
-   open, the refresh modes.
+2. Glass-to-glass baseline: the laptop's built-in camera does not see the eyepiece. A measurement needs a phone or
+   GoPro at 240 fps that sees both an LED in front of the drone camera and the eyepiece. That takes the owner's hands
+   once, so it goes into one request together with the drone.
+3. Display path, read-only (Q5): first findings are in 3a. Next: the `dji_display` ioctl interface (what
+   `dji_glasses` and `dji_media_server` call), and whether Iris adds a frame.
