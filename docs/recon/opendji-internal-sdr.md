@@ -126,6 +126,41 @@ bionic-линковка модов (`libc.so`, не `libc.so.6`) и совпад
 4. Откат: `setprop dji.glasses_service 1` (стоковый UI) + power-cycle → 100% сток.
    **Ноль записей во флеш** — всё volatile RAM.
 
+## Живой успех на наших очках (GGL-P16, 08.12.2026, тестер) — `RESULT: PASS`
+
+Метод отработал на НАШИХ Goggles 3 (`e3t_zv902`) end-to-end. Сырой вывод bringup
+(`s2_ap_bringup.py`, полное — vault `GGL-P16-out/p16_bringup.txt`), ключевые строки:
+
+```
+[*] Target Goggles 3 (e3t_zv902, fw 01.00.1400) detected at adb transport 1
+[+] LK console ']' synced
+[+] All 12 stock Sparrow2 images staged (ap.img decrypted @ 0x400)
+[*] Pre-patch 0x894:  0x00000894: 0004b95c 0000a625      <- гейт omc_init ПРОЙДЕН (0000a625, адаптация НЕ нужна)
+[+] L1C Band 4 expanded to full 5470.5..5969.5 MHz (NF 0x08ec..0x0adf)
+<0.111>{root}INFO:<SDRAP> [ODJI-AP] omc_hook ret=0 task_rc=0 handle=2002d180   <- хук встал на AP
+<1.611>{odji_sdr}[ODJI-AP] usb0bulk10 OPEN OK! dev=6100cadc id=0x00c1000a base=0x50020000
+[+] Hooked AP enumerated 2ca3:1020 at /sys/bus/usb/devices/2-1 (speed=5000 Mbps)!
+[*] Pre-sdrs_agent ping (rc=0): PONG tick=3204 ... rxdfetop=0xc4680000 rfc_id=0xc4680000
+[+++] POST-SDRS_AGENT USB 3.0 PING OK: PONG tick=6816 ...             <- хук пережил сток sdrs_agent
+```
+
+**Смена состояния радиомодуля доказана** (done-when #1): штатная прошивка аналог игнорировала
+(GGL-P14, 36 проб — ноль); volatile ITCM-хук + `usb0bulk10` (iface 10) открыли сырой I/Q-тракт —
+`CMD_TUNE_5G` (cmd=9) гонит радиотракт на 5.8 ГГц, RXDFE/RFIC живы (`PING→PONG`), L1C Band 4
+расширен на все 48 аналоговых каналов (5470.5–5969.5 МГц). Гейт `omc_init` прошёл по первый раз —
+образы наших очков байт-в-байт совпали с проверенным OpenDJI G3-набором (адаптация хука не потребовалась).
+
+**UI на экране очков** (done-when #2, часть): `p16_ui.sh` — 7 модов загружено в `dji_glasses`
+(LD_PRELOAD), процесс жив, демон `s2_sdr_daemon --daemon --route host16 --target g3` отрендерил
+` sdr-canvas.bin` (640×360 ARGB, `OSDR` seq=120, mode=1, freq=5805 MHz) — живой RF-спектр/водопад
+на 5.8 ГГц. `analog.status`: `air_sw=s2-ap-hook-b4`, `route=host16`, 120 кадров / 71 с.
+**Осталось для полного done-when #2** («живое видео с дрона + GoPro-кадры»): включить VTX 5.8 ГГц
+(Андрей) — тогда `cvbs` поймаёт лок и на экране будет декодированное аналоговое видео дрона;
+сейчас `cvbs=0`, `signal_db=-97` (шумовой floor, VTX молчит). Снять экран на GoPro/камеру (done-when #2).
+
+Откат выполнен тестером (`setprop dji.glasses_service 1` → стоковый UI); power-cycle → 100% сток.
+**Ноль записей во флеш** — всё volatile RAM. Очки рабочие.
+
 ## Лицензия
 
 Метод и код — **LAP87/OpenDJI, MIT**. При использовании их бинарников/кода в нашем репо сохранять
