@@ -102,6 +102,14 @@ hook/agent) + `clang 19.1.7` (aarch64 freestanding `die_probe`/`s2_sdr_daemon`/`
 NDK r27c (bionic aarch64, 8 UI-модов). Лежат в vault `GGL-P15-opendji/` (`sdr/` + `mods/bin/`,
 SHA-256 в задаче GGL-P15).
 
+**Верификация воспроизводимости (08.12.2026):** все 5 доставляемых бинарников пересобраны из
+исходников этим же тулчейном и совпали **байт-в-байт** с vault-копиями (SHA-256):
+`s2_ap_hook_g3.bin` + `s2_sdr_agent.bin` (arm-none-eabi-gcc 15.2.1, Cortex-M7),
+`die_probe` + `s2_sdr_daemon` + `s2_usb3_ctl` (clang 19.1.7, aarch64, `max-page-size=4096`).
+Значит тестер получит подлинные рабочие файлы — артефакты сборки/передачи не битые. Дополнительно
+проверены синтаксис+импорты `s2_ap_bringup.py`/`sparrow2_lk_dump.py`, синтаксис `p16_ui.sh`,
+bionic-линковка всех 8 UI-модов (`libc.so`, не `libc.so.6`) и совпадение SHA-256 с таблицей задачи.
+
 1. **GGL-P15** (у тестера): sanity + push `die_probe` + `ODJI_PRODUCT=e3t_zv902 python s2_ap_bringup.py`
    + живой зонд `s2_sdr_daemon --analog 5805`. Рантайм-гейт `omc_init` (expected `0000a625` @ `0x898`):
    совпал → hook встал; не совпал → безопасный abort, тестер вернёт реальное слово — адаптируем хук.
