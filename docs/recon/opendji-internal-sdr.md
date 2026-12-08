@@ -35,7 +35,7 @@
    G3 1400) — чтобы `flash:modem-sparrow-ap` расшифровал `ap.img` в `0x400`, но НЕ прыгал.
 4. Staging 12 стоковых образов через fastboot (`modem-pub_key, scp, info, amt, pwr, cpnvram, rfnvram,
    ipc, dsp, l1c, cp, ap`) — расшифровываются в RAM аппаратными ключами die.
-5. Загрузка `s2_ap_hook_g3.bin` (~1.4 KB) в свободный AP ITCM **`0x00051000`** + патч одного слова
+5. Загрузка `s2_ap_hook_g3.bin` (4729 B) в свободный AP ITCM **`0x00051000`** + патч одного слова
    `do_system_init[omc_init]` (G3: check `0x894`, slot `0x898`, expected `0000a625`) → `0x00051001`.
 6. Расширение L1C Band 4 (5.8 ГГц) из 5725.5–5874.5 в полные **5470.5–5969.5 МГц** (NF 0x08ec..0x0adf,
    все 48 analog-каналов: Raceband R1–R8 5658–5917, Boscam E4–E8 5645–5945). L1C band4 check `0x71047084`.
@@ -63,19 +63,26 @@
 - **Поляризация:** антенны очков LHCP; большинство analog-FPV cloverleaf — RHCP (−20…−30 dB). Для стенда
   ставить на VTX linear-whip или LHCP.
 
-## План применения (следующий шаг тестеру)
+## Статус применения (08.12.2026): бинарники собраны, задачи GGL-P15/P16 у тестера
 
-1. Собрать бинарники OpenDJI (`sdr/build.sh`: нужен `arm-none-eabi-gcc` для Cortex-M7 hook +
-   `clang --target=aarch64-linux-gnu` для `s2_usb3_ctl`/`die_probe`/`s2_sdr_daemon`). Готовых `.bin`
-   в репо нет — сборка обязательна. Проверить наличие тулчейна на тестер-ПК (или собрать у себя и
-   передать `.bin`).
-2. `./sdr/odji_analog_start.sh` (или `ODJI_PRODUCT=e3t_zv902 python3 ./sdr/s2_ap_bringup.py`) на наших
-   очках → volatile bringup + hook + 47-ch scan + `s2_sdr_daemon`.
-3. Рантайм-гейт `omc_init` (expected `0000a625` @ `0x898`): совпал → hook встал; не совпал → безопасный
-   abort (значит fw-образ AP отличается от 1400 — адаптировать адрес/ожидание под build 32055/1600).
-4. Включить VTX (Андрей) на 5.8 ГГц → `s2_sdr_daemon --analog <freq>` → NTSC/PAL в `sdr-canvas.bin` →
-   `analog-menu`/`sdr-view` на экран очков → GoPro-кадры (done-when #2).
-5. Откат: `CMD_RESTORE_DIGITAL` / `odji_analog_start.sh --stop` / power-cycle → 100% стоковый Sparrow2.
+Бинарники **собраны у нас** (не нужно собирать на тестере): `arm-none-eabi-gcc 15.2.1` (Cortex-M7
+hook/agent) + `clang 19.1.7` (aarch64 freestanding `die_probe`/`s2_sdr_daemon`/`s2_usb3_ctl`) +
+NDK r27c (bionic aarch64, 8 UI-модов). Лежат в vault `GGL-P15-opendji/` (`sdr/` + `mods/bin/`,
+SHA-256 в задаче GGL-P15).
+
+1. **GGL-P15** (у тестера): sanity + push `die_probe` + `ODJI_PRODUCT=e3t_zv902 python s2_ap_bringup.py`
+   + живой зонд `s2_sdr_daemon --analog 5805`. Рантайм-гейт `omc_init` (expected `0000a625` @ `0x898`):
+   совпал → hook встал; не совпал → безопасный abort, тестер вернёт реальное слово — адаптируем хук.
+   Ожидание успеха высокое: все 6 размеров образов == их проверенному G3-набору (см. выше).
+2. **GGL-P16** (у тестера, после P15): деплой 8 UI-модов в `/data/local/tmp/odji/` (ноль записей
+   в `/vendor`), `s2_sdr_daemon --daemon --route host16 --ant auto --target g3`, рестарт `dji_glasses`
+   с LD_PRELOAD (loader + display-hook/sounds/background/input-guard; sdr-view/analog-menu/menu-inject
+   — через `ODJI_MODS_DIR`), скан 47 каналов + `set-mode analog band A ch 4 freq 5805` → декодированное
+   видео/спектр на экране очков → GoPro-кадры (done-when #2). Скрипт `p16_ui.sh` делает всё автоматически.
+   Примечание: `mod_menu_inject` build-gated на N3 fw 0900 — на G3 безвредно молчит; меню открывается
+   долгим BACK (>1.2 с) или `touch /data/local/tmp/odji/analog-on`.
+3. Включить VTX (Андрей) на 5.8 ГГц (Band A4 = 5805 МГц; антенна VTX — linear-whip/LHCP, у очков LHCP).
+4. Откат: `setprop dji.glasses_service 1` (стоковый UI) + power-cycle → 100% сток.
    **Ноль записей во флеш** — всё volatile RAM.
 
 ## Лицензия
