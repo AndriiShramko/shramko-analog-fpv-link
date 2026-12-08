@@ -8,6 +8,27 @@
 #include "cvbs_snap.h"
 
 static cvbs_snap_t g_st;
+#ifdef CVBS_SNAP_HOST_DEBUG
+/* parity check: residual of each line from its row centre, split by side of vref[0];
+ * "one" = the old single-fraction rule (fraction of the vb>=0 side used everywhere) */
+static int g_dn[2]; static double g_dsum[2], g_dsum1[2]; static int g_dfar[2], g_dfar1[2];
+static float resid(float x) { float r = x - (float)(int)(x >= 0 ? x + 0.5f : x - 0.5f); return r < 0 ? -r : r; }
+void cvbs_snap_debug_line(int vb, float ln, float lf, float lf0)
+{
+    int s = vb < 0 ? 0 : 1;
+    float r = resid(ln - lf), r1 = resid(ln - lf0);
+    g_dn[s]++; g_dsum[s] += r; g_dsum1[s] += r1; g_dfar[s] += r > 0.25f; g_dfar1[s] += r1 > 0.25f;
+}
+static void dbg_print(void)
+{
+    for (int s = 0; s < 2; s++)
+        if (g_dn[s]) printf("  parity %s: n=%d  per-line rule |r| mean %.3f, >0.25: %d  | one-fraction rule |r| mean %.3f, >0.25: %d\n",
+               s ? "after vref0 " : "before vref0", g_dn[s], g_dsum[s] / g_dn[s], g_dfar[s], g_dsum1[s] / g_dn[s], g_dfar1[s]);
+    g_dn[0] = g_dn[1] = 0; g_dsum[0] = g_dsum[1] = g_dsum1[0] = g_dsum1[1] = 0; g_dfar[0] = g_dfar[1] = g_dfar1[0] = g_dfar1[1] = 0;
+}
+#else
+static void dbg_print(void) {}
+#endif
 static uint64_t clk_us(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u; }
 static uint8_t g_buf[0x200000];
 static uint8_t g_rot[0x200000];
@@ -41,6 +62,7 @@ int main(int argc, char **argv)
         printf("%s: run %u B @%u  fs=%u L=%.2f H=%u EQ=%u BR=%u vref=%d clicks=%u/1000 lines=%d rej=%u wa=%u qa=%.4f qb=%.4f fr=%d  tip=%.3f blank=%.3f  %.1f ms\n",
                argv[a], len, start, g_st.fs, g_st.line_samples, g_st.n_h, g_st.n_eq, g_st.n_broad,
                g_st.vref, g_st.clicks_pm, lines, g_st.lines_rejected, g_st.lane_a_weight_pm, (double)g_st.lane_q_a, (double)g_st.lane_q_b, (int)g_st.ln_frac_x1000, g_st.tip, g_st.blank, ms);
+        dbg_print();
     }
     int filled = 0;
     for (int r = 0; r < g_st.out_h; r++) if (g_st.row_seq[r]) filled++;

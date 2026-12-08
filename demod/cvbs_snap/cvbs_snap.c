@@ -31,11 +31,16 @@ static float   g_tmp_c[MAX_H];
 static uint32_t g_hist[HIST_BINS];
 
 uint64_t (*cvbs_snap_clock_us)(void) = 0;
+#ifdef CVBS_SNAP_HOST_DEBUG
+extern void cvbs_snap_debug_line(int vb, float ln, float lf, float lf0);
+#endif
 #define PROF(i) do { if (cvbs_snap_clock_us) { uint64_t _t = cvbs_snap_clock_us(); st->prof_us[i] = (uint32_t)(_t - prof_t0); prof_t0 = _t; } } while (0)
 
 static inline float f_abs(float x) { return __builtin_fabsf(x); }
 
-/* branch-free atan2 (compiles to fcsel), max error < 0.004 rad */
+/* branch-free atan2 (compiles to fcsel).  The odd polynomial for atan(a), a in [0,1],
+ * is our own minimax fit (demod/cvbs_snap/tools/atan_fit.py, Lawson IRLS, float32):
+ * max error 8.1e-5 rad, at the same cost as a fit with the linear term fixed at 1. */
 static inline float f_atan2(float y, float x)
 {
     float ax = __builtin_fabsf(x), ay = __builtin_fabsf(y);
@@ -44,7 +49,7 @@ static inline float f_atan2(float y, float x)
     float mx = swap ? ay : ax;
     float a = mn / (mx + 1e-20f);
     float s = a * a;
-    float r = ((-0.0464964749f * s + 0.15931422f) * s - 0.327622764f) * s * a + a;
+    float r = (((-3.898638114e-02f * s + 1.462642699e-01f) * s - 3.211748898e-01f) * s + 9.992138147e-01f) * a;
     r = swap ? HALF_PI_F - r : r;
     r = (x < 0.0f) ? PI_F - r : r;
     r = (y < 0.0f) ? -r : r;
@@ -52,6 +57,17 @@ static inline float f_atan2(float y, float x)
 }
 
 static inline int f_round(float x) { return (int)(x >= 0.0f ? x + 0.5f : x - 0.5f); }
+static inline float f_floor(float x) { int i = (int)x; return (float)(i - (x < (float)i)); }
+
+/* Expected fractional line position of a line whose field offset is d lines, given the
+ * common fraction uf of all H pulses relative to vref[0].  Near a whole line the result is
+ * signed (-0.25..0.25); near half a line it is 0.25..0.75, so x.5 rounds to the line above. */
+static inline float line_frac(float uf, float d)
+{
+    float h = uf + d;
+    h -= f_floor(h);
+    return h >= 0.75f ? h - 1.0f : h;
+}
 
 static void sort_f(float *a, int n)
 {
@@ -429,28 +445,32 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
     }
     if (nv == 0) return 0;
     st->vref = 1;
-    /* Field parity: the first broad pulse sits on a whole line in one field and
-     * half a line off in the other, so (p - vref)/L has a common fractional part
-     * near 0 or 0.5.  Rounding near .5 would scatter lines over two rows (jagged
-     * edges); measure that fraction and remove it before rounding. */
-    float lnfrac = 0.0f;
+    /* Field parity.  H pulses are spaced by L, so u = (p - vref[0])/L has one common
+     * fractional part uf for every line.  A line's number in its own field is u + d:
+     * d = 0 after vref[0], d = +field_lines before it (the previous field) and
+     * d = -(vref[v] - vref[0])/L after a later vref.  field_lines is x.5, so the two
+     * sides of a field boundary sit half a line apart and each line's expected fraction
+     * is uf + d (mod 1).  Rounding a line that sits near .5 would scatter lines over two
+     * rows (jagged edges), so that fraction is removed per line before rounding.  (One
+     * fraction for the whole snapshot put the side before vref[0] on x.5: Q1 in
+     * docs/latency/PRIOR-ART.md.) */
+    float uf = 0.0f;
+    float vd[4];
+    for (int v = 0; v < nv; v++) vd[v] = -0.5f * (float)f_round(2.0f * (vref[v] - vref[0]) / L);
     {
         int c = 0;
         for (int i = 0; i < nh && c < MAX_H; i++) {
-            float p = g_h[i];
-            int vb = -1;
-            for (int v = 0; v < nv; v++) if (vref[v] <= p) vb = v;
-            float ln = vb >= 0 ? (p - vref[vb]) / L : (p - vref[0]) / L + field_lines;
-            g_tmp_c[c++] = ln - (float)(int)ln;          /* ln >= 0 here except before vref[0] */
+            float u = (g_h[i] - vref[0]) / L;
+            g_tmp_c[c++] = u - f_floor(u);
         }
         if (c >= 8) {
             float m0 = median_f(g_tmp_c, c);
             for (int i = 0; i < c; i++) { float f = g_tmp_c[i] + 0.5f; g_tmp_c[i] = f >= 1.0f ? f - 1.0f : f; }
             float m1 = median_f(g_tmp_c, c) - 0.5f;          /* median around the 0/1 wrap */
-            lnfrac = f_abs(m1) < 0.25f ? m1 : m0;            /* cluster near a whole line : near half a line */
+            uf = f_abs(m1) < 0.25f ? m1 : m0;                /* cluster near a whole line : elsewhere */
         }
     }
-    st->ln_frac_x1000 = (int32_t)(lnfrac * 1000.0f);
+    st->ln_frac_x1000 = (int32_t)(line_frac(uf, 0.0f) * 1000.0f);
 
     /* 6. video low-pass + chroma notch (half-subcarrier comb) and line render */
     boxcar(g_d, g_v, n, f_round(fs / 8.0e6f));
@@ -481,7 +501,11 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         for (int v = 0; v < nv; v++) if (vref[v] <= p) vb = v;
         if (vb >= 0) ln = (p - vref[vb]) / L;
         else         ln = (p - vref[0]) / L + field_lines;
-        int row = f_round(ln - lnfrac) - first_active;
+        const float lf = line_frac(uf, vb >= 0 ? vd[vb] : field_lines);
+#ifdef CVBS_SNAP_HOST_DEBUG
+        cvbs_snap_debug_line(vb, ln, lf, line_frac(uf, 0.0f));
+#endif
+        int row = f_round(ln - lf) - first_active;
         if (row < 0 || row >= out_h) continue;
         if (st->row_seq[row] == st->seq) continue;
         if (p + act0 + actd + half + 2.0f >= (float)n) continue;
