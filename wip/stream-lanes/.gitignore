@@ -1,0 +1,11 @@
+# Local work dir, never pushed. Track sources only; data and build outputs stay out.
+*
+!*/
+!.gitignore
+!*.c
+!*.h
+!*.py
+!*.sh
+!*.md
+!*.ld
+!*.truth
