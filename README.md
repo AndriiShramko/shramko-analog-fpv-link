@@ -19,10 +19,12 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
   by a closed paid project (Visor), by reprogramming the goggles' own radio/SDR firmware. **Update 2026-12-08:**
   the open route is no longer a mystery — [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) demonstrates a
   volatile ITCM hook on the Sparrow2 radio AP + raw I/Q over a new USB interface + an on-device FM/NTSC
-  demodulator, live-verified on Goggles 3 build 32055 with a real 5805 MHz analog VTX. Our reproduction on our
-  own goggles (prebuilt binaries + bringup task) is in flight — see
-  [docs/recon/opendji-internal-sdr.md](docs/recon/opendji-internal-sdr.md). The stock DUML command surface stays
-  blind to analog (verified: GGL-P14), so the hook is the access key.
+  demodulator, live-verified on Goggles 3 build 32055 with a real 5805 MHz analog VTX. **Our reproduction on our
+  own goggles now verifies the hard part end-to-end** (GGL-P15/P16 PASS): the bringup hook installs, the radio
+  retunes to 5.8 GHz, the receiver answers (`PING→PONG`), and a live RF spectrum renders on the goggles screen —
+  see [docs/recon/opendji-internal-sdr.md](docs/recon/opendji-internal-sdr.md). Decoded live video is the last
+  step, pending an active VTX (our 47-channel scan's strongest signal is **5865 MHz / Band A1**, not 5805). The
+  stock DUML command surface stays blind to analog (verified: GGL-P14), so the hook is the access key.
 - **The one hard line: the goggles must stay working.** Writing to the device and bypassing a firmware
   signature are both allowed when the goal needs them; a change with no planned undo is not. Every write carries
   an offline copy of the original, its SHA-256, and a restore command (see
