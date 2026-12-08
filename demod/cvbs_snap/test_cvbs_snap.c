@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Host test: decode real Sparrow2 ring dumps with cvbs_snap and write a PGM.
  * usage: test_cvbs_snap out.pgm  file1.iq st_off1  [file2.iq st_off2 ...]
  * st_off = DMA write-pointer offset (bytes) reported by s2_usb3_ctl iq (st - 0x731d8000). */

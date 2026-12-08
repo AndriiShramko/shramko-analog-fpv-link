@@ -1,4 +1,4 @@
-/*
+/* SPDX-License-Identifier: AGPL-3.0-or-later
  * cvbs_snap.c — sync-locked snapshot decoder for analog FPV FM-CVBS (NTSC / PAL).
  * See cvbs_snap.h.  Freestanding C99 (no libc / libm), float math only.
  *

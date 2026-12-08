@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Synthetic 240 fps clip to self-test rig_analyze.py video: a stimulus square toggles at random
 times; the 'eyepiece' square follows 20 ms + U(0,16.7) ms later, with exposure integration."""
 import subprocess

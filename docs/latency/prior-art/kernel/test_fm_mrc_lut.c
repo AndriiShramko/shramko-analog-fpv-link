@@ -13,7 +13,7 @@
 #include <math.h>
 #include <time.h>
 #include "fm_mrc_lut.h"
-#include "fm_s8_ap.h"   /* current on-AP discriminator, C:/dev/ggl-analog-fix (read-only include) */
+#include "fm_s8_ap.h"   /* current on-AP discriminator from the OpenDJI tree (not in this repo; see the build line above) */
 
 #define FS        15360000.0
 #define NSTEP     (976 * 262)            /* 262 NTSC lines at 976 samples/line, ~16.6 ms */

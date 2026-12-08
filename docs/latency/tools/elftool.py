@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Minimal ELF64 (aarch64) inspector: dynsym, NEEDED, strings, PLT map, call-site register tracking.
 Usage:
   elftool.py info LIB            -> NEEDED, exports (defined), imports (undef)

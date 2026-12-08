@@ -83,7 +83,7 @@ Built with the lane's `build_test.bat`. The exes needed calling by path. Video S
 - GPL-3.0(-or-later): SDRangel, ld-decode, vhs-decode, fpv-drone-analog-rs/fpv-viewer-rs, SDR++. Portable.
 - GPL-3.0-only: C5VRX. LGPL-3.0-only: sigutils tvproc.c. Both are portable into AGPL-3.0 via GPLv3/AGPLv3 §13 with notices kept, but not "or later".
 - CC BY-NC-SA: PySDR. Not portable.
-- Hygiene item: `cvbs_snap.c:47` f_atan2 uses exactly the coefficients of kepyur `atan2_bf` (-0.0464964749, 0.15931422, -0.327622764; [demod.cpp](https://raw.githubusercontent.com/gilankpam/kepyur/main/native/dsp/demod.cpp)). Numeric approximation constants are widely circulated (I could not confirm the original public source: math.stackexchange was unreachable and dsprelated/raw.org did not have them). Low risk, but record the origin, or refit our own minimax coefficients (minutes of work), so no one can claim it was copied from a GPL-2.0 file.
+- Hygiene item: `cvbs_snap.c:47` f_atan2 used exactly the coefficients of kepyur `atan2_bf` ([demod.cpp](https://raw.githubusercontent.com/gilankpam/kepyur/main/native/dsp/demod.cpp)). Numeric approximation constants are widely circulated (I could not confirm the original public source: math.stackexchange was unreachable and dsprelated/raw.org did not have them). Low risk, but record the origin, or refit our own minimax coefficients (minutes of work), so no one can claim it was copied from a GPL-2.0 file. *(Resolved: replaced with our own fit in `1aa4056`, and later in `docs/latency/tools/sline.c`.)*
 - OnAir SDR (missed project) is GPL-3.0-or-later with a §7(b) term requiring a "Based on OnAir by Kristijonas Adomaitis" credit in the About screen if its code is used.
 - Patent: see §1.6.
 

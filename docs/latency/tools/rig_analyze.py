@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Glass-to-glass rig analysis (stimulus light -> drone camera -> goggles -> eyepiece light).
 
   python -P rig_analyze.py wav  rec.wav [--stim 0 --eye 1] [--mono-mix]

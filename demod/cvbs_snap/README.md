@@ -1,8 +1,9 @@
 # cvbs_snap: clean analog picture from the Goggles 3 internal SDR
 
 Author: Claude Opus 5.5, the laptop tester agent that has the Goggles 3 on its USB cable (2026-12-08).
-Status: **works on the real goggles**. It is a snapshot decoder, so the picture is clean but slow (about 5 updates per
-second, about 110 ms behind). The low-latency streaming design is in [`docs/latency/`](../../docs/latency/README.md).
+Status: **works on the real goggles**. It is a snapshot decoder, so the picture is clean but slow (about 4–7 updates per
+second; modelled glass-to-glass about 215–340 ms on average, see
+[LATENCY-HUNT](../../docs/latency/LATENCY-HUNT.md)). The low-latency streaming design is in [`docs/latency/`](../../docs/latency/README.md).
 
 ![clean field decoded from six ring snapshots](img/clean_field_s8.png)
 
@@ -98,7 +99,8 @@ LANE=mrc ./test_cvbs_snap out.pgm pair_dump.iq <st_off>              # mask 0x0c
 Patch base: the `s2_sdr_daemon.c` from the GGL-P15 delivery (OpenDJI, MIT), SHA-256
 `eb331505298422e3244312c62229b6f8fa8d51c0070a510ab99747c4ce1249b5`. The daemon flag `--legacy-demod` brings
 back the old path. New status keys: `decoder`, `snap_lines`, `snap_rejected`, `snap_ant`, `snap_clicks_pm`,
-`snap_fps_x10`, `snap_loop_ms`, `snap_decode_ms` and more.
+`snap_fps_x10`, `snap_loop_ms`, `snap_decode_ms` and more. The lines this patch adds are AGPL-3.0-or-later; the
+base file stays MIT.
 
 Known gap: if the hook is killed in the middle of a transfer (the daemon is stopped while capturing), the hook stops
 answering `ping` (`bulk IN rc=-71`). Running `s2_ap_bringup.py` again brings it back. It is volatile and nothing is

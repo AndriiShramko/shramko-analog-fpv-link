@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Texture score of decoded fields: per written row, the share of AC power at horizontal periods 5..16 px
 (the herringbone band, metric M1 of the stale-rows analysis), thresholded at the p99 of a clean reference field.
 Usage: python -P score.py ref.pgm a.pgm [b.pgm ...]   (also writes a side-by-side PNG of the inputs)"""

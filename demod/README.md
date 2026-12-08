@@ -1,12 +1,16 @@
 # demod — FM/NTSC analog-FPV software demodulator
 
+> **2026-12-08:** the working decoder on the goggles is [`cvbs_snap/`](cvbs_snap/README.md); the streaming contract
+> is in [`stream/`](stream/README.md); recorded I/Q is in [`data/`](data/README.md). `fm_ntsc.py` is the Python
+> reference.
+
 The signal→picture core: take complex I/Q samples of an analog FPV channel and produce video frames. It is pure
 software, has no device dependency, and is testable on **recorded** I/Q (an `.iq`/`.cfile` capture from any SDR,
 or a synthetic generator). That makes it the best place to contribute right now — no goggles and no special
 hardware are needed to work on it.
 
-It is deliberately decoupled from *where* the I/Q comes from (the goggles' radio if Phase 1 opens an authorized
-path, or an external receiver in the fallback — see [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)).
+It is deliberately decoupled from *where* the I/Q comes from (the goggles' radio through the OpenDJI radio hook
+(Phase 1 done), or an external receiver in the fallback — see [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md)).
 
 ## Pipeline (target)
 

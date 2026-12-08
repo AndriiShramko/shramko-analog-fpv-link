@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Monte-Carlo model of added latency, RF at the goggles antenna -> photon, for the radical options.
 All inputs are ESTIMATES unless marked measured. Prints min / mean / p95 / max in ms per scenario.
 Each component: ('name', kind, a, b): kind 'c' = constant a, 'u' = uniform(a, b)."""

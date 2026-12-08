@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Skeptic Monte-Carlo of the CURRENT snapshot chain, LED event -> photon at mid screen.
 Assumptions (each marked; ms):
   camera: point read once per NTSC field (16.683), pixel latency c0=1.5, exposure/2=0.5 (estimate)

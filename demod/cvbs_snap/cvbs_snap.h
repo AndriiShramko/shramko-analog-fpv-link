@@ -1,4 +1,4 @@
-/*
+/* SPDX-License-Identifier: AGPL-3.0-or-later
  * cvbs_snap.h — sync-locked snapshot decoder for analog FPV FM-CVBS (NTSC / PAL)
  *
  * Why: the Sparrow2 RXDFE ring is read in non-continuous snapshots (USB ~20 MB/s

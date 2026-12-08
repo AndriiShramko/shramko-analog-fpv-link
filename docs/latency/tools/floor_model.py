@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Monte-Carlo latency floor model: LED event -> analog NTSC camera -> RF -> goggles -> OLED photon.
 
 Everything is in milliseconds. Parameters come from:

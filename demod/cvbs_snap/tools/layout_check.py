@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Check which pairing of the 4 int16 columns of a pair-mode (mask 0x0c) ring dump gives proper complex signals.
 
 For each candidate pairing, per lane: rho = |mean(z^2)| / mean(|z|^2) after DC removal (0 = proper, 1 = real-valued),

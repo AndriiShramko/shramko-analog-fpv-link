@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """List the innermost loops (blocks that branch back to themselves or to an earlier label
 within a short span) of each function in a clang aarch64 .s file, with instruction counts
 and notable instructions.  usage: asmloops.py file.s [func_substr ...]"""

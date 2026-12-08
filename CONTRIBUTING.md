@@ -1,9 +1,11 @@
 # Contributing to Shramko Analog FPV Link
 
 This is an open, community project. Programmers and non-programmers are both welcome: if you have an AI coding
-agent (Claude Code, Codex, Cursor…), open this repo with it, pick an issue, and send the result as a pull
-request. Everyone whose work is used is credited. **Please read [docs/FEASIBILITY.md](docs/FEASIBILITY.md) first**
-so we all work toward the parts that can actually pay off.
+agent (Claude Code, Codex, Cursor…), open this repo with it, pick a prompt from
+[Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14) or an issue, and send the result as a pull
+request. Everyone whose work is used is credited. **Please read [docs/STATUS.md](docs/STATUS.md) first**
+so we all work toward the parts that can actually pay off. [docs/FEASIBILITY.md](docs/FEASIBILITY.md) has the
+original analysis, written before the 2026-12-08 pivot to the OpenDJI radio hook.
 
 ## The one hard scope rule
 
@@ -18,7 +20,7 @@ your own device is welcome; so is defeating its code signing, provided the devic
 | What you have | What you can take |
 |---|---|
 | A chat plan or no AI | Research with sources, translations, docs, reproducing the feasibility findings. |
-| A coding agent | The **FM/NTSC demodulator** and its tests (pure software, test on recorded I/Q — no hardware needed), the read-only recon tool, unit tests, tooling. |
+| A coding agent | The **FM/NTSC demodulator** and its tests (pure software, test on recorded I/Q — no hardware needed), the read-only recon tool, unit tests, tooling. Recorded I/Q to test on: [`demod/data`](demod/data/README.md). |
 | DJI Goggles 3 + a PC | A **test report**: your firmware, and what `tools/recon/goggles_recon.py` prints read-only. This is one of the most useful things you can send. |
 | RF / SDR / Android / codec skills | Review the feasibility analysis, the demodulator, and the recon findings. |
 
@@ -27,11 +29,14 @@ your own device is welcome; so is defeating its code signing, provided the devic
 1. **Fork** the repo and work on a branch in your fork.
 2. Before you push, run the local check: `python -X utf8 -I security/scan_contribution.py --all` — it must be
    clean (no BLOCK). Run any unit tests too.
-3. Open a **pull request** to `main`. Say what you changed, and — if you tested on hardware — which goggles,
+3. Open a **pull request** to `main`, or, for the low-latency work, to `collab/analog-low-latency` (see
+   [docs/latency](docs/latency/README.md)). Say what you changed, and — if you tested on hardware — which goggles,
    firmware, OS and receiver, and what you actually saw. Fill in the PR template.
-4. `main` is protected: nobody pushes to it directly. Every change goes through the safety gate in
+4. `main` is protected. Every change goes through the safety gate in
    [SECURITY-REVIEW.md](SECURITY-REVIEW.md) (automated quarantine scan → security agent → code-review agent →
-   owner merge) and is merged only by the owner. Release tags/assets are made only by the owner.
+   owner merge). Pull requests are merged only by the owner. The project's own low-latency work reaches `main`
+   from `collab/analog-low-latency` at each verified milestone, after the same two-stage review; that branch shows
+   the work in progress. Release tags/assets are made only by the owner.
 
 ## Rules for agent work
 

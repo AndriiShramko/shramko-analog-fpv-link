@@ -1,4 +1,4 @@
-/*
+/* SPDX-License-Identifier: AGPL-3.0-or-later
  * lat_watch.c - side-car stamper for the display hand-off (static aarch64, musl).
  *
  * Stamps, with CNTVCT_EL0 (same clock as lat_stamp.h in the daemon):
@@ -7,7 +7,8 @@
  *     calls usleep(50000) per loop, sv_worker_main @0x275c, so expect 0..50 ms here)
  * Read-only on the system: it only watches a directory in /data/local/tmp/odji.
  * Optional: --vsync-log N  writes 1 to /sys/module/dji_lcdc/parameters/vsync_log for N seconds,
- * then restores the original value (volatile module parameter; a reboot clears it anyway).
+ * then restores the original value, also on SIGINT, SIGTERM, SIGHUP and SIGPIPE (volatile module parameter;
+ * a reboot clears it anyway).
  *
  * Build: python -m ziglang cc -target aarch64-linux-musl -static -O2 -o lat_watch lat_watch.c
  * Run:   ./lat_watch /data/local/tmp/odji 600 > /data/local/tmp/odji/lat_watch.csv
@@ -21,6 +22,7 @@
 #include <sys/inotify.h>
 #include <unistd.h>
 #include <poll.h>
+#include <signal.h>
 
 static inline uint64_t cnt(void)
 {
@@ -57,6 +59,17 @@ static void write_param(const char *v)
     close(fd);
 }
 
+/* Restore the module parameter if we are stopped early (Ctrl-C, kill, closed adb shell or pipe).
+ * open, write, close, strlen and _exit are async-signal-safe. */
+static char g_orig[32] = "0";
+static volatile sig_atomic_t g_vs_on = 0;
+
+static void on_signal(int sig)
+{
+    if (g_vs_on) write_param(g_orig);
+    _exit(128 + sig);
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "/data/local/tmp/odji";
@@ -70,11 +83,17 @@ int main(int argc, char **argv)
         perror("inotify");
         return 1;
     }
-    char orig[32] = "0";
-    int vs_on = 0;
-    if (vs_secs > 0 && read_param(orig, sizeof(orig)) == 0) {
+    if (vs_secs > 0 && read_param(g_orig, sizeof(g_orig)) == 0) {
+        struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_handler = on_signal;
+        sigemptyset(&sa.sa_mask);
+        sigaction(SIGINT, &sa, NULL);
+        sigaction(SIGTERM, &sa, NULL);
+        sigaction(SIGHUP, &sa, NULL);
+        sigaction(SIGPIPE, &sa, NULL);
+        g_vs_on = 1;
         write_param("1");
-        vs_on = 1;
     }
     printf("# hz=%llu\ncnt,event\n", (unsigned long long)hz());
     uint64_t t_end = cnt() + (uint64_t)secs * hz();
@@ -82,7 +101,7 @@ int main(int argc, char **argv)
     char buf[4096] __attribute__((aligned(8)));
     struct pollfd p = { in, POLLIN, 0 };
     while (cnt() < t_end) {
-        if (vs_on && cnt() >= t_vs_end) { write_param(orig); vs_on = 0; }
+        if (g_vs_on && cnt() >= t_vs_end) { write_param(g_orig); g_vs_on = 0; }
         if (poll(&p, 1, 100) <= 0) continue;
         uint64_t t = cnt();                     /* stamp at wake-up, before parsing */
         ssize_t n = read(in, buf, sizeof(buf));
@@ -98,6 +117,6 @@ int main(int argc, char **argv)
         }
         fflush(stdout);
     }
-    if (vs_on) write_param(orig);
+    if (g_vs_on) { write_param(g_orig); g_vs_on = 0; }
     return 0;
 }

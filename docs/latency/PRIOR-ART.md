@@ -67,7 +67,7 @@ The same LED method gives about 20 ms for a dedicated analog goggle (SKY04X Pro 
    - RGBtoHDMI (GPL-3.0) **measured** 3.6 ms input-to-output with an oscilloscope (https://github.com/hoglet67/RGBtoHDMI/wiki/Lag-Measurement). It uses a single buffer and genlocks the HDMI clock.
    - OSSC **claims** less than 2 lines. MiSTer `vsync_adjust=2` and GBS-Control use the same ideas.
    - HDZero locks its OLED to the source inside a closed FPGA. Its analog pixel latency is about 2 ms by **analytic** estimate (whitepaper).
-   - **DJI does it too, on our own goggles.** `libOmxLiveDispSink.so` contains "Vsync Ctrl". It stops the display vsync, waits N µs and starts it again in phase with the air unit's frames (`delay %lld us and start vsync`). It resets the phase when the average phase drifts, and it picks the display timing from the source frame rate (`kDisplayRealFrameRateMap`). It imports `duss_hal_display_timing_set`, `timing_set_sync`, `wait_sync_signal`, `register_vsync_callback` and `timing_detail_get` (checked in `<lead-scratch>/display/out/libOmxLiveDispSink.{info,str}`). The code is proprietary, so we use only the interface facts.
+   - **DJI does it too, on our own goggles.** `libOmxLiveDispSink.so` contains "Vsync Ctrl". It stops the display vsync, waits N µs and starts it again in phase with the air unit's frames. It resets the phase when the average phase drifts, and it picks the display timing from the source frame rate. It imports `duss_hal_display_timing_set`, `timing_set_sync`, `wait_sync_signal`, `register_vsync_callback` and `timing_detail_get` (checked on the library from our own goggles with [`tools/elftool.py`](tools/elftool.py); that output is not published). The code is proprietary, so we use only the interface facts.
 4. **Low-latency transport.** Small device transfers with sample counters (HackRF uses 16 KiB, LimeSuite 4 KiB packets with a 64-bit counter), queued async URBs (librtlsdr), and FM discriminators that use a table instead of a division (dump978).
 
 **Why we are at about 120 ms.** The DSP is not the cause; three structural choices are.
@@ -376,7 +376,7 @@ The list is ordered by what it buys us:
 
 **T10. Genlock with DJI's own vsync control.**
 - **Sources:**
-  - DJI `libOmxLiveDispSink.so` "Vsync Ctrl" (interface facts only). It imports `duss_hal_display_timing_set`, `_timing_set_sync`, `_wait_sync_signal`, `_register_vsync_callback` and `_timing_detail_get`. Log strings show the mechanism: "stop display vsync … delay %lld us and start vsync", "Display avg phase > %d, reset vsync", "kDisplayRealFrameRateMap: real_fps -> timing".
+  - DJI `libOmxLiveDispSink.so` "Vsync Ctrl" (interface facts only). It imports `duss_hal_display_timing_set`, `_timing_set_sync`, `_wait_sync_signal`, `_register_vsync_callback` and `_timing_detail_get`. Its log messages show the mechanism: it stops the display vsync, waits a set delay and starts it again; it resets the vsync when the average phase passes a threshold; it maps the real source frame rate to a display timing.
   - tinkerglass `dispout.c` uses `timing_set` and recovers from stale timing.
   - The servo laws come from RGBtoHDMI `recalculate_hdmi_clock_line_locked_update` (average over 125 fields, lock window ±2 lines, step every 12 fields) and GBS-Control `framesync.h` `runVsync`/`vsyncPeriodAndPhase` (phase = (outStart − inStart) mod inPeriod; plausibility 47-86 Hz; two consistent measurements).
 - **Our code:** `sdr_plane_out`, in three steps.
@@ -464,7 +464,7 @@ The list is ordered by what it buys us:
 **Q9. Content guard for pair mode.**
 - **Our code:** `cvbs_snap_find_run` (L552-592) accepts any pair block outside the hard-coded window (L579). Add a check per 4 KiB block: discriminator variance ≈ 4× higher, or an H period of 488 samples, marks foreign 7.68 MS/s dual-lane data.
 
-**Q10. atan coefficients.**
+**Q10. atan coefficients.** *(Resolved: replaced with our own minimax fit, `demod/cvbs_snap/tools/atan_fit.py`, in `cvbs_snap.c` by `1aa4056`, and later in `docs/latency/tools/sline.c`.)*
 - `cvbs_snap.c` L39-52 `f_atan2` uses exactly kepyur's GPL-2.0 `atan2_bf` coefficients. The constants are low risk, but we could not confirm a public origin, so replace them with our own minimax fit or the `fm_mrc_lut.h` table.
 
 ### F: fallbacks (only if a gate fails)
@@ -572,7 +572,7 @@ The metric is the existing texture score, `demod/cvbs_snap/tools/score.py` (shar
 3. **Single-tap Gram-Schmidt I/Q correction per lane** (libosmo-dsp model I′ = I(1+mag), Q′ = Q + phase·I). Pass: texture at or below the clean single-antenna p99 in MRC on `t_a0c` and `b5_0c`, *and* per-lane sync heights within 10 % of each other.
 4. **Multi-tap widely-linear compensator** (3-7 conjugate taps), only if step 3 helps partly, which would mean the imbalance is frequency-dependent.
 5. **Gain state.** One verifier kept open that textured captures sit 2-6 dB higher digitally (an RF gain state with broken quadrature). In an RF window, compare texture at a fixed lower gain (Q7) and at a realistic −55 to −75 dBm.
-6. **Combiner.** Once 2-4 make the chains match, retry per-line or per-block **selection** by noise band (Q3). Keep MRC off by default (patent and evidence).
+6. **Combiner.** Once 2-4 make the chains match, retry per-line or per-block **selection** by noise band (Q3). Make selection, not MRC, the default (patent and evidence); today's snapshot decoder still defaults to MRC with a one-antenna fallback (`CVBS_SNAP_LANE_DIV`).
 7. **Housekeeping:**
    - Q1 parity per side (the lower-half x.5 rounding; not MRC-specific, but it lands where the defect is reported).
    - Q9 guard against foreign pair-mode blocks.
@@ -699,11 +699,11 @@ Our repo is AGPL-3.0. "Port" means code may be copied or adapted, keeping the or
 | **Port (GPLv3 family, compatible via AGPLv3 §13)** | SDRangel (GPL-3.0-or-later), sigutils `tvproc.c` (**LGPL-3.0-only**), SDR++ (GPL-3.0), C5VRX (**GPL-3.0-only**: derived parts keep -only terms), ld-decode / ld-dropout-correct / vhs-decode (GPL-3.0), fpv-drone-analog-rs (GPL-3.0), RGBtoHDMI, OSSC, GBS-Control, MiSTer Main, PixelPilot_rk, wfb-ng, QOpenHD, msp-osd (GPL-3.0; the GitHub API does not say "only" or "or-later": keep notices), RenderingX (LGPL-3.0), VOLK (LGPL-3.0-or-later), GNU Radio (GPL-3.0-or-later) | Keep notices and file headers |
 | **Port (GPL-2.0-or-later, used under GPL-3.0)** | librtlsdr, HackRF firmware, dump978, libosmo-dsp | Keep notices |
 | **Port (permissive)** | OpenDJI (MIT), HDZero firmware (MIT), liquid-dsp (MIT), rx5808 (MIT), hx-esp32 (MIT), OpenIPC latency-probe (MIT), suhocki **scripts only** (MIT; its binaries are AGPL), libhackrf / libairspy (BSD-3), G2GDelay (BSD-3: reproduce the TUM copyright exactly; ignore the stray "ANU"), LimeSuite / CMSIS-DSP (Apache-2.0) | Keep copyright and license text |
-| **Ideas only (GPL-2.0-only or other incompatible terms)** | kepyur, fpvDROID, PlayRX, FPV-PitScope, wifi-sdr / devourer, juliensnz `kepyur-macos.patch`, Pixelworks Iris5 kernel driver, Groovy_MiSTer, EZ-WifiBroadcast, WinUAE (GPL-2.0); RubyFPV (custom licence, military-use ban); PySDR (CC BY-NC-SA 4.0) | Reimplement from the description; never paste code. **Our `f_atan2` coefficients equal kepyur's `atan2_bf`: replace them with our own fit (Q10)** |
+| **Ideas only (GPL-2.0-only or other incompatible terms)** | kepyur, fpvDROID, PlayRX, FPV-PitScope, wifi-sdr / devourer, juliensnz `kepyur-macos.patch`, Pixelworks Iris5 kernel driver, Groovy_MiSTer, EZ-WifiBroadcast, WinUAE (GPL-2.0); RubyFPV (custom licence, military-use ban); PySDR (CC BY-NC-SA 4.0) | Reimplement from the description; never paste code. Our old `f_atan2` coefficients equalled kepyur's `atan2_bf`; they were replaced with our own fit (Q10, `1aa4056`) |
 | **Care** | MiSTer `ascal.vhd` (informal "freely distributed and used for any purpose" notice) | Ideas fine; ask before copying code |
-| **Facts only** | ggurov and wdunn001 repos (no license); DJI binaries (`libOmxLiveDispSink`, `libduml_hal`, `test_disp`, `mod_sdr_view` disassembly): function names and observed behaviour for interoperability; natartos' descriptor offsets were themselves inferred from `test_disp` | No code copied from DJI binaries |
+| **Facts only** | ggurov and wdunn001 repos (no license); DJI binaries (`libOmxLiveDispSink`, `libduml_hal`, `test_disp`): function names and observed behaviour for interoperability; natartos' descriptor offsets were themselves inferred from `test_disp` | No code copied from DJI binaries |
 | **Closed** | Visor, rapidFIRE, TBS Fusion, ClearView | Public numbers only |
-| **Patents** | US9813659B1 (Performance Drone Works, active, est. to 2036-05-22): claim 1 covers signal-strength-weighted mixing of synchronised signals from several receivers. Expired and free to use: US5335010, US5818543 (lapsed 2006), US6441847 (expired 2018), US5402451 | Default to selection diversity. Get a legal check before shipping or advertising power-weighted MRC (`disc_mrc4`, M7 LUT-MRC). Not legal advice |
+| **Patents** | US9813659B1 (Performance Drone Works, active, est. to 2036-05-22): claim 1 covers signal-strength-weighted mixing of synchronised signals from several receivers. Expired and free to use: US5335010, US5818543 (lapsed 2006), US6441847 (expired 2018), US5402451 | Default to selection diversity (the streaming path is designed for it; today's snapshot decoder still defaults to power-weighted MRC with a one-antenna fallback). Get a legal check before shipping or advertising power-weighted MRC (`disc_mrc4`, M7 LUT-MRC). Not legal advice |
 
 Our own new code is AGPL-3.0, written clean-room: `fm_mrc_lut.h`, `cvbs_stream.c`, `sdr_plane_out`, the AP stream command, and the instrumentation.
 
@@ -712,5 +712,5 @@ Our own new code is AGPL-3.0, written clean-room: `fm_mrc_lut.h`, `cvbs_stream.c
 **One-line decision for the lead:**
 - **Build order:** G1 → G2 → T2 + T3 + T4 → T5 + T6 → T7 → T12 → T10, with T1 as a few hours' interim.
 - **Start now, offline:** Q1, Q2 and Q9.
-- **Diversity:** selection, not MRC.
+- **Diversity:** selection, not MRC, for the streaming path. Today's snapshot default (`CVBS_SNAP_LANE_DIV`) is still MRC with a one-antenna fallback.
 - **Owner's hands:** only for drone windows and one glass-to-glass session.

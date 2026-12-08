@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Accuracy of discriminator options vs exact atan2 (codes: 127 == pi).
 A: current fm_s8_ap.h (256-entry atan(min/max) LUT + UDIV), re-implemented bit-exact.
 B: proposed CLZ-normalised 64x64 quadrant LUT (no divide), as in m7_kernels.c disc_q().

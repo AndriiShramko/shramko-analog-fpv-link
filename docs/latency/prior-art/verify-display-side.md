@@ -32,9 +32,9 @@ not touch the goggles. Verdicts: **confirmed**, **partly**, **refuted**, **unver
    even the best snapshot misses V-sync about 29 % of the time. Only moving the ring, streaming continuously, or a
    cross-snapshot flywheel driven by M7 timestamps can fix it.
 5. **The lanes missed DJI's own genlock on this hardware.** `libOmxLiveDispSink.so` contains a "Vsync Ctrl" that:
-   - stops display vsync, waits N µs and restarts it ("delay %lld us and start vsync");
+   - stops display vsync, waits N µs and restarts it (a log line reports the delay in µs);
    - resets the phase when the average phase or latency leaves a threshold;
-   - maps the real source fps to a display timing ("kDisplayRealFrameRateMap: real_fps %.8f -> timing %d").
+   - maps the real source fps to a display timing (a log line reports the frame rate and the timing it picked).
 
    It imports `duss_hal_display_timing_set_sync`, `duss_hal_display_wait_sync_signal` and
    `duss_hal_display_register_vsync_callback`, and no qsync call. This is a production genlock path. It is a safer
@@ -139,11 +139,11 @@ not touch the goggles. Verdicts: **confirmed**, **partly**, **refuted**, **unver
 
 - **M1. DJI "Vsync Ctrl" in `libOmxLiveDispSink.so`**, our own goggles' library. It genlocks the panel to the drone
   camera frame clock:
-  - "stop display vsync" → "delay %lld us and start vsync";
-  - "Display avg phase > %d, reset vsync";
-  - "kDisplayRealFrameRateMap: real_fps -> timing" from `display_frame_rate_map.json`;
-  - "[Disp Profile] min/max/avg-disp-latency";
-  - "Repeat frame display".
+  - it stops the display vsync, waits a set delay in µs, then starts it again;
+  - it resets the vsync when the average display phase passes a threshold;
+  - it maps the real source frame rate to a display timing, using a table from `display_frame_rate_map.json`;
+  - it logs a display-latency profile (minimum, maximum and average);
+  - it logs when a frame is shown again (a repeated frame).
 
   Imports: `duss_hal_display_timing_set_sync`, `duss_hal_display_wait_sync_signal`,
   `duss_hal_display_register_vsync_callback`. Strings are at `libOmxLiveDispSink.str` offsets 0x2fabd, 0x308f3-0x30b55

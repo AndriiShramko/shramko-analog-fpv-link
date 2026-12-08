@@ -1,4 +1,4 @@
-/*
+/* SPDX-License-Identifier: AGPL-3.0-or-later
  * sline.c - prototype STREAMING line decoder for FM-CVBS (NTSC/PAL) at 15.36 MSPS.
  * Chunks of samples in (any size, e.g. one USB URB), finished video lines out as soon
  * as the last sample of a line's active part has been processed.
@@ -62,6 +62,7 @@ typedef struct {
     uint32_t h_found, lines_out, lines_rej, lines_fly, v_found;
 } sline_t;
 
+/* atan polynomial: our own minimax fit, the same as in demod/cvbs_snap/cvbs_snap.c (tools/atan_fit.py). */
 static inline float f_atan2(float y, float x)
 {
     float ax = __builtin_fabsf(x), ay = __builtin_fabsf(y);
@@ -70,7 +71,7 @@ static inline float f_atan2(float y, float x)
     float mx = swap ? ay : ax;
     float a = mn / (mx + 1e-20f);
     float s = a * a;
-    float r = ((-0.0464964749f * s + 0.15931422f) * s - 0.327622764f) * s * a + a;
+    float r = (((-3.898638114e-02f * s + 1.462642699e-01f) * s - 3.211748898e-01f) * s + 9.992138147e-01f) * a;
     r = swap ? 1.57079632679489f - r : r;
     r = (x < 0.0f) ? 3.14159265358979f - r : r;
     r = (y < 0.0f) ? -r : r;

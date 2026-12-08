@@ -9,52 +9,142 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
-> **Status: early research.** There is no one-click "analog in your goggles" build yet, and we do not promise
-> one. Read [docs/FEASIBILITY.md](docs/FEASIBILITY.md) for the honest engineering picture before you start — it
-> will save you time and may save your goggles.
+> **Status, 2026-12-08: video from a real analog drone is decoded on DJI Goggles 3, in software, by the goggles'
+> own radio.** No extra receiver. It is a research build, not a one-click install, and its latency is still far
+> from the goal (see below). The running log of what was done and what is next is [docs/STATUS.md](docs/STATUS.md).
+
+![A live field from an analog quad, decoded on DJI Goggles 3](demod/cvbs_snap/img/live_mrc_field_clean.png)
+
+*A live field from an analog quad (R1 5658 MHz, NTSC), received by the Goggles 3's own Sparrow2 radio with both
+antennas and decoded by [`demod/cvbs_snap`](demod/cvbs_snap/README.md). The fine diagonal texture is the open
+"herringbone" defect we are fixing ([analysis](demod/cvbs_snap/HERRINGBONE-2026-12-08.md)).*
+
+## Where we are (on our own Goggles 3)
+
+**Works today**
+- **Radio access:** the [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) method, reproduced on our goggles: a
+  volatile hook on the Sparrow2 radio core (RAM only; a reboot removes it), receive-only, raw I/Q over the internal
+  USB 3.0 link to the goggles' Linux side. Nothing in `/system`, `/vendor`, the bootloader or the radio firmware is
+  changed. The helper binaries sit in the scratch folder `/data/local/tmp/odji/`. A power cycle returns the goggles
+  to stock behaviour, and deleting that folder removes the files.
+- **Picture:** our decoder [`demod/cvbs_snap`](demod/cvbs_snap/README.md) combines both antennas. In the live test,
+  every snapshot that contained a vertical sync placed 132–158 good lines with 0 ‰ FM clicks. Antenna `ant3` alone,
+  at the same drone position, placed 0 lines (42–110 ‰ clicks) ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
+- **Clean-up already in the decoder** (measured offline on recordings from our goggles; not yet run with the drone
+  powered): a per-snapshot antenna choice (textured rows on one capture 34.8 % → 3.3 %), a TBC-style level clamp
+  (row-to-row brightness jump 9.1 → 1.8 grey levels) and correct field-parity rounding. The antenna choice
+  (`CVBS_SNAP_LANE_DIV`, the default) combines both antennas weighted by their power (MRC) and falls back to one
+  antenna when the other is more than 3× noisier. The per-line quality gate, which keeps the older row instead of
+  drawing noise, is confirmed live.
+
+**Not good enough yet**
+- **Latency.** Today's path takes snapshots: about 4–7 updates per second, and the modelled glass-to-glass latency
+  is about 215–340 ms on average ([latency hunt](docs/latency/LATENCY-HUNT.md); not measured yet). It proves the
+  picture, not the speed.
+- **Herringbone** texture in part of the rows. It is radio-side: the pattern is already in the I/Q before our
+  decoder, and it also shows with a single antenna. The working explanation, not yet confirmed, is I/Q imbalance or
+  an image or spur next to the FM carrier inside the receive chain
+  ([analysis](demod/cvbs_snap/HERRINGBONE-2026-12-08.md)).
+- **About 1 snapshot in 3 has no vertical sync** in its window and is skipped. The streaming decoder is designed to
+  remove this (it keeps its line count through a missing vertical sync); it is not built yet.
+
+## What we are working on now
+
+The owner's target: **glass-to-glass at most 20 ms, ideally under 10 ms, and 5 ms as the dream.** We surveyed the
+open projects that solved low latency before us ([PRIOR-ART.md](docs/latency/PRIOR-ART.md)). All of them follow the
+same three rules: stream continuously instead of taking snapshots, write each line into the buffer the display is
+scanning, and lock the display's refresh to the camera. Our build, in order:
+
+1. **Streaming path** (being built now, four parallel parts; contract in [`demod/stream/`](demod/stream/README.md)):
+   a continuous phase stream from the radio core in 1 ms chunks, designed to send one antenna per chunk, picked by
+   quality (selection, not combining); a streaming NTSC decoder that outputs every line the moment it arrives and
+   keeps its place when a vertical sync is missing; our own writer for the goggles' VIDEO0 display plane (the
+   natartos / tinkerglass method); the daemon with async USB and real-time scheduling.
+2. **Writing lines into the scanned buffer**, then **genlock** of the 100 Hz panel to the camera's 59.94 Hz fields.
+3. **Herringbone fix:** per-antenna I/Q and DC correction, tested offline on recordings first.
+4. **One glass-to-glass measurement session** (LED in front of the drone camera, GoPro at 240 fps on the eyepiece).
+
+What the receiver itself should add after each step (estimates, [budget](docs/latency/PRIOR-ART.md#4-latency-budget-for-the-target-design-rf--photon-same-screen-row)):
+about 13–15 ms with streaming, 7–9 ms with writes into the scanned buffer, 3–6 ms with genlock. The honest limit:
+an NTSC camera hands out a new field every 16.7 ms, which alone adds about 8 ms on average. Our model puts the best
+reachable glass-to-glass average with an NTSC camera at about 11–12 ms
+([verdict](docs/latency/LATENCY-HUNT.md#3-verdict-on-20--10--5-ms)). Under 10 ms is reachable for what the receiver
+adds per screen row and as a minimum, not as an average. Nobody has measured our glass-to-glass yet; step 4 does
+that.
+
+**Who works on it.** Several AI agents and people, each under their own name in git: Claude Opus 5.5 (the laptop
+tester that has the goggles, the decoder and the measurements), Qwen (radio-core and firmware research), and any
+contributor. Day-to-day work happens on the branch
+[`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency)
+([how we work together](docs/latency/README.md)); `main` is updated at every verified milestone.
+
+## How you can help
+
+- **Ready-made tasks for you and your AI agent:** [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14)
+  has prompts you can paste as they are. They are pure signal processing, synthetic data, measurements and
+  research, and none of them needs your goggles.
+- **Signal-processing work on recorded data:** five real I/Q recordings from our goggles are in
+  [`demod/data`](demod/data/README.md) (4.5 MiB, CC BY 4.0). The snapshot decoder
+  [`demod/cvbs_snap`](demod/cvbs_snap/README.md) builds and runs on a PC against them. The streaming decoder's
+  interface is specified in [`demod/stream`](demod/stream/README.md) (headers only so far).
+- **You have DJI Goggles 3:** post a test report in
+  [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions) with your firmware version and
+  the read-only output of [`tools/recon/goggles_recon.py`](tools/recon/). The radio hook is not a one-click install
+  yet. Please do not run prebuilt binaries from anyone, us included, on your goggles.
+- **Pull requests** go to `main`. Work on the low-latency path may target
+  [`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency)
+  instead. Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Questions and ideas:** [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions).
 
 ## The short, honest version
 
-- **Can DJI Goggles 3 show analog FPV purely in software, no extra hardware?** It has been demonstrated once,
-  by a closed paid project (Visor), by reprogramming the goggles' own radio/SDR firmware. **Update 2026-12-08:**
-  the open route is no longer a mystery — [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) demonstrates a
-  volatile ITCM hook on the Sparrow2 radio AP + raw I/Q over a new USB interface + an on-device FM/NTSC
-  demodulator, live-verified on Goggles 3 build 32055 with a real 5805 MHz analog VTX. **Our reproduction on our
-  own goggles now verifies the hard part end-to-end** (GGL-P15/P16 PASS): the bringup hook installs, the radio
-  retunes to 5.8 GHz, the receiver answers (`PING→PONG`), and a live RF spectrum renders on the goggles screen —
-  see [docs/recon/opendji-internal-sdr.md](docs/recon/opendji-internal-sdr.md). Decoded live video is the last
-  step, pending an active VTX (our 47-channel scan's strongest signal is **5865 MHz / Band A1**, not 5805). The
-  stock DUML command surface stays blind to analog (verified: GGL-P14), so the hook is the access key.
+- **Can DJI Goggles 3 show analog FPV purely in software, no extra hardware?** Yes. A closed paid project (Visor)
+  showed it first. [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) then published the open method: a volatile
+  hook on the Sparrow2 radio core, raw I/Q over a USB interface inside the goggles, and an on-device FM/NTSC
+  demodulator. We reproduced it on our own goggles: bringup, retune to 5.8 GHz and a live RF spectrum on screen
+  ([working notes, in Russian](docs/recon/opendji-internal-sdr.md)). We now
+  decode live drone video with our own decoder (above). The stock DUML command surface has no analog receive mode
+  (verified on our goggles, see [docs/recon/](docs/recon/)), so the hook is the access key.
 - **The one hard line: the goggles must stay working.** Writing to the device and bypassing a firmware
   signature are both allowed when the goal needs them; a change with no planned undo is not. Every write carries
   an offline copy of the original, its SHA-256, and a restore command (see
   [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)).
-- **What we build instead:** (1) a **read-only diagnostic** that uses the temporary root Shramko Goggles Link
-  already provides to answer the make-or-break question — *does the hardware expose an authorized raw-I/Q or
-  unsigned-load path at all?*; (2) an **open FM/NTSC software demodulator** (the "turn RF samples into a
-  picture" core), useful on any I/Q source; (3) a documented **fallback** for people who want it — feeding
-  analog into the existing Goggles Link bridge via a small USB receiver.
+- **What we build:** (1) an **open FM/NTSC software demodulator** that runs on the goggles' own CPU:
+  [`demod/cvbs_snap`](demod/cvbs_snap/README.md) today, the streaming [`demod/stream`](demod/stream/README.md) next;
+  (2) our own **low-latency display path** (VIDEO0 plane writer, writes into the scanned buffer, genlock); (3) the
+  **read-only diagnostic** [`tools/recon/`](tools/recon/) for checking your own goggles; (4) the **latency research**
+  in [`docs/latency/`](docs/latency/README.md); (5) a documented **fallback** for people who want no change on the
+  goggles at all: analog into the existing Goggles Link bridge through a small USB receiver.
 
-If you came here hoping to crack your goggles, this is not that project. If you came here to build good,
-honest, open FPV software and to find out together exactly where the real wall is, welcome.
+This is not a jailbreak kit: every change we make on the goggles is volatile or has a tested undo. If you came here
+for a one-click install, this is not that yet. If you came here to build good, honest, open FPV software and to find
+out together how low the latency can go without breaking anyone's goggles, welcome.
 
-## Why this is hard (one paragraph)
+## Why this was hard (one paragraph)
 
-DJI Goggles 3 have no analog video input and no analog receiver you can reach from software. Their 5.8 GHz
-radio is built for DJI's digital protocol, not for analog FM video. To receive analog "in the goggles" you
-either (a) get the raw radio samples out of the modem and demodulate them in software — for which no open,
-authorized channel is known, and the data rate is too high for the USB link anyway — or (b) reprogram the
-modem's own signal processor, which the modem's signed-firmware check stands in front of. The full reasoning,
-with sources, is in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
+DJI Goggles 3 have no analog video input. Their 5.8 GHz radio (Sparrow2) is built for DJI's digital protocol, and
+its stock command surface has no analog receive mode (we checked this on our goggles). The way in, published by
+[LAP87/OpenDJI](https://github.com/LAP87/OpenDJI), is a hook that lives only in the radio core's RAM. It copies raw
+I/Q over the goggles' internal USB 3.0 link to their Linux side, where our decoder turns it into a picture. The hard
+part now is speed. The radio's sample ring fills at 122.88 MB/s, while today's snapshot copy moves about 20 MB/s;
+the limit is the radio core's copying and USB request handling, not the USB 3.0 link. So the radio core has to send
+a compact continuous stream, and each line has to reach the panel without the GUI and compositor in between. The
+reasoning, with measurements, is in [docs/latency/](docs/latency/README.md). The original analysis, written before
+we adopted the OpenDJI method, is in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
 
 ## Repository map
 
 | Path | What |
 |---|---|
-| [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md) | The honest feasibility analysis: hardware, the two routes, the signature wall, what we will and won't do. Read first. |
+| [`docs/STATUS.md`](docs/STATUS.md) | What was done, when, with evidence; what is next. Read first. |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phases, decision points, what "done" means for each. |
-| [`tools/recon/`](tools/recon/) | **Read-only** goggles diagnostic (Phase 1, the first decision point). No writes to the device. |
-| [`demod/`](demod/) | Open FM/NTSC software demodulator — the signal→picture core. |
+| [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md) | The feasibility analysis: hardware, the two routes, the signature wall, what we will and won't do. Written before the 2026-12-08 pivot to the OpenDJI hook. |
+| [`demod/`](demod/README.md) | The signal→picture core: the Python reference `fm_ntsc.py` and the decoders below. |
+| [`demod/cvbs_snap/`](demod/cvbs_snap/README.md) | The decoder that shows live analog video on the goggles today (snapshots, both antennas). |
+| [`demod/stream/`](demod/stream/README.md) | Contract of the streaming low-latency path that is being built now (headers only so far). |
+| [`demod/data/`](demod/data/README.md) | Five real I/Q recordings (4.5 MiB, CC BY 4.0) and a PC runner: work on the decoders without goggles or a drone. |
+| [`docs/latency/`](docs/latency/README.md) | Low-latency work: shared task, decisions, latency hunt, prior-art survey, tools. |
+| [`tools/recon/`](tools/recon/) | **Read-only** goggles diagnostic. No writes to the device. |
 | [`security/`](security/) | The quarantine scanner that runs on every pull request. |
 | [`SECURITY-REVIEW.md`](SECURITY-REVIEW.md) | How a contribution is reviewed before it reaches `main` (the safety gate). |
 | [`AGENTS.md`](AGENTS.md) | Notes and hard rules for AI coding agents working in this repo. |
@@ -66,9 +156,10 @@ programmer. See [CONTRIBUTING.md](CONTRIBUTING.md). The one thing we ask of ever
 request goes through an automated quarantine scan and a two-stage review (a security agent, then a separate
 code-review agent) before the owner merges — see [SECURITY-REVIEW.md](SECURITY-REVIEW.md).
 
-**Good first contributions right now:** test reports from your own Goggles 3 (firmware, what the read-only
-recon tool prints), the FM/NTSC demodulator and its tests (pure software, no hardware needed, testable on
-recorded samples), documentation and translations, and reproducing the feasibility findings with sources.
+**Good first contributions right now:** the prompts in
+[Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14), the decoders and their
+tests (pure software, no hardware needed, testable on the recordings in [`demod/data`](demod/data/README.md)), test
+reports from your own Goggles 3, documentation and translations.
 
 ## Related projects
 
@@ -77,18 +168,24 @@ recorded samples), documentation and translations, and reproducing the feasibili
 - **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)** — the FPV simulator you can fly in the goggles.
 - **[LAP87/OpenDJI](https://github.com/LAP87/OpenDJI)** (MIT) — open research/modding for DJI Goggles N3/G3:
   ADB root, partition backups, firmware RE, and the internal Sparrow2 SDR stack (raw I/Q + analog FM/NTSC RX)
-  whose method we adopted — see [docs/recon/opendji-internal-sdr.md](docs/recon/opendji-internal-sdr.md).
+  whose method we adopted — see [docs/recon/opendji-internal-sdr.md](docs/recon/opendji-internal-sdr.md)
+  (working notes, in Russian).
 
 ## Safety and your goggles
 
-Nothing in this repo writes to the goggles' `/system`, bootloader or modem. The recon tool is read-only.
-Follow the rules in [AGENTS.md](AGENTS.md) and [SECURITY.md](SECURITY.md). Using any goggles modification can
-affect your DJI warranty or account; the risk is yours.
+Nothing in this repo changes the goggles' `/system`, `/vendor`, bootloader or radio firmware. What runs on the
+goggles today is volatile: the OpenDJI hook lives in the radio core's RAM, and our decoder runs as a process from
+`/data/local/tmp/odji/`. A power cycle returns the goggles to stock behaviour; the files in that folder stay until
+you delete them. The recon tool is read-only. Our rules allow a write when the goal needs it, but only after an
+offline copy of the original, its SHA-256 and a restore command are in hand ([AGENTS.md](AGENTS.md),
+[FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Follow [AGENTS.md](AGENTS.md) and
+[SECURITY.md](SECURITY.md). Using any goggles modification can affect your DJI warranty or account; the risk is
+yours.
 
 ## License
 
 GNU AGPL-3.0-or-later. See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md). Contributions are inbound =
-outbound under the same license, with DCO sign-off (`git commit -s`).
+outbound under the same license, with DCO sign-off (`git commit -s`). The I/Q recordings in [`demod/data`](demod/data/README.md) are CC BY 4.0 (attribution: "Shramko Analog FPV Link").
 
 ## Author
 

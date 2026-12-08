@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Cortex-M7 cost study of FM discriminator kernels (compile only, never run on the goggles).
  * old_s8_loop : the inner loop of run_iq_demod_s8 (s2_ap_hook.c:491-509) with fm_s8_ap.h
  * new_mrc_d2  : proposed MRC (2 antennas) + 2:1 decimation, SMUAD/SMUSDX, CLZ-normalised 64x64 LUT

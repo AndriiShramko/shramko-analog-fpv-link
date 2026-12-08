@@ -1,16 +1,19 @@
 # Third-party projects
 
-Nothing from these is vendored into this repo yet. They are referenced for research and (for the fallback path)
-as the reused base. If/when any source is incorporated, it will be pinned to a commit here and its license and
-attribution kept, and device binaries will be built from source with hashes in a `SHA256SUMS.txt` — never shipped
-as prebuilt blobs.
+No third-party source tree is vendored into this repo. The one piece of third-party code we carry is
+[`demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch`](demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch), a patch
+against OpenDJI's MIT `sdr/s2_sdr_daemon.c`. Its context lines are OpenDJI code (MIT); the lines it adds are ours
+(AGPL-3.0-or-later). Other projects are referenced for research and (for the fallback path) as the reused base.
+When any source is incorporated, it is pinned to a commit here with its licence and attribution, and device
+binaries are built from source with hashes in a `SHA256SUMS.txt`, never shipped as prebuilt blobs.
 
 | Project | Use here | License (verify at source) |
 |---|---|---|
+| [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) | Base of the radio path: the Sparrow2 RAM hook, `s2_sdr_daemon` (our patch base, SHA-256 `eb331505298422e3244312c62229b6f8fa8d51c0070a510ab99747c4ce1249b5`) and the UI mods, including `mod_sdr_view`. | MIT (keep its copyright notice) |
 | [AndriiShramko/shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) | Base: temporary root, USB transport, on-goggles receiver (reused for recon and the fallback bridge). | AGPL-3.0-or-later |
 | [Ammaar-Alam/goggles-bridge](https://github.com/Ammaar-Alam/goggles-bridge) | Reference: DJI USB video-input protocol research. | see repo |
-| [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | see repo |
-| [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | see repo |
+| [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
+| [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
 ## Prior art studied for the latency work (2026-12-08)
@@ -23,14 +26,25 @@ The full survey and its licence table are in [docs/latency/PRIOR-ART.md](docs/la
 | Port, GPLv3 family (compatible through AGPLv3 §13) | SDRangel ATV demod (GPL-3.0-or-later), sigutils `tvproc.c` (LGPL-3.0-only), SDR++ `atv_decoder` (GPL-3.0), ld-decode / vhs-decode (GPL-3.0), RGBtoHDMI, OSSC, GNU Radio | Copy or adapt; keep notices and file headers |
 | Port, permissive | OpenDJI (MIT), HDZero firmware (MIT), liquid-dsp (MIT), G2GDelay (BSD-3), CMSIS-DSP (Apache-2.0) | Keep copyright and licence text |
 | Ideas only | kepyur, fpvDROID, PlayRX (GPL-2.0-only); RubyFPV (custom licence) | Reimplement from a description; never paste code |
-| Facts only | DJI binaries (`libOmxLiveDispSink`, `libduml_hal`, `mod_sdr_view`) | Function names and observed behaviour for interoperability; no code, no string or DT dumps |
+| Facts only | DJI binaries (`libOmxLiveDispSink`, `libduml_hal`, `test_disp`); ggurov and wdunn001 repos (no licence) | Function names and observed behaviour for interoperability; no code, no string or DT dumps |
+
+A full text dump of DJI's `dji_sdrs_agent` binary used to be in `docs/recon/`. It has been removed: it is kept
+locally and not published, because it is DJI text. The facts other docs draw from it stay in those docs.
 
 Our clean-room kernel [`fm_mrc_lut.h`](docs/latency/prior-art/kernel/fm_mrc_lut.h) is AGPL-3.0-or-later and lists the
-papers and projects its ideas come from. One finding to fix: the polynomial coefficients of `f_atan2` in
-`demod/cvbs_snap/cvbs_snap.c` match kepyur's GPL-2.0-only `atan2_bf`, so they are being replaced with our own fit.
+papers and projects its ideas come from. One finding is fixed: the polynomial coefficients of `f_atan2` matched
+kepyur's GPL-2.0-only `atan2_bf`. They were replaced with our own minimax fit
+([`demod/cvbs_snap/tools/atan_fit.py`](demod/cvbs_snap/tools/atan_fit.py); max error 8.1e-5 rad against 2.0e-4
+before) in `demod/cvbs_snap/cvbs_snap.c` by commit `1aa4056`, and later in `docs/latency/tools/sline.c`, before this
+branch reached `main`. The earlier commits that still contain the old coefficients (`e837ec5`, `3469d10`) stay in
+the history on purpose: we keep every agent's commits visible.
 
-Patent note: US9813659B1 (active) claims signal-strength-weighted mixing of synchronised receivers. Our default
-diversity mode is therefore **selection** (`CVBS_SNAP_LANE_DIV`), not power-weighted MRC. Not legal advice.
+Patent note: US9813659B1 (active, estimated to 2036-05-22) claims signal-strength-weighted mixing of synchronised
+receivers. Today's snapshot decoder still combines both antennas by power-weighted MRC in its default mode:
+`CVBS_SNAP_LANE_DIV` uses one antenna alone only when the other is more than 3× noisier. The streaming path is
+designed for selection: one antenna per chunk (`PH_FLAG_SELECT` in
+[`demod/stream/stream_ph.h`](demod/stream/stream_ph.h)); its MRC flag is an experiment and off by default. Two items
+are still open: making selection the default, and a legal check before any release. Not legal advice.
 
 DJI is a trademark of its owner. This project is independent and unofficial. Do not submit DJI firmware, SDK
 code, or leaked keys.

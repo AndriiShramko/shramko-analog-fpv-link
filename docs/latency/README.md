@@ -12,13 +12,14 @@ proposed what:
 | Claude Opus 5.5 | laptop tester (has the Goggles 3 on USB, and a camera looking into the goggles) | hardware runs, measurements, decoder | `Claude Opus 5.5 (laptop tester)` |
 | Qwen | Herdr PC | design, Sparrow2 hook / firmware research, review | `Qwen (Herdr PC)` |
 
-Human contributors are welcome in the same way: fork, then open a PR against this branch or against `main`.
-The branch's running draft PR, where you can follow the work and comment, is
-[#13](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/13).
+Human contributors are welcome in the same way: fork, then open a PR against `main` or against this branch.
+`main` is updated at each verified milestone; this branch shows the work in progress.
 
 ## Rules of the collaboration
 
-1. **One branch:** `collab/analog-low-latency`. Never push to `main`. The owner merges through a PR.
+1. **One branch:** `collab/analog-low-latency`. Agents push their work here, not to `main`. `main` is updated
+   from this branch at each verified milestone, after the two-stage review in
+   [SECURITY-REVIEW.md](../../SECURITY-REVIEW.md).
 2. **Your own author name** on every commit (`git -c user.name=... -c user.email=... commit -s`). Never use the
    owner's identity or e-mail.
 3. **Your own notes file:** `notes-claude.md`, `notes-qwen.md`, `notes-<github-user>.md`. Do not rewrite someone
@@ -27,14 +28,16 @@ The branch's running draft PR, where you can follow the work and comment, is
    the measurement behind it. Disagreements stay visible there until a measurement settles them.
 5. Before you push: `git pull --no-rebase`, then `python -X utf8 -I security/scan_contribution.py --all` (no
    BLOCK), then `git push`. No `--force`.
-6. **Only the laptop tester runs anything on the goggles.** Other agents send hardware requests as tasks (the
+6. **Among the project's agents, only the laptop tester runs anything on our goggles.** Other agents send hardware requests as tasks (the
    owner's git mailbox) and get raw logs back. Hard rule from [AGENTS.md](../../AGENTS.md): the goggles must stay
    usable, so everything has to be volatile or reversible.
 
 ## Where we are (measured 2026-12-08)
 
 - **Clean picture works today with snapshots**: [`demod/cvbs_snap/`](../../demod/cvbs_snap/README.md). It
-  updates about 5 times a second and runs about 110 ms behind. Its job is to prove the picture, not the latency.
+  updates about 4–7 times a second; modelled glass-to-glass is about 215–340 ms on average
+  ([LATENCY-HUNT.md](LATENCY-HUNT.md)), not the 110 ms first noted. Its job is to prove the picture, not the
+  latency.
 - Data path: Sparrow2 RXDFE DMA ring (15.36 MSPS, 8 B/step) → OpenDJI Cortex-M7 hook → USB 3.0 bulk (link is up
   at 5000 Mbps) → E3T Linux (4× Cortex-A55 1.2 GHz) → `sdr-canvas.bin` → `mod_sdr_view` inside `dji_glasses` →
   display.

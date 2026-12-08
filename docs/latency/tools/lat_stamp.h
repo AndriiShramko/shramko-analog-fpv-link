@@ -1,4 +1,4 @@
-/*
+/* SPDX-License-Identifier: AGPL-3.0-or-later
  * lat_stamp.h - per-stage latency stamps for s2_sdr_daemon (freestanding, aarch64, no libc).
  *
  * Clock: the ARMv8 generic timer virtual counter CNTVCT_EL0 (Linux enables EL0 access for the

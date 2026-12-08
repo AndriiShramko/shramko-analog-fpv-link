@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Minimal FDT (dtb) -> dts-like text dumper. Usage: fdt.py file.dtb > out.dts"""
 import struct, sys
 
