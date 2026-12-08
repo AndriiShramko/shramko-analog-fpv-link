@@ -1,0 +1,84 @@
+# OpenDJI — внутренний Sparrow2 SDR: готовый «ключ доступа» к аналогу 5.8 ГГц
+
+Источник: **LAP87/OpenDJI** (MIT), https://github.com/LAP87/OpenDJI — открытые исследования/моддинг
+для DJI Goggles N3 (`e3t_zv300`) и Goggles 3 (`e3t_zv902`). Клон: `refs/OpenDJI` (shallow).
+Активный (коммиты 07–08.12.2026). Используем их метод (не изобретаем велосипед), лицензия MIT —
+атрибуция здесь и в FEASIBILITY/README.
+
+## Почему это именно наша разблокировка
+
+- **Подтверждено live на Goggles 3 `e3t_zv902`, build `32055`** — тот же build, что у наших очков
+  (Rosiv/FEASIBILITY/OpenDJI сходятся на build 32055).
+- **Размеры образов Sparrow2 у них == у нас, байт-в-байт:** `ap.img 317344`, `l1c.img 644736`,
+  `cp.img 509312`, `dsp.img 255648`, `scp.img 46816`, `bootarea.img 131072`. Значит их G3-профиль
+  (адреса hook/omc/L1C-band4) применим к нашим очкам; рантайм-гейт `omc_init` (ожидание `0000a625`
+  в слоте `0x898`) это проверит и безопасно abort-нёт при несовпадении.
+- **Живое аналоговое видео уже декодировано на самих очках:** real 5805 MHz (Band A4, −38 dBm) NTSC
+  VTX → `s2_sdr_daemon --analog 5805` → `ANALOG RX OK ... hsync/vsync/cvbs=1` → 640×360 ARGB
+  `sdr-canvas.bin` на E3T ARM64. Прямой ответ done-when #1/#2.
+- **Решает наш тупик с `cp.img` (путь b):** все 6 образов Sparrow2 расшифровываются В RAM через LK
+  fastboot (аппаратные ключи самого die) + RAM-дамп (`sdr/sparrow2_lk_dump.py`) → 100% plaintext.
+  Извлекать ключ из secure-world/bootrom НЕ нужно.
+
+## Метод («ключ доступа») — как они включают приём аналога
+
+Это НЕ DUML-команда `cmd_set 0x09` (наши пробы 0x34/0x35/0x55 в GGL-P14 дали ноль — штатная прошивка
+слепа к аналогу, подтверждено Rosiv). OpenDJI вешает **volatile ITCM-hook на Sparrow2 AP (Cortex-M7)**
+и гонит сырой I/Q через новый USB-интерфейс:
+
+1. `setprop dji.sdrs_agent_service 0` + пульс `gpio0` (11 ms) → Sparrow2 в BootROM `2ca3:0040`.
+2. `sdr/die-usb/die_probe.c` — **raw usbfs ioctls** (обходит: штатный `brload` из `su:s0` падает, бо
+   `libusb` `GET_CAPABILITIES` xperm-restricted) → brload-handshake (`enuflag 0x7c2a5260`, `'D'→'J'→'I'`)
+   → Little Kernel fastboot `18d1:d00d` (`eagle-fpga`).
+3. LK-консоль `] ` на **`/dev/ttyS1`** (921600 8N1 — та самая, что мы читаем), 20 команд
+   (`dw/dh/db`, `mw/mh/mb`, `mc`, `chain <addr>`…). Патч `mb 0x6110bcc9 0x57` (одинаков на N3 0900 и
+   G3 1400) — чтобы `flash:modem-sparrow-ap` расшифровал `ap.img` в `0x400`, но НЕ прыгал.
+4. Staging 12 стоковых образов через fastboot (`modem-pub_key, scp, info, amt, pwr, cpnvram, rfnvram,
+   ipc, dsp, l1c, cp, ap`) — расшифровываются в RAM аппаратными ключами die.
+5. Загрузка `s2_ap_hook_g3.bin` (~1.4 KB) в свободный AP ITCM **`0x00051000`** + патч одного слова
+   `do_system_init[omc_init]` (G3: check `0x894`, slot `0x898`, expected `0000a625`) → `0x00051001`.
+6. Расширение L1C Band 4 (5.8 ГГц) из 5725.5–5874.5 в полные **5470.5–5969.5 МГц** (NF 0x08ec..0x0adf,
+   все 48 analog-каналов: Raceband R1–R8 5658–5917, Boscam E4–E8 5645–5945). L1C band4 check `0x71047084`.
+7. Прыжок на AP + `setprop dji.sdrs_agent_service 1` → стоковый `2ca3:1020` (USB 3.0) + 5.8 GHz RFIC +
+   RXDFE0..3. **iface 10 (`usb0bulk10`)** свободен (stock-интерфейсы 4,7,8,9 держит `dji_sdrs_agent`).
+8. `s2_sdr_daemon` (freestanding static ARM64, `-nostdlib`) по `usb0bulk10` шлёт hook-команды и льёт I/Q.
+
+## Команды / регистры / ioctl (что спрашивал Андрей)
+
+- **Hook-команды (Sparrow2 AP):** `CMD_TUNE_5G`, `CMD_SCAN_CH`, `CMD_IQ_CAPTURE`, `CMD_IQ_STREAM_I8`
+  (decim=2), `CMD_IQ_STREAM_RAW` (**25.52 MB/s** live на G3), `CMD_IQ_DEMOD_S8` (on-AP FM-S8),
+  `CMD_RESTORE_DIGITAL` (`cmd=14`).
+- **USB:** Sparrow2 die `2ca3:1020` (USB3 5000M, 11 vendor-iface); hook использует **iface 10**;
+  BootROM `2ca3:0040`; LK fastboot `18d1:d00d`.
+- **Адреса (G3):** hook ITCM `0x00051000`; `omc_init` slot `0x898`; L1C Band4 table `0x71047e0c`
+  (check `0x71047084`); RXDFE dump engine `0x50020000`/`0x52081000`; digital-restore регистры O4
+  `0x71286ab0..c8` (G3) / `0x7125331c..28` (N3).
+- **ioctl:** raw `usbfs` (die_probe / s2_usb3_ctl — без libusb, детерминированно из su/usbfs).
+- **Демодулятор:** `sdr/fm_cvbs_demod.c` — amplitude-independent `fast_atan2f` FM-discriminator,
+  450 kHz LM1881-style sync separator, flywheel PLL, ±½ subcarrier comb-notch, quadrature chroma,
+  burst color killer. Живой OTT-декод на G3: `5805 MHz NTSC, hsync=70..154, vsync=1..2, cvbs=1`.
+- **UI:** `odji_analog_start.sh` деплоит всё в `/data/local/tmp/odji/` (zero `/vendor` writes) и
+  поднимает IPC (`menu.cmd`, `analog.cmd`, `analog-on`, `analog.status`, `sdr-canvas.bin`); оверлеи
+  `analog-menu` v0.3.0 + `sdr-view` (LD_PRELOAD поверх `dji_glasses`) рисуют 640×360 ARGB (×2 → 1280×720).
+- **Поляризация:** антенны очков LHCP; большинство analog-FPV cloverleaf — RHCP (−20…−30 dB). Для стенда
+  ставить на VTX linear-whip или LHCP.
+
+## План применения (следующий шаг тестеру)
+
+1. Собрать бинарники OpenDJI (`sdr/build.sh`: нужен `arm-none-eabi-gcc` для Cortex-M7 hook +
+   `clang --target=aarch64-linux-gnu` для `s2_usb3_ctl`/`die_probe`/`s2_sdr_daemon`). Готовых `.bin`
+   в репо нет — сборка обязательна. Проверить наличие тулчейна на тестер-ПК (или собрать у себя и
+   передать `.bin`).
+2. `./sdr/odji_analog_start.sh` (или `ODJI_PRODUCT=e3t_zv902 python3 ./sdr/s2_ap_bringup.py`) на наших
+   очках → volatile bringup + hook + 47-ch scan + `s2_sdr_daemon`.
+3. Рантайм-гейт `omc_init` (expected `0000a625` @ `0x898`): совпал → hook встал; не совпал → безопасный
+   abort (значит fw-образ AP отличается от 1400 — адаптировать адрес/ожидание под build 32055/1600).
+4. Включить VTX (Андрей) на 5.8 ГГц → `s2_sdr_daemon --analog <freq>` → NTSC/PAL в `sdr-canvas.bin` →
+   `analog-menu`/`sdr-view` на экран очков → GoPro-кадры (done-when #2).
+5. Откат: `CMD_RESTORE_DIGITAL` / `odji_analog_start.sh --stop` / power-cycle → 100% стоковый Sparrow2.
+   **Ноль записей во флеш** — всё volatile RAM.
+
+## Лицензия
+
+Метод и код — **LAP87/OpenDJI, MIT**. При использовании их бинарников/кода в нашем репо сохранять
+лицензию MIT + атрибуцию (этот док + FEASIBILITY/README).

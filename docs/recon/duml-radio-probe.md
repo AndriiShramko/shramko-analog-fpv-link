@@ -262,16 +262,33 @@ plain_cksum `0xFEC70F3C`** — каждый даёт разное неверно
 новее опубликованных (прошивка Goggles 3 — дек 2026) либо в secure-world/bootrom.
 Путь (b) через известные ключи — тупик; оценка Rosiv подтверждена.
 
-## Уточнение стратегии
+## GGL-P14 РЕЗУЛЬТАТ (PASS) — шина жива, но DUML-зонд: ноль
 
-GGL-P14 (permissive + зонд 0x34/0x35/0x55) — нужная разблокировка, но с учётом
-Rosiv «ноль смены состояния» от него *ожиданен* (штатная прошивка слепа к аналогу)
-и не является финальным доказательством «строго цифровой». Реальные lead'ы —
-LOCAL_CMD capture-surface (0x8018/0x8001) и CP-команды на переходах. Следующий
-шаг после GGL-P14: (a) frida-трасс write/ioctl к дескриптору модема на переходах
-(нужен frida-server arm64 на устройстве), либо (c) вопрос в комьюнити (авторы
-grom-labs/toolya, kepyur/tinkerglass — не Visor). cp.img — только с новым ключом
-TBIE или глубоким secure-world RE.
+GGL-P14 (тестер, 07.12 23:48): FAST PATH permissive сработал — `devmem 0x17b6648 32` = `0x01000100`
+(прошивка не изменилась с GGL-P4), poke `devmem 0x17b6649 8 0x00` → `getenforce` = Permissive,
+enforce=0. kdump не понадобился. Шина ожила: `dji_mb_ctrl -S test -R diag -g 14 -t 0 -s 9 -c 0x2c
+544D190500000000` → «Sparrow» (hw 0x8ccd), EXIT=0. 36 живых проб (t=0/1/7 × 0x34/0x35/0x55 ×
+payload 00–03) дошли до шины: t=0 (hdvt 0e00) → все `-1002`; t=1 (pigeon 0e01) → все `-1007`;
+t=7 (wlm 0e07) → все `Resp len=1 data: e0` (фикс-байт). Состояние ttyS1 ДО=ПОСЛЕ идентично
+(`cp_role=2 conn_state=0 sdr state=6 sdr_band:2 mode: GND`) — ноль смены состояния. Откат:
+enforcing восстановлен. Вывод: DUML-путь зонда полностью рабочий, но штатная прошивка не реагирует
+на 0x34/0x35/0x55 — как и ожидалось по Rosiv (сток слеп к аналогу).
+
+## Разворот стратегии — OpenDJI есть ключ доступа (08.12)
+
+Andrei передал LAP87/OpenDJI (MIT) — полный внутренний Sparrow2 SDR-стек для Goggles N3/G3,
+live-проверенный на G3 build 32055 (= наш build) с реального 5805 MHz NTSC VTX. Метод и детали —
+в [`opendji-internal-sdr.md`](opendji-internal-sdr.md). Ключевое:
+- Аналог — НЕ DUML-команда, а ITCM-hook на Sparrow2 AP (Cortex-M7, `0x00051000`) + сырой I/Q по
+  `usb0bulk10` (iface 10) + FM-CVBS демод на хосте → NTSC/PAL на экран очков (`analog-menu`/`sdr-view`).
+- OpenDJI закрывает и наш тупик cp.img (путь b): все 6 образов Sparrow2 расшифровываются в RAM через
+  LK fastboot (аппаратные ключи die) — secure-world-ключ извлекать не нужно.
+- Их G3-профиль применим к нам: build 32055 совпадает, размеры образов байт-в-байт; рантайм-гейт
+  `omc_init` (expected `0000a625` @ `0x898`) это проверит.
+
+Следующий шаг (тестер): собрать бинарники OpenDJI (`sdr/build.sh`: arm-none-eabi-gcc + clang) →
+`odji_analog_start.sh` на наших очках → omc-гейт → VTX (Андрей) → аналоговое видео на экран → GoPro.
+Frida-трасс (a) и вопрос в комьюнити (c) — в запас, основной путь теперь OpenDJI.
 
 ## Безопасность
 
