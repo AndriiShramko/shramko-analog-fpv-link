@@ -48,3 +48,20 @@ The branch's running draft PR, where you can follow the work and comment, is
 Design the path from RF to the light leaving the OLED with the least added latency, and say for each stage what it
 costs in milliseconds and how we would measure it. The starting analysis is in [notes-claude.md](notes-claude.md).
 The open questions are listed there as Q1–Q8.
+
+## Prior art: who already solved low latency, and what we take (2026-12-08)
+
+[PRIOR-ART.md](PRIOR-ART.md) is a survey of open projects on analog SDR video, TBCs and diversity, digital FPV
+(HDZero, OpenIPC, wfb-ng), display genlock and beam racing, MCU DSP and USB transport, and the Goggles 3 community
+(natartos, tinkerglass, toolya). The lane reports behind it are in [prior-art/](prior-art/).
+
+- **Nobody has open-sourced this exact chain.** The closest product, Visor Analog, is closed: about 20 ms measured
+  by Oscar Liang's LED method.
+- **Every low-latency system follows three rules:** stream continuously and never snapshot; write lines into the
+  buffer the display is scanning; lock the display to the source.
+- **Our build order:** M7 benchmarks → move the stream ring → streaming discriminator on the M7 + async USB + a
+  streaming NTSC decoder on the A55 → our own VIDEO0 plane (the natartos / tinkerglass method) → front-buffer
+  writes → genlock. §4 of PRIOR-ART.md has the budget per stage. The receiver adds about 13–15 ms after the
+  streaming tier, 7–9 ms after front-buffer writes, and 3–6 ms after genlock.
+- **Honest limit:** an NTSC camera samples a field every 16.7 ms, so it alone adds about 8 ms on average. A
+  glass-to-glass mean under 10 ms needs a camera that adds ≤ 4–7 ms, and 5 ms needs a camera that adds ~0–2 ms.
