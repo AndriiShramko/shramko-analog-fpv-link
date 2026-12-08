@@ -1,0 +1,243 @@
+--- a/sdr/s2_sdr_daemon.c	2026-12-08 15:20:13.234787200 +0100
++++ b/sdr/s2_sdr_daemon.c	2026-12-08 15:20:13.258797300 +0100
+@@ -33,6 +33,7 @@
+ 
+ #include "fm_cvbs_demod.h"
+ #include "analog_routes.h"
++#include "cvbs_snap.h"
+ 
+ /* ---- Linux aarch64 syscall numbers ---- */
+ #define SYS_unlinkat      35
+@@ -545,6 +546,27 @@
+ static u32             g_last_hsync = 0u;
+ static u32             g_last_cvbs = 0u;
+ 
++/* Snapshot CVBS decoder (cvbs_snap.c): every RXDFE ring snapshot is decoded on its own
++ * (sync-locked lines placed from the V-sync broad pulse) into a persistent field, so the
++ * non-continuous captures build one stable picture.  --legacy-demod restores fm_cvbs. */
++static cvbs_snap_t     g_snap;
++static int             g_use_snap = 1;
++static u32             g_snap_rot = 0u;        /* ring rotation applied by unroll_iq_buf */
++static u32             g_snap_need_bw = 0u;    /* 1 = re-assert bw_code 4 (15.36 MSPS) */
++static u64             g_snap_t_last = 0u;
++static u32             g_snap_fps_x10 = 0u;
++static u32             g_snap_run_bytes = 0u;
++static u32             g_snap_loop_ms = 0u;
++static u32             g_snap_decode_ms = 0u;
++static int             g_snap_mrc = 0;          /* last snapshot used both antennas */
++/* Both analog antennas in one capture: [Ia,Qa,Ib,Qb] per step, same bytes per
++ * step (and so the same time span) as a single antenna [I,Q,0,0]. */
++#define ODJI_SNAP_MRC_MASK 0x0000000cu
++/* Physical ring window [0x28000, 0xA0000) of 0x731d8000 is overwritten by a stock DMA
++ * producer (dual-lane, 7.68 MSPS) during every capture: never decode it. */
++#define ODJI_RING_FOREIGN_LO 0x00028000u
++#define ODJI_RING_FOREIGN_HI 0x000a0000u
++
+ /* Tiny 5x7 ASCII bitmap font (uppercase + digits + symbols) for canvas HUD */
+ static u8 font5x7_row(char c, int r)
+ {
+@@ -632,6 +654,23 @@
+     g_canvas.hdr.ant_sel     = ant_sel;
+     g_canvas.hdr.hsync_score = hsync_score;
+ 
++    if (use_cvbs && g_use_snap) {
++        cvbs_snap_blit_640x360(&g_snap, g_canvas.pixels, (int)CANVAS_W);
++        /* slim 12 px HUD so the camera picture stays visible */
++        px_fill(0, 0, CANVAS_W, 12, 0xb0102434);
++        char hud[128], *p = hud;
++        p = buf_str(p, band_lbl); p = buf_u64(p, ch_num);
++        p = buf_str(p, " "); p = buf_u64(p, freq_mhz); p = buf_str(p, " ");
++        p = buf_s64(p, sig_db); p = buf_str(p, "DBM ");
++        p = buf_str(p, g_snap.is_pal ? "PAL " : "NTSC ");
++        if (g_snap_mrc) p = buf_str(p, "2ANT ");
++        p = buf_str(p, "L"); p = buf_u64(p, g_snap.lines_written);
++        p = buf_str(p, " "); p = buf_u64(p, g_snap_fps_x10 / 10u); p = buf_str(p, ".");
++        p = buf_u64(p, g_snap_fps_x10 % 10u); p = buf_str(p, "FPS");
++        px_text(4, 3, hud, 0xffe8f7ff);
++        write_file_atomic(PATH_CANVAS_TMP, PATH_CANVAS_BIN, &g_canvas, sizeof(g_canvas));
++        return;
++    }
+     if (use_cvbs) {
+         fm_cvbs_blit_640x360(&g_demod, g_canvas.pixels, (int)CANVAS_W);
+         px_fill(0, 0, CANVAS_W, 24, 0xd0102434);
+@@ -770,7 +809,7 @@
+ /* ---- Write atomic /data/local/tmp/odji/analog.status ---- */
+ static void write_analog_status(int link, s32 signal_db, u32 frames, u32 uptime_s)
+ {
+-    char buf[512], *p = buf;
++    char buf[1024], *p = buf;
+     s32 tc = read_soc_temp_c();
+     p = buf_str(p, "link=");      p = buf_u64(p, (u64)(link ? 1 : 0)); p = buf_str(p, "\n");
+     p = buf_str(p, "armed=0\n");
+@@ -798,6 +837,23 @@
+     p = buf_str(p, "\n");
+     p = buf_str(p, "hsync="); p = buf_u64(p, g_last_hsync); p = buf_str(p, "\n");
+     p = buf_str(p, "cvbs="); p = buf_u64(p, g_last_cvbs); p = buf_str(p, "\n");
++    p = buf_str(p, "decoder="); p = buf_str(p, g_use_snap ? "snap" : "legacy"); p = buf_str(p, "\n");
++    if (g_use_snap) {
++        p = buf_str(p, "snap_fs=");      p = buf_u64(p, g_snap.fs);              p = buf_str(p, "\n");
++        p = buf_str(p, "snap_std=");     p = buf_str(p, g_snap.is_pal ? "PAL" : "NTSC"); p = buf_str(p, "\n");
++        p = buf_str(p, "snap_lines=");   p = buf_u64(p, g_snap.lines_written);   p = buf_str(p, "\n");
++        p = buf_str(p, "snap_rejected="); p = buf_u64(p, g_snap.lines_rejected); p = buf_str(p, "\n");
++        p = buf_str(p, "snap_ant=");     p = buf_str(p, g_snap_mrc ? "mrc" : "single"); p = buf_str(p, "\n");
++        p = buf_str(p, "snap_h=");       p = buf_u64(p, g_snap.n_h);             p = buf_str(p, "\n");
++        p = buf_str(p, "snap_vref=");    p = buf_u64(p, (u64)g_snap.vref);       p = buf_str(p, "\n");
++        p = buf_str(p, "snap_clicks_pm="); p = buf_u64(p, g_snap.clicks_pm);     p = buf_str(p, "\n");
++        p = buf_str(p, "snap_seq=");     p = buf_u64(p, g_snap.seq);             p = buf_str(p, "\n");
++        p = buf_str(p, "snap_good_seq="); p = buf_u64(p, g_snap.last_good_seq);  p = buf_str(p, "\n");
++        p = buf_str(p, "snap_fps_x10="); p = buf_u64(p, g_snap_fps_x10);         p = buf_str(p, "\n");
++        p = buf_str(p, "snap_run_bytes="); p = buf_u64(p, g_snap_run_bytes);     p = buf_str(p, "\n");
++        p = buf_str(p, "snap_loop_ms="); p = buf_u64(p, g_snap_loop_ms);         p = buf_str(p, "\n");
++        p = buf_str(p, "snap_decode_ms="); p = buf_u64(p, g_snap_decode_ms);     p = buf_str(p, "\n");
++    }
+     p = buf_str(p, "air_model=Sparrow2-Internal-SDR\n");
+     p = buf_str(p, "air_sw=s2-ap-hook-b4\n");
+     p = buf_str(p, "air_hw=Sparrow2-RXDFE\n");
+@@ -808,11 +864,13 @@
+ /* ---- Unroll wrapped circular DMA snapshot in-place if needed ---- */
+ static void unroll_iq_buf(u32 nbytes, u32 st_reg)
+ {
++    g_snap_rot = 0u;
+     if ((st_reg & 1u) == 0u || nbytes < 16u) return;
+     u32 base_dst = 0x731d8000u;
+     if (st_reg <= base_dst) return;
+     u32 off = (st_reg - base_dst) & ~7u;
+     if (off == 0u || off >= nbytes) return;
++    g_snap_rot = off;
+     /* Shift via spare half of g_demod_iq or chunked temp swap in stack? Rotate cleanly in 4 KiB blocks */
+     static u8 rot_tmp[0x001e0000u];
+     u32 tail = nbytes - off;
+@@ -1007,7 +1065,7 @@
+ 
+     /* Run real-time FM-CVBS demodulator on single-antenna un-duplicated 15.36 MSPS stream */
+     int cvbs_ok = 0;
+-    if (npairs <= 245760u && rms_x10 >= 800u) {
++    if (!g_use_snap && npairs <= 245760u && rms_x10 >= 800u) {
+         if (!g_demod_inited) {
+             fm_cvbs_init(&g_demod, 15360000u, 1);
+             g_demod_inited = 1;
+@@ -1104,6 +1162,58 @@
+     return dbm;
+ }
+ 
++/* ---- Snapshot decode of one unrolled ring capture into the persistent field ---- */
++static void snap_process(const u8 *buf, u32 nbytes, int pair, int force_chain, int combine,
++                         int mrc, u32 *out_hsync, int *out_cvbs_ok)
++{
++    u64 t0 = now_us();
++    u32 start = 0u;
++    u32 len = cvbs_snap_find_run(buf, nbytes, g_snap_rot, pair,
++                                 ODJI_RING_FOREIGN_LO, ODJI_RING_FOREIGN_HI, &start);
++    g_snap_run_bytes = len;
++    u32 steps = len / 8u;
++    if (steps > 245760u) steps = 245760u;
++    if (steps > CVBS_SNAP_MAX_N) steps = CVBS_SNAP_MAX_N;
++    const int16_t *iq = (const int16_t *)(const void *)(buf + start);
++    u32 stride = 4u, lane = 0u;
++    if (steps >= 20000u && pair && mrc) {
++        lane = CVBS_SNAP_LANE_MRC;
++    } else if (steps >= 20000u && pair) {
++        if (combine) {
++            int32_t dot = 0;
++            int sign = odji_combine_sign(iq, steps > 8192u ? 8192u : steps, &dot);
++            odji_combine_i16(iq, steps, sign, g_demod_iq);
++            iq = g_demod_iq;
++            stride = 2u;
++        } else if (force_chain < 0) {
++            uint64_t p0 = 0, p1 = 0;
++            lane = (u32)odji_div_choose(iq, steps, &p0, &p1) & 1u;
++        } else {
++            lane = g_ant_word & 1u;
++        }
++    }
++    g_snap_mrc = (lane == CVBS_SNAP_LANE_MRC);
++    int lines = 0;
++    if (steps >= 20000u) {
++        lines = cvbs_snap_decode_i16(&g_snap, iq, steps, stride, lane, 15360000u);
++    }
++    /* Stock firmware sometimes leaves the RXDFE at 7.68 MSPS: put 15.36 back. */
++    if (g_snap.fs == 7680000u && g_snap.n_h >= 16u) g_snap_need_bw = 1u;
++    u64 t1 = now_us();
++    g_snap_decode_ms = (u32)((t1 - t0) / 1000ULL);
++    if (lines > 0) {
++        if (g_snap_t_last != 0u && t1 > g_snap_t_last) {
++            u32 f = (u32)(10000000ULL / (t1 - g_snap_t_last));
++            g_snap_fps_x10 = g_snap_fps_x10 ? (g_snap_fps_x10 * 3u + f) / 4u : f;
++        }
++        g_snap_t_last = t1;
++    }
++    /* Keep the picture on screen while fresh lines keep arriving (~2 s). */
++    int fresh = (g_snap.last_good_seq != 0u) && ((g_snap.seq - g_snap.last_good_seq) < 20u);
++    if (out_cvbs_ok) *out_cvbs_ok = fresh;
++    if (out_hsync) *out_hsync = g_snap.n_h > 100u ? 100u : g_snap.n_h;
++}
++
+ /* ---- Live hardware 5.8 GHz channel scan (common=A,B,E,F,R,H | all=all 11 bands) ---- */
+ static u32 run_live_scan(int fd, int scan_all, u32 *out_best_b, u32 *out_best_c, s32 *out_best_db)
+ {
+@@ -1279,13 +1389,17 @@
+         } else if (streq(argv[i], "--target") && i + 1 < argc) {
+             const char *t = argv[++i];
+             g_target_g3 = (t[0] == 'g' || t[0] == 'G') ? 1 : 0;
++        } else if (streq(argv[i], "--legacy-demod")) {
++            g_use_snap = 0;
+         } else if (streq(argv[i], "--help") || streq(argv[i], "-h")) {
+             out_str("Usage: s2_sdr_daemon [--daemon | --scan-once [common|all] | --analog <MHz> [--frames N] [--ppm file]]\n"
+-                    "       [--route host16|host8|ap8|raw] [--ant auto|ant2|ant3|rx0|rx1|mimo|div] [--target n3|g3]\n");
++                    "       [--route host16|host8|ap8|raw] [--ant auto|ant2|ant3|rx0|rx1|mimo|div] [--target n3|g3]\n"
++                    "       [--legacy-demod]   (default host16 decoder: snapshot sync-locked cvbs_snap)\n");
+             return 0;
+         }
+     }
+ 
++    cvbs_snap_init(&g_snap);
+     resolve_ant();
+ 
+     int fd = open_sparrow2_bulk10();
+@@ -1553,12 +1667,26 @@
+             if (g_route == ODJI_ROUTE_HOST_I16) {
+                 int pair  = odji_ant_is_pair(g_ant_mode) ? 1 : 0;
+                 int force = (g_ant_mode == ODJI_ANT_DIV) ? -1 : 0;
+-                if (s2_cmd(fd, CMD_IQ_CAPTURE, 0x00103100u, ANALOG_IQ_BYTES, g_ant_mask, 0xffffu,
++                int comb  = (g_ant_mode == ODJI_ANT_COMBINE) ? 1 : 0;
++                int mrc   = g_use_snap && (g_ant_mode == ODJI_ANT_AUTO || g_ant_mode == ODJI_ANT_COMBINE);
++                u32 cap_mask = mrc ? ODJI_SNAP_MRC_MASK : g_ant_mask;
++                if (mrc) { pair = 1; force = 0; comb = 0; }
++                if (g_use_snap && g_snap_need_bw) {
++                    u32 rb = 0u;
++                    s2_cmd(fd, CMD_SET_BW, 4u, 0, 0, 0, &rsp, &rb, 4u, 3000);
++                    g_snap_need_bw = 0u;
++                }
++                u64 t_loop = now_us();
++                if (s2_cmd(fd, CMD_IQ_CAPTURE, 0x00103100u, ANALOG_IQ_BYTES, cap_mask, 0xffffu,
+                            &rsp, g_iq_buf, sizeof(g_iq_buf), 3000) == 0) {
+                     unroll_iq_buf(rsp.len, rsp.status);
+-                    cur_dbm = process_iq_frame(g_iq_buf, rsp.len, pair, force, (g_ant_mode == ODJI_ANT_COMBINE), &hsync, &cvbs_ok);
++                    cur_dbm = process_iq_frame(g_iq_buf, rsp.len, pair, force, comb, &hsync, &cvbs_ok);
++                    if (g_use_snap) {
++                        snap_process(g_iq_buf, rsp.len, pair, force, comb, mrc, &hsync, &cvbs_ok);
++                    }
+                     ok = 1;
+                 }
++                g_snap_loop_ms = (u32)((now_us() - t_loop) / 1000ULL);
+             } else if (g_route == ODJI_ROUTE_HOST_I16_RAW) {
+                 int pair  = odji_ant_is_pair(g_ant_mode) ? 1 : 0;
+                 int force = (g_ant_mode == ODJI_ANT_DIV) ? -1 : 0;
+@@ -1632,13 +1760,15 @@
+                                     (u32)((now_us() - t_start) / 1000000ULL));
+             }
+             /* AUTO antenna: re-probe periodically so a fading chain is abandoned. */
+-            if (g_ant_mode == ODJI_ANT_AUTO && (++auto_tick % 90u) == 0u) {
++            if (g_ant_mode == ODJI_ANT_AUTO && !(g_use_snap && g_route == ODJI_ROUTE_HOST_I16) &&
++                (++auto_tick % 90u) == 0u) {
+                 u32 aw = 0u, ar = 0u;
+                 g_ant_auto_mask = ant_scan(fd, &aw, &ar);
+                 g_ant_auto_word = aw;
+                 resolve_ant();
+             }
+-            sleep_ms(30);
++            /* host16 + snapshot decoder is paced by the USB transfer: no extra sleep (latency). */
++            if (!(g_use_snap && g_route == ODJI_ROUTE_HOST_I16)) sleep_ms(30);
+         } else {
+             /* Digital mode: lightweight idle poll + periodic status heartbeat */
+             static u32 idle_ticks;
