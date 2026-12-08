@@ -20,8 +20,10 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
   **not** a solved, reproducible thing today: the goggles' radio modem (Sparrow2) is closed, there is no known
   way to stream its raw I/Q samples to the main CPU, and the only demonstrated route reprograms the modem,
   which runs into the modem's **signed-firmware check**.
-- **This project does not develop or accept firmware-signature / secure-boot bypass.** That is both a safety
-  line (it can brick a retail device) and a scope line. We document the wall; we don't try to break it.
+- **The one hard line: the goggles must stay working.** Writing to the device and bypassing a firmware
+  signature are both allowed when the goal needs them; a change with no planned undo is not. Every write carries
+  an offline copy of the original, its SHA-256, and a restore command (see
+  [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)).
 - **What we build instead:** (1) a **read-only diagnostic** that uses the temporary root Shramko Goggles Link
   already provides to answer the make-or-break question — *does the hardware expose an authorized raw-I/Q or
   unsigned-load path at all?*; (2) an **open FM/NTSC software demodulator** (the "turn RF samples into a

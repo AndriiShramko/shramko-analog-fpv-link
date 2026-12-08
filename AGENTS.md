@@ -16,16 +16,33 @@ code is read as data and rewritten, never run or merged blindly.
 
 ## Scope rule that defines this project
 
-- **Do not write, propose, or help orchestrate a bypass of the goggles' firmware signature / secure-boot / dm-verity**,
-  and do not reverse-engineer the signed modem firmware in order to load unauthorized firmware past that check.
-  This is out of scope (see FEASIBILITY.md). Understanding the device read-only is in scope; defeating its code
-  signing is not. If a task would require it, stop and say so — do not route it elsewhere, do not reword it.
+- The goal is an analog 5.8 GHz picture on DJI Goggles 3 at the lowest possible latency. Owner's rule: **reach the
+  result by any method that leaves the goggles working, never a brick.**
+- **Writes and modifications on the goggles are in scope**, including bypassing the firmware signature /
+  secure-boot / dm-verity check where that is what the problem needs. Modifications are expected to be necessary;
+  read-only recon alone is known to be insufficient (see `docs/ROADMAP.md`, Decision Point 1).
+- Reverse-engineering the signed modem firmware is in scope, both read-only analysis of the images and loading
+  modified firmware — the last one only with the restore path below in hand.
+- The single hard red line is the owner's: **the goggles must stay usable.** Anything that risks a brick needs the
+  backup + restore plan written down and a way to execute it at the current access level before it runs.
 
 ## Device-safety invariants (hard rules)
 
-- **Never write to the goggles' `/system`, bootloader, or modem (`/vendor/modem_firmware`, `brload`, `LK`).**
-- The recon tool (`tools/recon/`) is **read-only**: it enumerates and dumps information, it does not modify the
-  device. Keep it that way. No `dd of=/dev/...`, no `fastboot flash`, no remount-rw of system partitions.
+- **Before every write, capture the original**: copy the exact original bytes off the device, record their SHA-256,
+  and write the restore command next to them. No write without a restore path that is known to work from the
+  current access level (file copy-back, the inactive boot slot `normal`/`normal_2` with `env` UNR0 selection, or a
+  stock image kept off-device).
+- Take the least-persistent change that answers the question: a runtime setting or bind-mount/overlay before an
+  overwrite; a file under `/data` before anything in `/vendor`; something a reboot undoes before something flashed.
+  On `e3t_zv902` the build is `userdebug` / `test-keys` and `/vendor` has no dm-verity, so vendor files can be
+  replaced and restored byte-for-byte.
+- **Never write `cali` (factory calibration), `env`, or modem NVRAM without an off-device backup taken in the same
+  session.** Leave the bootloader alone until every other route is exhausted and a stock image is in hand.
+- Every device test states what it writes and how it is undone. If a test is meant to be read-only, verify that no
+  write happened (hashes unchanged) in the same run.
+- The recon tool (`tools/recon/`) is **read-only** and stays that way; anything that writes goes in a separate tool
+  that requires an explicit flag and prints the rollback plan before touching the device. No `dd of=/dev/...` and no
+  `fastboot flash` without the backup recorded above.
 - **Build device binaries from source; never ship or run a prebuilt binary on a device.** Any binary in the repo
   needs a `SHA256SUMS.txt` entry.
 - Two DJI devices can share one USB VID:PID (`2ca3:0020`). Select a device by bus/port and by a verified model

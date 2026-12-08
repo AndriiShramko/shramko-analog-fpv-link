@@ -7,9 +7,11 @@ so we all work toward the parts that can actually pay off.
 
 ## The one hard scope rule
 
-This project **does not pursue bypassing the goggles' firmware signature / secure-boot** (see FEASIBILITY.md).
-Pull requests that add or enable such a bypass are declined. Reverse-engineering to *understand* your own device
-(read-only) is welcome; defeating its code signing to load unauthorized firmware is not.
+The goggles must stay working — **no bricks**. Writing to the device and bypassing a firmware signature are both
+allowed when the goal needs them; what is not allowed is a change you would not know how to undo. So a pull
+request that touches the device must carry an offline copy of the original, its SHA-256, and the restore command
+(see [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Reverse-engineering to *understand*
+your own device is welcome; so is defeating its code signing, provided the device still boots afterwards.
 
 ## Good contributions right now
 
