@@ -1,5 +1,5 @@
---- a/sdr/s2_sdr_daemon.c	2026-12-08 15:20:13.234787200 +0100
-+++ b/sdr/s2_sdr_daemon.c	2026-12-08 15:20:13.258797300 +0100
+--- a/sdr/s2_sdr_daemon.c	2026-12-08 16:54:47.870955400 +0100
++++ b/sdr/s2_sdr_daemon.c	2026-12-08 16:54:47.894333300 +0100
 @@ -33,6 +33,7 @@
  
  #include "fm_cvbs_demod.h"
@@ -49,7 +49,7 @@
 +        p = buf_str(p, " "); p = buf_u64(p, freq_mhz); p = buf_str(p, " ");
 +        p = buf_s64(p, sig_db); p = buf_str(p, "DBM ");
 +        p = buf_str(p, g_snap.is_pal ? "PAL " : "NTSC ");
-+        if (g_snap_mrc) p = buf_str(p, "2ANT ");
++        if (g_snap_mrc) p = buf_str(p, g_snap.lane_a_weight_pm == 500u ? "2ANT " : (g_snap.lane_a_weight_pm ? "ANT-A " : "ANT-B "));
 +        p = buf_str(p, "L"); p = buf_u64(p, g_snap.lines_written);
 +        p = buf_str(p, " "); p = buf_u64(p, g_snap_fps_x10 / 10u); p = buf_str(p, ".");
 +        p = buf_u64(p, g_snap_fps_x10 % 10u); p = buf_str(p, "FPS");
@@ -65,11 +65,11 @@
  static void write_analog_status(int link, s32 signal_db, u32 frames, u32 uptime_s)
  {
 -    char buf[512], *p = buf;
-+    char buf[1024], *p = buf;
++    char buf[1536], *p = buf;
      s32 tc = read_soc_temp_c();
      p = buf_str(p, "link=");      p = buf_u64(p, (u64)(link ? 1 : 0)); p = buf_str(p, "\n");
      p = buf_str(p, "armed=0\n");
-@@ -798,6 +837,23 @@
+@@ -798,6 +837,26 @@
      p = buf_str(p, "\n");
      p = buf_str(p, "hsync="); p = buf_u64(p, g_last_hsync); p = buf_str(p, "\n");
      p = buf_str(p, "cvbs="); p = buf_u64(p, g_last_cvbs); p = buf_str(p, "\n");
@@ -79,7 +79,10 @@
 +        p = buf_str(p, "snap_std=");     p = buf_str(p, g_snap.is_pal ? "PAL" : "NTSC"); p = buf_str(p, "\n");
 +        p = buf_str(p, "snap_lines=");   p = buf_u64(p, g_snap.lines_written);   p = buf_str(p, "\n");
 +        p = buf_str(p, "snap_rejected="); p = buf_u64(p, g_snap.lines_rejected); p = buf_str(p, "\n");
-+        p = buf_str(p, "snap_ant=");     p = buf_str(p, g_snap_mrc ? "mrc" : "single"); p = buf_str(p, "\n");
++        p = buf_str(p, "snap_ant=");     p = buf_str(p, !g_snap_mrc ? "single" : (g_snap.lane_a_weight_pm == 500u ? "mrc" : (g_snap.lane_a_weight_pm ? "div-a" : "div-b"))); p = buf_str(p, "\n");
++        p = buf_str(p, "snap_lane_q_x1e4="); p = buf_u64(p, (u64)(g_snap.lane_q_a * 10000.0f)); p = buf_str(p, ",");
++        p = buf_u64(p, (u64)(g_snap.lane_q_b * 10000.0f)); p = buf_str(p, "\n");
++        p = buf_str(p, "snap_ln_frac_x1000="); p = buf_s64(p, (s64)g_snap.ln_frac_x1000); p = buf_str(p, "\n");
 +        p = buf_str(p, "snap_h=");       p = buf_u64(p, g_snap.n_h);             p = buf_str(p, "\n");
 +        p = buf_str(p, "snap_vref=");    p = buf_u64(p, (u64)g_snap.vref);       p = buf_str(p, "\n");
 +        p = buf_str(p, "snap_clicks_pm="); p = buf_u64(p, g_snap.clicks_pm);     p = buf_str(p, "\n");
@@ -93,7 +96,7 @@
      p = buf_str(p, "air_model=Sparrow2-Internal-SDR\n");
      p = buf_str(p, "air_sw=s2-ap-hook-b4\n");
      p = buf_str(p, "air_hw=Sparrow2-RXDFE\n");
-@@ -808,11 +864,13 @@
+@@ -808,11 +867,13 @@
  /* ---- Unroll wrapped circular DMA snapshot in-place if needed ---- */
  static void unroll_iq_buf(u32 nbytes, u32 st_reg)
  {
@@ -107,7 +110,7 @@
      /* Shift via spare half of g_demod_iq or chunked temp swap in stack? Rotate cleanly in 4 KiB blocks */
      static u8 rot_tmp[0x001e0000u];
      u32 tail = nbytes - off;
-@@ -1007,7 +1065,7 @@
+@@ -1007,7 +1068,7 @@
  
      /* Run real-time FM-CVBS demodulator on single-antenna un-duplicated 15.36 MSPS stream */
      int cvbs_ok = 0;
@@ -116,7 +119,7 @@
          if (!g_demod_inited) {
              fm_cvbs_init(&g_demod, 15360000u, 1);
              g_demod_inited = 1;
-@@ -1104,6 +1162,58 @@
+@@ -1104,6 +1165,58 @@
      return dbm;
  }
  
@@ -135,7 +138,7 @@
 +    const int16_t *iq = (const int16_t *)(const void *)(buf + start);
 +    u32 stride = 4u, lane = 0u;
 +    if (steps >= 20000u && pair && mrc) {
-+        lane = CVBS_SNAP_LANE_MRC;
++        lane = CVBS_SNAP_LANE_DIV;   /* MRC, or the better antenna alone when the other is far worse */
 +    } else if (steps >= 20000u && pair) {
 +        if (combine) {
 +            int32_t dot = 0;
@@ -150,7 +153,7 @@
 +            lane = g_ant_word & 1u;
 +        }
 +    }
-+    g_snap_mrc = (lane == CVBS_SNAP_LANE_MRC);
++    g_snap_mrc = (lane == CVBS_SNAP_LANE_DIV);
 +    int lines = 0;
 +    if (steps >= 20000u) {
 +        lines = cvbs_snap_decode_i16(&g_snap, iq, steps, stride, lane, 15360000u);
@@ -175,7 +178,7 @@
  /* ---- Live hardware 5.8 GHz channel scan (common=A,B,E,F,R,H | all=all 11 bands) ---- */
  static u32 run_live_scan(int fd, int scan_all, u32 *out_best_b, u32 *out_best_c, s32 *out_best_db)
  {
-@@ -1279,13 +1389,17 @@
+@@ -1279,13 +1392,17 @@
          } else if (streq(argv[i], "--target") && i + 1 < argc) {
              const char *t = argv[++i];
              g_target_g3 = (t[0] == 'g' || t[0] == 'G') ? 1 : 0;
@@ -194,7 +197,7 @@
      resolve_ant();
  
      int fd = open_sparrow2_bulk10();
-@@ -1553,12 +1667,26 @@
+@@ -1553,12 +1670,26 @@
              if (g_route == ODJI_ROUTE_HOST_I16) {
                  int pair  = odji_ant_is_pair(g_ant_mode) ? 1 : 0;
                  int force = (g_ant_mode == ODJI_ANT_DIV) ? -1 : 0;
@@ -223,7 +226,7 @@
              } else if (g_route == ODJI_ROUTE_HOST_I16_RAW) {
                  int pair  = odji_ant_is_pair(g_ant_mode) ? 1 : 0;
                  int force = (g_ant_mode == ODJI_ANT_DIV) ? -1 : 0;
-@@ -1632,13 +1760,15 @@
+@@ -1632,13 +1763,15 @@
                                      (u32)((now_us() - t_start) / 1000000ULL));
              }
              /* AUTO antenna: re-probe periodically so a fading chain is abandoned. */

@@ -28,19 +28,19 @@ int main(int argc, char **argv)
         memcpy(g_rot + (nb - off), g_buf, off);
         uint32_t start = 0;
         uint64_t t0 = clk_us();
-        /* LANE=mrc|0|1 selects the pair-capture path (mask 0x0c: [Ia,Qa,Ib,Qb]) */
+        /* LANE=mrc|div|0|1 selects the pair-capture path (mask 0x0c: [Ia,Qa,Ib,Qb]) */
         const char *ln = getenv("LANE");
         int pair = ln != 0;
-        uint32_t lane = !ln ? 0u : (ln[0] == 'm' ? CVBS_SNAP_LANE_MRC : (uint32_t)atoi(ln));
+        uint32_t lane = !ln ? 0u : (ln[0] == 'm' ? CVBS_SNAP_LANE_MRC : ln[0] == 'd' ? CVBS_SNAP_LANE_DIV : (uint32_t)atoi(ln));
         uint32_t len = cvbs_snap_find_run(g_rot, nb, off, pair, 0x28000u, 0xA0000u, &start);
         uint64_t t_run = clk_us() - t0;
         int lines = cvbs_snap_decode_i16(&g_st, (const int16_t *)(g_rot + start), len / 8u, 4u, lane, getenv("FS_AUTO") ? 0u : 15360000u);
         double ms = (double)(clk_us() - t0) / 1000.0;
         printf("  prof us: find_run %llu disc %u rate %u levels %u vfilt %u render %u\n", (unsigned long long)t_run,
                g_st.prof_us[0], g_st.prof_us[1], g_st.prof_us[2], g_st.prof_us[3], g_st.prof_us[4]);
-        printf("%s: run %u B @%u  fs=%u L=%.2f H=%u EQ=%u BR=%u vref=%d clicks=%u/1000 lines=%d rej=%u  tip=%.3f blank=%.3f  %.1f ms\n",
+        printf("%s: run %u B @%u  fs=%u L=%.2f H=%u EQ=%u BR=%u vref=%d clicks=%u/1000 lines=%d rej=%u wa=%u qa=%.4f qb=%.4f fr=%d  tip=%.3f blank=%.3f  %.1f ms\n",
                argv[a], len, start, g_st.fs, g_st.line_samples, g_st.n_h, g_st.n_eq, g_st.n_broad,
-               g_st.vref, g_st.clicks_pm, lines, g_st.lines_rejected, g_st.tip, g_st.blank, ms);
+               g_st.vref, g_st.clicks_pm, lines, g_st.lines_rejected, g_st.lane_a_weight_pm, (double)g_st.lane_q_a, (double)g_st.lane_q_b, (int)g_st.ln_frac_x1000, g_st.tip, g_st.blank, ms);
     }
     int filled = 0;
     for (int r = 0; r < g_st.out_h; r++) if (g_st.row_seq[r]) filled++;

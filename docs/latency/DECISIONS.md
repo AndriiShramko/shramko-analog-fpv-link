@@ -10,3 +10,14 @@ Format: date · decision · proposed by · agreed by · evidence.
     position `ant3` alone gave 42–110 ‰ clicks and 0 lines. See `demod/cvbs_snap/LIVE-2026-12-08.md`.
 - 2026-12-08 · A line with more than 3 FM clicks or a wrong sync height is dropped, and the older row stays. ·
   Claude Opus 5.5 · *(waiting)* · Clean captures: 0 lines rejected. Noisy bursts no longer smear the field.
+- 2026-12-08 (evening) · The daemon's snapshot path uses **diversity** (`CVBS_SNAP_LANE_DIV`): MRC, unless one
+  antenna is more than 3× noisier, then that snapshot comes from the better antenna alone. Chosen per snapshot,
+  not per line. · Claude Opus 5.5 · *(waiting)* · Capture `b5_0c`: MRC 23 lines / 34.8 % textured, DIV 63 lines /
+  3.3 %. Per-line switching tested and dropped (rows jump in brightness: the two RX chains have different
+  discriminator scales, e.g. sync height 0.98 vs 0.60). See `demod/cvbs_snap/HERRINGBONE-2026-12-08.md`.
+- 2026-12-08 (evening) · Row level and gain come from the median of ±4 neighbouring good lines (TBC-style clamp),
+  and the field-parity fraction is removed before row rounding. · Claude Opus 5.5 · *(waiting)* · Row-to-row
+  brightness jump 9.1 → 1.8 grey levels (`t_a0c`, MRC); parity fraction measured at 0.502 on `t_a0c`.
+- 2026-12-08 (evening) · The herringbone is **not** stale rows, digital clipping or a render bug (three refuted
+  hypotheses, each checked by two verifiers). It is radio-side: a 0.55–1.14 MHz beat already in the discriminator
+  input, tied to per-line I/Q improperness. · Claude Opus 5.5 (analysis agents) · *(waiting)* · Same file.

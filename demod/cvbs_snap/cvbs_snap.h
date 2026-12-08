@@ -24,7 +24,9 @@ extern "C" {
 #define CVBS_SNAP_W        640
 #define CVBS_SNAP_H_MAX    288
 #define CVBS_SNAP_MAX_N    262144   /* complex samples per snapshot */
-#define CVBS_SNAP_LANE_MRC 2u       /* lane value: post-detection combine of lanes 0+1 */
+#define CVBS_SNAP_LANE_MRC 2u       /* lane value: post-detection combine of lanes 0+1 (power-weighted) */
+#define CVBS_SNAP_LANE_DIV 3u       /* diversity: MRC of lanes 0+1, or the better lane alone when the other is
+                                       clearly noisier (quality ratio > 1.6), chosen per snapshot */
 
 typedef struct {
     uint8_t  luma[CVBS_SNAP_H_MAX * CVBS_SNAP_W];   /* persistent field, 8-bit luma */
@@ -38,6 +40,9 @@ typedef struct {
     uint32_t n_h, n_eq, n_broad;
     uint32_t lines_written;
     uint32_t lines_rejected; /* lines dropped by the per-line quality gate */
+    uint32_t lane_a_weight_pm; /* share of lane 0 in the picture: 1000 lane 0, 0 lane 1, 500 both (MRC) */
+    float lane_q_a, lane_q_b;  /* DIV: lane quality (lower is better) of the last snapshot */
+    int32_t ln_frac_x1000;     /* field parity: common fractional line number removed before row rounding */
     uint32_t clicks_pm;      /* FM clicks per mille */
     float    line_samples;   /* measured samples per line */
     float    tip, blank;     /* discriminator levels, rad/sample */

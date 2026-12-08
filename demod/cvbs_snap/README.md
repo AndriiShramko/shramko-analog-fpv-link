@@ -34,12 +34,22 @@ Each snapshot is decoded on its own. Nothing carries over from the last one exce
 2. FM discriminator plus a click clamp. In both-antenna mode (`CVBS_SNAP_LANE_MRC`, mask `0x0c`,
    `[Ia,Qa,Ib,Qb]`) it uses **post-detection combining**: `d = arg(a[k+1]·a*[k] + b[k+1]·b*[k])`. No phase
    alignment between the antennas is needed, and each antenna is weighted by its own power.
+   **Diversity mode** (`CVBS_SNAP_LANE_DIV`, what the daemon uses since 2026-12-08 evening): a sparse quality
+   probe (second difference of each antenna's discriminator on 1/16 of the samples) runs first. If one antenna is
+   more than 3× noisier, the snapshot is decoded from the other antenna alone; otherwise MRC as above. The choice
+   is made per snapshot, not per line, because the two RX chains give different discriminator offsets and gains,
+   and switching between them line by line makes rows jump in brightness (tested, see
+   [HERRINGBONE-2026-12-08.md](HERRINGBONE-2026-12-08.md)).
 3. A 1 µs boxcar sync slicer. The levels come from the H pulses themselves: tip `[1.0,3.5] µs` and back porch
    `[5.6,8.6] µs`, with the threshold at 50 %. Pulses are classed as H (3.5–6.5 µs), EQ (1.5–3.5 µs) or broad
    (≥ 18 µs). The sample rate is auto-detected among 7.68, 15.36 and 30.72 MSPS.
-4. Each H pulse gets its line number from the first broad V-sync pulse. Active window: NTSC 9.5 + 52.6 µs, PAL
-   10.5 + 52 µs, 640 px. Chroma is notched by a half-subcarrier comb, and the gain comes from the 40 IRE sync
-   height.
+4. Each H pulse gets its line number from the first broad V-sync pulse. The broad pulse sits on a whole line in
+   one field and half a line off in the other, so the common fractional part of the line numbers is measured
+   (median, wrap-aware) and removed before rounding; without this, lines near .5 scattered over two rows.
+   Active window: NTSC 9.5 + 52.6 µs, PAL 10.5 + 52 µs, 640 px. Chroma is notched by a half-subcarrier comb.
+   **Level and gain (TBC-style clamp)** come from the median porch level and median sync height of the ±4
+   neighbouring lines that pass the gate, not from the line alone: the porch is the FM carrier at blanking and
+   only drifts slowly, so one noisy porch must not shift a row.
 5. **Per-line quality gate.** A line with more than 3 FM clicks, or with a sync height outside 0.6–1.6× the
    field's, is dropped, and the older row stays on screen.
 6. Each line is written into a **persistent field**. Three to five snapshots of about 150 lines each make a full
@@ -59,6 +69,9 @@ The C is freestanding (no libc, no libm) and builds into the OpenDJI daemon.
 | Live, AUTO (old RMS pick chose `0x01`) | 107 ‰ clicks, no picture. **Fixed:** in the snapshot decoder AUTO now means both antennas with MRC |
 | MRC vs. single antenna on one capture (`t_a0c`) | lane 0: 0 lines, lane 1: 102 lines, **MRC: 143 lines**, 1 rejected |
 | MRC on a noisy live burst (`pair_1`) | 116 ‰ clicks on the better lane, **2 ‰ with MRC** |
+| Diversity on capture `b5_0c` (one antenna clean, the other distorted) | MRC: 23 lines, 34.8 % textured; **DIV: 63 lines, 3.3 % textured** (= the clean antenna) |
+| Median level clamp, row-to-row brightness jump (`t_a0c`, MRC) | 9.1 → **1.8** grey levels (median) |
+| Decoder on the goggles' A55 under load (DIV, `t_a0c` / `b5_0c`) | 29.7 / 42.7 ms (rate auto-detect dominates at 30.72 MSPS) |
 
 Live finding: with the drone about 1 m from the goggles, the receiver overloads. The ADC sits at 2047 (12-bit full
 scale), the envelope dips and clicks come in bursts on both antennas. In the air, with the drone farther away,

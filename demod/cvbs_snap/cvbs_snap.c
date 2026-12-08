@@ -15,6 +15,7 @@
 #define MAX_H      1024
 #define HIST_BINS  2048
 #define LINE_CLICKS_MAX 3   /* more FM clicks than this in one line: drop the line */
+#define DIV_RATIO 3.0f       /* DIV: lane quality ratio above which the better antenna is taken alone */
 
 static float g_d[CVBS_SNAP_MAX_N];   /* FM discriminator, rad/sample, clicks clamped */
 static float g_s[CVBS_SNAP_MAX_N];   /* ~1 us boxcar for sync slicing (centered) */
@@ -26,6 +27,7 @@ static pulse_t g_p[MAX_PULSES];
 static float   g_h[MAX_H];
 static float   g_tmp_a[MAX_H];
 static float   g_tmp_b[MAX_H];
+static float   g_tmp_c[MAX_H];
 static uint32_t g_hist[HIST_BINS];
 
 uint64_t (*cvbs_snap_clock_us)(void) = 0;
@@ -155,10 +157,34 @@ static void disc_mrc4(const int16_t *q, int n, float ai0, float aq0, float bi0, 
         float a1i = (float)v[0] - ai0, a1q = (float)v[1] - aq0;
         float b0i = (float)u[2] - bi0, b0q = (float)u[3] - bq0;
         float b1i = (float)v[2] - bi0, b1q = (float)v[3] - bq0;
-        float re = (a0i * a1i + a0q * a1q) + (b0i * b1i + b0q * b1q);
-        float im = (a0i * a1q - a0q * a1i) + (b0i * b1q - b0q * b1i);
-        g_d[k] = f_atan2(im, re);
+        float rea = a0i * a1i + a0q * a1q, ima = a0i * a1q - a0q * a1i;
+        float reb = b0i * b1i + b0q * b1q, imb = b0i * b1q - b0q * b1i;
+        g_d[k] = f_atan2(ima + imb, rea + reb);
     }
+}
+
+/* Lane quality for the diversity choice, from a sparse sample of the snapshot:
+ * mean squared second difference of the FM discriminator (video content is the
+ * same on both antennas, so the lane with less is the quieter one); an FM click
+ * counts as a large error.  ~1/16 of the samples, 3 atan2 each. */
+static float lane_quality(const int16_t *q, int n, float dci, float dcq)
+{
+    double acc = 0.0;
+    int cnt = 0;
+    for (int k = 0; k + 3 < n; k += 48) {
+        float d[3];
+        for (int j = 0; j < 3; j++) {
+            const int16_t *u = q + 4 * (k + j), *v = q + 4 * (k + j + 1);
+            float ai = (float)u[0] - dci, aq = (float)u[1] - dcq;
+            float bi = (float)v[0] - dci, bq = (float)v[1] - dcq;
+            d[j] = f_atan2(ai * bq - aq * bi, ai * bi + aq * bq);
+        }
+        if (f_abs(d[0]) > 2.6f || f_abs(d[1]) > 2.6f || f_abs(d[2]) > 2.6f) { acc += 4.0; cnt++; continue; }
+        float h = d[1] - 0.5f * (d[0] + d[2]);
+        acc += (double)(h * h);
+        cnt++;
+    }
+    return cnt ? (float)(acc / (double)cnt) : 1.0e3f;
 }
 
 static int detect_pulses(const float *s, int n, float thr)
@@ -244,8 +270,9 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
     if (n_in > CVBS_SNAP_MAX_N) n_in = CVBS_SNAP_MAX_N;
     if (n_in < 20000u) return 0;
     const int n = (int)n_in - 1;              /* discriminator length */
-    const int mrc = (lane == CVBS_SNAP_LANE_MRC && stride == 4u);
-    const uint32_t li = mrc ? 0u : 2u * (lane & 1u);
+    int mrc = ((lane == CVBS_SNAP_LANE_MRC || lane == CVBS_SNAP_LANE_DIV) && stride == 4u);
+    const int div = mrc && lane == CVBS_SNAP_LANE_DIV;
+    uint32_t li = mrc ? 0u : 2u * (lane & 1u);
     uint64_t prof_t0 = cvbs_snap_clock_us ? cvbs_snap_clock_us() : 0u;
     for (int i = 0; i < 8; i++) st->prof_us[i] = 0u;
     st->lines_rejected = 0;
@@ -261,6 +288,17 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         }
     }
     float dci = (float)mi / (float)n_in, dcq = (float)mq / (float)n_in;
+    st->lane_a_weight_pm = mrc ? 500u : (li ? 0u : 1000u);
+    if (div) {
+        /* Diversity: combine both antennas unless one is clearly noisier (or
+         * distorted), then take the other one alone for this whole snapshot.
+         * Switching per snapshot, not per line, keeps the levels consistent. */
+        float dbi = (float)mi2 / (float)n_in, dbq = (float)mq2 / (float)n_in;
+        float qa = lane_quality(iq, n, dci, dcq), qb = lane_quality(iq + 2, n, dbi, dbq);
+        st->lane_q_a = qa; st->lane_q_b = qb;
+        if (qa > DIV_RATIO * qb) { mrc = 0; li = 2u; dci = dbi; dcq = dbq; st->lane_a_weight_pm = 0u; }
+        else if (qb > DIV_RATIO * qa) { mrc = 0; li = 0u; st->lane_a_weight_pm = 1000u; }
+    }
 
     /* 1. FM discriminator (vectorizable: constant stride, no loop-carried state) */
     if (mrc) disc_mrc4(iq, n, dci, dcq, (float)mi2 / (float)n_in, (float)mq2 / (float)n_in);
@@ -391,6 +429,28 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
     }
     if (nv == 0) return 0;
     st->vref = 1;
+    /* Field parity: the first broad pulse sits on a whole line in one field and
+     * half a line off in the other, so (p - vref)/L has a common fractional part
+     * near 0 or 0.5.  Rounding near .5 would scatter lines over two rows (jagged
+     * edges); measure that fraction and remove it before rounding. */
+    float lnfrac = 0.0f;
+    {
+        int c = 0;
+        for (int i = 0; i < nh && c < MAX_H; i++) {
+            float p = g_h[i];
+            int vb = -1;
+            for (int v = 0; v < nv; v++) if (vref[v] <= p) vb = v;
+            float ln = vb >= 0 ? (p - vref[vb]) / L : (p - vref[0]) / L + field_lines;
+            g_tmp_c[c++] = ln - (float)(int)ln;          /* ln >= 0 here except before vref[0] */
+        }
+        if (c >= 8) {
+            float m0 = median_f(g_tmp_c, c);
+            for (int i = 0; i < c; i++) { float f = g_tmp_c[i] + 0.5f; g_tmp_c[i] = f >= 1.0f ? f - 1.0f : f; }
+            float m1 = median_f(g_tmp_c, c) - 0.5f;          /* median around the 0/1 wrap */
+            lnfrac = f_abs(m1) < 0.25f ? m1 : m0;            /* cluster near a whole line : near half a line */
+        }
+    }
+    st->ln_frac_x1000 = (int32_t)(lnfrac * 1000.0f);
 
     /* 6. video low-pass + chroma notch (half-subcarrier comb) and line render */
     boxcar(g_d, g_v, n, f_round(fs / 8.0e6f));
@@ -402,6 +462,17 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
     const float step = actd / (float)CVBS_SNAP_W;
     const float sync_glob = blank - tip;
     int written = 0, rejected = 0;
+    /* Line levels for a TBC-style clamp: porch (lb) and sync height (sh) of every
+     * line, later smoothed with a +-4 line median.  The porch is the FM carrier at
+     * blanking, which only drifts slowly, so one noisy porch must not shift a row. */
+    const int nlv = nh < MAX_H ? nh : MAX_H;
+    for (int i = 0; i < nlv; i++) {
+        int pi = (int)g_h[i];
+        float lt = window_mean(g_d, n, pi + (int)(1.0f * us), pi + (int)(3.5f * us));
+        float lb = window_mean(g_d, n, pi + (int)(5.6f * us), pi + (int)(8.6f * us));
+        g_tmp_a[i] = lb;
+        g_tmp_b[i] = lb - lt;
+    }
 
     for (int i = 0; i < nh; i++) {
         float p = g_h[i];
@@ -410,7 +481,7 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         for (int v = 0; v < nv; v++) if (vref[v] <= p) vb = v;
         if (vb >= 0) ln = (p - vref[vb]) / L;
         else         ln = (p - vref[0]) / L + field_lines;
-        int row = f_round(ln) - first_active;
+        int row = f_round(ln - lnfrac) - first_active;
         if (row < 0 || row >= out_h) continue;
         if (st->row_seq[row] == st->seq) continue;
         if (p + act0 + actd + half + 2.0f >= (float)n) continue;
@@ -431,8 +502,24 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
                 continue;
             }
         }
-        /* 40 IRE sync height -> 100 IRE = 255 : gain = 255 * 40 / (100 * sh) */
-        float gain = 102.0f / sh;
+        /* 40 IRE sync height -> 100 IRE = 255 : gain = 255 * 40 / (100 * sh).
+         * Level and gain come from the median of the neighbouring lines that look
+         * like this one (sync height within the gate), not from this line alone. */
+        float lb_m = lb, sh_m = sh;
+        if (i < nlv) {
+            float wl[9], ws[9];
+            int c = 0;
+            for (int j = i - 4; j <= i + 4; j++) {
+                if (j < 0 || j >= nlv) continue;
+                if (f_abs(g_h[j] - g_h[i]) > 6.0f * L) continue;
+                float shj = g_tmp_b[j];
+                if (!(shj > 0.6f * sync_glob && shj < 1.6f * sync_glob)) continue;
+                wl[c] = g_tmp_a[j]; ws[c] = shj; c++;
+            }
+            if (c >= 3) { lb_m = median_f(wl, c); sh_m = median_f(ws, c); }
+        }
+        lb = lb_m;
+        float gain = 102.0f / sh_m;
 
         uint8_t *dst = &st->luma[row * CVBS_SNAP_W];
         if (p + act0 - half - 1.0f < 0.0f) continue;
