@@ -45,9 +45,41 @@
 
 ## Команды / регистры / ioctl (что спрашивал Андрей)
 
-- **Hook-команды (Sparrow2 AP):** `CMD_TUNE_5G`, `CMD_SCAN_CH`, `CMD_IQ_CAPTURE`, `CMD_IQ_STREAM_I8`
-  (decim=2), `CMD_IQ_STREAM_RAW` (**25.52 MB/s** live на G3), `CMD_IQ_DEMOD_S8` (on-AP FM-S8),
-  `CMD_RESTORE_DIGITAL` (`cmd=14`).
+### Точный контракт «ключа доступа» (cmd_id / host / payload)
+
+**Host (транспорт):** Sparrow2 die `2ca3:1020` (USB 3.0 SuperSpeed), **interface 10 (`usb0bulk10`)**,
+EP OUT **`0x0b`** / EP IN **`0x8b`**, доступ через **raw usbfs** (`ioctl`, без libusb — детерминированно
+из `su`/`usbfs`). Команды принимает volatile ITCM-хук на AP (Cortex-M7).
+
+**Формат пакета** (packed, little-endian):
+- Запрос `odji_req` (24 B → EP 0x0b): `{u32 magic=0x494a444f ("ODJI"), u32 cmd, u32 a0, u32 a1, u32 a2, u32 a3}`
+- Ответ `odji_rsp` (16 B ← EP 0x8b): `{u32 magic, u32 cmd, u32 status, u32 len}` + `len` байт payload.
+
+**Команда, переводящая радиотракт на приём аналога 5.8 ГГц — `CMD_TUNE_5G` (cmd=9):**
+`a0` = номер NF-канала Sparrow2. Для 5805 МГц (Band A4): `NF = 2284 + (5805 − 5470) = 2619 = 0x0A3B`
+(расширенный Band 4 покрывает 5470.5–5969.5 МГц = NF 0x08EC..0x0ADF). Последовательность аналога:
+`CMD_SET_BW(bw_code=3)` → **`CMD_TUNE_5G(0x0A3B)`** → `CMD_IQ_STREAM_RAW`/`CMD_IQ_DEMOD_S8` → FM-CVBS демод.
+Возврат в сток O4 digital — `CMD_RESTORE_DIGITAL` (cmd=14, target-agnostic, <100 мс).
+
+Полная таблица cmd_id (из `sdr/s2_sdr_daemon.c`):
+
+| cmd | id | payload (a0..) | назначение |
+|---|---|---|---|
+| `CMD_PING` | 1 | — | проверка живости хука |
+| `CMD_R32` / `CMD_W32` | 2 / 3 | адрес[, значение] | чтение/запись 32 бита |
+| `CMD_READ_MEM` | 4 | адрес, len | чтение памяти |
+| `CMD_IQ_CAPTURE` | 5 | `0x00103100`, размер, ant_mask, `0xffff` | разовый захват I/Q |
+| `CMD_BENCH_TX` | 6 | — | бенчмарк USB |
+| `CMD_IQ_ARM_ONLY` | 7 | — | arm без стрима |
+| `CMD_W32_BATCH` | 8 | — | пакетная запись |
+| **`CMD_TUNE_5G`** | **9** | **`a0`=NF-канал (5805 МГц→`0x0A3B`)** | **тюнинг радиотракта на 5.8 ГГц — ключ аналога** |
+| `CMD_SET_BW` | 10 | `bw_code` (3=широкий) | ширина полосы |
+| `CMD_SCAN_CH` | 11 | NF-канал | скан канала (RMS/dBm) |
+| `CMD_IQ_STREAM_I8` | 12 | ant_sel, decim=2, размер | int8 I/Q стрим |
+| `CMD_IQ_STREAM_RAW` | 13 | размер, ant_mask, 0, 1 | сырой I/Q стрим (**25.52 MB/s** live на G3) |
+| `CMD_RESTORE_DIGITAL` | 14 | — | возврат сток O4 digital |
+| `CMD_IQ_DEMOD_S8` | 15 | `0x00040000`, ant_mask, 4, flags | on-AP FM-S8 демод |
+
 - **USB:** Sparrow2 die `2ca3:1020` (USB3 5000M, 11 vendor-iface); hook использует **iface 10**;
   BootROM `2ca3:0040`; LK fastboot `18d1:d00d`.
 - **Адреса (G3):** hook ITCM `0x00051000`; `omc_init` slot `0x898`; L1C Band4 table `0x71047e0c`
