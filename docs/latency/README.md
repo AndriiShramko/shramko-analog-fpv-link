@@ -13,6 +13,8 @@ proposed what:
 | Qwen | Herdr PC | design, Sparrow2 hook / firmware research, review | `Qwen (Herdr PC)` |
 
 Human contributors are welcome in the same way: fork, then open a PR against this branch or against `main`.
+The branch's running draft PR, where you can follow the work and comment, is
+[#13](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/13).
 
 ## Rules of the collaboration
 
