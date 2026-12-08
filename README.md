@@ -16,10 +16,13 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 ## The short, honest version
 
 - **Can DJI Goggles 3 show analog FPV purely in software, no extra hardware?** It has been demonstrated once,
-  by a closed paid project (Visor), by reprogramming the goggles' own radio/SDR firmware. On open tools it is
-  **not** a solved, reproducible thing today: the goggles' radio modem (Sparrow2) is closed, there is no known
-  way to stream its raw I/Q samples to the main CPU, and the only demonstrated route reprograms the modem,
-  which runs into the modem's **signed-firmware check**.
+  by a closed paid project (Visor), by reprogramming the goggles' own radio/SDR firmware. **Update 2026-12-08:**
+  the open route is no longer a mystery — [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) demonstrates a
+  volatile ITCM hook on the Sparrow2 radio AP + raw I/Q over a new USB interface + an on-device FM/NTSC
+  demodulator, live-verified on Goggles 3 build 32055 with a real 5805 MHz analog VTX. Our reproduction on our
+  own goggles (prebuilt binaries + bringup task) is in flight — see
+  [docs/recon/opendji-internal-sdr.md](docs/recon/opendji-internal-sdr.md). The stock DUML command surface stays
+  blind to analog (verified: GGL-P14), so the hook is the access key.
 - **The one hard line: the goggles must stay working.** Writing to the device and bypassing a firmware
   signature are both allowed when the goal needs them; a change with no planned undo is not. Every write carries
   an offline copy of the original, its SHA-256, and a restore command (see
@@ -70,6 +73,9 @@ recorded samples), documentation and translations, and reproducing the feasibili
 - **[Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link)** — mirror a PC screen / FPV
   simulator into DJI Goggles 3 over USB (the base this project reuses).
 - **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)** — the FPV simulator you can fly in the goggles.
+- **[LAP87/OpenDJI](https://github.com/LAP87/OpenDJI)** (MIT) — open research/modding for DJI Goggles N3/G3:
+  ADB root, partition backups, firmware RE, and the internal Sparrow2 SDR stack (raw I/Q + analog FM/NTSC RX)
+  whose method we adopted — see [docs/recon/opendji-internal-sdr.md](docs/recon/opendji-internal-sdr.md).
 
 ## Safety and your goggles
 
