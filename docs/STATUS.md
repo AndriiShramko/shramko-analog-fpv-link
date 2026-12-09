@@ -13,7 +13,7 @@ usable: everything we run on them is volatile or reversible.
 Full day log with numbers, problems and fixes:
 [journal/2026-12-09-goggles3-hardware-day.md](journal/2026-12-09-goggles3-hardware-day.md).
 
-- **First live analog picture through the whole chain on Goggles 3, 2026-12-09.** Radio core reaches 1012 records/s in the bench, 88 % live.
+- **First live analog picture through the whole chain on Goggles 3, 2026-12-09.** Radio core reaches 1012 records/s in the bench, live time coverage 86.7-90.5 % (65 % before the fix; 929 of 1000 records/s). The earlier "88 %" counted record and gap events, not time. We also found the stock radio idle-scan cycle (about 0.5 s, three states) in our stream: about 60 % of records carry no drone until the mute-lock is tried ([verdict](latency/ECOSYSTEM-VERDICT.md)).
 - **Radio-core kernel now fits the budget on the goggles** (round 4, evening). We moved the lookup table and the
   working buffers into free ITCM next to the hook, with a write-readback check before use. The kernel costs
   **31.9 cycles per sample (was 105.5; budget 40.6)**. The full record loop now runs at **611 records/s (was 367)**,

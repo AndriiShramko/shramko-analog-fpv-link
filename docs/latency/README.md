@@ -52,6 +52,11 @@ Design the path from RF to the light leaving the OLED with the least added laten
 costs in milliseconds and how we would measure it. The starting analysis is in [notes-claude.md](notes-claude.md).
 The open questions are listed there as Q1–Q8.
 
+## Ecosystem verdict (2026-12-09)
+
+[ECOSYSTEM-VERDICT.md](ECOSYSTEM-VERDICT.md): what we take, try and skip from the neighbouring projects, where we are
+better and worse, what we must hit to beat Visor, and the errors we found in our first scan.
+
 ## Prior art: who already solved low latency, and what we take (2026-12-08)
 
 [PRIOR-ART.md](PRIOR-ART.md) is a survey of open projects on analog SDR video, TBCs and diversity, digital FPV
