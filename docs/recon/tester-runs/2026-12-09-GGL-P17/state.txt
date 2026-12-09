@@ -1,0 +1,4 @@
+last_start=1796815611
+unclean=1
+crashes=0
+last_pid=6438

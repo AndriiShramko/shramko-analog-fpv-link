@@ -1,0 +1,7 @@
+/data/local/tmp/odji/sdr-canvas.bin: 1 file pulled, 0 skipped. 25.2 MB/s (921664 bytes in 0.035s)
+/data/local/tmp/odji/analog.status: 1 file pulled, 0 skipped. 0.1 MB/s (328 bytes in 0.003s)
+/data/local/tmp/odji/scan-results.txt: 1 file pulled, 0 skipped. 0.4 MB/s (1403 bytes in 0.003s)
+/data/local/tmp/odji/sdr-daemon.log: 1 file pulled, 0 skipped. 0.0 MB/s (154 bytes in 0.004s)
+/data/local/tmp/odji/loader.log: 1 file pulled, 0 skipped. 3.8 MB/s (25187 bytes in 0.006s)
+/data/local/tmp/odji/frames: 1 file pulled, 0 skipped. 0.0 MB/s (20 bytes in 0.004s)
+/data/local/tmp/odji/state: 1 file pulled, 0 skipped. 0.0 MB/s (56 bytes in 0.005s)

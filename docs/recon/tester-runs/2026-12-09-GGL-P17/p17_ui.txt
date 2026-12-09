@@ -1,0 +1,220 @@
+=== P17-0: state ===
+Permissive
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid) context=u:r:su:s0
+init.svc.dji_glasses=running
+pidof_dji_glasses=19001
+=== P17-1: hook check ===
+PONG tick=682993 dump_id=0xc4670000 dump_cfg=0x00130101 dump_dst=0x731d8000 rxdfetop=0xc4680000 rfc_id=0xc4680000 txpool=1342308352x0
+CHECKPOINT-1: hook PING OK
+=== P17-2: binaries present? ===
+OK /data/local/tmp/s2_sdr_daemon
+OK /data/local/tmp/odji/libodji_loader.so
+OK /data/local/tmp/odji/mods/mod_display_hook.so
+OK /data/local/tmp/odji/mods/mod_sounds.so
+OK /data/local/tmp/odji/mods/mod_background.so
+OK /data/local/tmp/odji/mods/mod_input_guard.so
+OK /data/local/tmp/odji/mods/mod_sdr_view.so
+OK /data/local/tmp/odji/mods/mod_analog_menu.so
+=== P17-3: start SDR daemon ===
+--- sdr-daemon.log ---
+s2_sdr_daemon online (Sparrow2 USB3 5GHz SDR <-> ODJI analog-menu)
+CHECKPOINT-3: daemon started (see log; expect 's2_sdr_daemon online')
+=== P17-4: restart dji_glasses with mods ===
+UI exe: /system/bin/dji_glasses
+--- pidof ---
+6438
+--- loader.log (tail -30) ---
+[1796815609] === odji-mods loader start, pid 6438 ===
+[1796815609] mods: none for nohup (no preload.nohup.list)
+[1796815609] mods loaded: 0
+[1796815611] === odji-mods loader start, pid 6438 ===
+[1796815611] mod loaded: analog-menu v0.4.0 (mod_analog_menu.so)
+[1796815611] mod loaded: background v0.1.0 (mod_background.so)
+[1796815611] mod loaded: display-hook v0.1.0 (mod_display_hook.so)
+[1796815611] mod loaded: input-guard v0.2.0 (mod_input_guard.so)
+[1796815611] mod loaded: menu-inject v0.1.0 (mod_menu_inject.so)
+[1796815611] mod loaded: sdr-view v0.1.0 (mod_sdr_view.so)
+[1796815611] mod loaded: sounds v0.1.0 (mod_sounds.so)
+[1796815611] mods loaded: 7
+[1796815612] === odji-mods loader start, pid 6506 ===
+[1796815612] mods: none for sh (no preload.sh.list)
+[1796815612] mods loaded: 0
+[1796815612] === odji-mods loader start, pid 6511 ===
+[1796815612] mods: none for sync (no preload.sync.list)
+[1796815612] mods loaded: 0
+[1796815613] === odji-mods loader start, pid 6538 ===
+[1796815613] mods: none for sh (no preload.sh.list)
+[1796815613] mods loaded: 0
+[1796815613] === odji-mods loader start, pid 6544 ===
+[1796815613] mods: none for sync (no preload.sync.list)
+[1796815613] mods loaded: 0
+[1796815615] === odji-mods loader start, pid 6553 ===
+[1796815615] mods: none for pidof (no preload.pidof.list)
+[1796815615] mods loaded: 0
+[1796815615] === odji-mods loader start, pid 6557 ===
+[1796815615] mods: none for tail (no preload.tail.list)
+[1796815615] mods loaded: 0
+--- m1-launch.log ---
+--- frames ---
+frames=0 health=0
+CHECKPOINT-4: UI restart attempted (see pidof / loader.log / frames)
+=== P17-5: scan 5.8 GHz ===
+--- analog.status ---
+link=0
+armed=0
+signal_db=-110
+temp_c=42
+frames=1
+uptime_s=23
+die=Sparrow2-USB3-5G
+route=host16
+ant_mode=auto
+ant_mask=0x0004
+ant_word=0
+ant_rms=
+ant_scan=
+hsync=0
+cvbs=0
+air_model=Sparrow2-Internal-SDR
+air_sw=s2-ap-hook-b4
+air_hw=Sparrow2-RXDFE
+scan_mask=0049000000002593453492
+--- scan-results.txt (head -25) ---
+# ODJI Sparrow2 Live 5 GHz Hardware Channel Scan
+# band ch freq_mhz nf_hex rms2 rms3 pk2 pk3 est_dbm hit
+A 1 5865 0x0a77 9.32 -84 0
+A 2 5845 0x0a63 96.36 -63 1
+A 3 5825 0x0a4f 4.44 -90 0
+A 4 5805 0x0a3b 5.96 -87 0
+A 5 5785 0x0a27 92.16 -64 1
+A 6 5765 0x0a13 5.00 -89 0
+A 7 5745 0x09ff 5.72 -88 0
+A 8 5725 0x09eb 327.80 -53 1
+B 1 5733 0x09f3 2.64 -94 0
+B 2 5752 0x0a06 5.80 -87 0
+B 3 5771 0x0a19 95.88 -63 1
+B 4 5790 0x0a2c 4.24 -90 0
+B 5 5809 0x0a3f 21.72 -76 1
+B 6 5828 0x0a52 94.84 -63 1
+B 7 5847 0x0a65 2.80 -94 0
+B 8 5866 0x0a78 7.40 -85 0
+E 1 5705 0x09d7 70.36 -66 1
+E 2 5685 0x09c3 4.24 -90 0
+E 3 5665 0x09af 242.40 -55 1
+E 4 5645 0x099b 14.64 -80 0
+E 5 5885 0x0a8b 4.64 -90 0
+E 6 5905 0x0a9f 6.04 -87 0
+E 7 5925 0x0ab3 138.92 -60 1
+CHECKPOINT-5: scan done
+=== P17-6: analog probe 5865 MHz (Band A1, scan-best) + wait for video lock ===
+--- 5865 poll 1/12 (t+5s) ---
+link=0
+armed=0
+signal_db=-97
+temp_c=42
+frames=9
+uptime_s=28
+die=Sparrow2-USB3-5G
+route=host16
+ant_mode=auto
+ant_mask=0x0002
+ant_word=0
+ant_rms=44;48;42;21
+ant_scan=0x0001:44;0x0002:48;0x0004:42;0x0008:21
+hsync=26
+cvbs=0
+air_model=Sparrow2-Internal-SDR
+air_sw=s2-ap-hook-b4
+air_hw=Sparrow2-RXDFE
+scan_mask=0049000000002593453492
+--- 5865 poll 2/12 (t+10s) ---
+link=1
+armed=0
+signal_db=-53
+temp_c=42
+frames=23
+uptime_s=34
+die=Sparrow2-USB3-5G
+route=host16
+ant_mode=auto
+ant_mask=0x0002
+ant_word=0
+ant_rms=44;48;42;21
+ant_scan=0x0001:44;0x0002:48;0x0004:42;0x0008:21
+hsync=100
+cvbs=1
+air_model=Sparrow2-Internal-SDR
+air_sw=s2-ap-hook-b4
+air_hw=Sparrow2-RXDFE
+scan_mask=0049000000002593453492
+LOCK-ACQUIRED-5865: cvbs=1 at poll 2/12
+--- sdr-daemon.log (tail -25) ---
+s2_sdr_daemon online (Sparrow2 USB3 5GHz SDR <-> ODJI analog-menu)
+SCAN DONE: ch=47 hits=19 med_rms=6 best=H1(5653MHz -44dBm) mask=0049000000002593453492
+--- sdr-canvas.bin ---
+-rw-r--r-- 1 root root 921664 2026-12-09 12:27 /data/local/tmp/odji/sdr-canvas.bin
+CHECKPOINT-6: analog probe done (cvbs=1 in the polls above = live analog video)
+=== P17-7: open analog menu on screen ===
+total 58716
+drwxrwxrwx 4 root root    4096 2026-12-09 12:27 .
+drwxrwxrwx 3 root root    4096 2026-12-09 12:15 ..
+-rw-rw-rw- 1 root root     897 2026-12-09 12:26 analog-menu.log
+-rw-rw-rw- 1 root root       0 2026-12-09 12:27 analog-on
+-rw-rw-rw- 1 root root    1161 2026-12-09 12:27 analog.cmd
+-rw-r--r-- 1 root root     328 2026-12-09 12:27 analog.status
+-rw-r--r-- 1 root root 2097152 2026-12-08 14:50 ap8_01.s8
+-rw-r--r-- 1 root root 2097152 2026-12-08 14:50 ap8_04.s8
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b4_01.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b4_02.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b4_03.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b4_04.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b4_08.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b4_0c.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b5_04.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:48 b5_0c.iq
+-rw-r--r-- 1 root root      78 2026-12-09 12:26 background.log
+-rw-r--r-- 1 root root  983040 2026-12-08 15:08 capture_5658MHz.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:50 chk.iq
+-rw-rw-rw- 1 root root     282 2026-12-09 12:26 display-hook.log
+-rw-rw-rw- 1 root root      27 2026-12-09 12:27 display-hook.state
+-rw-rw-rw- 1 root root      20 2026-12-09 12:27 frames
+-rw-rw-rw- 1 root root    4290 2026-12-09 12:27 input-guard.log
+-rw-rw-rw- 1 root root      82 2026-12-09 12:27 input-guard.state
+-rwxr-xr-x 1 root root   29832 2026-12-08 18:54 laneC_hello
+-rw-r--r-- 1 root root   20256 2026-12-09 12:14 libodji_loader.so
+-rw-rw-rw- 1 root root   25187 2026-12-09 12:27 loader.log
+-rw-rw-rw- 1 root root   20918 2026-12-09 12:27 m1-launch.log
+-rw-rw-rw- 1 root root       0 2026-12-08 13:58 main.lock
+-rw-rw-rw- 1 root root       0 2026-12-08 14:26 menu-inject-on
+-rw-r--r-- 1 root root     146 2026-12-09 12:26 menu-inject.log
+drwxrwxrwx 2 root root    4096 2026-12-09 12:15 mods
+-rw-rw-rw- 1 root root     139 2026-12-09 12:26 mods.available
+-rw-rw-rw- 1 root root     243 2026-12-09 12:26 mods.list
+-rw-r--r-- 1 root root       0 2026-12-09 12:26 overlay-on
+-rw-rw-rw- 1 root root    1389 2026-12-08 19:00 plane_kill.log
+-rw-r--r-- 1 root root    3791 2026-12-08 18:59 plane_t5.log
+-rw-rw-rw- 1 root root    3835 2026-12-08 18:59 plane_t5.out
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s4_1.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s4_2.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s4_3.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s8_1.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s8_2.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s8_3.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s8_4.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s8_5.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 s8_6.iq
+-rw-r--r-- 1 root root 1347584 2026-12-08 14:51 s8_6_z.iq
+-rw-r--r-- 1 root root    1403 2026-12-09 12:27 scan-results.txt
+-rw-r--r-- 1 root root  921664 2026-12-09 12:27 sdr-canvas.bin
+-rw-rw-rw- 1 root root     154 2026-12-09 12:27 sdr-daemon.log
+-rw-rw-rw- 1 root root     197 2026-12-09 12:26 sdr-view.log
+-rwxr-xr-x 1 root root   81616 2026-12-08 18:54 sdr_plane_out
+-rw-r--r-- 1 root root      57 2026-12-09 12:26 sounds.log
+-rw-rw-rw- 1 root root      56 2026-12-09 12:26 state
+-rw-r--r-- 1 root root 1966080 2026-12-08 14:44 t_a04.iq
+-rw-r--r-- 1 root root 1966080 2026-12-08 14:44 t_a0c.iq
+-rw-r--r-- 1 root root 8388608 2026-12-08 14:44 t_sr04.iq
+drwxrwxrwx 8 root root    4096 2026-12-08 13:58 themes
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 w8_1.iq
+-rw-r--r-- 1 root root 1998848 2026-12-08 14:49 w8_2.iq
+P17-SCRIPT-DONE rc=0

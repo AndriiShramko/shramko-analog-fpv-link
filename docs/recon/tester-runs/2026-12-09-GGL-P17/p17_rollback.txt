@@ -1,0 +1,5 @@
+init.svc.dji_glasses=running
+pidof dji_glasses=6938
+pidof s2_sdr_daemon=
+getenforce=Permissive
+ls: /data/local/tmp/odji/analog-on: No such file or directory
