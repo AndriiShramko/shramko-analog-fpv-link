@@ -5,6 +5,9 @@
   python -P rig_analyze.py video clip.mp4 --stim x,y,w,h --eye x,y,w,h [--fps 240]
   python -P rig_analyze.py lat  lat.bin [lat_watch.csv]     (daemon stamp dump, see lat_stamp.h)
   python -P rig_analyze.py selftest
+  python -P rig_analyze.py loop writer.log probe.log [--hold-ms H] [--panel-us P] [--field-us 20000] [--copy-ms 0.05]
+                                 [--json out.json]   (goggles loop test: sdr_plane_out --flip / --probe logs)
+  python -P rig_analyze.py loopselftest              (synthetic logs: mean within 0.2 ms, echo +10 ms, no-dither control)
 
 wav: ch "stim" = photodiode on the stimulus spot the drone camera sees (or the LED drive),
      ch "eye"  = photodiode on the goggles eyepiece. Any 44.1/48/96/192 kHz card works (21 us at 48k).
@@ -227,8 +230,233 @@ def selftest():
     print("flicker %.1f Hz (expect 100)" % fl)
 
 
+# ---------------------------------------------------------------- loop: glass-to-glass loop test (2026-12-09)
+# The drone camera looks into the goggles eyepiece. sdr_plane_out --flip logs 'flip k: mono T0 us pol +-1 written D us'
+# (CLOCK_MONOTONIC, A55); the rows probe (sdr_plane_out --probe, read-only on the decoder's shm rows) logs
+# 'probe k: mono T1 us rows a-b ... pol +-1 ...[ cal]' and 'probe hole: mono A us to B us'. Same clock, so the loop
+# latency of a flip is T1 - T0 (display wait + camera + radio + M7 + USB + daemon + decoder; the writer's own
+# row-to-plane copy is not in the loop: --copy-ms adds it back for a glass-to-glass estimate).
+# Design: research/ecosystem-2026-12-09/verify-market.md 5.2-5.4 (private repo). Statistics: n, min, p5, median,
+# mean (bootstrap 95 % CI), 10 % trimmed mean, p95 (CI), p99, max, for all flips and for flips no hole touched;
+# timeouts (no probe event within HOLD) are counted, not averaged; flip phase uniformity against the camera field
+# and the panel period (chi-square, 10 bins; the dither must make both uniform); genlock what-if: flips binned by
+# the camera-panel relative phase (beat |f_panel - k f_field|, 12.5 s for 100.08 Hz / PAL), best bin mean.
+import re
+import bisect
+
+RE_FLIP = re.compile(r"flip (\d+): mono (\d+) us pol ([+-]?\d+) written (\d+) us")
+RE_PROBE = re.compile(r"probe (\d+): mono (\d+) us rows (\d+)-\d+ .*?pol ([+-]?\d+)[^\n]*?( cal)?$", re.M)
+RE_HOLE = re.compile(r"probe hole: mono (\d+) us to (\d+) us")
+RE_HOLD = re.compile(r"flip: hold (\d+) ms")
+RE_PANEL = re.compile(r"period (\d+) us")
+
+
+def loop_parse(wtext, ptext):
+    flips = [(int(k), int(t), int(p), int(d)) for k, t, p, d in RE_FLIP.findall(wtext)]
+    probes = [(int(t), int(p), int(r), bool(c)) for _, t, r, p, c in RE_PROBE.findall(ptext)]
+    holes = [(int(a), int(b)) for a, b in RE_HOLE.findall(ptext)]
+    m = RE_HOLD.search(wtext)
+    hold = int(m.group(1)) * 1000 if m else 150000
+    m = re.search(r"panel: [^\n]*?period (\d+) us", wtext)
+    return sorted(flips, key=lambda f: f[1]), sorted(probes), sorted(holes), hold, int(m.group(1)) if m else None
+
+
+def loop_pair(flips, probes, holes, hold_us):
+    """per flip: (T0, latency_ms or None for a timeout, hole_hit, cal, row, mirrored). The probe polarity is the flip
+    polarity times one sign for the whole run (the camera may see the eyepiece mirrored): majority of first events."""
+    pt = [p[0] for p in probes]
+    win = []
+    for i, (_, t0, pol, _) in enumerate(flips):
+        end = t0 + hold_us
+        if i + 1 < len(flips):
+            end = min(end, flips[i + 1][1])
+        win.append((t0, end, pol, probes[bisect.bisect_right(pt, t0):bisect.bisect_left(pt, end)]))
+    votes = sum(c[0][1] * pol for _, _, pol, c in win if c)
+    sgn = 1 if votes >= 0 else -1
+    out = []
+    for t0, end, pol, c in win:
+        m = next((p for p in c if p[1] == sgn * pol), None)
+        t1 = m[0] if m else end
+        hit = any(a < t1 and b > t0 for a, b in holes)
+        out.append((t0, (m[0] - t0) / 1e3 if m else None, hit, bool(m and m[3]), m[2] if m else -1, sgn < 0))
+    return out
+
+
+def boot_ci(a, f, B=2000, seed=1):
+    rng = np.random.default_rng(seed)
+    v = np.array([f(a[rng.integers(0, len(a), len(a))]) for _ in range(B)])
+    return float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))
+
+
+def tmean(a, frac=0.10):
+    s = np.sort(a)
+    k = int(len(s) * frac)
+    return float(s[k:len(s) - k].mean()) if len(s) > 2 * k else float("nan")
+
+
+def loop_stats(name, a):
+    a = np.asarray(a, float)
+    if len(a) == 0:
+        print("%-22s no samples" % name)
+        return {}
+    p95 = lambda x: np.percentile(x, 95)
+    r = dict(n=len(a), min=a.min(), p5=np.percentile(a, 5), median=np.median(a), mean=a.mean(), mean_ci=boot_ci(a, np.mean),
+             tmean10=tmean(a), p95=p95(a), p95_ci=boot_ci(a, p95), p99=np.percentile(a, 99), max=a.max())
+    r = {k: (tuple(float(x) for x in v) if isinstance(v, tuple) else float(v)) for k, v in r.items()}
+    print("%-22s n=%4d min %6.2f p5 %6.2f median %6.2f mean %6.2f [%.2f, %.2f] tmean10 %6.2f p95 %6.2f [%.2f, %.2f] "
+          "p99 %6.2f max %6.2f ms" % (name, r["n"], r["min"], r["p5"], r["median"], r["mean"], *r["mean_ci"],
+                                      r["tmean10"], r["p95"], *r["p95_ci"], r["p99"], r["max"]))
+    return r
+
+
+def phase_uniform(t_us, period_us, bins=10):
+    """chi-square of the flip phase in [0, period) over 10 bins; uniform if chi2 < 27.88 (dof 9, p = 0.001)"""
+    ph = (np.asarray(t_us, float) % period_us) / period_us
+    o = np.histogram(ph, bins=bins, range=(0, 1))[0]
+    e = len(ph) / bins
+    chi2 = float(((o - e) ** 2 / e).sum()) if e > 0 else float("nan")
+    return chi2, chi2 < 27.88
+
+
+def analyze_loop(wtext, ptext, hold_ms=None, panel_us=None, field_us=20000.0, line_us=64.0, lines_field=312.5,
+                 copy_ms=0.05, quiet=False):
+    flips, probes, holes, hold, panel_log = loop_parse(wtext, ptext)
+    hold = int(hold_ms * 1000) if hold_ms else hold
+    P = float(panel_us or panel_log or 9992)
+    pr = loop_pair(flips, probes, holes, hold)
+    ok = [x for x in pr if x[1] is not None and not x[3]]           # calibration (cal) flips are not averaged
+    lat = np.array([x[1] for x in ok])
+    clean = np.array([x[1] for x in ok if not x[2]])
+    frame = np.array([x[1] + ((lines_field - x[4]) * line_us) / 1e3 for x in ok])   # field-end variant (juliensnz)
+    res = dict(flips=len(flips), probes=len(probes), paired=len(ok), cal=sum(1 for x in pr if x[3]),
+               timeouts=sum(1 for x in pr if x[1] is None), hole_hit=sum(1 for x in ok if x[2]), holes=len(holes),
+               mirrored=bool(pr and pr[0][5]), hold_ms=hold / 1e3, panel_us=P)
+    t0 = [x[0] for x in pr]
+    res["phase_field_chi2"], res["phase_field_uniform"] = phase_uniform(t0, field_us)
+    res["phase_panel_chi2"], res["phase_panel_uniform"] = phase_uniform(t0, P)
+    fp, ff = 1e6 / P, 1e6 / field_us
+    beat = abs(fp - round(fp / ff) * ff)
+    res["beat_s"] = 1 / beat if beat > 0 else float("inf")
+    if not quiet:
+        print("loop: %d flips, %d probe events, %d paired, %d cal, %d timeouts (no event within %.0f ms), %d holes "
+              "logged, %d paired flips hole-hit (%.1f %%)%s" % (res["flips"], res["probes"], res["paired"], res["cal"],
+              res["timeouts"], hold / 1e3, res["holes"], res["hole_hit"], 100.0 * res["hole_hit"] / max(1, len(ok)),
+              ", probe polarity inverted (mirrored view)" if res["mirrored"] else ""))
+    so = sys.stdout
+    if quiet:
+        import io
+        sys.stdout = io.StringIO()
+    try:
+        res["all"] = loop_stats("loop, all", lat)
+        res["no_holes"] = loop_stats("loop, no hole hit", clean)
+        res["field_end"] = loop_stats("field-end variant", frame)
+        print("g2g estimate = loop + row-to-plane copy %.2f ms: mean %.2f ms" % (copy_ms, lat.mean() + copy_ms if len(lat) else float("nan")))
+        print("phase uniformity: camera field %.0f us chi2 %.1f %s, panel %.0f us chi2 %.1f %s (10 bins, limit 27.9)" % (
+            field_us, res["phase_field_chi2"], "uniform" if res["phase_field_uniform"] else "NOT uniform", P,
+            res["phase_panel_chi2"], "uniform" if res["phase_panel_uniform"] else "NOT uniform"))
+        if np.isfinite(res["beat_s"]) and len(ok) >= 16:
+            ph = (np.array([x[0] for x in ok if not x[2]], float) / 1e6 / res["beat_s"]) % 1.0
+            bins = [clean[(ph >= b / 8) & (ph < (b + 1) / 8)] for b in range(8)]
+            means = [float(b.mean()) if len(b) else float("nan") for b in bins]
+            best = int(np.nanargmin(means))
+            res["genlock_bins"] = means
+            res["genlock_best"] = means[best]
+            print("genlock what-if (beat %.2f s, 8 bins of camera-panel phase, no-hole flips): %s; best bin %d mean %.2f "
+                  "ms vs all %.2f ms" % (res["beat_s"], " ".join("%.2f(%d)" % (m, len(b)) for m, b in zip(means, bins)),
+                                         best, means[best], clean.mean()))
+    finally:
+        sys.stdout = so
+    return res
+
+
+def loop_fake_logs(n=600, hold_ms=150, dither_ms=100, echo_ms=0.0, mirror=True, seed=5):
+    """synthetic writer + probe logs with known latencies. Display wait U(0, P), then the camera: the flip shows in the
+    first ROI row (rows 100-187 of a PAL field, 64 us apart) exposed after it, + 8 ms transport and decode (+ echo_ms).
+    Injected: 3 % timeouts, a wrong-polarity probe event 1 ms after 5 % of the flips, holes before 5 % of the
+    detections, the first event marked cal. Returns (writer text, probe text, true latencies of the paired flips in ms
+    without the cal flip, number of injected timeouts, number of injected holes)."""
+    rng = np.random.default_rng(seed)
+    P, F, f0 = 9992.0, 20000.0, 3170.0
+    w, p, truth = ["flip: hold %d ms + U(0, %d ms), split" % (hold_ms, dither_ms),
+                   "panel: vop 0 active mode 100.079187 Hz -> period 9992 us"], [], []
+    t, pol, k, tos, nh = 1.0e6, 1, 0, 0, 0
+    for i in range(n):
+        t += hold_ms * 1000 + (rng.integers(0, dither_ms * 1000 + 1) if dither_ms else 0)
+        pol = -pol
+        T0 = int(t)
+        w.append("[ 1.000] flip %d: mono %d us pol %+d written 270 us, late 40 us, panel phase - (no pop grid)" % (i, T0, pol))
+        if rng.random() < 0.03:
+            tos += 1
+            continue
+        a = T0 + rng.uniform(0, P) + 8000 + echo_ms * 1000
+        nf = np.floor((a - f0) / F)
+        for _ in range(3):                                   # the first ROI row at or after a
+            fs = f0 + nf * F
+            r = int(np.ceil((a - fs) / 64.0)) if a > fs else 0
+            r = max(r, 100)
+            if r < 188:
+                break
+            nf += 1
+        T1 = int(round(fs + r * 64.0))
+        if rng.random() < 0.05:
+            p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 1 sync 1) pol %+d level 0.0 -> 1.0, row S 1.0" % (
+                k, T0 + 1000, 120, 122, pol * (1 if mirror else -1)))
+            k += 1
+        if rng.random() < 0.05:
+            p.append("[ 1.000] probe hole: mono %d us to %d us (%d us without ROI rows)" % (T1 - 30000, T1 - 2000, 28000))
+            nh += 1
+        p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 9 sync 9) pol %+d level 50.0 -> -50.0, row S -40.0%s" % (
+            k, T1, r, r + 2, -pol if mirror else pol, " cal" if k == 0 else ""))
+        if k > 0:
+            truth.append((T1 - T0) / 1e3)
+        k += 1
+    return "\n".join(w) + "\n", "\n".join(p) + "\n", np.array(truth), tos, nh
+
+
+def loop_selftest():
+    fails = 0
+    wt, pt, truth, tos, nh = loop_fake_logs()
+    r = analyze_loop(wt, pt)
+    err = r["all"]["mean"] - truth.mean()
+    ok = abs(err) <= 0.2 and r["paired"] == len(truth) and r["timeouts"] == tos and r["hole_hit"] == nh and \
+        r["mirrored"] and r["phase_field_uniform"] and r["phase_panel_uniform"] and r["panel_us"] == 9992
+    fails += not ok
+    print("%s loop selftest: truth mean %.3f ms (n=%d), recovered %.3f ms (error %+.3f, limit 0.2), timeouts %d/%d, "
+          "hole-hit %d/%d, mirrored %s" % ("ok  " if ok else "FAIL", truth.mean(), len(truth), r["all"]["mean"], err,
+                                            r["timeouts"], tos, r["hole_hit"], nh, r["mirrored"]))
+    wt, pt, truth2, _, _ = loop_fake_logs(echo_ms=10.0)
+    r2 = analyze_loop(wt, pt, quiet=True)
+    d = r2["all"]["mean"] - r["all"]["mean"]
+    ok = abs(d - 10.0) <= 0.2
+    fails += not ok
+    print("%s control: echo +10 ms -> mean %+.3f ms" % ("ok  " if ok else "FAIL", d))
+    wt, pt, _, _, _ = loop_fake_logs(n=300, hold_ms=200, dither_ms=0)
+    r3 = analyze_loop(wt, pt, quiet=True)
+    ok = not r3["phase_field_uniform"]
+    fails += not ok
+    print("%s control: no dither (hold 200 ms = 10 fields) -> camera-field phase chi2 %.0f, uniform %s (must be False)" % (
+        "ok  " if ok else "FAIL", r3["phase_field_chi2"], r3["phase_field_uniform"]))
+    print("loop selftest: %s (%d failed)" % ("PASS" if not fails else "FAIL", fails))
+    return fails
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a and a[0] == "loopselftest":
+        sys.exit(1 if loop_selftest() else 0)
+    if a and a[0] == "loop":
+        kw = {}
+        for opt, key, cast in (("--hold-ms", "hold_ms", float), ("--panel-us", "panel_us", float),
+                               ("--field-us", "field_us", float), ("--copy-ms", "copy_ms", float),
+                               ("--lines-field", "lines_field", float), ("--line-us", "line_us", float)):
+            if opt in a:
+                kw[key] = cast(a[a.index(opt) + 1])
+        res = analyze_loop(open(a[1], encoding="utf-8", errors="replace").read(),
+                           open(a[2], encoding="utf-8", errors="replace").read(), **kw)
+        if "--json" in a:
+            with open(a[a.index("--json") + 1], "w", encoding="utf-8") as f:
+                json.dump(res, f, indent=1, default=float)
+        sys.exit(0)
     if not a or a[0] == "selftest":
         selftest()
     elif a[0] == "wav":
