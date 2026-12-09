@@ -16,6 +16,23 @@ powered. Times are local (CET). Nothing was written to `/system` or to flash. Th
 and DJI's `dji_glasses` process kept the same pid through every run. All numbers below come from our hardware log.
 The code is still in our working repository; this page publishes the results and the lessons.
 
+## Milestone: radio-core kernel fits the budget on the goggles (evening, round 4)
+
+We moved the kernel's lookup table and working buffers out of the slow hook RAM into free ITCM next to the hook, and
+the hook checks the range with a write-readback before use.
+
+- **Kernel: 31.9 cycles per sample (was 105.5), budget 40.6** at 624 MHz. The other variants: 32.2 / 39.5 / 41.4
+  (ring, pair), 39.8, and a folded 4 KiB table at 46.9, so the full 16 KiB table wins.
+- **Full record loop: 611 records/s (was 367).** 1.022 M cycles per record = kernel 0.741 M + USB write 0.281 M
+  (27.5 %), 34.2 MB/s. Test vectors 491520 samples, 0 mismatches.
+- **Daemon on live air, 30 s: 483 records/s (was 337)**, 14498 records, clean stop. We need 1000.
+- **Guards passed:** an out-of-range address is refused with a bad-request status and nothing is written; a read
+  outside the allowed range is refused. The radio answered ping after every step: no hang, no reset.
+- **Still missing for 1000 records/s** (624k cycles per record): the record-loop kernel (0.741 M, 48 cycles per
+  sample, ring read plus record stores into slow hook RAM) and the USB write (0.281 M).
+- **Next:** ABS8 (1 byte per step halves the record bytes and the USB write), build the record in ITCM and
+  burst-copy it into hook RAM, test whether the USB write holds the CPU, and let the stream set bw=4 itself.
+
 ## Milestone: first picture through our whole chain on the goggles screen (18:01)
 
 The whole Linux-side chain ran on the goggles end to end, from a recording instead of the radio: daemon replay of a
@@ -72,6 +89,7 @@ Same day, offline on the PC:
 |---|---|---|
 | Herringbone in the picture | It is **not** a fixed spur and not LO/DC leakage. It comes with an **overloaded receiver lane**. Lanes with I/Q rms at or above 1509 of 2047 have phase imbalance of 18-64 degrees and image rejection of 4-15 dB, different per capture and lane. Clean lanes (rms at or below 1251) have 38-48 dB and decode fine. Mixing an overloaded lane into the antenna combine makes the herringbone. No narrow spur is shared by any of 10 captures. | Detector rho = \|sum z^2\| / sum \|z\|^2 separates clean (0.008-0.024) from overloaded (0.33-0.90) lanes on all 15 lanes: it will choose the antenna and report overload. In the drone session the VTX goes to its lowest power, a few metres away, so each lane stays at rms of about 1250 or lower. A separate weak-signal texture near DC goes away with a DC tracker (12.2 % -> 0.0 %). |
 | Radio-core kernel 4x too slow: 107 cycles per sample against a 40.6 budget | The cost is the kernel's own data (lookup table and state) in slow hook RAM (about 32 cycles per word). The M7 runs with caches off, and we must keep them off: the stock firmware's DMA has no cache coherence. | Move the table and state into zero-wait TCM (ITCM/DTCM) once a free range is proven. Switch to the ABS8 kernel. Today's benchmark is still 105.5 in hook RAM. **Not solved yet.** |
+| Slow hook-RAM writes (kernel 105.5 cycles per sample) | The kernel's table and buffers sat in hook RAM, about 32 cycles per word, with caches off. | Table and staging now live in free ITCM, checked by write-readback: **31.9 cycles per sample**, record loop 611 records/s, live daemon 483 records/s. 1000 still needed. |
 | USB write share | The USB write holds the calling task: the loop total is exactly kernel + write. It costs 0.294 M of 1.700 M cycles per record (17.3 %) at 32.7 MB/s. | A benchmark with a second task will show whether other work can run during the write. If not, we halve the bytes (2:1 averaged phase, "ABS8-D2"). |
 | "Free DTCM" at 0x200c0000 was a mistake | A read-only probe saw zeros that never changed and called them free. In fact DTCM ends at 0x2009ffff: above it, reads return 0 and writes are dropped. Two builds sent zeros because of this, and their 38.7-cycle numbers are invalid. | A new hook command `fast <base>` writes a pattern, reads it back and restores the range before any use; every stream and benchmark repeats the check. **Lesson: a free-memory probe must write, read back and restore, never only read zeros.** |
 | Zero-filled is not free | The largest zero run inside real DTCM (0x20030000, 56 KiB) stayed zero with the radio idle. Under a live stream the stock firmware writes 0x20030000..0x20030acb on 100 of 100 reads. | Rule: zero-filled RAM was zeroed by the firmware and is in use. Never-touched SRAM shows power-up noise: ITCM 0x55000..0x56fff differs in 10.53 % of bits across a power cycle while our hook code differs in 0.00 %, so it is safe for our code. Any new region: write-readback plus a watch under a live stream. |
