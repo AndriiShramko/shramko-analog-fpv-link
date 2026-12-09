@@ -13,6 +13,14 @@ usable: everything we run on them is volatile or reversible.
 Full day log with numbers, problems and fixes:
 [journal/2026-12-09-goggles3-hardware-day.md](journal/2026-12-09-goggles3-hardware-day.md).
 
+- **Radio-core kernel now fits the budget on the goggles** (round 4, evening). We moved the lookup table and the
+  working buffers into free ITCM next to the hook, with a write-readback check before use. The kernel costs
+  **31.9 cycles per sample (was 105.5; budget 40.6)**. The full record loop now runs at **611 records/s (was 367)**,
+  and the daemon on live air at **483 records/s (was 337)**; we need 1000. Guards against out-of-range memory
+  accesses passed (a bad request is refused, nothing is written), with no hang or reset in the whole run. What is
+  left: the record-loop kernel (48 cycles per sample, record stores into slow hook RAM) and the USB write (27.5 % of
+  the loop). Next: 1-byte-per-step records (ABS8), build each record in ITCM and burst-copy it, and find out whether
+  the USB write holds the CPU.
 - **First picture through our whole chain on the goggles screen** (18:01, from a recording, no radio): daemon replay
   in real time -> streaming decoder -> rows in shared memory -> our front-buffer writer -> VIDEO0, filmed by the GoPro.
   92910 rows in 6.6 s (NTSC rate). Row age from decoder to screen memory: p50 0.033 ms, p99 under 0.5 ms. Flash
