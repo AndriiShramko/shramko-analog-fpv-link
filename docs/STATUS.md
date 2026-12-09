@@ -8,7 +8,24 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-08, evening)
+## Now (2026-12-09, evening)
+
+Full day log with numbers, problems and fixes:
+[journal/2026-12-09-goggles3-hardware-day.md](journal/2026-12-09-goggles3-hardware-day.md).
+
+- **All four parts of the streaming path ran on our Goggles 3** (bench, no drone, noise and test vectors), with clean
+  stops and DJI's process untouched.
+- **Bottleneck: the radio core.** The live stream delivers 337 of the 1000 records per second we need. The kernel
+  costs 105.5 cycles per sample against a 40.6 budget, because the M7 runs with caches off and our data sits in slow
+  RAM. Next: the "ABS8" kernel (estimated about 26 cycles, not measured) with its table in proven free fast memory.
+- **Herringbone root cause found** (offline, verified): overloaded receiver lanes, not a spur. Fix: choose the antenna
+  by an overload detector, and keep the VTX at low power and a few metres away in tests.
+- **Display writer:** paced to the active panel mode (100.08 or 59.91 Hz, DJI switches it), all exit paths restore
+  the plane, no tear on the composed screen.
+- **Lesson worth sharing:** "free" memory must be proven by write-readback. A read-only probe took 0x200c0000 (no
+  memory there; DTCM is 640 KiB) for free.
+
+## Previous state (2026-12-08, evening)
 
 - **Streaming low-latency path: being built**, in four parts worked on in parallel. The contract (wire format,
   decoder API, shared memory to the display writer) is in [`demod/stream/`](../demod/stream/README.md); so far it is
@@ -27,15 +44,29 @@ usable: everything we run on them is volatile or reversible.
 
 ## Next
 
-1. Run the new radio-core benchmarks on the goggles (no drone needed), then stream noise for 60 s with no gaps.
-2. Display plane test with a moving bar, then live rows from a recording, then the front-buffer test.
-3. One drone session: streaming path end to end, antenna selection against the old snapshot mode, per-line age.
-4. Genlock of the 100 Hz panel to the camera's 59.94 Hz fields.
-5. One glass-to-glass measurement: LED in front of the drone camera, GoPro at 240 fps on the eyepiece. We will
-   report same-row first light, glass-to-glass min / mean / p95 (50 % definition), the average by Oscar Liang's
-   method (for comparison with other goggles), and what the receiver itself adds.
+1. Radio core fast enough for 1000 records per second: ABS8 kernel, table in fast memory proven by write-readback,
+   a benchmark of whether the USB write blocks other tasks.
+2. Per-lane rms and overload detector in the records, for the antenna choice.
+3. The whole chain without a drone (replay), then the front-buffer display test on the goggles.
+4. One drone session in one batch: streaming path end to end, then one glass-to-glass measurement through the
+   GoPro preview stream (its card cannot be read over USB). We will report glass-to-glass min / mean / p95 and what
+   the receiver itself adds.
+5. Genlock of the panel to the camera's 59.94 Hz fields, only if that session meets the 20 ms tier.
 
 ## Done
+
+### 2026-12-09
+
+Bench day on our Goggles 3, no drone. Details and numbers: [journal](journal/2026-12-09-goggles3-hardware-day.md).
+
+| Time | What |
+|---|---|
+| midday | Radio-core stream hook on hardware: test vectors 0 mismatches, live noise 248 records/s (need 1000); kernel 107.1 cycles per sample against a 40.6 budget |
+| 13:07 | Display writer on hardware: clean exit paths; the panel ran at 59.912 Hz, not 100.08 |
+| 17:10 | Herringbone traced to overloaded receiver lanes (offline, verified); not a spur |
+| 17:14 | Display writer at 100 Hz: frame interval p50 9.99 ms, push to display p50 12.91 ms |
+| 17:45 | Correction: 0x200c0000 is not memory (DTCM is 640 KiB); free memory now proven by write-readback |
+| 17:54 | Daemon live 337 records/s (was 248); the M7 is the limit, not USB |
 
 ### 2026-12-08
 
