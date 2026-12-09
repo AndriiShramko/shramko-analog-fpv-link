@@ -56,6 +56,19 @@ So on the Linux side the decoder reaches screen memory in under 0.5 ms (p99). A 
 for the panel scan (5 ms mean at 100 Hz). **The remaining blocker for live video is the radio-core part (M7 kernel
 speed and USB)**: see below.
 
+## Drone window 1: first live picture (18:45-18:53)
+
+We received a real analog drone with the goggles' own radio and put the picture on the Goggles 3 screen through our whole chain (radio-core record loop, daemon, streaming decoder, shared memory, front-buffer writer, VIDEO0 plane). The drone camera's on-screen display (disarmed, 4.08 V, crosshair) was filmed on the eyepiece with the stand camera; the frame is stable.
+
+![Drone window 1: live analog picture on the Goggles 3 screen, contact sheet](img/2026-12-09-drone-window-1-sheet.jpg)
+
+- Channel: our script assumed 5865 MHz (A1) and found nothing (-86 dBm). A scan of all channels found R1 at 5658 MHz, -38 dBm (next best 5140 MHz, -48 dBm). On 5658 the decoder found lines inside the first 3 s probe.
+- Live, ABS8-D2 kernel, 30 s: 168367 lines, 1526 fields (50.6 fields/s, PAL), 5592 lines/s, 0 bad rows; 20109 records and 2661 gaps (88 % coverage). The writer put 169063 rows into the front buffer.
+- Live, ABS8 in push mode, 20 s: 41.8 fields/s, 4253 lines/s; writer period 9.994 ms, push to pop p50 12.97 ms (p95 13.33 ms): rows wait about 13 ms in the queue in this mode.
+- What is wrong: coloured sparkle noise in many frames, and in the daemon's frame the top third is broken into shifted bands (record holes cause line jumps) while the lower two thirds are clean. Only 5.6k of the 15.6k PAL lines per second are counted.
+- Raw captures of the real signal on 5658 MHz were saved (39.2 MB in ABS8 format, 29.3 MB in LUT format) for offline work. The LUT live run failed because the USB interface was still held by the previous run.
+- Next: decode the captures offline to find the source of the noise (record holes, FM clicks or ABS8 quantisation); understand the lines-per-second count; close the last 12 % of records; measure glass-to-glass latency with the flash.
+
 ## What we ran and what came out
 
 | Time | Run | Result |
@@ -101,6 +114,8 @@ Same day, offline on the PC:
 | After a power cycle the radio ran 30.72 MS/s | The receive bandwidth default changed, so the benchmark's budget line was wrong for analog. | The stream sets bw=4 (15.36 MS/s) itself, and the budget comes from the measured rate. |
 | Streaming decoder went black on record holes | A level histogram was reset at every hole, so the decoder never locked to the M7's records. | It now keeps its counts across holes: the live M7 test pattern locks. Hole tests: new code 5 of 5, old code 0 of 5. |
 | Daemon at 248 records/s | Records came in late (p50 7.3 ms) with gaps. | New daemon: a USB queue sized in bytes (32 x 16 KiB), latest record wins, and the stream end is parsed (no 2 s freeze). Live: 337 records/s. The same count with the old queue settings shows the M7 is the limit now. |
+| Drone not seen on the first channel | Our script assumed 5865 MHz from an old script: nothing there (-86 dBm). The drone sat on R1, 5658 MHz, -38 dBm. | Before any drone window we scan all channels (`--scan-once all`) and tune to the strongest. We never reuse a channel from an old script. |
+| False "no pong" after a live run | Right after the daemon exits, the next USB user hits a claim-interface race for a few seconds. Our trap's restore failed the same way, and the radio stayed in analog mode until the next run. | Ping and restore retry 3 times with 3-5 s pauses before reporting a failure. Only one ffmpeg may listen on UDP 8554, so we stop the previous recording before starting a new one (the second recording of this window was lost). |
 
 ## Open problems
 
