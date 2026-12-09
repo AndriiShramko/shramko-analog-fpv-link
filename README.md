@@ -13,8 +13,9 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 > own radio.** No extra receiver. It is a research build, not a one-click install, and its latency is still far
 > from the goal (see below). The running log of what was done and what is next is [docs/STATUS.md](docs/STATUS.md).
 >
-> **2026-12-09:** all four parts of the streaming low-latency path ran on our Goggles 3 (bench, no drone). The radio
-> core is the bottleneck: 337 of the 1000 records per second we need. The herringbone cause is found. Day log with the
+> **2026-12-09:** first picture through our whole streaming chain on the Goggles 3 screen (from a recording: decoder
+> to screen memory p99 under 0.5 ms). All four parts of the path ran on the goggles (bench, no drone). The radio core
+> is the remaining blocker for live video: 337 of the 1000 records per second we need. The herringbone cause is found. Day log with the
 > problems and fixes: [docs/journal/2026-12-09](docs/journal/2026-12-09-goggles3-hardware-day.md).
 
 ![A live field from an analog quad, decoded on DJI Goggles 3](demod/cvbs_snap/img/live_mrc_field_clean.png)

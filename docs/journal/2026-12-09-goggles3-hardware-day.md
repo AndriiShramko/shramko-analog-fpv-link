@@ -16,6 +16,29 @@ powered. Times are local (CET). Nothing was written to `/system` or to flash. Th
 and DJI's `dji_glasses` process kept the same pid through every run. All numbers below come from our hardware log.
 The code is still in our working repository; this page publishes the results and the lessons.
 
+## Milestone: first picture through our whole chain on the goggles screen (18:01)
+
+The whole Linux-side chain ran on the goggles end to end, from a recording instead of the radio: daemon replay of a
+synthetic NTSC recording in real time -> our streaming decoder -> rows in shared memory (tmpfs) -> our front-buffer
+writer (`--shm --front --ruler`) -> the VIDEO0 plane. The GoPro filmed the decoded test picture moving on the
+eyepiece, with the ruler on the right.
+
+![The decoded synthetic test picture on the Goggles 3 eyepiece, filmed through the GoPro preview](img/2026-12-09-chain-front-buffer-gopro.jpg)
+
+*Frames from the GoPro preview through the eyepiece: the synthetic test picture after our decoder and front-buffer
+writer, ruler bands on the right.*
+
+- 92910 rows in 6.6 s: NTSC rate (28.5k rows per 2 s, 14.2k rows/s). The daemon ran at 0.98 of real time, 66 ns per
+  sample.
+- Row age from the decoder's store to plane memory: p50 0.033 ms, p99 0.2-0.5 ms, max 3.4 ms.
+- Flash test: 4 flashes exactly 2.000 s apart. All 1080 rows turned white in 243-289 us and stayed white for
+  10.07-10.09 ms, at least one panel period of 9.992 ms. The picture came back in 0.34-0.60 ms.
+- Afterwards plane 4 was back at order 0 / alpha 0, DJI's process had the same pid, and there was no new core dump.
+
+So on the Linux side the decoder reaches screen memory in under 0.5 ms (p99). A front-buffer write then waits 0-10 ms
+for the panel scan (5 ms mean at 100 Hz). **The remaining blocker for live video is the radio-core part (M7 kernel
+speed and USB)**: see below.
+
 ## What we ran and what came out
 
 | Time | Run | Result |
@@ -28,6 +51,7 @@ The code is still in our working repository; this page publishes the results and
 | 17:14 | Display writer at 100 Hz | 20 s pattern: frame interval p50 9.986-9.995 ms, push to display p50 12.91 ms (p95 13.2), 1890 pushed / 1889 shown, 0 push errors. TERM, INT and HUP all restore the plane within 1 s; after `kill -9` one recovery command puts the plane back. |
 | 17:44 | Display writer, tear test | Panel period now read correctly (`100.079187 Hz -> period 9992 us`). The composed screen (DJI's plane-7 writeback): 4 of 4 dumps **straight**, no tear on the panel. |
 | 17:46 | Radio-core and daemon, round 3 | Kernel in hook RAM: 105.5 cycles per sample. Record loop 1.700 M cycles = kernel 1.406 M + USB write 0.294 M (17.3 %), USB write 32.7 MB/s. Daemon live 30 s: **10108 records (337/s, was 248)**, stream end reported cleanly, rc 0. With the old USB queue settings 10109: the M7 is the limit, not USB. |
+| 18:01 | Whole chain from a recording, front buffer, flash | See the milestone above: NTSC row rate, decoder to screen memory p99 under 0.5 ms, flashes exactly 2.000 s apart. |
 
 Same day, offline on the PC:
 
@@ -69,8 +93,6 @@ Same day, offline on the PC:
   is not started.
 - **Black eyepiece after our writer exits.** Seen once while the goggles were not worn. DJI's GUI plane still held
   the home screen. Most likely DJI's screen-off when not worn; not proven.
-- **Front-buffer display mode** (writing rows into the buffer being scanned), the row ruler and the flash marker for
-  latency measurement: coded and tested on the PC, not yet run on the goggles.
 - **Glass-to-glass latency:** not measured. Every latency figure above is a model.
 
 ## Next steps
@@ -78,7 +100,8 @@ Same day, offline on the PC:
 1. Radio core: the ABS8 kernel in the stream, reading the ring directly. The lookup table goes into proven free fast
    memory with a write-readback check. A benchmark shows whether the USB write blocks other tasks.
 2. Per-lane rms and rho carried in the records, so the daemon can choose the antenna and report overload.
-3. The whole chain without a drone (replay), then the front-buffer display mode on the goggles.
+3. Done for the Linux side (milestone above). Next: the same chain fed by the live radio-core stream instead of a
+   recording.
 4. One drone session, everything in one batch: VTX at its lowest power a few metres away; stream and display 60 s;
    then a glass-to-glass measurement through the GoPro preview stream (LED square wave beside the eyepiece).
 5. Genlock of the panel to the camera, only if that session meets the 20 ms tier and shows no frame store.

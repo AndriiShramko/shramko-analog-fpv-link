@@ -13,6 +13,11 @@ usable: everything we run on them is volatile or reversible.
 Full day log with numbers, problems and fixes:
 [journal/2026-12-09-goggles3-hardware-day.md](journal/2026-12-09-goggles3-hardware-day.md).
 
+- **First picture through our whole chain on the goggles screen** (18:01, from a recording, no radio): daemon replay
+  in real time -> streaming decoder -> rows in shared memory -> our front-buffer writer -> VIDEO0, filmed by the GoPro.
+  92910 rows in 6.6 s (NTSC rate). Row age from decoder to screen memory: p50 0.033 ms, p99 under 0.5 ms. Flash
+  test: all 1080 rows white in 243-289 us, flashes exactly 2.000 s apart. The remaining blocker for live video is
+  the radio core (below).
 - **All four parts of the streaming path ran on our Goggles 3** (bench, no drone, noise and test vectors), with clean
   stops and DJI's process untouched.
 - **Bottleneck: the radio core.** The live stream delivers 337 of the 1000 records per second we need. The kernel
@@ -47,7 +52,7 @@ Full day log with numbers, problems and fixes:
 1. Radio core fast enough for 1000 records per second: ABS8 kernel, table in fast memory proven by write-readback,
    a benchmark of whether the USB write blocks other tasks.
 2. Per-lane rms and overload detector in the records, for the antenna choice.
-3. The whole chain without a drone (replay), then the front-buffer display test on the goggles.
+3. The same chain (done from a recording) fed by the live radio-core stream.
 4. One drone session in one batch: streaming path end to end, then one glass-to-glass measurement through the
    GoPro preview stream (its card cannot be read over USB). We will report glass-to-glass min / mean / p95 and what
    the receiver itself adds.
@@ -67,6 +72,7 @@ Bench day on our Goggles 3, no drone. Details and numbers: [journal](journal/202
 | 17:14 | Display writer at 100 Hz: frame interval p50 9.99 ms, push to display p50 12.91 ms |
 | 17:45 | Correction: 0x200c0000 is not memory (DTCM is 640 KiB); free memory now proven by write-readback |
 | 17:54 | Daemon live 337 records/s (was 248); the M7 is the limit, not USB |
+| 18:01 | **First picture through our whole chain on the goggles screen** (recording -> decoder -> shared memory -> front buffer -> VIDEO0); decoder to screen memory p99 under 0.5 ms |
 
 ### 2026-12-08
 
