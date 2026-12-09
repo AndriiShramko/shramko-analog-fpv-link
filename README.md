@@ -13,6 +13,8 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 > own radio.** No extra receiver. It is a research build, not a one-click install, and its latency is still far
 > from the goal (see below). The running log of what was done and what is next is [docs/STATUS.md](docs/STATUS.md).
 >
+> **2026-12-10 (night):** mute-lock works with our dump (radio listens all the time we record, no 0.5 s cycle; stock floor 62 %), live coverage about 90 % (90.4-90.8 %). Journal: [docs/journal/2026-12-10-goggles3-night.md](docs/journal/2026-12-10-goggles3-night.md).
+>
 > **2026-12-09 (evening):** first live analog picture through the whole chain on Goggles 3; radio core reaches 1012 records/s in the bench, live time coverage 86.7-90.5 % (65 % before, 929 of 1000 records/s). The earlier "88 %" counted events, not time. We found the stock radio's idle-scan cycle (about 0.5 s) in our stream; a mute-lock trial is planned.
 >
 > **2026-12-09:** first picture through our whole streaming chain on the Goggles 3 screen (from a recording: decoder

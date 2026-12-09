@@ -57,6 +57,12 @@ The open questions are listed there as Q1–Q8.
 [ECOSYSTEM-VERDICT.md](ECOSYSTEM-VERDICT.md): what we take, try and skip from the neighbouring projects, where we are
 better and worse, what we must hit to beat Visor, and the errors we found in our first scan.
 
+## Display route study (2026-12-09 night)
+
+[DISPLAY-ROUTE.md](DISPLAY-ROUTE.md): stage table, scan direction, why a mean under 10 ms glass-to-glass is out of reach
+with an analog camera while our receiver-plus-display part can be under 10 ms, PAL against NTSC, the thin dji_glasses
+layer, and why we stay on firmware 01.00.1400.
+
 ## Prior art: who already solved low latency, and what we take (2026-12-08)
 
 [PRIOR-ART.md](PRIOR-ART.md) is a survey of open projects on analog SDR video, TBCs and diversity, digital FPV
