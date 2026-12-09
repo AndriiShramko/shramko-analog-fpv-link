@@ -96,6 +96,25 @@ Same day, offline on the PC:
 - **Latency model.** With a front buffer at 100.08 Hz the model gives glass-to-glass min about 3, mean about 17.3,
   p95 about 26.5 ms. It is a model; nothing optical has been measured yet. p95 at or below 20 ms needs genlock.
 
+## Evening: real coverage, safe scheduling, the stock radio cycle
+
+Rounds 6 and 7 of the record-loop work ran on the goggles after the drone window, plus an offline analysis of the drone captures.
+
+- **Coverage was counted wrong.** The "88 %" above is records / (records + gaps), which counts gap events. Counted in time (payload steps over stream steps), drone window 1 was **68.8 %** (D2) and 68.4 % (ABS8). Each hole is 3.3 ms; the cause was a forced one-tick sleep after two ticks of work.
+- **Round 6 (bench, then live 20 s):** the no-yield change (sleep zero ticks, keep a safety sleep every N ticks) was proven not to lose ticks. Live D2: old rule 661 records/s, 64.8 % of time; safe-sleep 10: 897 records/s, 87.2 %; safe-sleep 20: **929 records/s of 1000, 90.5 %**. ABS8 with the old rule: 652 records/s, 64.1 %. A preemption meter showed the stock tasks need 2.91 % of the time, so a 4.8 % safety sleep is enough.
+- **Incident:** ABS8 together with the no-yield change reset the M7 after 9.7 s (USB re-enumerated, no trailer). ABS8 needs 747k cycles per 624k-cycle record, so the worker never catches up. Recovered by the normal bring-up; the goggles process kept running, no new core dump. Rule: no-yield only with ABS8-D2.
+- **Round 7 (new build, checked by script):** the tool's own coverage figure was wrong (it counted lost steps about 1.4 times too many); it is now payload / (wall time x sample rate) and matches the by-hand figure: D2 old 65.1 %, D2 no-yield safe 20 **86.7 %** (the full-tick safety sleep costs about 4 points against round 6), with antenna selection 86.7 %. A 30 s daemon run with the new decoder: 86.78 %, 27043 records, 11 lane switches. The tool now refuses ABS8 with no-yield unless it is the D2 variant. Every row ran safe first, with a ping after each: all answered.
+- **Offline analysis of drone window 1:** the per-antenna captures held no video, because the capture tool without an antenna select reads the first antenna only, and the picture came from the second. The antenna selector jumped to a dead lane for at least 100 ms about 3.8 times a second; about 29 % of the stream time was noise. The decoder picked NTSC for the PAL camera at lock and never corrected it (a re-classify trial: wrong rows 35.4 % to 0 % on a synthetic PAL stream).
+- **The stock idle-scan cycle is in our own stream.** Folding the quality values gives a peak at 472-488 ms (real period about 0.5 s, three states). Shares of records, dead / low / high: 36.5-40.2 / 19.9-20.8 / 39.9-42.8 %. The drone is visible only in the high state, so about 60 % of our records carry no drone. This explains the 3.8 switches/s and part of the low line rate, and it reopens "the second antenna is deaf". Planned: the mute-lock from free-visor (see [ECOSYSTEM-VERDICT.md](../latency/ECOSYSTEM-VERDICT.md)), read-only check first.
+
+| Problem | What we found | What we do now |
+|---|---|---|
+| Coverage reported as 88 % | A ratio of record and gap counts; time coverage was 68.8 %. | Coverage is always payload time over wall time. The tool now prints that figure. |
+| Antenna selector jumped to the antenna without signal | Near-zero samples give quality 0, which looks clean. | A quality floor in the selector (lane B round 7, step 4); a live check with separate per-antenna captures in the next window. |
+| PAL camera locked as NTSC | The standard was chosen once at lock and never corrected. | Re-classify while running and use the current line length after a re-lock (decoder round 4). |
+| M7 reset with ABS8 and no-yield | ABS8 needs 747k cycles per 624k-cycle record, so it never catches up. | The tool refuses the combination; no-yield only with ABS8-D2. |
+| About 60 % of records without the drone | The stock radio's idle-scan cycle (about 0.5 s, three states) runs under our tune. | Mute-lock planned behind a read-only check of the stock words, with a proven restore. |
+
 ## Problems and how we solved them
 
 | Problem | What we found | What we do now |

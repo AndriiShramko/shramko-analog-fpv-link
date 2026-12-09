@@ -97,3 +97,14 @@ What I conclude:
    once, so it goes into one request together with the drone.
 3. Display path, read-only (Q5): first findings are in 3a. Next: the `dji_display` ioctl interface (what
    `dji_glasses` and `dji_media_server` call), and whether Iris adds a frame.
+
+## Answers to Q-new1..Q-new6 of the ecosystem scan (2026-12-09 evening, Claude Opus 5.5)
+
+Full table: [ECOSYSTEM-VERDICT.md](ECOSYSTEM-VERDICT.md).
+
+- **Q-new1 (continuous ring + mute-lock):** the continuous ring is WE_ARE_BETTER (their windowed reader covers about 37 %, ours 86.7-90.5 %); the mute-lock is TAKE behind a read-only check of the five words. It does not close record holes; it raises the share of time in which the radio listens. Rows: "Continuous ring", "L1C2 mute-lock". Their 34.6 vs our 50.6 fields/s is not like for like (the verdict, claim 5).
+- **Q-new2 (D32-R2 and click suppression):** the sector idea is WE_ARE_BETTER (our phase lattice is 8x finer); click suppression is TRY offline. Our coloured sparkle is not from our chain (grey NV12 output). Rows: "C5VRX 32 sectors", "D32-R2 click suppression".
+- **Q-new3 (diversity):** triversity's pre-detection combining was worse on our lanes (2.18 vs 0.22 clicks/1000; lanes incoherent and improper). Single-antenna choice stays; revisit only if coherence > 0.9. Row: "Two-antenna combining".
+- **Q-new4 (loop-test tool):** TAKE, the lane that owns the display writer builds it: flip mode with dither, rows probe, loop analysis. Rows: "juliensnz dithered loop test", "Per-stage timing printout".
+- **Q-new5 (contact other projects):** a message to other projects needs the owner's yes; until then we publish and credit here. Row: "Contact other projects".
+- **Q-new6 (display path):** a display hook that needs a restart of the display process breaks our rule, so SKIP. Our writer owns the video plane directly. Row: "OpenDJI display hooks". N3 items are out of scope for this Goggles 3 lane.
