@@ -12,6 +12,10 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 > **Status, 2026-12-08: video from a real analog drone is decoded on DJI Goggles 3, in software, by the goggles'
 > own radio.** No extra receiver. It is a research build, not a one-click install, and its latency is still far
 > from the goal (see below). The running log of what was done and what is next is [docs/STATUS.md](docs/STATUS.md).
+>
+> **2026-12-09:** all four parts of the streaming low-latency path ran on our Goggles 3 (bench, no drone). The radio
+> core is the bottleneck: 337 of the 1000 records per second we need. The herringbone cause is found. Day log with the
+> problems and fixes: [docs/journal/2026-12-09](docs/journal/2026-12-09-goggles3-hardware-day.md).
 
 ![A live field from an analog quad, decoded on DJI Goggles 3](demod/cvbs_snap/img/live_mrc_field_clean.png)
 
@@ -41,12 +45,13 @@ antennas and decoded by [`demod/cvbs_snap`](demod/cvbs_snap/README.md). The fine
 - **Latency.** Today's path takes snapshots: about 4–7 updates per second, and the modelled glass-to-glass latency
   is about 215–340 ms on average ([latency hunt](docs/latency/LATENCY-HUNT.md); not measured yet). It proves the
   picture, not the speed.
-- **Herringbone** texture in part of the rows. It is radio-side: the pattern is already in the I/Q before our
-  decoder, and it also shows with a single antenna. The working explanation, not yet confirmed, is I/Q imbalance or
-  an image or spur next to the FM carrier inside the receive chain
-  ([analysis](demod/cvbs_snap/HERRINGBONE-2026-12-08.md)).
-- **About 1 snapshot in 3 has no vertical sync** in its window and is skipped. The streaming decoder is designed to
-  remove this (it keeps its line count through a missing vertical sync); it is not built yet.
+- **Herringbone** texture in part of the rows. Cause found offline on 2026-12-09 and verified: an **overloaded
+  receiver lane** (I/Q rms at or above 1509 of 2047), not a spur. Clean lanes decode fine. The fix is to choose the
+  antenna with an overload detector, and in tests to keep the VTX at low power and a few metres away. Not yet
+  confirmed with a drone ([journal](docs/journal/2026-12-09-goggles3-hardware-day.md#problems-and-how-we-solved-them)).
+- **About 1 snapshot in 3 has no vertical sync** in its window and is skipped. The streaming decoder removes this: it
+  keeps its line count through a missing vertical sync and through record holes. It passes its offline tests and locks to
+  a recorded test pattern from the radio core, but has not decoded a live drone yet.
 
 ## What we are working on now
 
@@ -55,14 +60,15 @@ open projects that solved low latency before us ([PRIOR-ART.md](docs/latency/PRI
 same three rules: stream continuously instead of taking snapshots, write each line into the buffer the display is
 scanning, and lock the display's refresh to the camera. Our build, in order:
 
-1. **Streaming path** (being built now, four parallel parts; contract in [`demod/stream/`](demod/stream/README.md)):
-   a continuous phase stream from the radio core in 1 ms chunks, designed to send one antenna per chunk, picked by
-   quality (selection, not combining); a streaming NTSC decoder that outputs every line the moment it arrives and
-   keeps its place when a vertical sync is missing; our own writer for the goggles' VIDEO0 display plane (the
-   natartos / tinkerglass method); the daemon with async USB and real-time scheduling.
-2. **Writing lines into the scanned buffer**, then **genlock** of the 100 Hz panel to the camera's 59.94 Hz fields.
-3. **Herringbone fix:** per-antenna I/Q and DC correction, tested offline on recordings first.
-4. **One glass-to-glass measurement session** (LED in front of the drone camera, GoPro at 240 fps on the eyepiece).
+1. **Streaming path** (four parallel parts; contract in [`demod/stream/`](demod/stream/README.md); all four ran on the
+   goggles on 2026-12-09): a continuous phase stream from the radio core in 1 ms chunks, one antenna per chunk,
+   picked by quality (selection, not combining); a streaming NTSC decoder that outputs every line the moment it
+   arrives and keeps its place when a vertical sync is missing; our own writer for the goggles' VIDEO0 display plane
+   (the natartos / tinkerglass method), paced to the panel's active mode; the daemon with async USB and real-time
+   scheduling. **Now:** making the radio-core kernel about 4x faster (it is the bottleneck).
+2. **Writing lines into the scanned buffer**, then **genlock** of the panel to the camera's 59.94 Hz fields.
+3. **Herringbone fix:** antenna choice by an overload detector (cause found, see above).
+4. **One glass-to-glass measurement session** (LED beside the eyepiece, recorded through the GoPro preview stream).
 
 What the receiver itself should add after each step (estimates, [budget](docs/latency/PRIOR-ART.md#4-latency-budget-for-the-target-design-rf--photon-same-screen-row)):
 about 13–15 ms with streaming, 7–9 ms with writes into the scanned buffer, 3–6 ms with genlock. The honest limit:
@@ -80,6 +86,8 @@ contributor. Day-to-day work happens on the branch
 
 ## How you can help
 
+- **Open problems with numbers** (radio-core kernel speed on a Cortex-M7 with caches off, NTSC decode at 7.68 MS/s,
+  display timing): the end of the [2026-12-09 journal](docs/journal/2026-12-09-goggles3-hardware-day.md#open-problems).
 - **Ready-made tasks for you and your AI agent:** [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14)
   has prompts you can paste as they are. They are pure signal processing, synthetic data, measurements and
   research, and none of them needs your goggles.
