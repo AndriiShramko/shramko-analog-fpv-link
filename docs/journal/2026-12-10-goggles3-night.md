@@ -103,3 +103,81 @@ Then less latency with every release; the goal of 20 ms or less stays. Next:
 2. A clean mode for v0.2: click suppression, hold the previous line where data is missing, lines placed by a
    flywheel, whole-field swaps, antenna choice per record. Each with its cost in milliseconds.
 3. A third drone window: first prove the camera sees the stimulus, then measure.
+
+## Afternoon: AnalG3N on our goggles, and the slot lock
+
+[AnalG3N](https://github.com/0x796935/AnalG3N) is a fork of [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) with
+the same base as ours. We already knew it: the mute-lock words we use since 9 December come from it and free-visor.
+This afternoon I read its code in full and ran it on our unit, volatile only.
+
+| Problem | How we solved it, with numbers |
+|---|---|
+| What does AnalG3N ship? | A persistent installer: root over DUML, SELinux permissive, a patched system library so it starts at boot, and `dji_glasses` restarted with its mods. On paper: FM discriminator on the radio core, int8 output (colour at 10.24 MS/s with a 3:2 FM output, black and white at 7.68), two antennas combined every 250 us, an async USB ring, shared memory, the picture drawn by a mod inside `dji_glasses`, strips raced against the scan, OLED genlock. We found no published glass-to-glass number. |
+| Can we trust the binaries? | All 16 payload binaries rebuild from source (the hook byte-identical). No telemetry: the only network use is a local mirror on 127.0.0.1:5900. |
+| Licence | MIT up to commit `0df2675`, GPL-3.0-or-later from `2365b05`. We may take MIT-era code into our AGPL files with its notice and credit. |
+| Do we install it? | Not persistently: this is my only headset, and our rule is volatile changes only. |
+| Does it run on our firmware 01.00.1400? | Yes, volatile, no drone: their hook loads and answers our ping. Their daemon on noise for 30 s: 1104 frames, 47 fps (it counts held fields), decode 2.1 ms, render 2.9 ms, A55 CPU 38 %. After their stop the radio core did not answer until our plain bring-up, which restored everything: receiver words stock, `dji_glasses` the same process, no files left. Their own picture in the eyepiece was not tried: it needs `dji_glasses` restarted with their mods. |
+| What it confirms | Their ring starts after the stock receiver buffer, as our second ring location does. |
+| What we take, with credit | The both-slot tune, a channel bounce and a sixth mute-lock word (HOLD), tested below. Decoder ideas, not yet benched: a sync slice per line from the back porch, a flywheel that coasts at most 2 strips, a despiker; colour from the 3:2 FM output. |
+| Does locking every scan slot to our channel cure the arm lottery? | The lock works and is reversible: all scan slots on one channel, transitions from Linux blocked, restore STOCK in 12 of 12 rows, `dji_glasses` the same process. But it does not cure the lottery: 15 s coverage with the lock 10.0 / 95.1 / 95.3 / 95.1 / 9.4 / 95.1 %, without it 10.5 / 52.6 / 93.9 / 93.8 / 93.9 / 93.7 %, good 4 of 6 either way. With the lock the state is binary: 95.1-95.3 % (our best, 0 rejects) or about 10 % (about 15200 rejects). **Dead end** as a cure. |
+
+## Evening: window 3 aborted and what we changed
+
+### Drone window 3 (19:14-19:17)
+
+| Problem | How we solved it, with numbers |
+|---|---|
+| The scan found no video | Drone on R1 5658 MHz at -38 dBm, as in window 2. Every 3 s probe got 0 lines, and the script stopped with "NO VTX in 90 s". Exit clean: plain bring-up, restore, words STOCK, `dji_glasses` the same process. I switched the drone off at once; the battery was spent without a result. |
+| Why | **Not the signal.** The probes ran in a bad arm state: ring coverage 10.1 / 8.8 / 9.4 / 8.3 / 11.6 %, then 85.6 % on the sixth probe (5200 MHz). In window 2 the same check read 93.8 % and 18802 lines. The pre-check had ended GOOD (92.95 %) 14 minutes earlier, and there was no arm check right before the drone step. |
+| The build | Window 3 ran the daemon build r8; window 2 and the release run r11. With the drone on, r8 needed 3 arm attempts on 5 of 5 stream starts (once in the bad state); the start on 5200 MHz without a signal took 1. In window 2, r11 took 1 attempt on 10 of 10 starts. Our reading, not proven yet: r8 fails the arm with a real signal. Every r8 rehearsal before had been over noise. |
+| The check that would have caught it | A probe at low ring coverage must say "arm BAD", not "no video". |
+
+### Rehearsal bugs found on the way (17:2x)
+
+| Problem | How we solved it, with numbers |
+|---|---|
+| Every bring-up returned rc=1 and the words read "MIXED" | The goggles had been moved to another PC: a new `dji_glasses` process and SELinux back to Enforcing. The reads failed, and a failed read looked like "MIXED". Fix: check SELinux first, with a permissive step. |
+| A binary with mode 644 passed the hash check | The gate now checks the SHA-256 **and** sets mode 755 and tests `[ -x ]`. |
+| Timeouts gave odd exit codes | toybox `timeout` returns 127 plus the signal number. We use `timeout -s KILL` and accept 142 and 143. |
+
+### Without the drone, after window 3
+
+| Problem | How we solved it, with numbers |
+|---|---|
+| Can a re-tune, a scan, idle time or the writer flip the arm state? | 3 runs over noise with r8: 16 of 16 probes good after 16 re-tunes (coverage 83-91 %); 6 full scans and 600 s idle, 15 of 15 good; a writer test pattern, then arm and probes, 5 of 5 good. In all, **37 of 37** r8 stream starts on noise armed on the first attempt. None of these suspects flipped the state. One suspect stayed untested: `/data` had 340 MB free, below the 600 MB gate for that capture. |
+| An arm check right after bring-up read 52.6 % | The next daemon start read 90.5 %: the first stream start cures it. The quick arm check and the daemon's ring coverage can disagree. |
+| Is the arm state fixed at bring-up? | No. It changes after scans and stream starts without a new bring-up: 52 -> 93 % after a scan, and 10 -> 86 % on the sixth probe of window 3. |
+| Replay of a real drone signal through the whole chain | The window-2 air capture played on the goggles in real time -> decoder -> writer -> right eyepiece -> stand camera, for every build: r11 194 frames / 14247 lines, r8 196 / 14275, r8 in clean mode 205 / 16910. The picture is streaky in all three (the capture has one antenna). A higher line count is not a cleaner picture by itself. **From now on every new decoder build passes this replay before any drone window.** |
+| What the 10 % state is | Under the slot lock, 15 s: plain reader 9.995 % with 15267 rejects. A reader built for a constant 2x rate: 43.45 %, 0 rejects, but 5835 gaps (389 per second). The two-rate tracker v2: 43.43 %, 0 rejects. In the good state the same tracker gives 94.97 % (plain 95.16 %). The 2x ring repeats every sample, so reading one of each pair loses nothing; the gaps are the limit. **Dead end** as a cure. |
+| Which register differs | 17 candidate words differ between the good and the 2x state. One reads 0x00040a00 in the good state and 0x00050856 in the 2x state: bandwidth 5 on 0x0856 (5200 MHz), the same as a stock scan slot. Our reading: the dump engine is set up for that stock slot. Window 3's only good probe was on 5200 MHz. Being tied down now. |
+
+### Fixes before the next window
+
+- **A coverage gate on every probe and run:** below 75 % the probe reads "arm BAD", re-arms (at most 2 times) and
+  probes the same channel again; otherwise it stops with "ARM STUCK BAD". Charts with a median coverage under 75 %
+  are marked void. Tested on the PC: 80 checks pass, and the test fails on the old script. Not yet run on the
+  goggles, and whether a re-arm clears the 10 % state there is not proven.
+- **An arm check right before the drone step**, not 14 minutes earlier.
+- **Replay first:** each decoder build is tested by replaying a recorded drone signal on the goggles, through the
+  writer to the eyepiece, before any drone window. The drone only confirms and measures latency.
+
+### Decision: how the analog mode starts
+
+My words, translated: think it through and build everything with protection and rollback; for now we start from the
+PC only; design the code for the rest now, so that we do not write workarounds later.
+
+So the code is built around one controller on the goggles (`odji_ctl`: `start`, `stop`, `status`, `scan`,
+`selftest`, and one `restore_all`). Today the PC calls it. Later a goggles menu item (through the natartos menu mod,
+which runs a shell command per entry) and a power-on start can call the same controller. The power-on start is
+designed with a crash-loop guard, a persistent "touched" flag, recovery on start and a full rollback. It is **not
+installed**, and will not be until I decide so.
+
+### Next
+
+1. A full rehearsal without the drone, with the new gates, and the replay test for each new build.
+2. Drone window 4, short: r11 as the base (chart and flash), then one row that decides between r11, r8 and r8 with
+   a 5200 MHz pre-tune (about 25 s).
+3. Then the clean picture (v0.2), the arm fix, and the first real glass-to-glass number.
+
+The plan on one page: [PLAN.md](../PLAN.md). Tasks you can take, on their own branches:
+[contribute/TASKS.md](../contribute/TASKS.md).

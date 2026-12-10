@@ -3,12 +3,16 @@
 Each phase has a **decision point** with a clear, evidence-based answer that decides whether the next phase is
 worth doing. We do not bet the project on an unproven step. Read [FEASIBILITY.md](FEASIBILITY.md) for the why.
 
-> **Where we are (2026-12-08):** Decision point 1 is answered. The read-only recon found no analog mode in the
-> stock command surface. The answer came from OpenDJI's hook, which lives only in the radio core's RAM and gives raw
-> I/Q inside the goggles without changing any firmware on flash, so the demodulator runs inside the goggles as
-> planned. Phase 2 works on live video with snapshots ([`demod/cvbs_snap`](../demod/cvbs_snap/README.md)), and its
-> low-latency streaming version is being built ([`demod/stream`](../demod/stream/README.md)). Phase 3 now means our
-> own display plane writer and genlock. Dated progress: [STATUS.md](STATUS.md).
+> **Where we are (2026-12-10, evening):** Decision point 1 was answered on 8 December by OpenDJI's RAM-only radio
+> hook. The streaming path of Phase 2 and the display writer of Phase 3 run on our goggles: the first prerelease
+> [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha) (bench only)
+> shows live analog video from a drone in one eyepiece, noisy, with latency not measured yet. Drone window 3 on
+> 10 December was aborted at the scan: the probes ran in a bad arm state at about 10 % coverage, not on a weak
+> signal. Since then every probe and run is gated on coverage, the arm is checked again right before the drone step,
+> and every decoder build is first tested by replaying a recorded drone signal on the goggles. Launch: from the PC
+> only for now, built around one controller on the goggles so that a menu item and a power-on start can follow
+> without rewrites; the power-on start is designed and not installed. Genlock and a measured glass-to-glass number
+> are still ahead. Plan on one page: [PLAN.md](PLAN.md). Dated progress: [STATUS.md](STATUS.md).
 
 ## Phase 1 — Recon (done 2026-12-08: answered by OpenDJI's RAM-only radio hook)
 

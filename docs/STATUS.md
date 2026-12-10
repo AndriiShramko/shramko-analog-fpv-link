@@ -8,9 +8,10 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-10, afternoon): where we are
+## Now (2026-12-10, evening): where we are
 
 **What works, what does not and what we tried, on one page: [KNOWLEDGE.md](KNOWLEDGE.md).** Read it before you start.
+**The plan, and how you can help: [PLAN.md](PLAN.md).** Task branches: [contribute/TASKS.md](contribute/TASKS.md).
 The day with numbers: [journal/2026-12-10](journal/2026-12-10-goggles3-night.md).
 
 **Priority:** a clean, flyable picture first, even at 30-50 ms of latency, steady with either antenna and at any
@@ -28,17 +29,40 @@ distance. Then less latency with every release; the goal of at most 20 ms stays.
   The daemon's "28 ms" was an artefact of its time model. Model estimate: mean about 25-31 ms, p95 about 45-70 ms.
 - **Built and tested on the PC, not yet on the goggles:** the two-rate tracker keyed on the radio state, stalls
   counted into the time index, a steadier vertical lock, a loop analysis that refuses numbers without a response.
+- **Drone window 3 (19:14-19:17) was aborted at the scan.** Every probe got 0 lines and the script stopped with "NO
+  VTX". The cause was not the signal (R1 at -38 dBm, as in window 2): the probes ran in a bad arm state at about 10 %
+  ring coverage (10.1 / 8.8 / 9.4 / 8.3 / 11.6 %, then 85.6 % on the sixth probe). The pre-check had read GOOD
+  14 minutes earlier and nothing checked again before the drone step. Exit and restore were clean. Window 3 ran the
+  daemon build r8, which needed 3 arm attempts on 5 of 5 starts with the drone on; the release build r11 needed 1 on
+  10 of 10 in window 2. Our reading, not proven: r8 fails the arm with a real signal.
+- **Tested without the drone:** 37 of 37 r8 stream starts over noise armed on the first attempt (re-tunes, scans,
+  600 s idle, writer pattern: none flipped the state). The arm state is not fixed at bring-up: it changes after scans
+  and stream starts. A slot lock from AnalG3N is reversible but no cure (good 4 of 6 with and without). In the
+  10 % state the ring repeats every sample; 2x readers reach only about 43 %. One register reads like the stock
+  5200 MHz scan slot in that state; being tied down.
+- **Replay through the whole chain works without the drone:** the window-2 air capture, played on the goggles in real
+  time, reaches the right eyepiece through the decoder and writer for each build tried.
+- **Fixes:** a coverage gate on every probe and run (under 75 % = "arm BAD", re-arm and retry, never "no video"),
+  an arm check right before the drone step, and every decoder build tested by replay of a recorded drone signal on
+  the goggles before any drone window. The gate passes 80 checks on the PC; not yet run on the goggles.
+- **Launch architecture decided:** start from the PC only for now, with protection and rollback from the start. The
+  code is built around one controller on the goggles (`odji_ctl`: `start`, `stop`, `status`, `scan`, `selftest`, one
+  `restore_all`), so a menu item and a power-on start can call it later without rewrites. The power-on start is
+  designed (crash-loop guard, persistent "touched" flag, recovery on start, full rollback) and **not installed**.
+- Details: [journal, evening](journal/2026-12-10-goggles3-night.md#evening-window-3-aborted-and-what-we-changed).
 
 ## Next
 
-1. Find out what damages the picture, with shares: stream holes, FM clicks or overload, record format, line
-   placement, display path; and why it is coloured.
-2. A clean mode (v0.2): click suppression, hold the previous line where data is missing, flywheel line placement,
-   whole-field swaps, antenna choice per record. State what each costs in milliseconds.
-3. Run the built radio-core and decoder changes on the goggles.
-4. Third drone window: check whether the other eyepiece shows our picture too (the right one as worn does), prove the probe sees the stimulus, then
-   measure glass-to-glass.
-5. After a clean picture: cut latency release by release (lost rows first, then the receiver, then the panel lock).
+1. A full rehearsal without the drone with the new gates, and each new decoder build replayed from a recorded drone
+   signal to the eyepiece.
+2. Drone window 4, short: r11 as the base (chart and flash), then one row deciding between r11, r8 and r8 with a
+   5200 MHz pre-tune (about 25 s).
+3. Fix or work around the arm state (does a re-arm clear the 10 % state on the goggles?), then coverage toward 99 %.
+4. A clean mode (v0.2), each idea judged on recorded captures with its cost in milliseconds, then by replay on the
+   goggles. The picture is still noisy and the cause is not established.
+5. The first real glass-to-glass number, only once the probe proves it sees the stimulus. Then cut latency release
+   by release (lost rows first, then the receiver, then the panel lock).
+6. The controller: the PC entry first; the menu item and the power-on start later, only when the owner decides.
 
 ## Previous state (2026-12-09 and the night to 10 December)
 
@@ -103,6 +127,12 @@ Details and numbers: [journal](journal/2026-12-10-goggles3-night.md).
 | 09:40-09:51 | Drone window 2: listen 100 %, coverage 92.8 %, 9377 lines/s; latency numbers withdrawn by their controls |
 | 12:11-12:17 | Release package checked with the drone: picture in the right eyepiece as worn, 6956 lines/s |
 | 12:30 | **First public prerelease v0.1.0-alpha** |
+| 15:xx | AnalG3N read in full and run on our unit (volatile, no drone): loads on 01.00.1400; our bring-up restores everything after it; not installed persistently |
+| 16:4x | Slot lock (AnalG3N): reversible, but no cure for the arm lottery (good 4 of 6 with and without) |
+| 19:14-19:17 | Drone window 3 aborted at the scan: probes in a bad arm state at about 10 % coverage, not a signal problem; clean exit |
+| 19:2x-19:5x | No-drone tests: 37 of 37 r8 starts over noise armed first time; no trigger found |
+| 20:04 | Replay of the window-2 air capture on the goggles through the whole chain to the eyepiece: works for every build tried |
+| evening | Coverage gate and arm check before the drone step (PC tests pass); decision: start from the PC only, one controller on the goggles, power-on start designed and not installed |
 
 ### 2026-12-09
 

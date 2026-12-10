@@ -4,7 +4,8 @@ Read this before you start work on this project, whether you are a person or a c
 what is proven, what turned out to be a dead end and what is still open, so that nobody walks the same road twice.
 The numbers come from our own goggles (firmware 01.00.1400) and our own PC tests. The story behind them is in the
 journals: [9 December](journal/2026-12-09-goggles3-hardware-day.md),
-[10 December](journal/2026-12-10-goggles3-night.md). Last updated: 10 December 2026, afternoon.
+[10 December](journal/2026-12-10-goggles3-night.md). Last updated: 10 December 2026, evening.
+The plan on one page: [PLAN.md](PLAN.md).
 
 **Status words.** **WORKS**: proven, use it. **DEAD END**: tried and measured; do not repeat it as it was.
 **OPEN**: not solved. **OPEN (PC only)**: built and tested on the PC, never run on the goggles.
@@ -23,6 +24,10 @@ eyepiece (the right one as worn, per our recordings; if you see nothing, look wi
 lines per second on average (NTSC sends about 15734), the radio heard 100 % of every second, coverage 93.5 %, clean
 restore. **Latency is not measured.**
 
+Drone window 3 (10 December, evening) gave no video at all: every probe ran in a bad arm state at about 10 %
+coverage, not on a weak signal. What we changed because of it is below and in the
+[journal](journal/2026-12-10-goggles3-night.md#evening-window-3-aborted-and-what-we-changed).
+
 ## Radio core (the hook on the Sparrow2 Cortex-M7)
 
 | Problem | What we did | Result | Status |
@@ -35,7 +40,16 @@ restore. **Latency is not measured.**
 | Why BAD is bad | Classified the dump write pointer every 1 ms against the radio's `CUR_NF` state word | In BAD the dump runs at **30.72 MS/s** exactly while `CUR_NF` = 0x00040856, at 15.36 while it is 0x00040a00. In GOOD the same 0x00040856 runs at 1x. The data looks like an oversampled filter output, not a second writer | **OPEN** (cause found, no fix yet) |
 | Fixing BAD without a new bring-up | Longer hold, long arming, other antenna mask | Hold: no. Long arming: 41.5-42.0 %. Antenna mask 0x03: good once, bad once | **DEAD END** |
 | X2 v1: a tracker that guesses the rate from the write pointer and decimates 2x data | Built, passed the PC model, ran on the goggles | In BAD: rejects 7737 -> 0, but coverage 52.8 % (50.6-52.6 % without) and 4181 gaps in 15 s instead of 214. In GOOD it costs about 1.2 points. The PC model's pointer was smooth; the real one is not | **DEAD END** |
-| X2 v2: `CUR_NF` as the rate key | Built; the review's failure cases misread 0 samples on the PC | Expect about 77 % in BAD, below the 88 % target: a 2x record costs 1.46x the CPU time | **OPEN (PC only)** |
+| X2 v2: `CUR_NF` as the rate key | Built; the review's failure cases misread 0 samples on the PC. Then ran on the goggles under the slot lock (below), 15 s rows | In the pure 2x state 43.43 %, 0 rejects (the PC estimate was about 77 %). In the good state 94.97 % (plain reader 95.16 %) | **DEAD END** for the 10 % state; the about 50 % state not tried |
+| A third arm state: about **10 %** coverage | Seen without and with the slot lock, and in drone window 3 | Plain reader 9.995 % with 15267 rejects in 15 s. The ring repeats every sample (parity 0 holds 100 % of pairs within 1), so reading one of each pair loses nothing | **OPEN** |
+| Reading the 10 % state with a constant-2x reader | Built a reader for a steady 2x pointer | 43.45 %, 0 rejects, but 5835 gaps in 15 s (389 per second) | **DEAD END** as a cure |
+| Which register sets the 2x rate | Compared register dumps of the good and the 2x state | 17 candidate words. One reads 0x00040a00 in the good state and 0x00050856 in the 2x state: bandwidth 5 on 0x0856 (5200 MHz), like a stock scan slot. Our reading: the dump engine is set up for that slot | **OPEN** (being tied down) |
+| **Slot lock** as the lottery cure (AnalG3N's both-slot tune, a channel bounce and a sixth mute-lock word, HOLD) | All scan slots on one channel, transitions from Linux blocked; volatile, restore STOCK in 12 of 12 rows | 15 s coverage with the lock 10.0 / 95.1 / 95.3 / 95.1 / 9.4 / 95.1 %, without 10.5 / 52.6 / 93.9 / 93.8 / 93.9 / 93.7 %: good 4 of 6 either way. With the lock the state is binary (95.1-95.3 % or about 10 %) | **DEAD END** as a cure |
+| "The arm is fixed at bring-up" | Read coverage across scans and stream starts without a new bring-up | It changes: 52 -> 93 % after a scan, 10 -> 86 % on the sixth probe of window 3 | **DEAD END** (re-check before every step) |
+| Re-tunes, scans, idle time or the writer as triggers of the bad state | 3 runs over noise with the daemon build r8 | 37 of 37 stream starts armed on the first attempt, coverage 83-91 %. None flipped the state | **DEAD END** |
+| A quick arm check right after bring-up read 52.6 % | Started the daemon next | The daemon read 90.5 %: the first stream start cures it. The quick check and the daemon's ring coverage can disagree | **OPEN** (is it systematic?) |
+| Daemon build r8 with a real signal | Drone window 3 against window 2 | r8 with the drone on: 3 arm attempts on 5 of 5 starts. r11 (the release) in window 2: 1 attempt on 10 of 10. Without a signal r8 took 1. Our reading: r8 fails the arm with a real signal; a 5200 MHz pre-tune is built | **OPEN** |
+| A probe at low ring coverage reported "no video" (window 3) | Coverage gate on every probe and run: under 75 % it reads "arm BAD", re-arms at most 2 times, then "ARM STUCK BAD"; an arm check right before the drone step | 80 PC checks pass and fail on the old script. Whether a re-arm clears the 10 % state on the goggles is not proven | **OPEN (PC only)** |
 | Coverage (share of air time that reaches Linux) | Safety sleep instead of a forced tick; records written in pieces; mute-lock | 65 % -> 86.7-90.5 % -> 90.4-90.8 % -> 92.8-93.7 %. About 29 gaps per second remain; target 99 % | **WORKS**, more wanted |
 | Coverage counted as records / (records + gaps) | Counted again in time | The "88 %" was 68.8 %. Coverage is payload time over wall time | **DEAD END** |
 | ABS8 records with the no-yield scheduler | Tried on the goggles | The M7 reset after 9.7 s: 747k cycles of work per 624k-cycle record | **DEAD END** (no-yield only with ABS8-D2) |
@@ -61,6 +75,7 @@ restore. **Latency is not measured.**
 | Problem | What we did | Result | Status |
 |---|---|---|---|
 | Getting lines to the screen fast | Our front-buffer writer on the VIDEO0 plane | Decoder to screen memory p99 under 0.5 ms. Write time p50 61 us, p99 533 us (goal 300) | **WORKS** |
+| Testing a decoder build without the drone | Replayed the window-2 air capture on the goggles in real time: decoder, writer, right eyepiece, filmed by the stand camera | A picture in the eyepiece for every build: r11 194 frames / 14247 lines, r8 196 / 14275, r8 in clean mode 205 / 16910. Streaky in all three (the capture has one antenna); more lines is not a cleaner picture by itself | **WORKS**; every new build passes it before a drone window |
 | Which eyepiece is display VOP 0? | Camera recordings from drone window 2 and the release check | The **right** one as worn (window-2 recording, 100-142 s). We first wrote "left", most likely from looking at the goggles from outside. Whether the other eyepiece shows a mirror copy is not proven | **OPEN** for the other eyepiece (10 s check) |
 | The strongest channel carried no video | Scan of 68 channels with the drone on | O7 5582 MHz at -37 dBm: 0 lines in 3 s. R1 5658 MHz at -38 dBm: 22436 lines. The start script tries up to the 3 strongest and takes the first with video lines | **WORKS** |
 | **Noisy live picture**: coloured sparkle, torn lines | Release check; the first drone frames (older record format) looked cleaner | 6956 lines/s against 9377 in a 30 s run of the same build. Cause not established: record holes, FM clicks, overload or the other signal on 5582, line placement, or the display path. Our decoder writes grey, so the colour is not explained either | **OPEN**, top task |
@@ -73,6 +88,7 @@ restore. **Latency is not measured.**
 |---|---|---|---|
 | First glass-to-glass number: the writer flips a band, the drone camera looks at the eyepiece, a probe finds the flip | Drone window 2 | Median 47.5 / mean 56.6 / p95 134.9 ms. **Withdrawn**: 40 time-shifted flip schedules give 44.4 +- 2.7 / 54.3 +- 1.9 / 134.9 +- 3.5, so the probe never saw the flips. Why is not settled (hand-held framing, the other eyepiece, or lost rows) | **DEAD END** |
 | A way to refuse such numbers | Causality gate in [`rig_analyze.py`](latency/tools/rig_analyze.py): shifted-schedule null, excess after a flip above all 40 shifts, polarity test, 0.6-1.6 events per flip, 4.5 ms physical floor. It prints `NO RESPONSE` instead of a median | Window-2 logs: `NO RESPONSE`. A synthetic response is found. Caveat: the version on `main` can also reject a true slow response (from about 37 ms); the fix is not on `main` yet | **WORKS** on the PC |
+| One stage: from the radio to the Linux side (A55) | Measured on the goggles without a drone, 1x tracking | p50 3.15 ms. One stage only; glass-to-glass is still not measured | **OPEN** |
 | Timed "go" prompts to a person during a drone session | A reply came 4 s after the timeout | Two of the three loop series were skipped. No timed markers, or waits of at least 10 minutes | **DEAD END** |
 
 ### Latency budget (a model, not a measurement)
@@ -95,6 +111,12 @@ Floors that no receiver can remove are in the [display study](latency/DISPLAY-RO
 | Problem | What we did | Result | Status |
 |---|---|---|---|
 | A script waited for `sys.boot_completed` | The dry run's invented reply hid it | The property is empty on firmware 01.00.1400: wait for the `dji_glasses` process. Copy dry-run replies from real output only | **WORKS** |
+| Every bring-up returned rc=1 and the words read "MIXED" | The goggles had been moved to another PC: a new `dji_glasses` process and SELinux back to Enforcing | The reads failed, and a failed read looked like "MIXED". Check SELinux first, with a permissive step | **WORKS** |
+| A binary with mode 644 passed the hash check | Gate on SHA-256 **and** mode 755 with `[ -x ]` | A hash alone does not prove the file can run | **WORKS** |
+| Odd exit codes from `timeout` on the goggles | toybox `timeout` returns 127 plus the signal number | Use `timeout -s KILL` and accept 142 and 143 | **WORKS** |
+| A rehearsal over noise passed, the drone window failed | r8 passed 37 of 37 starts on noise and failed the arm on 5 of 5 starts with a real signal | Rehearse with a real recorded signal (replay on the goggles) before any drone window | **WORKS** as a rule |
+| A negative-control run on Windows called a bare `bash` from Python | Noticed in review | It picked WSL's bash and gave a false "NEG OK". Call the bash you mean by its path | **WORKS** |
+| AnalG3N on our firmware 01.00.1400, volatile, no drone | Ran their hook and daemon, then our plain bring-up | Their hook loads and answers our ping; their daemon on noise for 30 s: 47 fps (it counts held fields), decode 2.1 ms, render 2.9 ms, A55 CPU 38 %. After their stop the radio core does not answer until a plain bring-up, which restored everything (words STOCK, `dji_glasses` the same process, no files left). We do not install it persistently | **WORKS** (volatile, our bring-up after) |
 | The goggles come back without adb after any restart (the last time overnight, together with the PC) | Shramko Goggles Link service mode, SELinux step, plain bring-up | Back to work; our scratch folder survives | **WORKS** |
 | The stand camera (GoPro HERO13 over USB) answered 404 to every file download, so we recorded only its preview | It was our own state: `/gopro/camera/stream/start` leaves the camera in webcam mode (`/gopro/webcam/status` = 1) and `stream/stop` does not leave it | `GET /gopro/webcam/exit` returns it to 0 and downloads work, so high-frame-rate clips can be taken from the card. Call it after every preview and before any card action. When something "worked before", check our own state before blaming the hardware | **WORKS** |
 | Publishing device binaries | A review stopped the first package: AGPL and MIT binaries without source and licence texts | Full source, licence texts, notices and a byte-equal rebuild script ship in the release | **WORKS** |
@@ -109,10 +131,17 @@ more coverage from the radio core. Under consideration for measuring both qualit
 known test chart and flashes, the drone camera on a stand looking at it, and a second camera that sees both the screen
 and the eyepiece.
 
-Tasks you can take without any goggles are in the [contributor guide](contribute/README.md).
+Decoder ideas taken from AnalG3N's MIT-era code, not yet benched: a sync slice per line from the back porch, a
+flywheel that coasts at most 2 strips, a despiker; colour from a 3:2 FM output. Every idea is judged first on
+recorded captures, then by replay on the goggles, and only then with the drone.
+
+Tasks you can take without any goggles are in the [contributor guide](contribute/README.md); task branches with a
+full description each are in [contribute/TASKS.md](contribute/TASKS.md).
 
 ## Credit
 
-Mute-lock and the 0.5 s scan cycle: AnalG3N (MIT) and free-visor. The radio path:
+Mute-lock and the 0.5 s scan cycle: AnalG3N (MIT) and free-visor. The slot lock, the sixth mute-lock word and the
+decoder ideas above: [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT up to commit `0df2675`, GPL-3.0-or-later
+from `2365b05`; we take only MIT-era code, with its notice and credit). The radio path:
 [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT). The display method: natartos / grom-labs and toolya.
 Full list: [THIRD_PARTY.md](../THIRD_PARTY.md).

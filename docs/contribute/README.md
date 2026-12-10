@@ -10,6 +10,7 @@ You can help whether you write C for a living or have never written a line of co
 no drone: a PC and recorded or synthetic signals are enough. Many come with a ready prompt for your own AI
 assistant. The list, by level, is pinned in issue
 [#28 "Start here"](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+Task branches, each with a full task file and a prompt (pull requests go to that task branch): [TASKS.md](TASKS.md).
 
 ## 1. Pick a task
 

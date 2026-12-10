@@ -86,6 +86,7 @@ contributor. Day-to-day work happens on the branch
   heavy (the strongest subscriptions) and pro (C, embedded, DSP, radio), most with a ready prompt for your own AI
   assistant and most needing no goggles: [contributor guide](docs/contribute/README.md) and the pinned
   [issue #28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+- **Task branches**, each with a full task file and a prompt for your agent: [docs/contribute/TASKS.md](docs/contribute/TASKS.md); the plan on one page: [docs/PLAN.md](docs/PLAN.md).
 - **Open problems with numbers** (radio-core kernel speed on a Cortex-M7 with caches off, NTSC decode at 7.68 MS/s,
   display timing): the end of the [2026-12-09 journal](docs/journal/2026-12-09-goggles3-hardware-day.md#open-problems).
 - **Ready-made tasks for you and your AI agent:** [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14)
