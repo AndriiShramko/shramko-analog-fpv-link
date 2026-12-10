@@ -3,7 +3,9 @@
 This is an open, community project. Programmers and non-programmers are both welcome: if you have an AI coding
 agent (Claude Code, Codex, Cursor…), open this repo with it, pick a prompt from
 [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14) or an issue, and send the result as a pull
-request. Everyone whose work is used is credited. **Please read [docs/STATUS.md](docs/STATUS.md) first**
+request. Everyone whose work is used is credited. **Tasks by level** (light, medium, heavy, pro), with prompts, how
+to send the result and the safety rules: [docs/contribute/README.md](docs/contribute/README.md). **Please read
+[docs/STATUS.md](docs/STATUS.md) first**
 so we all work toward the parts that can actually pay off. [docs/FEASIBILITY.md](docs/FEASIBILITY.md) has the
 original analysis, written before the 2026-12-08 pivot to the OpenDJI radio hook.
 

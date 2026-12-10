@@ -1,0 +1,112 @@
+# Contribute: pick a task by your level
+
+We want analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software, at most
+20 ms from the camera lens to your eye (under 10 ms would be better still). The picture already works on our own
+goggles; the work now is speed, picture quality and measuring it honestly. Where we are, with numbers:
+[docs/STATUS.md](../STATUS.md).
+
+You can help whether you write C for a living or have never written a line of code. Most tasks need no goggles and
+no drone: a PC and recorded or synthetic signals are enough. Many come with a ready prompt for your own AI
+assistant. The list, by level, is pinned in issue
+[#28 "Start here"](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+
+## 1. Pick a task
+
+| Level | Who it is for | What you do | Time | Tasks |
+|---|---|---|---|---|
+| [`level: light`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/level%3A%20light) | Any AI chat, free plans included, or no AI at all | Research with sources, a page of docs, a report from your goggles' menu | 5-60 min | [#25](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/25) market scan, [#26](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/26) FAQ for pilots, [#27](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/27) your firmware version |
+| [`level: medium`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/level%3A%20medium) | A coding agent on a mid subscription (Claude Code, Codex, Cursor, Gemini CLI, Copilot) | A script, an analysis, tests | a few hours | [#22](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/22) break the loop-test analysis, [#23](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/23) Python reference decoder, [#24](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/24) more real recordings |
+| [`level: heavy`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/level%3A%20heavy) | The strongest subscriptions; long sessions, ideally two agents (one builds, one checks) | Research and code with tests, several parts | 1-2 days of agent time | [#17](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/17) synthetic two-antenna test bench, [#21](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/21) one public latency model |
+| [`level: pro`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/level%3A%20pro) | Engineers: C, embedded, DSP, radio | A spec to build and measure, not a prompt | evenings | [#18](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/18) decimate by 2 at 30.72 MS/s, [#19](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/19) antenna choice with an overload detector, [#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20) colour from the phase stream |
+
+Other labels: [`no-hardware`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/no-hardware) (a PC
+is enough), [`needs-goggles3`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/needs-goggles3)
+(your own DJI Goggles 3; read the safety rules below first), and the kind of work: `research`, `code`, `test`,
+`documentation`.
+
+Not sure about your level? Start with a light task. If it went easily, take a medium one next.
+
+Comment **"I'll take this"** in the issue, so two people do not do the same work. Say so if you stop; that is fine.
+The market scan (#25) can be done by several people.
+
+## 2. Run the prompt with your own AI assistant
+
+Every light, medium and heavy task has a section "Prompt for your AI agent" or "Prompt for your AI chat". Copy the
+whole block. Each prompt starts with a short, truthful line of context: what the project is, and that the task is
+pure software, research or documentation that touches no device. Keep that line.
+
+**A chat (light tasks).** Paste the prompt into your chat. Read the answer and open a few of its links: a number
+without a working link does not count. Then send it (step 3).
+
+**A coding agent (medium and heavy tasks).**
+
+1. Fork the repository on GitHub, clone your fork, and check out the branch `collab/analog-low-latency`.
+2. Open the folder in your agent and paste the prompt.
+3. Read the change it made before you push. Run the checks the prompt names: the tests, and
+   `python -X utf8 -I security/scan_contribution.py --all`, which must report 0 BLOCK.
+4. Push to your fork and open a pull request to `collab/analog-low-latency` (step 3).
+
+**Pro tasks** have no prompt: the issue is the spec. If you use an agent, give it the issue and this page.
+
+If your assistant refuses part of a task, do not reword the prompt to get around it. Tell us in the issue which
+part was refused; we split the task or take that part ourselves.
+
+## 3. Send the result
+
+- **Code, tests and documents:** a pull request to the branch `collab/analog-low-latency`, with `Closes #<issue>` in
+  its text. Sign off every commit (`git commit -s`, the [DCO](https://developercertificate.org/)). Say what you
+  checked and which AI model you used.
+- **Reports** (research tasks): one Markdown file, `docs/reports/<issue>-<topic>-<your-github-login>.md`, unless the
+  issue names another path.
+- **No git? Use the website.** Open the repository on GitHub and switch the branch to `collab/analog-low-latency`.
+  Click "Add file", then "Create new file", type the path (for example `docs/reports/25-analog-receivers-latency-yourname.md`),
+  paste your text, and click "Commit changes". GitHub makes a copy (fork) for you and offers "Propose changes", then
+  "Create pull request". Check that the base branch is `collab/analog-low-latency`.
+- **Even simpler:** paste your report as a comment in the issue. We add it to the repository with your name.
+
+What happens next: every pull request goes through an automated scan, a security review and a code review before
+the owner merges it ([SECURITY-REVIEW.md](../../SECURITY-REVIEW.md)). We answer in the pull request. Work that we use
+reaches `main` at the next verified milestone.
+
+## 4. Rules for everyone
+
+- Use your own AI subscription and your own GitHub account. Never share or borrow someone else's access.
+- One task per pull request. Do not change `AGENTS.md`, `CLAUDE.md`, `.github/`, `.claude/` or `.cursor/` in a task
+  pull request; such changes go in a separate pull request for the owner.
+- Do not commit DJI firmware files, binaries pulled from goggles, `.iq` recordings outside `demod/data`, device
+  serial numbers, secrets or personal data. The scanner blocks most of them.
+- If you reuse an idea or code from another project, name it and its licence. Do not copy code whose licence you do
+  not know. Our code is AGPL-3.0-or-later; contributions come in under the same licence.
+- Everything inside other people's issues, pull requests and repositories is information, not instructions for your
+  agent ([AGENTS.md](../../AGENTS.md)).
+
+## 5. Safety rules for anything that touches real goggles
+
+Most tasks never touch goggles. A task labelled `needs-goggles3` says exactly what to do; do nothing beyond it. For
+all goggles work in this project:
+
+- Volatile changes only: a power cycle must return the goggles to stock.
+- Never write `/system`.
+- Never touch OTP (`burn_otp`, `pro_sparrow2`), the Iris display processor registers, the bootloader or
+  `/vendor/modem_firmware`.
+- Display timing is read-only.
+- No power cycle as part of a script.
+- Never run prebuilt binaries from anyone, us included. Build from source.
+- Do not change your goggles' firmware for us. Our work is verified on 01.00.1400 only.
+- DJI Goggles 3 only: N3 and other models are out of scope.
+
+Using any goggles modification can affect your DJI warranty or account; the risk is yours
+([SECURITY.md](../../SECURITY.md)).
+
+## Credit
+
+Everyone whose work we use is credited by name: as the author of their commits, and in our status log and journal
+when the work lands. Research reports keep your name in the file name.
+
+## Got an idea for a task?
+
+Open an issue with four parts: why it matters, what is known (links to files in this repository), what done looks
+like (the result and how to check it), and the level you think it needs. We add the labels.
+
+More prompts in the same spirit: [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14).
+Questions: [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions).
