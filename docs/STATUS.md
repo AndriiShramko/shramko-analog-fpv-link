@@ -112,3 +112,5 @@ prepared. Details: [docs/recon/](recon/).
 
 Project scaffold, feasibility analysis, research digests, safety rules for agents and contributors
 ([FEASIBILITY.md](FEASIBILITY.md), [AGENTS.md](../AGENTS.md), [SECURITY-REVIEW.md](../SECURITY-REVIEW.md)).
+
+- 2026-12-08: streaming lanes A-D handoff (laptop tester hit its subscription limit) is on branch wip/stream-lanes-handoff. Start with wip/stream-lanes/HANDOFF.md: lane state, hardware findings (tmpfs rows shm PASS, VIDEO0 plane visible with order 2), open defects C1-C5, next steps, safety rules.
