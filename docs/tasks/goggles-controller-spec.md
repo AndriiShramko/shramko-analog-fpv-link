@@ -49,11 +49,12 @@ the only caller wired up now. The menu and power-on are designed, not installed.
 | Shell | `/system/bin/sh` is a real **mksh** binary (335744 bytes, not a link), not ash | Plain POSIX sh, no bashisms. The host dry run runs the script under a POSIX-strict shell (`busybox ash` or `dash`) **and** under bash |
 | awk | Not in `PATH`. Only `busybox awk` (`/sbin/busybox` v1.26.2, which also has `devmem` and `ash`) | Every awk call is written `busybox awk` |
 | toybox applets | `sort stat seq timeout setsid nohup flock mkfifo` (all `/system/bin` links to toybox) | The lock may use `flock`; the detached launch uses `setsid` + `nohup` |
-| toybox `timeout` | Returns 127 + signal number: **142** = the TERM timer, **136** = the `-s KILL` timer. Not 124/137 as in GNU coreutils | Every timeout wrapper classifies 142 and 136 as "timer expired" and turns it into a state transition |
+| toybox `timeout` | Returns 127 + signal number: **136** = the `-s KILL` timer, **142** = the child died of SIGTERM (the default TERM timer, or our own `pkill`). Not 124/137 as in GNU coreutils | Every wrapper uses `timeout -s KILL`: 136 = timer expired, turned into a state transition; 142 = the child stopped on a SIGTERM (expected on stop, an error otherwise) |
 | `/dev/ttyS1` | Exists: `crw------- root root 4,65` | That it is the LK console in every case is still from the bring-up source only (not verified) |
 
-Note: [KNOWLEDGE.md](../KNOWLEDGE.md) and the task file still say "accept 142 and 143". The values measured on
-10 December are 142 (TERM timer) and 136 (KILL timer); use those. Exit code 143 was not re-checked.
+Measured on 10 December (01.00.1400): 142 = the child died of SIGTERM while under `timeout` (the TERM timer, or our
+own `pkill` of the child), 136 = the `-s KILL` timer fired, 143 = SIGTERM to a process not run under `timeout` (shell
+128 + 15). With `timeout -s KILL`, 136 is the only "timer expired" code; 142 means the child stopped on a SIGTERM.
 
 ## 3. Verbs: the one contract every caller uses
 
@@ -593,7 +594,8 @@ path that touched the radio (and did **not** run a radio action on paths that di
 | Wrong build value or empty `build_1400.txt` | Missing or empty table file | Refused at step 4a, nothing written |
 | Wrong file hash | Change a file in the temporary `$ROOT` | Refused at the files gate, no radio write |
 | Non-executable file | `chmod 644` one binary in the temporary `$ROOT` | Refused at the files gate even though the sha matches |
-| Timeout of a remote call | The fake returns exit code **142** (TERM timer) or **136** (KILL timer) | Classified as a timeout; a state transition, never a hang; after a radio write it goes through `STOPPING` |
+| Timeout of a remote call | The fake returns exit code **136** (the `-s KILL` timer) | Classified as a timeout; a state transition, never a hang; after a radio write it goes through `STOPPING` |
+| SIGTERM of a remote call outside a stop | The fake returns exit code **142** | Classified as an error, not a timeout; after a radio write it goes through `STOPPING` |
 | `dji_glasses` missing | The pid query returns empty output | Preflight waits within its budget, then refuses with nothing written |
 | Stale records from another boot_id | `state`, `touched`, `lock/owner` and `stop.req` written with a different test boot_id | Read as `DIGITAL_STOCK`, cleared by the next verb, **no radio command sent** |
 | Reused pid with another starttime | `lock/owner` with a live pid and a wrong starttime | Lock treated as stale and reclaimed |
