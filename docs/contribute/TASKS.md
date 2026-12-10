@@ -23,7 +23,7 @@ market scan, [#26](https://github.com/AndriiShramko/shramko-analog-fpv-link/issu
 
 1. Comment **"I'll take this"** in the related issue (or open one that names the branch), so two people do not do
    the same work.
-2. Fork the repository, clone your fork, and check out the branch, for example `git checkout task/replay-bench`.
+2. Fork the repository, clone your fork, and check out the branch, for example `git checkout task/replay-bench`. When you fork, untick "Copy the main branch only", or run: `git remote add upstream https://github.com/AndriiShramko/shramko-analog-fpv-link && git fetch upstream task/<name> && git checkout -b task/<name> upstream/task/<name>`.
 3. Read `docs/tasks/<name>.md` on that branch and [KNOWLEDGE.md](../KNOWLEDGE.md). Paste the prompt into your agent,
    or follow the spec yourself.
 4. Run the tests the task names and `python -X utf8 -I security/scan_contribution.py --all`, which must report

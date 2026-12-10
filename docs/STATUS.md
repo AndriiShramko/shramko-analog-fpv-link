@@ -32,10 +32,10 @@ distance. Then less latency with every release; the goal of at most 20 ms stays.
 - **Drone window 3 (19:14-19:17) was aborted at the scan.** Every probe got 0 lines and the script stopped with "NO
   VTX". The cause was not the signal (R1 at -38 dBm, as in window 2): the probes ran in a bad arm state at about 10 %
   ring coverage (10.1 / 8.8 / 9.4 / 8.3 / 11.6 %, then 85.6 % on the sixth probe). The pre-check had read GOOD
-  14 minutes earlier and nothing checked again before the drone step. Exit and restore were clean. Window 3 ran the
+  14 minutes earlier (its last capture already read 63.97 %, and nothing gated on it) and nothing checked again before the drone step. Exit and restore were clean. Window 3 ran the
   daemon build r8, which needed 3 arm attempts on 5 of 5 starts with the drone on; the release build r11 needed 1 on
   10 of 10 in window 2. Our reading, not proven: r8 fails the arm with a real signal.
-- **Tested without the drone:** 37 of 37 r8 stream starts over noise armed on the first attempt (re-tunes, scans,
+- **Tested without the drone:** 37 of 37 r8 stream starts (probes and arm starts) over noise armed on the first attempt (re-tunes, scans,
   600 s idle, writer pattern: none flipped the state). The arm state is not fixed at bring-up: it changes after scans
   and stream starts. A slot lock from AnalG3N is reversible but no cure (good 4 of 6 with and without). In the
   10 % state the ring repeats every sample; 2x readers reach only about 43 %. One register reads like the stock

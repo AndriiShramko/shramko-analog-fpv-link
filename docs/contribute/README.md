@@ -42,7 +42,7 @@ without a working link does not count. Then send it (step 3).
 
 **A coding agent (medium and heavy tasks).**
 
-1. Fork the repository on GitHub, clone your fork, and check out the branch `collab/analog-low-latency`.
+1. Fork the repository on GitHub (untick "Copy the main branch only" so the branches come along), clone your fork, and check out the branch `collab/analog-low-latency`.
 2. Open the folder in your agent and paste the prompt.
 3. Read the change it made before you push. Run the checks the prompt names: the tests, and
    `python -X utf8 -I security/scan_contribution.py --all`, which must report 0 BLOCK.
