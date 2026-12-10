@@ -25,6 +25,14 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## AnalG3N: the receiver gain method (release v0.2)
+
+[AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
+release v0.2 re-implements their receiver gain logic from `sdr/s2_ap_hook.c` lines 317-536 (gain table, current-gain
+copies, SPI sequencer gain templates, live SPI writes to both receiver chips) on top of our control program's
+`r32` / `w32` verbs. Gain index 0 is what turned our noisy picture into a clean one on 11 December 2026. We used
+their code as a reference only: no AnalG3N file is shipped and none of their scripts was run.
+
 ## Prior art studied for the latency work (2026-12-08)
 
 The full survey and its licence table are in [docs/latency/PRIOR-ART.md](docs/latency/PRIOR-ART.md) §7. In short:
