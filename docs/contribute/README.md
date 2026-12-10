@@ -3,7 +3,8 @@
 We want analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software, at most
 20 ms from the camera lens to your eye (under 10 ms would be better still). The picture already works on our own
 goggles; the work now is speed, picture quality and measuring it honestly. Where we are, with numbers:
-[docs/STATUS.md](../STATUS.md).
+[docs/STATUS.md](../STATUS.md). Before you start a task, read what already works and what turned out to be a dead end:
+[docs/KNOWLEDGE.md](../KNOWLEDGE.md).
 
 You can help whether you write C for a living or have never written a line of code. Most tasks need no goggles and
 no drone: a PC and recorded or synthetic signals are enough. Many come with a ready prompt for your own AI

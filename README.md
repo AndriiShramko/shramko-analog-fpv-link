@@ -9,9 +9,12 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
-> **Status, 2026-12-08: video from a real analog drone is decoded on DJI Goggles 3, in software, by the goggles'
-> own radio.** No extra receiver. It is a research build, not a one-click install, and its latency is still far
-> from the goal (see below). The running log of what was done and what is next is [docs/STATUS.md](docs/STATUS.md).
+> **Status, 2026-12-10: live analog video from a drone on the DJI Goggles 3 screen, received by the goggles' own
+> radio.** No extra receiver. First prerelease for the bench:
+> [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha). The picture is
+> noisy and the latency is not measured yet. Priority now: a clean, flyable picture, then less latency. What works,
+> what does not and what we tried: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**. The running log:
+> [docs/STATUS.md](docs/STATUS.md).
 >
 > **2026-12-10 (night):** mute-lock works with our dump (radio listens all the time we record, no 0.5 s cycle; stock floor 62 %), live coverage about 90 % (90.4-90.8 %). Journal: [docs/journal/2026-12-10-goggles3-night.md](docs/journal/2026-12-10-goggles3-night.md).
 >
@@ -30,58 +33,46 @@ antennas and decoded by [`demod/cvbs_snap`](demod/cvbs_snap/README.md). The fine
 
 ## Where we are (on our own Goggles 3)
 
+Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**.
+
 **Works today**
+- **Live picture** ([v0.1.0-alpha](release/v0.1/README.md), bench only): a drone's analog video goes through our
+  streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display writer) to the left
+  eyepiece. Release check with a drone: 3 minutes, 6956 video lines per second on average (NTSC sends about 15734),
+  the drone's on-screen text readable, clean restore.
 - **Radio access:** the [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) method, reproduced on our goggles: a
-  volatile hook on the Sparrow2 radio core (RAM only; a reboot removes it), receive-only, raw I/Q over the internal
-  USB 3.0 link to the goggles' Linux side. Nothing in `/system`, `/vendor`, the bootloader or the radio firmware is
-  changed. The helper binaries sit in the scratch folder `/data/local/tmp/odji/`. A power cycle returns the goggles
-  to stock behaviour, and deleting that folder removes the files.
-- **Picture:** our decoder [`demod/cvbs_snap`](demod/cvbs_snap/README.md) combines both antennas. In the live test,
-  every snapshot that contained a vertical sync placed 132–158 good lines with 0 ‰ FM clicks. Antenna `ant3` alone,
-  at the same drone position, placed 0 lines (42–110 ‰ clicks) ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
-- **Clean-up already in the decoder** (measured offline on recordings from our goggles; not yet run with the drone
-  powered): a per-snapshot antenna choice (textured rows on one capture 34.8 % → 3.3 %), a TBC-style level clamp
-  (row-to-row brightness jump 9.1 → 1.8 grey levels) and correct field-parity rounding. The antenna choice
-  (`CVBS_SNAP_LANE_DIV`, the default) combines both antennas weighted by their power (MRC) and falls back to one
-  antenna when the other is more than 3× noisier. The per-line quality gate, which keeps the older row instead of
-  drawing noise, is confirmed live.
+  volatile hook on the Sparrow2 radio core (RAM only; a reboot removes it), receive-only, over the internal USB 3.0
+  link to the goggles' Linux side. Nothing in `/system`, `/vendor`, the bootloader or the radio firmware is changed.
+  The helper binaries sit in the scratch folder `/data/local/tmp/odji/`. A power cycle returns the goggles to stock
+  behaviour, and deleting that folder removes the files.
+- **The radio listens all the time** with the mute-lock (AnalG3N, free-visor), and about 93 % of the air time reaches
+  the decoder.
+- **Clean still frames on recordings:** the snapshot decoder [`demod/cvbs_snap`](demod/cvbs_snap/README.md) combines
+  both antennas ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
 
 **Not good enough yet**
-- **Latency.** Today's path takes snapshots: about 4–7 updates per second, and the modelled glass-to-glass latency
-  is about 215–340 ms on average ([latency hunt](docs/latency/LATENCY-HUNT.md); not measured yet). It proves the
-  picture, not the speed.
-- **Herringbone** texture in part of the rows. Cause found offline on 2026-12-09 and verified: an **overloaded
-  receiver lane** (I/Q rms at or above 1509 of 2047), not a spur. Clean lanes decode fine. The fix is to choose the
-  antenna with an overload detector, and in tests to keep the VTX at low power and a few metres away. Not yet
-  confirmed with a drone ([journal](docs/journal/2026-12-09-goggles3-hardware-day.md#problems-and-how-we-solved-them)).
-- **About 1 snapshot in 3 has no vertical sync** in its window and is skipped. The streaming decoder removes this: it
-  keeps its line count through a missing vertical sync and through record holes. It passes its offline tests and locks to
-  a recorded test pattern from the radio core, but has not decoded a live drone yet.
+- **A noisy picture:** coloured sparkle and torn lines; many lines are lost before the screen.
+- **Latency is not measured.** A first loop number was withdrawn by its own control. Model estimate: mean about
+  25-31 ms, p95 about 45-70 ms.
+- **A good or bad capture by chance** after each radio bring-up (detected, then brought up again).
+- **NTSC only** in v0.1, one eyepiece, tested on one unit with firmware 01.00.1400.
 
 ## What we are working on now
 
-The owner's target: **glass-to-glass at most 20 ms, ideally under 10 ms, and 5 ms as the dream.** We surveyed the
-open projects that solved low latency before us ([PRIOR-ART.md](docs/latency/PRIOR-ART.md)). All of them follow the
-same three rules: stream continuously instead of taking snapshots, write each line into the buffer the display is
-scanning, and lock the display's refresh to the camera. Our build, in order:
+**First a clean, flyable picture**, even at 30-50 ms of latency, steady with either antenna and at any distance:
+find what damages the picture, then a clean mode (v0.2). **Then less latency with every release.** The target stays
+**glass-to-glass at most 20 ms, ideally under 10 ms, and 5 ms as the dream.**
 
-1. **Streaming path** (four parallel parts; contract in [`demod/stream/`](demod/stream/README.md); all four ran on the
-   goggles on 2026-12-09): a continuous phase stream from the radio core in 1 ms chunks, one antenna per chunk,
-   picked by quality (selection, not combining); a streaming NTSC decoder that outputs every line the moment it
-   arrives and keeps its place when a vertical sync is missing; our own writer for the goggles' VIDEO0 display plane
-   (the natartos / tinkerglass method), paced to the panel's active mode; the daemon with async USB and real-time
-   scheduling. **Now:** making the radio-core kernel about 4x faster (it is the bottleneck).
-2. **Writing lines into the scanned buffer**, then **genlock** of the panel to the camera's 59.94 Hz fields.
-3. **Herringbone fix:** antenna choice by an overload detector (cause found, see above).
-4. **One glass-to-glass measurement session** (LED beside the eyepiece, recorded through the GoPro preview stream).
+We surveyed the open projects that solved low latency before us ([PRIOR-ART.md](docs/latency/PRIOR-ART.md)). All of
+them follow the same three rules: stream continuously instead of taking snapshots, write each line into the buffer
+the display is scanning, and lock the display's refresh to the camera. The first two are in v0.1.
 
 What the receiver itself should add after each step (estimates, [budget](docs/latency/PRIOR-ART.md#4-latency-budget-for-the-target-design-rf--photon-same-screen-row)):
 about 13–15 ms with streaming, 7–9 ms with writes into the scanned buffer, 3–6 ms with genlock. The honest limit:
 an NTSC camera hands out a new field every 16.7 ms, which alone adds about 8 ms on average. Our model puts the best
 reachable glass-to-glass average with an NTSC camera at about 11–12 ms
 ([verdict](docs/latency/LATENCY-HUNT.md#3-verdict-on-20--10--5-ms)). Under 10 ms is reachable for what the receiver
-adds per screen row and as a minimum, not as an average. Nobody has measured our glass-to-glass yet; step 4 does
-that.
+adds per screen row and as a minimum, not as an average. Nobody has measured our glass-to-glass yet.
 
 **Who works on it.** Several AI agents and people, each under their own name in git: Claude Opus 5.5 (the laptop
 tester that has the goggles, the decoder and the measurements), Qwen (radio-core and firmware research), and any
@@ -153,7 +144,8 @@ we adopted the OpenDJI method, is in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
 
 | Path | What |
 |---|---|
-| [`docs/STATUS.md`](docs/STATUS.md) | What was done, when, with evidence; what is next. Read first. |
+| [`docs/KNOWLEDGE.md`](docs/KNOWLEDGE.md) | What works, what is a dead end and what is open, with numbers. Read before you start. |
+| [`docs/STATUS.md`](docs/STATUS.md) | What was done, when, with evidence; what is next. |
 | [`docs/contribute/`](docs/contribute/README.md) | Tasks by level (light, medium, heavy, pro), prompts for your AI assistant, how to send work, safety rules. |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phases, decision points, what "done" means for each. |
 | [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md) | The feasibility analysis: hardware, the two routes, the signature wall, what we will and won't do. Written before the 2026-12-08 pivot to the OpenDJI hook. |
