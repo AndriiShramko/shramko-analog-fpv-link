@@ -30,9 +30,10 @@ I/Q @ ~20–25 MSPS
 
 ## Status
 
-`fm_ntsc.py` is a scaffold: it defines the pipeline interface and docstrings, with the DSP stages left as clearly
-marked TODOs. Good contributions: implement one stage with a unit test that runs on a recorded or synthetic I/Q
-file; add a synthetic NTSC-over-FM generator for tests; port/verify approaches from open projects (fpv-viewer-rs,
+`fm_ntsc.py` is the numpy reference decoder (issue #23): a stage-for-stage port of the C oracle
+`cvbs_snap/cvbs_snap.c` that reproduces its numbers on the five recordings in `data/` — see
+`tests/test_fm_ntsc.py`, which compares the two on every file and lane. Good contributions: add a
+synthetic NTSC-over-FM generator for tests; port/verify approaches from open projects (fpv-viewer-rs,
 orecchiette-fpv-drone-analog-rs) with attribution. See [../CONTRIBUTING.md](../CONTRIBUTING.md).
 
 Reference signal (BetaFPV C03 / Air65 II): NTSC, ~4.2 MHz video bandwidth, FPV FM deviation ~4–5 MHz, channel
