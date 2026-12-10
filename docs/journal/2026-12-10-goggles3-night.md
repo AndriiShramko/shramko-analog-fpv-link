@@ -79,19 +79,18 @@ transmitter at minimum power):
 
 | Problem | How we solved it, with numbers |
 |---|---|
-| Which eyepiece is display VOP 0? | The left one: the GoPro at the left eyepiece filmed the picture. The README now says "left eyepiece". |
+| Which eyepiece is display VOP 0? | The picture shows in one eyepiece: the right one as worn, per our recordings (window-2 camera video, 100-142 s); if you see nothing, look with the other eye. I first wrote "left", most likely from looking at the goggles from outside. |
 | The strongest channel had no video | Scan of 68 channels: O7 5582 MHz at -37 dBm gave 0 video lines in 3 s. The script tries up to the 3 strongest and took R1 5658 MHz (-38 dBm, 22436 lines in 3 s). |
 | Arm lottery | Firmware check OK, mute-lock 5/5, the first bring-up armed GOOD (coverage 93.6 %). |
 | Live picture | 3 minutes on R1, 178 status lines: 6956 video lines per second on average (4176-9994; NTSC sends about 15734), listen 100 % every second, coverage 93.5 % on average. The picture is noisy (heavy coloured sparkle, torn lines); the drone's DISARMED text can be read. |
 | Restore | Receiver words STOCK, video plane off, `dji_glasses` the same process, no new crash dumps, `RESTORED`. |
 | Latency | Not measured yet. Model estimate: mean about 25-31 ms, p95 about 45-70 ms. Said plainly in the release. |
 
-![The left eyepiece during the release check: 12 frames from 60 s of video](img/2026-12-10-release-v0.1-left-eyepiece.jpg)
+![The eyepiece during the release check: 12 frames from 60 s of video](img/2026-12-10-release-v0.1-left-eyepiece.jpg)
 
 Open after the release: why the live run gave 6956 lines/s while the 30 s run of the same build gave 9377, and why
-the picture is noisier than the first drone frames of 9 December. One earlier reading of the window-2 video had put
-our picture in the right eyepiece; either both eyepieces show it or that reading was wrong, and a 10 s check will
-tell.
+the picture is noisier than the first drone frames of 9 December. Whether the other eyepiece shows a mirror copy of
+the picture is not proven; a 10 s check is planned for the next drone window. The image above keeps its old file name.
 
 ## New priority (10 December, afternoon)
 

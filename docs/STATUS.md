@@ -17,7 +17,7 @@ The day with numbers: [journal/2026-12-10](journal/2026-12-10-goggles3-night.md)
 distance. Then less latency with every release; the goal of at most 20 ms stays.
 
 - **Released:** [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha)
-  (bench only): analog video on DJI Goggles 3 with its own radio, left eyepiece. Release check with the drone: 3 min
+  (bench only): analog video on DJI Goggles 3 with its own radio, in one eyepiece (the right one as worn, per our recordings; if you see nothing, look with the other eye). Release check with the drone: 3 min
   on R1, 6956 lines/s on average (NTSC sends about 15734), listen 100 %, coverage 93.5 %, clean restore
   ([release README](../release/v0.1/README.md), [journal](journal/2026-12-10-goggles3-night.md#first-release-v010-alpha-10-december-midday)).
 - **The picture is noisy** (coloured sparkle, torn lines). The cause is not established yet.
@@ -36,7 +36,7 @@ distance. Then less latency with every release; the goal of at most 20 ms stays.
 2. A clean mode (v0.2): click suppression, hold the previous line where data is missing, flywheel line placement,
    whole-field swaps, antenna choice per record. State what each costs in milliseconds.
 3. Run the built radio-core and decoder changes on the goggles.
-4. Third drone window: settle which eyepiece (or both) shows our picture, prove the probe sees the stimulus, then
+4. Third drone window: check whether the other eyepiece shows our picture too (the right one as worn does), prove the probe sees the stimulus, then
    measure glass-to-glass.
 5. After a clean picture: cut latency release by release (lost rows first, then the receiver, then the panel lock).
 
@@ -101,7 +101,7 @@ Details and numbers: [journal](journal/2026-12-10-goggles3-night.md).
 | 03:00-04:00 | Bad arm explained (30.72 MS/s on one radio state); `armdiag` detects it in about 1 s |
 | 09:05-09:25 | Two-rate tracker v1 on the goggles: removes rejects, does not restore coverage (dead end) |
 | 09:40-09:51 | Drone window 2: listen 100 %, coverage 92.8 %, 9377 lines/s; latency numbers withdrawn by their controls |
-| 12:11-12:17 | Release package checked with the drone: picture in the left eyepiece, 6956 lines/s |
+| 12:11-12:17 | Release package checked with the drone: picture in the right eyepiece as worn, 6956 lines/s |
 | 12:30 | **First public prerelease v0.1.0-alpha** |
 
 ### 2026-12-09

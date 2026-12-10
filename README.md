@@ -37,8 +37,8 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
 
 **Works today**
 - **Live picture** ([v0.1.0-alpha](release/v0.1/README.md), bench only): a drone's analog video goes through our
-  streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display writer) to the left
-  eyepiece. Release check with a drone: 3 minutes, 6956 video lines per second on average (NTSC sends about 15734),
+  streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display writer) to one
+  eyepiece: the right one as worn, per our recordings; if you see nothing, look with the other eye. Release check with a drone: 3 minutes, 6956 video lines per second on average (NTSC sends about 15734),
   the drone's on-screen text readable, clean restore.
 - **Radio access:** the [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) method, reproduced on our goggles: a
   volatile hook on the Sparrow2 radio core (RAM only; a reboot removes it), receive-only, over the internal USB 3.0

@@ -10,16 +10,17 @@ can stop at any moment.
 
 ## What you see
 
-- The drone camera's picture inside the goggles, in the **left eyepiece** only. Our program draws on display
-  VOP 0, and VOP 0 is the left eyepiece: on the release check the GoPro at the left eyepiece filmed the picture.
+- The drone camera's picture inside the goggles. **The picture shows in one eyepiece: the right one as worn, per our recordings; if you see nothing, look with the other eye.**
+  Our program draws on display VOP 0; whether the other eyepiece shows a mirror copy is not proven. Older copies of
+  this text (inside the release zip, and on the release page until it is updated) say "left": that was a mistake.
 - A noisy picture: heavy coloured sparkle and torn lines. The drone's on-screen text (DISARMED) can be read.
 - A narrow band of white and black stripes on the right edge of the picture. It is a fixed row scale that we use
   when we film the eyepiece with a camera to measure. It is part of this build.
 - DJI's own menu layer may stay on top of the picture.
 
-![The left eyepiece during the release check: 12 frames from 60 s of video, drone on R1 5658 MHz, NTSC](../../docs/journal/img/2026-12-10-release-v0.1-left-eyepiece.jpg)
+![The eyepiece during the release check: 12 frames from 60 s of video, drone on R1 5658 MHz, NTSC](../../docs/journal/img/2026-12-10-release-v0.1-left-eyepiece.jpg)
 
-The release check through the left eyepiece, filmed with a GoPro: 12 frames from one minute. This is what v0.1
+The release check through the eyepiece, filmed with a GoPro: 12 frames from one minute. This is what v0.1
 looks like today.
 
 More pictures from the bench, filmed through the eyepiece with a GoPro:
@@ -43,7 +44,7 @@ NTSC, transmitter at minimum power:
 - Live for 3 minutes on R1, 178 status lines: 6956 video lines per second on average (lowest second 4176,
   highest 9994; NTSC sends about 15734), the radio was heard 100 % of every second, capture coverage 93.5 % on
   average (92.8-94.1 % for 9 of 10 seconds; it dips at the start of a 2-minute piece).
-- The picture was in the left eyepiece and the GoPro there filmed it (the picture above): noisy, but there.
+- The picture was in the eyepiece and the GoPro there filmed it (the picture above): noisy, but there.
 - Restore was clean: receiver words back to STOCK, our video plane off, DJI's `dji_glasses` process the same one
   as before, no new crash dumps. It printed `RESTORED`.
 
@@ -66,7 +67,8 @@ are copied from that session.
 - **The arm lottery.** After each radio bring-up the capture lands in a good or a bad state at random. On 10
   December it was bad, bad, good. The start script checks this and tries up to 3 bring-ups. When all 3 are bad it
   still starts, with a warning, and the picture loses many more lines: stop and start again.
-- **Left eyepiece only** (display VOP 0), see above.
+- **One eyepiece** (display VOP 0): the right one as worn, per our recordings; if you see nothing, look with the
+  other eye.
 - **NTSC works; PAL is not shown with this build.** On 9 December the decoder locked a PAL camera as NTSC. Set your
   camera to NTSC for now.
 - **The picture blinks once every 2 minutes** for about a second: the live run restarts in 2-minute pieces, the
@@ -136,7 +138,7 @@ Open an issue at <https://github.com/AndriiShramko/shramko-analog-fpv-link/issue
 - the file `summary.txt` from the output folder (the script prints its path at the end; default
   `~/shramko-analog-runs/<date-time>/`),
 - about 10 of the status lines,
-- which eyepiece showed the picture (on mine it is the left one), the camera and transmitter model and power,
+- which eyepiece showed the picture as you wear the goggles (on mine the right one), the camera and transmitter model and power,
   the distance,
 - a photo or a short video through the eyepiece if you can.
 

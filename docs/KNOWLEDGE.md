@@ -18,8 +18,8 @@ under 10 ms if we can. A change that buys picture quality with latency states it
 ## Where it stands
 
 [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha) (bench only,
-[release README](../release/v0.1/README.md)), checked with a drone on 10 December: the analog picture is in the left
-eyepiece, noisy (coloured sparkle, torn lines), the drone's on-screen text readable. 3 minutes on R1: 6956 video
+[release README](../release/v0.1/README.md)), checked with a drone on 10 December: the analog picture shows in one
+eyepiece (the right one as worn, per our recordings; if you see nothing, look with the other eye), noisy (coloured sparkle, torn lines), the drone's on-screen text readable. 3 minutes on R1: 6956 video
 lines per second on average (NTSC sends about 15734), the radio heard 100 % of every second, coverage 93.5 %, clean
 restore. **Latency is not measured.**
 
@@ -61,7 +61,7 @@ restore. **Latency is not measured.**
 | Problem | What we did | Result | Status |
 |---|---|---|---|
 | Getting lines to the screen fast | Our front-buffer writer on the VIDEO0 plane | Decoder to screen memory p99 under 0.5 ms. Write time p50 61 us, p99 533 us (goal 300) | **WORKS** |
-| Which eyepiece is display VOP 0? | Release check with a camera at the left eyepiece | It filmed our picture: **left**. An earlier reading of the window-2 video had said right, so either VOP 0 reaches both eyes or that reading was wrong | **OPEN** (10 s check) |
+| Which eyepiece is display VOP 0? | Camera recordings from drone window 2 and the release check | The **right** one as worn (window-2 recording, 100-142 s). We first wrote "left", most likely from looking at the goggles from outside. Whether the other eyepiece shows a mirror copy is not proven | **OPEN** for the other eyepiece (10 s check) |
 | The strongest channel carried no video | Scan of 68 channels with the drone on | O7 5582 MHz at -37 dBm: 0 lines in 3 s. R1 5658 MHz at -38 dBm: 22436 lines. The start script tries up to the 3 strongest and takes the first with video lines | **WORKS** |
 | **Noisy live picture**: coloured sparkle, torn lines | Release check; the first drone frames (older record format) looked cleaner | 6956 lines/s against 9377 in a 30 s run of the same build. Cause not established: record holes, FM clicks, overload or the other signal on 5582, line placement, or the display path. Our decoder writes grey, so the colour is not explained either | **OPEN**, top task |
 | The panel rate is not fixed | Read `/proc/display/timing` | DJI switches between 59.912 and 100.079 Hz. Record the active line with every timing number | **WORKS** |
