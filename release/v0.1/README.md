@@ -2,20 +2,27 @@
 
 This is the first release you can try yourself. It puts the picture of an ordinary analog 5.8 GHz FPV camera and
 video transmitter on the screen of DJI Goggles 3, using only the goggles' own radio. No extra receiver, no
-hardware change. It is the exact build that showed a real drone camera on my goggles on 10 December 2026.
+hardware change. It is the exact build that showed a real drone camera on my goggles on 10 December 2026, and I
+ran this release package itself with the drone before publishing it (see "Release check" below).
 
-It is an alpha for the bench. **Do not fly with it.** Latency is not measured yet, the picture has errors, and it
+It is an alpha for the bench. **Do not fly with it.** Latency is not measured yet, the picture is noisy, and it
 can stop at any moment.
 
 ## What you see
 
-- The drone camera's picture inside the goggles, in **one eyepiece**. Our program draws on display VOP 0 only,
-  and I have not yet confirmed whether VOP 0 is the left or the right eyepiece: look with each eye.
+- The drone camera's picture inside the goggles, in the **left eyepiece** only. Our program draws on display
+  VOP 0, and VOP 0 is the left eyepiece: on the release check the GoPro at the left eyepiece filmed the picture.
+- A noisy picture: heavy coloured sparkle and torn lines. The drone's on-screen text (DISARMED) can be read.
 - A narrow band of white and black stripes on the right edge of the picture. It is a fixed row scale that we use
   when we film the eyepiece with a camera to measure. It is part of this build.
 - DJI's own menu layer may stay on top of the picture.
 
-Pictures from the bench, filmed through the eyepiece with a GoPro:
+![The left eyepiece during the release check: 12 frames from 60 s of video, drone on R1 5658 MHz, NTSC](../../docs/journal/img/2026-12-10-release-v0.1-left-eyepiece.jpg)
+
+The release check through the left eyepiece, filmed with a GoPro: 12 frames from one minute. This is what v0.1
+looks like today.
+
+More pictures from the bench, filmed through the eyepiece with a GoPro:
 
 - [First drone picture on the goggles (drone window 1, 9 December)](../../docs/journal/img/2026-12-09-drone-window-1-sheet.jpg):
   the drone camera's on-screen display (disarmed, 4.08 V, crosshair).
@@ -23,22 +30,43 @@ Pictures from the bench, filmed through the eyepiece with a GoPro:
 - The full story is in the journal: [9 December](../../docs/journal/2026-12-09-goggles3-hardware-day.md),
   [night to 10 December](../../docs/journal/2026-12-10-goggles3-night.md).
 
-What the receiver measured on 10 December with the drone on R1 (5658 MHz) at minimum power, NTSC camera,
-30 seconds: 9377 video lines per second on average (lowest second 7936; NTSC sends about 15734), it listened to
-the radio 100 % of the time, and the radio capture covered 92.8 % of real time. The same numbers come out of the
-`--dry` run, because its replies are copied from that session.
+## Release check, 10 December 2026
+
+I ran this package, unchanged, with `bash analog_start.sh --minutes 3` on my goggles (12:11-12:17), drone camera
+NTSC, transmitter at minimum power:
+
+- Firmware check passed (the 8 radio firmware images match 01.00.1400). Mute-lock applied 5 of 5 words.
+- The first radio bring-up armed GOOD (capture coverage 93.6 %), so no second bring-up was needed.
+- Scan of 68 channels: the strongest was O7 5582 MHz at -37 dBm, but it carried **no video** (0 lines in 3 s). The
+  script went on to the next one, R1 5658 MHz at -38 dBm: 22436 video lines in 3 s, and tuned there. The strongest
+  channel is not always your camera, so the script tries up to the 3 strongest and takes the first that has video.
+- Live for 3 minutes on R1, 178 status lines: 6956 video lines per second on average (lowest second 4176,
+  highest 9994; NTSC sends about 15734), the radio was heard 100 % of every second, capture coverage 93.5 % on
+  average (92.8-94.1 % for 9 of 10 seconds; it dips at the start of a 2-minute piece).
+- The picture was in the left eyepiece and the GoPro there filmed it (the picture above): noisy, but there.
+- Restore was clean: receiver words back to STOCK, our video plane off, DJI's `dji_glasses` process the same one
+  as before, no new crash dumps. It printed `RESTORED`.
+
+The earlier drone run on 10 December (the build this release copies, 30 seconds on R1) measured 9377 video lines
+per second on average, listen 100 % and coverage 92.8 %. The `--dry` run prints those numbers, because its replies
+are copied from that session.
 
 ## Current limits (honest list)
 
 - **Latency is not measured yet.** A first loop measurement on 10 December was withdrawn: its control test gave
   the same numbers, so it did not see the picture. My model estimate is about 25-31 ms on average with a p95 of
   about 45-70 ms. That is an estimate, not a measurement. The goal of the project is 20 ms or less.
-- **Sparkle and torn lines.** About 4 of 10 lines are lost before they reach the screen, so the picture shows
-  sparkles, torn or doubled lines and the occasional jump.
+- **A noisy picture: sparkle and torn lines.** Many lines are lost before they reach the screen (on the release
+  check about 7000 of the 15734 lines per second arrived), so the picture shows heavy coloured sparkle, torn or
+  doubled lines and the occasional jump. You see the scene and the drone's on-screen text, not a clean image.
+- **The strongest channel may carry no video.** Another transmitter or signal nearby can be stronger than
+  your camera. The script checks up to the 3 strongest channels for video lines and takes the first
+  that has them; if none does, it stops with `NO VIDEO`. Then use `--channel` or `--freq` with your camera's
+  channel.
 - **The arm lottery.** After each radio bring-up the capture lands in a good or a bad state at random. On 10
   December it was bad, bad, good. The start script checks this and tries up to 3 bring-ups. When all 3 are bad it
   still starts, with a warning, and the picture loses many more lines: stop and start again.
-- **One eyepiece only** (display VOP 0), see above.
+- **Left eyepiece only** (display VOP 0), see above.
 - **NTSC works; PAL is not shown with this build.** On 9 December the decoder locked a PAL camera as NTSC. Set your
   camera to NTSC for now.
 - **The picture blinks once every 2 minutes** for about a second: the live run restarts in 2-minute pieces, the
@@ -108,7 +136,8 @@ Open an issue at <https://github.com/AndriiShramko/shramko-analog-fpv-link/issue
 - the file `summary.txt` from the output folder (the script prints its path at the end; default
   `~/shramko-analog-runs/<date-time>/`),
 - about 10 of the status lines,
-- which eyepiece showed the picture (left or right), the camera and transmitter model and power, the distance,
+- which eyepiece showed the picture (on mine it is the left one), the camera and transmitter model and power,
+  the distance,
 - a photo or a short video through the eyepiece if you can.
 
 The summary has no serial numbers. Check anything else you attach for serials and personal data before you post
