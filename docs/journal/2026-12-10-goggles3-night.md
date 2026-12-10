@@ -37,6 +37,7 @@ free-visor; we reproduced them on our unit.
 |---|---|
 | The PC had rebooted overnight and the goggles came back without adb | Service mode from Shramko Goggles Link, the SELinux step, a plain bring-up: radio answers, scratch folder intact. |
 | X2 v1, the two-rate tracker, on the goggles | In a bad arm it removes the rejects (7737 -> 0) but coverage stays at 52.8 % (50.6-52.6 % without it), with 4181 gaps in 15 s instead of 214. In a good arm it costs about 1.2 points. On the real write pointer most windows are ambiguous; our PC model had a smooth pointer. **Dead end**; the next version takes the rate from `CUR_NF`. |
+| The stand GoPro refused every download with 404, which we first blamed on the camera | Our preview command had left it in webcam mode, and stopping the stream does not leave it. `GET /gopro/webcam/exit`, then downloads work. We call it after every preview now. |
 
 ## Drone window 2 (09:40-09:51)
 

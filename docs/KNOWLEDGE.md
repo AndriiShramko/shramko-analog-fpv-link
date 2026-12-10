@@ -96,6 +96,7 @@ Floors that no receiver can remove are in the [display study](latency/DISPLAY-RO
 |---|---|---|---|
 | A script waited for `sys.boot_completed` | The dry run's invented reply hid it | The property is empty on firmware 01.00.1400: wait for the `dji_glasses` process. Copy dry-run replies from real output only | **WORKS** |
 | The goggles come back without adb after any restart (the last time overnight, together with the PC) | Shramko Goggles Link service mode, SELinux step, plain bring-up | Back to work; our scratch folder survives | **WORKS** |
+| The stand camera (GoPro HERO13 over USB) answered 404 to every file download, so we recorded only its preview | It was our own state: `/gopro/camera/stream/start` leaves the camera in webcam mode (`/gopro/webcam/status` = 1) and `stream/stop` does not leave it | `GET /gopro/webcam/exit` returns it to 0 and downloads work, so high-frame-rate clips can be taken from the card. Call it after every preview and before any card action. When something "worked before", check our own state before blaming the hardware | **WORKS** |
 | Publishing device binaries | A review stopped the first package: AGPL and MIT binaries without source and licence texts | Full source, licence texts, notices and a byte-equal rebuild script ship in the release | **WORKS** |
 | Some released binaries carry build paths in debug strings | Noticed at review | Build with `-ffile-prefix-map` next time | **OPEN** |
 
