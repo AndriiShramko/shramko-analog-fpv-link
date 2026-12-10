@@ -1,0 +1,213 @@
+live t_ms=5228383 cov=84.3 idx=94.7 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=7936 fields_s=48.9 listen=100.0 foreign=31.7 pauses=25 lockf_s=46.9 recs=924
+live t_ms=5229383 cov=93.1 idx=94.6 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=10023 fields_s=57.0 listen=100.0 foreign=31.2 pauses=31 lockf_s=56.0 recs=981
+live t_ms=5230383 cov=92.4 idx=94.7 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9324 fields_s=57.9 listen=100.0 foreign=31.2 pauses=30 lockf_s=53.9 recs=1016
+live t_ms=5231383 cov=92.9 idx=95.3 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9757 fields_s=59.9 listen=100.0 foreign=32.2 pauses=26 lockf_s=55.9 recs=992
+live t_ms=5232383 cov=93.0 idx=94.7 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=8738 fields_s=52.9 listen=100.0 foreign=32.0 pauses=30 lockf_s=50.9 recs=990
+live t_ms=5233383 cov=92.5 idx=94.7 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=10263 fields_s=58.0 listen=100.0 foreign=31.4 pauses=29 lockf_s=57.0 recs=1015
+live t_ms=5234383 cov=92.5 idx=94.2 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=10074 fields_s=58.9 listen=100.0 foreign=31.8 pauses=31 lockf_s=57.9 recs=976
+live t_ms=5235383 cov=91.8 idx=94.0 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9110 fields_s=50.0 listen=100.0 foreign=31.7 pauses=31 lockf_s=46.0 recs=992
+live t_ms=5236383 cov=92.0 idx=94.4 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=8699 fields_s=50.0 listen=100.0 foreign=30.6 pauses=31 lockf_s=47.0 recs=989
+live t_ms=5237383 cov=93.0 idx=95.2 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9201 fields_s=53.0 listen=100.0 foreign=30.5 pauses=26 lockf_s=51.0 recs=988
+live t_ms=5238383 cov=92.8 idx=94.8 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9306 fields_s=53.9 listen=100.0 foreign=30.6 pauses=30 lockf_s=50.9 recs=1002
+live t_ms=5239383 cov=92.8 idx=94.5 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9217 fields_s=53.0 listen=100.0 foreign=31.0 pauses=29 lockf_s=50.0 recs=975
+live t_ms=5240383 cov=93.5 idx=95.2 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9090 fields_s=57.9 listen=100.0 foreign=30.5 pauses=28 lockf_s=52.9 recs=980
+live t_ms=5241383 cov=92.5 idx=94.2 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9911 fields_s=55.9 listen=100.0 foreign=30.6 pauses=33 lockf_s=51.9 recs=981
+live t_ms=5242383 cov=92.7 idx=94.5 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=8498 fields_s=50.9 listen=100.0 foreign=31.2 pauses=31 lockf_s=49.9 recs=984
+live t_ms=5243383 cov=93.2 idx=94.8 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9038 fields_s=54.0 listen=100.0 foreign=30.8 pauses=30 lockf_s=49.0 recs=984
+live t_ms=5244383 cov=93.2 idx=95.0 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=10235 fields_s=55.9 listen=100.0 foreign=30.8 pauses=29 lockf_s=54.9 recs=993
+live t_ms=5245383 cov=93.0 idx=94.6 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9111 fields_s=54.0 listen=100.0 foreign=30.8 pauses=29 lockf_s=50.0 recs=985
+live t_ms=5246383 cov=93.5 idx=95.2 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9688 fields_s=55.0 listen=100.0 foreign=30.8 pauses=30 lockf_s=50.0 recs=970
+live t_ms=5247383 cov=92.8 idx=95.1 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9788 fields_s=56.9 listen=100.0 foreign=30.1 pauses=26 lockf_s=52.9 recs=996
+live t_ms=5248383 cov=92.5 idx=94.2 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9658 fields_s=60.0 listen=100.0 foreign=30.9 pauses=30 lockf_s=56.0 recs=965
+live t_ms=5249383 cov=92.8 idx=95.0 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9682 fields_s=59.0 listen=100.0 foreign=30.9 pauses=27 lockf_s=57.0 recs=1019
+live t_ms=5250383 cov=93.3 idx=95.1 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=10443 fields_s=57.9 listen=100.0 foreign=30.2 pauses=27 lockf_s=54.9 recs=986
+live t_ms=5251383 cov=92.5 idx=94.7 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9193 fields_s=51.9 listen=100.0 foreign=30.1 pauses=27 lockf_s=49.9 recs=1017
+live t_ms=5252384 cov=92.8 idx=94.6 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=8346 fields_s=48.9 listen=100.0 foreign=30.1 pauses=31 lockf_s=46.9 recs=986
+live t_ms=5253384 cov=92.7 idx=94.3 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9542 fields_s=56.9 listen=100.0 foreign=30.6 pauses=31 lockf_s=55.9 recs=988
+live t_ms=5254383 cov=93.0 idx=94.7 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=8691 fields_s=52.0 listen=100.0 foreign=30.7 pauses=30 lockf_s=48.0 recs=977
+live t_ms=5255384 cov=93.3 idx=95.2 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9328 fields_s=55.9 listen=100.0 foreign=30.1 pauses=28 lockf_s=53.9 recs=995
+live t_ms=5256383 cov=92.9 idx=94.5 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9840 fields_s=57.0 listen=100.0 foreign=30.6 pauses=30 lockf_s=56.0 recs=990
+live t_ms=5257384 cov=92.8 idx=94.6 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9593 fields_s=55.9 listen=100.0 foreign=30.4 pauses=30 lockf_s=53.9 recs=991
+live=t_ms=5257487 cov=92.2 idx=94.7 m7_cov=92.7 laneA=0.0 laneB=100.0 sw=0 std=NTSC lines_s=9345 fields_s=54.8 listen=100.0 foreign=30.9 pauses=876 lockf_s=52.1 recs=29627
+link=1
+mode=stream
+decoder=cvbs_stream
+final=1
+uptime_s=30
+temp_c=42
+frames=1651
+records=29627
+bytes=214161987
+samples=213212387
+resyncs=0
+resync_bytes=0
+bad_hdr=0
+seq_gaps=0
+idx_gaps=876
+idx_back=0
+gap_samples=11903811
+hf_gap=876
+hf_overrun=0
+hf_testvec=0
+lane=1
+lane_switches=0
+q_a=127
+q_b=116
+lane0_records=0
+lane1_records=29627
+lane2_records=0
+q_a_avg=112
+q_a_max=291
+q_b_avg=117
+q_b_max=285
+lane_rms_rho=not_in_records
+rec_dead=0
+rec_floor=0
+rec_qlow=0
+listen_pct_x10=1000
+rec_foreign=9144
+foreign_pct_x10=309
+pauses=876
+pause_flag_records=na
+m7_cycles_last=555994
+m7_cycles_p50=555776
+m7_cycles_p99=574976
+lines=281348
+fields=1651
+lines_s=9345
+fields_s_x10=548
+records_s=984
+rows_bad=0
+lines_noisy=72375
+lines_flywheel=73866
+lines_after_gap=2194
+dec_locked=1
+dec_std=NTSC
+dec_vsync_seen=1224
+dec_vsync_flywheel=479
+dec_fields=1784
+dec_L_x1000=488310
+dec_hlocks=1702
+dec_vdrop=245
+dec_vrelocks=238
+dec_std_switches=2
+dec_unplaced=45794
+dec_locked_fields=1569
+clock_src=cntvct
+clock_cal_err_ns=1
+clock_cal_tries=1
+shm_fs_magic=0x01021994
+shm_tmpfs=1
+shm_allow_non_tmpfs=0
+shm_h_changes=4
+drop_batch=0
+latest_ms=3
+drop_latest=43
+drop_records=43
+drop_samples=301692
+drop_ms=39
+hdr_implausible=0
+partial_dropped=0
+m7_end=1
+m7_end_status=0x00000000
+m7_end_reason=1
+m7_end_reason_name=stop
+m7_end_mode=0
+m7_end_records=29631
+m7_end_samples=213243107
+m7_end_gaps=877
+m7_end_overruns=0
+m7_end_send_retries=0
+m7_end_lap_est=0
+m7_end_rate_khz=15360
+m7_end_covered_pct_x100=9279
+m7_end_wall_ticks=29922
+m7_end_payload_steps=426486214
+m7_end_stream_steps=450324448
+m7_end_safe_ticks=20
+m7_end_arm=1
+m7_end_arm_attempts=1
+m7_end_arm_start_ticks=2
+m7_end_arm_hold_cyc=752466
+m7_end_arm_dump_base=0x50020000
+m7_end_arm_ctl_found=0x00000000
+m7_end_arm_ctl_last=0x000c0101
+m7_end_arm_cnt_last=0x002a0000
+m7_end_arm_wp_last=0x732d3820
+m7_end_arm_nf_found=0x000409a8
+m7_end_arm_nf_last=0x000409a8
+m7_end_arm_probe_rej0=0
+m7_end_arm_probe_rej1=0
+m7_end_arm_probe_rej2=0
+m7_end_arm_probe_reads=11695
+m7_end_arm_bad_state=0
+trl_bad=0
+fs_hz=7680000
+codes_per_pi=128
+rec_abs8=0
+rec_decim2=29627
+abs8_zero_starts=0
+fs_changes=1
+set_codes_per_pi=1
+dec_ns_per_sample_x100=3972
+age_def=shm_store_ns-(off+t(sync_index+line_len)),off=min_1-2s(reap_ns-t(record_end_index))
+age_window=run
+age_valid=1
+age_n=281348
+age_p50_us=29540
+age_p95_us=44800
+age_p99_us=49920
+age_max_us=50670
+age_over_20ms_lines=254106
+rec_lat_p50_us=28860
+rec_lat_p99_us=48640
+rec_lat_max_us=49736
+lag_p50_smp=3664
+lag_max_smp=7677
+stage_fill_p50_us=477
+stage_fill_p95_us=946
+stage_arrive_p50_us=28800
+stage_arrive_p95_us=43584
+stage_decode_p50_us=222
+stage_decode_p95_us=401
+stage_shm_p50_us=1
+stage_shm_p95_us=2
+stage_e2e_p50_us=29568
+stage_e2e_p95_us=44224
+stage_n=281348
+stage_sum_p50_us=29500
+rt_affinity_rc=0
+rt_sched_rc=0
+rt_mlock_rc=0
+rt_prio=50
+rt_cpus=0x000c
+st_thread_rc=12574
+st_affinity_rc=0
+st_sched_rc=0
+st_writes=30
+st_write_max_us=2198
+st_write_over_20ms=0
+st_flip_wait_max_us=1167
+st_flip_lat_max_us=1032
+urbs=32
+urb_bytes=16384
+queue_kib=64
+urb_bytes_avg=1541
+urb_starve_per_min=0
+urb_mmap=0
+urb_done=138895
+urb_err=0
+urb_submit_err=0
+urb_rearm=0
+urb_inflight=0
+urb_pending_min=24
+urb_starve=0
+reap_passes=117909
+reap_batch_max=8
+reap_batch_ge3=1809
+pass_span_max_us=4007
+usb_kb_s=7114
+stream_end rc=0 ping=1 drain_xfers=13 drain_ms=4 left_inflight=0
+m7_trailer=1 covered_pct=92.79 safe_ticks=20 status=0x00000000 reason=stop records=29631 gaps=877 overruns=0 send_retries=0 lap_est=0
+arm2: attempts=1 start_ticks=2 probe_rej=0/0/0 probe_reads=11695 hold_cyc=752466 nf_found=0x000409a8 nf_last=0x000409a8 ctl_last=0x000c0101 ok
+rc=0
