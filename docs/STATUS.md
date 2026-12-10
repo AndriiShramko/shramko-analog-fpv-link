@@ -22,8 +22,8 @@ distance. Then less latency with every release; the goal of at most 20 ms stays.
   ([release README](../release/v0.1/README.md), [journal](journal/2026-12-10-goggles3-night.md#first-release-v010-alpha-10-december-midday)).
 - **The picture is noisy** (coloured sparkle, torn lines). The cause is not established yet.
 - **Radio:** with the mute-lock the radio listens 100 % of the time and about 93 % of the air time arrives. After a
-  bring-up the capture is still good or bad by chance; we now detect it in about 1 s and bring up again. In the bad
-  state the radio dumps at 30.72 MS/s for part of each scan cycle.
+  bring-up the capture is still good or bad by chance: v0.1 checks it with a 15 s row and brings up again; a newer
+  probe tells in about 1 s. In the bad state the radio dumps at 30.72 MS/s for part of each scan cycle.
 - **Latency is not measured.** The first loop number (47.5 ms median) was withdrawn: shifted schedules gave the same.
   The daemon's "28 ms" was an artefact of its time model. Model estimate: mean about 25-31 ms, p95 about 45-70 ms.
 - **Built and tested on the PC, not yet on the goggles:** the two-rate tracker keyed on the radio state, stalls
