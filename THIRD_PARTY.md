@@ -4,8 +4,17 @@ No third-party source tree is vendored into this repo. The one piece of third-pa
 [`demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch`](demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch), a patch
 against OpenDJI's MIT `sdr/s2_sdr_daemon.c`. Its context lines are OpenDJI code (MIT); the lines it adds are ours
 (AGPL-3.0-or-later). Other projects are referenced for research and (for the fallback path) as the reused base.
-When any source is incorporated, it is pinned to a commit here with its licence and attribution, and device
-binaries are built from source with hashes in a `SHA256SUMS.txt`, never shipped as prebuilt blobs.
+When any source is incorporated, it is pinned to a commit here with its licence and attribution. A release ships
+device binaries only together with their complete source and a rebuild script: release v0.1.0-alpha carries the
+source in [`release/v0.1/source/`](release/v0.1/source/README.md), `source/rebuild.sh` builds the programs again and
+compares them with `release/v0.1/SHA256SUMS.txt`, and [`release/v0.1/NOTICE.md`](release/v0.1/NOTICE.md) gives the
+licence of every file. A binary is never shipped without its source.
+
+Pinned in release v0.1.0-alpha: OpenDJI `sdr/` at commit `65a5b2e73352068deb1c5635d61137c0a4a4eb65` (MIT, Copyright
+(c) 2026 LAP87; `s2_usb3_ctl.c`, `die-usb/die_probe.c` and `sparrow2_lk_dump.py` unchanged, the hook, the daemon and
+the bring-up script with our changes) and natartos `mods/eyepiece/bridge` at commit
+`f51ba1de3c288e4bd931928750f281b464577c9e` (AGPL-3.0-or-later, Copyright (c) 2026 grom-labs; ported into the video
+writer `sdr_plane_out.c`).
 
 | Project | Use here | License (verify at source) |
 |---|---|---|

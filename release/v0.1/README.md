@@ -125,22 +125,29 @@ Want to help beyond a report? The [contributor guide](../../docs/contribute/READ
 | `bringup/` | the radio bring-up (Python, runs on the PC) and its two hooks: `r9` for every bring-up, `r8b` only to recover a lost radio |
 | `fw/sparrow2_01.00.1400.sha256` | radio firmware images of 01.00.1400, the firmware check |
 | `dry/` | real replies from 10 December for `--dry` |
+| `source/` | the complete source of every program in `bin/` and `bringup/`, and `rebuild.sh` to build them again |
+| `NOTICE.md`, `LICENSES/`, `THIRD_PARTY.md` | which licence each file is under, the licence texts and the notices we keep |
 | `SHA256SUMS.txt` | the hash of every file; the start script refuses to run when a program or the bring-up differs |
 
-The programs in `bin/` and `bringup/` are copies of the exact files that ran on 10 December, not rebuilt. Their
+The programs in `bin/` and `bringup/` are copies of the exact files that ran on 10 December. Their
 SHA-256: daemon `b2ea39e3...`, control program `411790f7...`, writer `850f3490...`, hook r9 `de231250...`, hook r8b
-`a7bf7ef1...`, bring-up script `45ab2e88...` (full values in `SHA256SUMS.txt`).
+`a7bf7ef1...`, bring-up script `45ab2e88...` (full values in `SHA256SUMS.txt`). Their source is in `source/`:
+`bash source/rebuild.sh` (zig 0.17.1) builds the daemon, the control program, the writer and both hooks from it and
+compares them with `SHA256SUMS.txt`; on my build PC all five came out byte-equal. `bringup/s2_usb3_ctl` and
+`die_probe` are OpenDJI programs built from unchanged OpenDJI source, which is in `source/` too.
 
 ## Credits
 
 - [OpenDJI](https://github.com/LAP87/OpenDJI) (MIT): the base of the radio path. The Sparrow2 radio hook, the
-  receiver daemon, the control program, `die_probe` and the bring-up scripts grew out of its `sdr/` stack. Copyright
-  the OpenDJI authors; MIT licence, see the OpenDJI repository.
+  receiver daemon, the control program, `die_probe` and the bring-up scripts grew out of its `sdr/` stack.
+  Copyright (c) 2026 LAP87; MIT licence, full text in `LICENSES/OpenDJI-MIT.txt`.
 - natartos and grom-labs, toolya (AGPL-3.0): the display method of the video writer (`sdr_plane_out`) is ported
-  from their eyepiece bridge. Attribution: toolya — https://toolya.dev
+  from their eyepiece bridge (natartos, Copyright (c) 2026 grom-labs, `LICENSES/natartos-NOTICE.txt`).
+  Attribution: toolya — https://toolya.dev
 - [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) (AGPL-3.0-or-later): service mode
   and the SELinux procedure.
-- The full list of projects we learned from is in [THIRD_PARTY.md](../../THIRD_PARTY.md).
+- The full list of projects we learned from is in `THIRD_PARTY.md` (a copy of the repository's
+  [THIRD_PARTY.md](../../THIRD_PARTY.md)); the licence of every file in this release is in `NOTICE.md`.
 
 DJI is a trademark of its owner. This project is independent and unofficial. Licence: AGPL-3.0-or-later.
 

@@ -41,7 +41,10 @@ decide what we fix next.
 ## Files
 
 `analog-v0.1.0-alpha.zip`, SHA-256: `<filled in when the zip is attached>`. Every file inside is listed with its
-SHA-256 in `SHA256SUMS.txt`; the start script refuses to run when a program differs.
+SHA-256 in `SHA256SUMS.txt`; the start script refuses to run when a program differs. The complete source of every
+program is in the zip (`source/`, with `source/rebuild.sh` that rebuilds them and checks the hashes); licences and
+notices are in `NOTICE.md` and `LICENSES/`.
 
-Credits: OpenDJI (MIT), natartos and grom-labs toolya (AGPL-3.0, toolya — https://toolya.dev), Shramko Goggles
-Link. DJI is a trademark of its owner; this project is independent and unofficial.
+Credits: OpenDJI (MIT, Copyright (c) 2026 LAP87), natartos (AGPL-3.0, Copyright (c) 2026 grom-labs) and toolya
+(AGPL-3.0, toolya — https://toolya.dev), Shramko Goggles Link. DJI is a trademark of its owner; this project is
+independent and unofficial. Licence: AGPL-3.0-or-later.
