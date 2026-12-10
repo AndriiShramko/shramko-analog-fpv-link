@@ -8,10 +8,12 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-09, evening)
+## Now (2026-12-10, midday)
 
 Full day log with numbers, problems and fixes:
 [journal/2026-12-09-goggles3-hardware-day.md](journal/2026-12-09-goggles3-hardware-day.md).
+
+- **2026-12-10: first public prerelease [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha)** (bench only): analog video on DJI Goggles 3 with its own radio, left eyepiece. Release check with the drone: 3 min on R1, 6956 lines/s on average, listen 100 %, coverage 93.5 %, clean restore; the picture is noisy; latency not measured yet (model: mean about 25-31 ms). [release README](../release/v0.1/README.md), [journal](journal/2026-12-10-goggles3-night.md#first-release-v010-alpha-10-december-midday).
 
 - **2026-12-10 night:** mute-lock works with our dump (ARM2): power in 100 % of 6951 records, no 0.5 s cycle (stock: floor 62 %); live coverage about 90 % with pieces (90.4-90.8 %). Open: the arm after bring-up is a lottery (GOOD/BAD/NOSTART). [journal](journal/2026-12-10-goggles3-night.md), [display study](latency/DISPLAY-ROUTE.md).
 - **First live analog picture through the whole chain on Goggles 3, 2026-12-09.** Radio core reaches 1012 records/s in the bench, live time coverage 86.7-90.5 % (65 % before the fix; 929 of 1000 records/s). The earlier "88 %" counted record and gap events, not time. We also found the stock radio idle-scan cycle (about 0.5 s, three states) in our stream: about 60 % of records carry no drone until the mute-lock is tried ([verdict](latency/ECOSYSTEM-VERDICT.md)).
