@@ -24,6 +24,8 @@ the same controller:
 
 ## What already exists
 
+- The reviewed design for this task: [goggles-controller-spec.md](goggles-controller-spec.md) (states, timeouts,
+  verbs, gates in order, records keyed by boot_id, entry points, file layout, migration order, and what to test).
 - The v0.1 start and stop scripts: [`release/v0.1/`](../../release/v0.1/README.md) (`analog_start.sh`,
   `analog_stop.sh`, `analog_common.sh`) and their `--dry` mode.
 - Real replies from our goggles on 10 December, for dry runs: [`release/v0.1/dry/`](../../release/v0.1/dry/)
