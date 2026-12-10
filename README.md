@@ -91,6 +91,10 @@ contributor. Day-to-day work happens on the branch
 
 ## How you can help
 
+- **Start here: tasks by your level.** Light (any AI chat, 5-60 minutes), medium (a coding agent for a few hours),
+  heavy (the strongest subscriptions) and pro (C, embedded, DSP, radio), most with a ready prompt for your own AI
+  assistant and most needing no goggles: [contributor guide](docs/contribute/README.md) and the pinned
+  [issue #28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
 - **Open problems with numbers** (radio-core kernel speed on a Cortex-M7 with caches off, NTSC decode at 7.68 MS/s,
   display timing): the end of the [2026-12-09 journal](docs/journal/2026-12-09-goggles3-hardware-day.md#open-problems).
 - **Ready-made tasks for you and your AI agent:** [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14)
@@ -150,6 +154,7 @@ we adopted the OpenDJI method, is in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
 | Path | What |
 |---|---|
 | [`docs/STATUS.md`](docs/STATUS.md) | What was done, when, with evidence; what is next. Read first. |
+| [`docs/contribute/`](docs/contribute/README.md) | Tasks by level (light, medium, heavy, pro), prompts for your AI assistant, how to send work, safety rules. |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phases, decision points, what "done" means for each. |
 | [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md) | The feasibility analysis: hardware, the two routes, the signature wall, what we will and won't do. Written before the 2026-12-08 pivot to the OpenDJI hook. |
 | [`demod/`](demod/README.md) | The signal→picture core: the Python reference `fm_ntsc.py` and the decoders below. |
@@ -169,7 +174,8 @@ programmer. See [CONTRIBUTING.md](CONTRIBUTING.md). The one thing we ask of ever
 request goes through an automated quarantine scan and a two-stage review (a security agent, then a separate
 code-review agent) before the owner merges — see [SECURITY-REVIEW.md](SECURITY-REVIEW.md).
 
-**Good first contributions right now:** the prompts in
+**Good first contributions right now:** the tasks by level in the
+[contributor guide](docs/contribute/README.md), the prompts in
 [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14), the decoders and their
 tests (pure software, no hardware needed, testable on the recordings in [`demod/data`](demod/data/README.md)), test
 reports from your own Goggles 3, documentation and translations.
