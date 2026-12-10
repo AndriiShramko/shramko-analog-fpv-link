@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# analog_start.sh - Shramko Analog FPV Link v0.1.0-alpha: analog 5.8 GHz FPV picture on DJI Goggles 3 (fw 01.00.1400).
+# analog_start.sh - Shramko Analog FPV Link v0.2.0-alpha: analog 5.8 GHz FPV picture on DJI Goggles 3 (fw 01.00.1400).
 # SPDX-License-Identifier: AGPL-3.0-or-later. Bench and research use only, never in flight. Read README.md first.
 #
 # Usage (Windows PC, Git Bash, goggles on USB, drone camera and video transmitter switched on):
@@ -7,12 +7,14 @@
 #   bash analog_start.sh --channel R1       no scan: band letter + number (A B E F R L D U O H X, as the scan names them)
 #   bash analog_start.sh --freq 5658        no scan: a frequency from the same table (MHz)
 #   bash analog_start.sh --minutes 3        stop by itself after 3 minutes
-#   bash analog_start.sh --dry              no goggles needed: prints every adb command, answers with real window 2 output
+#   bash analog_start.sh --gain 3           RX gain index 0..13 (default 0 = the clean picture; 12 = the stock value)
+#   bash analog_start.sh --gain stock       leave the receiver gain as DJI set it (nothing written)
+#   bash analog_start.sh --dry              no goggles needed: prints every adb command, answers with real window output
 # Env: ANALOG_ADB (adb.exe, default: adb on PATH), ANALOG_GGL_SETUP (ShramkoGogglesLink-Setup-1.6.6.exe, default in
 #   Downloads), ANALOG_OUT (output folder), ANALOG_LOCK (lock folder), ANALOG_PYTHON (python 3), ANALOG_DBM (scan
 #   threshold, -55), ANALOG_CHUNK_S (live piece length, 120 s).
-# On exit, Ctrl-C or any error the exit trap ALWAYS restores: plain bring-up (mute-lock words back to STOCK), restore x3,
-# fast 0, video plane off. If the window was closed hard, run analog_stop.sh.
+# On exit, Ctrl-C or any error the exit trap ALWAYS restores: RX gain back to stock (read-back 22/22), plain bring-up
+# (mute-lock words back to STOCK), restore x3, fast 0, video plane off. If the window was closed hard, run analog_stop.sh.
 MINUTES=0; CHAN=""; FREQ=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,7 +23,8 @@ while [ $# -gt 0 ]; do
     --freq) FREQ=${2:-}; shift;;
     --minutes) MINUTES=${2:-0}; shift;;
     --chunk) export ANALOG_CHUNK_S=${2:-120}; shift;;
-    -h|--help) sed -n 2,16p "$0"; exit 0;;
+    --gain) export ANALOG_GAIN=${2:-}; shift;;
+    -h|--help) sed -n 2,18p "$0"; exit 0;;
     *) echo "unknown argument $1 (see: bash analog_start.sh --help)"; exit 64;;
   esac; shift
 done
@@ -29,6 +32,8 @@ done
 case "$MINUTES" in ''|*[!0-9]*) echo "--minutes needs a whole number"; exit 64;; esac
 case "$CHUNK" in ''|*[!0-9]*) echo "--chunk needs a whole number of seconds"; exit 64;; esac
 [ "$CHUNK" -ge 10 ] && [ "$CHUNK" -le 3000 ] || { echo "--chunk: 10 to 3000 s"; exit 64; }
+case "$GAIN" in stock) ;; ''|*[!0-9]*) echo "--gain needs 0..13 or stock"; exit 64;;
+  *) GAIN=$((10#$GAIN)); [ "$GAIN" -le 13 ] || { echo "--gain needs 0..13 or stock"; exit 64; };; esac
 
 # The 68 channels the receiver scans (copied from the window 2 scan output); --channel and --freq must be one of them.
 TABLE="A1=5865 A2=5845 A3=5825 A4=5805 A5=5785 A6=5765 A7=5745 A8=5725 B1=5733 B2=5752 B3=5771 B4=5790 B5=5809 B6=5828
@@ -157,8 +162,11 @@ else
   [ "${LINES:-0}" -gt 2000 ] 2> /dev/null || sum "!!! no video on $F yet: check the transmitter channel; the live run starts anyway"
 fi
 must "tune"
+gain_set
+dry && [ "${ANALOG_DRY_INT:-}" = gain ] && { say "dry: Ctrl-C right after the RX gain set (the exit trap must restore 22/22)"; kill -INT $$; sleep 1; }
+[ "$GAIN" = stock ] || must "RX gain"
 
-sum "== LIVE on $CH $F MHz: the picture is on the goggles (display VOP 0, one eyepiece). Ctrl-C stops and restores."
+sum "== LIVE on $CH $F MHz, RX gain $GAIN: the picture is in the RIGHT eyepiece (display VOP 0). Ctrl-C stops and restores."
 LIVE_T0=$SECONDS; k=0
 while :; do k=$((k + 1)); live_chunk $k
   dry && { say "dry: one live piece done, now the same Ctrl-C path a user takes"; kill -INT $$; sleep 1; }

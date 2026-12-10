@@ -17,6 +17,10 @@ T=/data/local/tmp/odji; P=$T/plane4
 C=./s2_usb3_ctl_b9                   # CLI (phstream, r32, fast, restore, ping)
 D=./daemon_s2_sdr_daemon_r12         # receiver daemon (scan, tune, live stream into the shared rows); r12 = r11 + fmask
 DOPT="fmask=1 hlp=1 vlp=1"           # r12 decoder filters of the clean picture (windows 6 and 7, 10-11.12.2026)
+RXPY=$REL/rx_gain.py                 # RX gain of the receiver chips (r32 / w32 through the control program)
+GAIN=${ANALOG_GAIN:-0}               # RX gain index 0..13 at start (--gain); 0 = the clean picture; stock = no write
+RXR25=(0 2 4 6 8 14 15 16 17 18 19 20 22 23)   # index -> RFIC register r25 (12 = stock 22)
+GAINON=0; GAINT=0; GAINRB=""         # GAINON: a non-stock gain may be set; GAINT: this session wrote the gain
 DF=336281601                         # daemon flags are DECIMAL: 0x140b4001 = D2 SELECT YIELD0 SAFE 20 + pieces + ARM2
 DBM=${ANALOG_DBM:--55}               # a channel counts as a transmitter above this estimate (dBm)
 CHUNK=${ANALOG_CHUNK_S:-120}         # the live picture runs in pieces of this many seconds (window 2: up to 147 s)
@@ -141,7 +145,9 @@ gate_dev() { # $1 path on the goggles, $2 sha256 prefix, $3 host copy: pushed wh
   [ "$s" = "$2" ] && { echo "  sha $s $1 OK"; return 0; }
   refuse "goggles copy of $1 has sha ${s:-missing}, need $2"; }
 host_gate() { # every file that goes to the goggles or decides a gate must match SHA256SUMS.txt
-  local bad; bad=$(cd "$REL" && grep -E ' (bin|bringup|fw)/' SHA256SUMS.txt | sha256sum -c 2>/dev/null | grep -v ': OK$')
+  local list bad; list=$(cd "$REL" && grep -E '[ *](bin|bringup|fw)/|[ *]rx_gain\.py$' SHA256SUMS.txt)
+  [ "$(echo "$list" | grep -c .)" -ge 11 ] || refuse "SHA256SUMS.txt lists fewer than the 11 files to check (download the release zip again)"
+  bad=$(cd "$REL" && echo "$list" | sha256sum -c 2>&1 | grep -v ': OK$')
   [ -z "$bad" ] || { echo "$bad" | head -5; refuse "release files differ from SHA256SUMS.txt (download the release zip again)"; }
   echo "  release files match SHA256SUMS.txt"; }
 
@@ -204,14 +210,53 @@ plane_off() { # $1 label: plane 4 (VIDEO0) must be back to order 0, alpha 0
     l=$(A shell 'cat /proc/display/plane | grep -A4 "plane 4 - video" | tail -1' | tr -d '\r'); fi
   echo "$l" | grep -q 'order: 0, alpha: 0' && PLANE_OK=1 || PLANE_OK=0
   say "plane 4: $(echo "$l" | tr -s ' \t' ' ' | cut -c1-80) -> $([ "$PLANE_OK" = 1 ] && echo off || echo 'NOT OFF')"; }
-restore_all() { # $1 label: stop our programs, plain bring-up (words back to STOCK), restore x3, fast 0, plane off
+dry_gain() { # $1 set|restore|read: canned rx_gain.py replies; dry/rxg_set0.txt, rxg_restore.txt = real window 7 output
+  # (11.12.2026), dry/rxg_set9.txt = real idx 9 output (rx_gain_hw1.log, 10.12.2026); the RESULT lines are the v0.2
+  # format. Fault switches ANALOG_DRY_GAIN: mismatch = the set reads back 18/18; werr = a write fails; rfail = the
+  # restore does not take (reads back 0/0).
+  case "$1:${ANALOG_DRY_GAIN:-}" in
+    set:mismatch) cat "$FX/rxg_set9.txt"; echo "RESULT READBACK FAIL: SPI r25 CH0 18 CH1 18, want 0"; return 3;;
+    set:werr) head -1 "$FX/rxg_set0.txt"; echo "RESULT WRITE ERROR: 40 of 40 writes in a batch failed (dry)"; return 4;;
+    set:*) if [ "${2:-0}" = 0 ]; then cat "$FX/rxg_set0.txt"   # another index: the idx 0 reply with that r25 (dry only)
+      else sed -e "s/idx 0 r25 0x0/idx $2 r25 $(printf '%#x' "${RXR25[$2]}")/" -e "s/ 0x0\b/ $(printf '%#x' "${RXR25[$2]}")/g" \
+        -e "s/CH0 0 CH1 0/CH0 ${RXR25[$2]} CH1 ${RXR25[$2]}/" "$FX/rxg_set0.txt"; fi; echo "RESULT OK"; return 0;;
+    restore:rfail) echo "restore: (dry, does not take)"; sed 1d "$FX/rxg_set0.txt"; echo "RESULT READBACK FAIL: SPI r25 CH0 0 CH1 0, want 22"; return 3;;
+    read:rfail) sed 1d "$FX/rxg_set0.txt"; echo "RESULT READ"; return 0;;
+    restore:*) cat "$FX/rxg_restore.txt"; echo "RESULT OK"; return 0;;
+    read:*) cat "$FX/rxg_restore.txt"; echo "RESULT READ"; return 0;;
+  esac; }
+rxg() { # $1 set N | restore | read: rx_gain.py over adb (adb found the way the bring-up finds it)
+  if dry; then echo "  [dry] (PATH=<adb folder>:\$PATH $PY -X utf8 rx_gain.py --T $T $*)" >&3; dry_gain "$@"; return; fi
+  PATH="$ADBPATH:$PATH" timeout 300 "$PY" -X utf8 "$RXPY" --T $T "$@" 2>&1; }
+rxg_rb() { grep -a 'SPI r25 CH0' "$1" 2> /dev/null | tail -1 | grep -oE 'CH0 [0-9A-Za-z]+ CH1 [0-9A-Za-z]+'; }
+gain_set() { # RX gain index $GAIN before the picture: the read-back must be the table value on both chips, else no picture
+  [ "$GAIN" = stock ] && { sum "RX gain: stock (--gain stock: nothing written)"; return 0; }
+  local f=$O/rxg_set.txt g rc want=${RXR25[$GAIN]}
+  STAGE="RX gain set"; GAINON=1; GAINT=1
+  rxg set "$GAIN" > "$f"; rc=$?; g=$(rxg_rb "$f")
+  if [ "$rc" = 0 ] && [ "$g" = "CH0 $want CH1 $want" ]; then
+    sum "RX gain: index $GAIN (r25 $want) set, read-back $g OK | $(grep -a '^set idx' "$f" | tr -d '\r' | cut -c1-90)"; return 0; fi
+  refuse "RX gain index $GAIN not proven: read-back '${g:-none}' (want CH0 $want CH1 $want), $(grep -a '^RESULT' "$f" | tail -1 | tr -d '\r' | cut -c1-100) (rc $rc): no picture; the stock gain is restored now"; }
+gain_restore() { # $1 label: stock RX gain (rx_gain.py restore); the read-back must be CH0 22 CH1 22
+  local f=$O/rxg_restore_$1.txt g rc; STAGE="RX gain restore"
+  rxg restore > "$f"; rc=$?; g=$(rxg_rb "$f")
+  if [ "$rc" = 0 ] && [ "$g" = "CH0 22 CH1 22" ]; then GAINON=0; say "RX gain $1: stock restored, read-back $g"; return 0; fi
+  say "!!! RX gain $1: restore read-back '${g:-none}' ($(grep -a '^RESULT' "$f" | tail -1 | tr -d '\r' | cut -c1-90), rc $rc)"; return 1; }
+gain_read() { rxg read > "$O/rxg_read_$1.txt"; GAINRB=$(rxg_rb "$O/rxg_read_$1.txt"); GAINRB=${GAINRB:-none}; }
+
+restore_all() { # $1 label: stop our programs, RX gain stock, plain bring-up (words back to STOCK), restore x3, fast 0, plane off
   STAGE="restore"
   A shell "pkill daemon_s2_sdr_d; pkill sdr_plane_out" > /dev/null 2>&1; zz 2
+  [ "$GAINON" = 1 ] && gain_restore "$1"        # before the bring-up: the order of drone windows 6 and 7
   local hk=$HOOK9; [ "$NOPONG" = 1 ] && hk=$HOOK8
   bringup "$1" "" "$hk"; step "$1 bring-up" && DIRTY=0
-  restore3 "$1"; fast 0; words "$1"; plane_off "$1"; step "$1 end"
-  local pid1 core1; pid1=$(A shell pidof dji_glasses | tr -d '\r'); core1=$(A shell 'ls /blackbox/system/coredump/ | wc -l' | tr -d '\r ')
-  sum "restore: words $WSTATE | plane 4 $([ "$PLANE_OK" = 1 ] && echo off || echo 'NOT OFF') | dji_glasses $pid1 ($([ "$pid1" = "${PID0:-$pid1}" ] && echo same || echo "CHANGED from $PID0")) | crash dumps $core1 ($([ "$core1" = "${CORE0:-$core1}" ] && echo none new || echo "NEW, before $CORE0"))"
-  if [ "$WSTATE" = STOCK ] && [ "$PLANE_OK" = 1 ]; then sum "RESTORED: DJI digital mode back; service mode and SELinux stay until you power the goggles off"
+  restore3 "$1"; fast 0; words "$1"; plane_off "$1"
+  if [ "$GAINT" = 1 ]; then gain_read "$1"         # after the bring-up: the gain must still read stock, else once more
+    [ "$GAINRB" = "CH0 22 CH1 22" ] || { gain_restore "${1}_2"; gain_read "${1}_2"; }; fi
+  step "$1 end"
+  local pid1 core1 gok=1; pid1=$(A shell pidof dji_glasses | tr -d '\r'); core1=$(A shell 'ls /blackbox/system/coredump/ | wc -l' | tr -d '\r ')
+  [ "$GAINT" = 1 ] && [ "$GAINRB" != "CH0 22 CH1 22" ] && gok=0
+  sum "restore: words $WSTATE | plane 4 $([ "$PLANE_OK" = 1 ] && echo off || echo 'NOT OFF') | RX gain $([ "$GAINT" = 1 ] && echo "$GAINRB$([ $gok = 1 ] && echo ' (stock)' || echo ' NOT STOCK')" || echo 'not touched') | dji_glasses $pid1 ($([ "$pid1" = "${PID0:-$pid1}" ] && echo same || echo "CHANGED from $PID0")) | crash dumps $core1 ($([ "$core1" = "${CORE0:-$core1}" ] && echo none new || echo "NEW, before $CORE0"))"
+  if [ "$WSTATE" = STOCK ] && [ "$PLANE_OK" = 1 ] && [ $gok = 1 ]; then sum "RESTORED: DJI digital mode back; service mode and SELinux stay until you power the goggles off"
   else sum "!!! NOT FULLY RESTORED: power the goggles off and on (everything we change is undone by a reboot)"; fi
   CLEAN=1; }
