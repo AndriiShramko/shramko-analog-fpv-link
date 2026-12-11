@@ -32,16 +32,24 @@ Ctrl-C stops and restores. Then switch the goggles off and on. Details: `README.
 - **No black gap every 2 minutes.** The daemon and the writer used to restart every 2 minutes, leaving 3-4 s without
   picture. Now they run for the whole session (up to 30 minutes per run); the summary line every 2 minutes, the stop
   on a writer failure and the restore on Ctrl-C stay.
-  LIVE_CHECK: not yet run on the goggles with the drone; tested with the dry run and the host tests only.
+  Run on my goggles on 11 December, right after switching them on: one unbroken run of 7 minutes with no restart
+  and no gap in the per-second lines, then a clean restore. The drone was off in that run; the bars fix was tested
+  with the drone on a test copy with the same daemon, flags and decoder option.
 - **Starts right after a power cycle.** v0.2.0 and v0.3.0 refused there (`dji_glasses not running`) with the goggles
   on: they looked for DJI's process while SELinux still hid it.
 - **Explicit risk acceptance.** A live start needs `--accept-risk` or `ANALOG_ACCEPT_RISK=1`; without it the script
   prints a short notice and exits 2 without doing anything. `--dry`, `--help` and `analog_stop.sh` need nothing.
 
+## Try it
+
+- **Not a programmer?** [Give this prompt to your own AI agent](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/AGENT_PROMPT.md).
+- **Report what you saw:** [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57).
+- **Want to improve it?** [Tasks by level](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+
 ## Known issues
 
 - Fast pans split the screen into horizontal bands that lag: about 18 % of the rows are not refreshed in a field
-  (#47, #46).
+  (#58, #47, #46).
 - The whole-field writer costs about +5 ms by model; `--writer front` removes it and brings the tear back (#44).
 - Black and white only (#20).
 - The arm lottery: up to 6 radio bring-ups until the capture starts in its good state (#36).

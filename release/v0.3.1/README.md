@@ -11,6 +11,9 @@ Goggles 3, using only the goggles' own radio. No extra receiver, no hardware cha
 v0.3.1 makes the flashing bars of interference much smaller, removes the black gap every 2 minutes, and asks you to
 accept the risk before a live start.
 
+**Not a programmer?** Paste [this prompt](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/AGENT_PROMPT.md) into your own AI agent: it installs
+and tests this for you and asks you before every risky step.
+
 It is an alpha for the bench. **Do not fly with it.** The latency is not measured, and it can stop at any moment.
 
 ## What changed in v0.3.1 (11 December 2026)
@@ -39,7 +42,9 @@ It is an alpha for the bench. **Do not fly with it.** The latency is not measure
   writer run for the whole session (up to 30 minutes per run; `--minutes N` sets the run to N minutes). You still get
   one summary line per 2 minutes of picture, a writer failure still stops the run at once, and Ctrl-C still restores.
   After 30 minutes the run restarts once, with one short gap.
-  LIVE_CHECK: not yet run on the goggles with the drone; tested with the dry run and the host tests only.
+  Run on my goggles on 11 December, right after switching them on: one unbroken run of 7 minutes with no restart
+  and no gap in the per-second lines, then a clean restore. The drone was off in that run; the bars fix was tested
+  with the drone on a test copy with the same daemon, flags and decoder option.
 - **Starts right after a power cycle.** v0.2.0 and v0.3.0 refused there after 3 minutes (`dji_glasses not running`),
   because they looked for DJI's process while SELinux still hid it. The script now asks Android's init for the
   service state.
@@ -50,7 +55,8 @@ It is an alpha for the bench. **Do not fly with it.** The latency is not measure
 ## Known issues
 
 - **Fast pans split the screen into horizontal bands that lag.** About 18 % of the rows are not refreshed in a field,
-  so they show an older field, which you see on fast motion
+  so they show an older field, which you see on fast motion. The task:
+  [#58](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/58)
   ([#47](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/47): fill in the rows that were never
   captured; [#46](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/46): why the sample writer stalls
   with the signal).
@@ -121,8 +127,7 @@ If the window was closed, the PC slept or the cable was pulled while the picture
 
 ## Report your result
 
-Open an issue at <https://github.com/AndriiShramko/shramko-analog-fpv-link/issues> titled
-`v0.3.1 result: <camera> <NTSC/PAL> <channel> <gain>` with:
+Add a comment to [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57) with:
 
 - the file `summary.txt` from the output folder (the script prints its path at the end; default
   `~/shramko-analog-runs/<date-time>/`),
