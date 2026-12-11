@@ -46,7 +46,8 @@ screen. So the next work is on the display path, with a test that can see the wa
 ## The rolling wave: two causes (found the same night)
 
 Found with a PC model of our path (a synthetic camera signal with a moving bar, our decoder and writer code, a model
-of the 100.08 Hz panel). Not confirmed on the goggles yet.
+of the 100.08 Hz panel), then **reproduced and fixed on the goggles with a replayed signal, no drone**. The live check
+with a drone is still to come.
 
 ![Four combinations of capture ring and writer: only the new ring with field-by-field display gives a straight bar](img/2026-12-11-wave-causes.png)
 
@@ -58,8 +59,17 @@ of the 100.08 Hz panel). Not confirmed on the goggles yet.
 2. **A tear on top.** The writer draws into the buffer the panel is scanning. On a clean stream 29.7 % of the panel
    refreshes show a crawling one-field tear.
 
-**The fix being tested:** a capture ring without the foreign window, plus a writer option `--fsync` that puts each
-field into a buffer the panel is not showing. In the model: 0.3 % old rows, no tear, about 4.8 ms more delay.
+**The fix:** a capture ring without the foreign window, plus a writer option `--fsync` that puts each field into a
+buffer the panel is not showing. In the model: 0.3 % old rows, no tear, about 4.8 ms more delay. v0.2 does not have it.
+
+**On the goggles:** the same synthetic pan, replayed in real time through the decoder and the real writer onto the
+right eyepiece, filmed with a GoPro.
+
+![Eight GoPro frames each: with v0.2 the bar breaks and a slab shifts, with the fix the bar stays straight](img/2026-12-11-wave-goggles-before-after.png)
+
+- v0.2 (old ring, rows written into the frame on screen): the bar breaks, with a shifted slab in every frame.
+- New ring plus `--fsync`: the bar stays straight, with only small notches. The writer shows a field once row 109 of
+  240 is in; 891 of 893 fields went out that way, with 0 errors.
 
 AnalG3N shows whole fields at vsync through DJI's compositor, so it has no tear; it reads the same old ring.
 
@@ -71,7 +81,7 @@ needs 25 %, so I do not call it a measurement. The probe misses about half of th
 
 ## Open after this night
 
-- The rolling wave: the fix on the goggles, then colour.
+- The rolling wave: the live check with a drone, then a release with the fix. Then colour.
 - Range: gain 0 was tested up to 5 m. Far away a higher gain may be needed; an automatic gain is the plan.
 - Lines still missing: about 9300 of NTSC's 15734 per second reach the screen.
 - The receiver spur texture.

@@ -84,9 +84,10 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
   both antennas ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
 
 **Not good enough yet**
-- **A wave on movement:** when the camera pans, a wave of lines rolls from bottom to top. Cause found in a PC model: a
-  hole in the captured signal that climbs the screen, plus a tear from writing into the frame on screen. A fix is being
-  tested ([how it works](docs/journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night)).
+- **A wave on movement:** when the camera pans, a wave of lines rolls from bottom to top. The cause is found (a hole in
+  the captured signal that climbs the screen, plus a tear from writing into the frame on screen) and a fix is shown on
+  the goggles with a replayed signal. The live check with a drone is still to come, and v0.2 does not have the fix
+  ([how it works](docs/journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night)).
 - **Black-and-white:** colour is not decoded yet.
 - **Range:** the gain is fixed at 0, tested up to 5 m. Far away you may need `--gain` higher; an automatic gain is
   planned.

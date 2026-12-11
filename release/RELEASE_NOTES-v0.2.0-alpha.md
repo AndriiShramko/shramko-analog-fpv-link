@@ -87,10 +87,10 @@ The gain method comes from [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT-e
 
 ## Known limits
 
-- **A rolling wave on movement.** When the camera moves you see a wave of lines going from bottom to top. Cause
-  found in a PC model, not yet confirmed on the goggles: mainly a hole in the captured signal that climbs the screen,
-  plus a tear from writing into the frame on screen. A fix is being tested:
-  [the journal](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/journal/2026-12-11-goggles3-clean-picture.md).
+- **A rolling wave on movement.** When the camera moves you see a wave of lines going from bottom to top. The cause
+  is found (mainly a hole in the captured signal that climbs the screen, plus a tear from writing into the frame on
+  screen) and a fix is shown on the goggles with a replayed signal. **This release does not have the fix**, and the
+  live check with a drone is still to come: [the journal](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night).
 - **Black-and-white only.** Colour is not decoded yet.
 - **Not every line arrives:** about 9300 video lines per second reach the screen, of the 15734 that NTSC sends.
 - **The latency is not proven yet.** In a 120 s flash test (436 flashes) a response shows 35-55 ms after the flash,

@@ -32,8 +32,8 @@ The night with numbers: [journal/2026-12-11](journal/2026-12-11-goggles3-clean-p
 
 ## Next
 
-1. The wave on movement: two causes found in a PC model (a hole in the captured signal, and writing into the frame on
-   screen). Next: prove the fix on the goggles ([journal](journal/2026-12-11-goggles3-clean-picture.md)). Then colour.
+1. The wave on movement: the cause is found and the fix is shown on the goggles with a replayed signal. Next: the live
+   check with a drone, then a release with the fix ([journal](journal/2026-12-11-goggles3-clean-picture.md)). Then colour.
 2. An automatic receiver gain, so the picture holds at any distance.
 3. Fewer lost lines; the receiver spur texture; the arm state after a bring-up.
 4. The first proven glass-to-glass number (the probe misses about half of the flashes today), then less latency
