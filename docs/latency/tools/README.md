@@ -12,4 +12,5 @@ pull from your own goggles.
 | `check.py` | Throughput / timing arithmetic check of the AP + USB lane. |
 | `floor_model.py`, `current_chain_mc.py`, `latency_model.py` | Monte-Carlo models of glass-to-glass latency (camera field sampling, capture windows, display scan). |
 | `lat_watch.c`, `lat_stamp.h`, `rig_analyze.py`, `make_test_video.py` | Glass-to-glass measurement rig: time stamps and analysis of a DC-coupled photodiode recording. |
+| `g2g_video.py`, `make_g2g_videos.py`, `test_g2g_video.py` | Independent **video** glass-to-glass analysis ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)): fixed stimulus + eyepiece ROIs with their identity reported, sub-frame onsets, a shifted-schedule causality gate that prints `NO RESPONSE`, and the synthetic fixtures with known delays (including 40-50 ms), jitter, noise and negative controls. Method and limits: [G2G-METHOD.md](../G2G-METHOD.md). |
 | `fdt.py`, `elftool.py` | Minimal device-tree and ELF (dynsym/relocations) parsers used to read the display path. |
