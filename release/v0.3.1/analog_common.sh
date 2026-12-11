@@ -213,7 +213,7 @@ service_mode() { # adb up (Goggles Link when not), one Goggles 3, dji_glasses ru
   [ "$(A devices | tr -d '\r' | grep -c "$(printf '\t')device$")" = 1 ] || refuse "more than one adb device: leave only the DJI Goggles 3 connected"
   A shell 'getprop ro.product.device' | tr -d '\r' | grep -q zv902 || refuse "the adb device is not a DJI Goggles 3 (e3t_zv902)"
   until [ -n "$(A shell pidof dji_glasses 2> /dev/null | tr -d '\r')" ]; do   # sys.boot_completed stays empty on 1400
-    [ $((SECONDS - t0)) -ge 180 ] && refuse "dji_glasses not running 3 min after adb came up"; sleep 5; done
+    [ $((SECONDS - t0)) -ge 180 ] && refuse "dji_glasses not running 3 min after adb came up: the goggles look switched off (USB power keeps only adb alive): press the power button, wait for the DJI screen, then start again"; sleep 5; done
   say "adb up, DJI Goggles 3 (e3t_zv902), dji_glasses running"; }
 selinux_step() { # SELinux permissive until power-off: the Goggles Link procedure (one byte, checked before and after)
   STAGE="SELinux"

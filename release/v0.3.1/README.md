@@ -105,6 +105,12 @@ It is an alpha for the bench. **Do not fly with it.** The latency is not measure
 `--chunk 60` prints the summary line every 60 s of picture instead of 120. `bash analog_start.sh --help` lists the
 options. At the end the summary must say `RX gain stock (DJI mode: ...)` and `RESTORED`.
 
+## If it refuses to start
+
+- **`dji_glasses not running 3 min after adb came up`**: the goggles look switched off. With the cable plugged in,
+  USB power keeps only adb alive after you press the power button, so the PC still sees them. Press the power
+  button, wait for the DJI screen, then start again.
+
 ## Stop and restore by hand
 
 If the window was closed, the PC slept or the cable was pulled while the picture ran: reconnect and run
