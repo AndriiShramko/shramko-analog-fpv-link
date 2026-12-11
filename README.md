@@ -29,13 +29,15 @@ It shows ordinary analog drone video inside DJI Goggles 3. Everything we do here
 no goggles, no drone.
 
 1. Read docs/contribute/README.md in that repository. If you can't open links, tell me which page to paste.
-2. If you can run programs on my computer, show me something first: get the repository, branch
-   collab/analog-low-latency, run demod/fm_ntsc.py on the recordings s8_1.iq and s8_6.iq from demod/data, and open
-   the result as a picture. It is a real frame from a drone's camera. If it takes more than ten minutes, skip it.
+2. If you can run programs on my computer, show me something first. Download the repository, switch to the branch
+   collab/analog-low-latency, and run (it needs Python with numpy):
+   python -X utf8 demod/fm_ntsc.py out.pgm demod/data/s8_1.iq single demod/data/s8_6.iq single
+   Turn out.pgm into an ordinary picture, twice as tall, and open it: it is a real frame from a drone's camera.
 3. Look through the open issues with the label "good first issue". Leave out the ones that need goggles and the ones
    somebody has taken (a person assigned, a comment "I'll take this", or a pull request). Offer me three, one sentence
-   each: what it is, who it helps, how long it takes. I choose.
-4. Walk me through it in plain words, one step at a time: a free GitHub account if I have none, the comment
+   each: what it is, who it helps, how long it takes. If you can write programs for me, make one of the three a
+   small program. I choose.
+4. Walk me through it in plain words, one step at a time: my own free GitHub account if I have none, the comment
    "I'll take this" in the issue, then the work itself, using the prompt inside the issue.
 5. Before anything goes public under my name, show me exactly what will be sent and wait for my yes.
 6. Send the result the way the issue says, and tell me honestly what you could not check.
