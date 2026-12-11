@@ -18,6 +18,7 @@ usable: everything we run on them is volatile or reversible.
   goggles: lost horizontal sync 468 to 0, vertical drops 377 to 0, unplaced lines 58036 to 127. Live: rows refreshed
   82 % on average (about 66 % before), about 11800 lines per second, foreign 0 %.
 - **No black gap every two minutes.** LIVE_CHECK
+- **Starts right after a power cycle.** v0.2.0 and v0.3.0 refused there (SELinux hid DJI's process from the check).
 - **A live start now asks for `--accept-risk`.**
 - **Open:** bands that lag on fast turns ([#PANS](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/PANS), [#46](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/46), [#47](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/47)); the
   arm lottery ([#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)); latency not measured ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)); black-and-white

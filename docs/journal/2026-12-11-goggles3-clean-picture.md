@@ -114,6 +114,13 @@ bands, some of which lag. Calm flying is fine.
 **Second problem.** Every two minutes the screen went black for a few seconds, where one live piece ended and the next
 started. **Fix:** LIVE_CHECK
 
+**Third problem.** Right after the goggles were switched off and on, the start refused after 3 minutes with
+`dji_glasses not running`, although DJI's screen was up. This was in v0.2.0 and v0.3.0 too.
+**Cause.** On a fresh boot SELinux is enforcing, and our root shell cannot see DJI's processes. Every hardware run
+before this one happened in a boot that was already permissive, so nothing caught it.
+**Fix.** The script asks Android's init for the service state (`init.svc.dji_glasses`), and the tests now include the
+enforcing boot. **The check that was missing:** one start on a freshly switched-on pair of goggles before a release.
+
 Here I stop for now: a working solution with flaws. The open problems are tasks in [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
 
 ## Open after this night
