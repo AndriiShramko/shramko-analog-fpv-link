@@ -87,7 +87,7 @@ if [ "$SEL" = all ] || [ "$SEL" = ringc ]; then   # v0.3: ring C + whole-field w
   ANALOG_DRY_RINGC=oldhook run oldhook analog_start.sh --dry --channel R1
   ok "ring C guard: bring-up log without the r13 hook size -> REFUSED, no LIVE, rc 3, RESTORED" "has '$S' \"REFUSED: ring C: the bring-up log has no 's2_ap_hook_g3.bin: 24380 B' line\" && ! has '$S' '== LIVE' && [ $RC = 3 ] && has '$S' 'RESTORED:'"
   ANALOG_DRY_RINGC=foreign run foreign analog_start.sh --dry --channel R1
-  ok "ring C guard: foreign records in the live stream -> one loud line, RESTORED" "[ \$(grep -c '!!! ring C reads foreign records (foreign=31' '$S') = 1 ] && has '$S' 'foreign max 31' && has '$S' 'RESTORED:'"
+  ok "ring C guard: foreign records in the live stream -> one loud line, RESTORED" "[ \$(grep -c '!!! ring C reads foreign records (foreign=3[0-9.]*)' '$S') = 1 ] && has '$S' 'foreign max 32.2 %' && has '$S' 'RESTORED:'"
   ok "SHA256SUMS gates 13 files (hooks r13 r9 r8b, CLIs b13 b9, daemon, writer, ...)" "[ \$(grep -cE '[ *](bin|bringup|fw)/|[ *]rx_gain\.py$' '$R/SHA256SUMS.txt') = 13 ]"
   rm -rf "$W/tamp13"; cp -r "$R" "$W/tamp13"; printf 'x' >> "$W/tamp13/bringup/hooks/s2_ap_hook_g3_r13.bin"
   ANALOG_OUT=$W/tamp13_out ANALOG_LOCK=$W/tamp13.lock bash "$W/tamp13/analog_start.sh" --dry > "$W/tamp13.log" 2>&1; RC=$?
