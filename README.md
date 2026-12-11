@@ -89,6 +89,8 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
 - **Range:** the gain is fixed at 0, tested up to 5 m. Far away you may need `--gain` higher; an automatic gain is
   planned.
 - **Lost lines:** about 9000 of NTSC's 15734 lines per second reach the screen.
+- **The wave fix costs about +5 ms** (PC model). If you prefer less latency, run `bash analog_start.sh --writer front`:
+  those ~5 ms go away and the tear comes back (not the big wave). No tear without the extra time: [#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44).
 - **Latency is not proven.** A response shows 35-55 ms after a screen flash (median about 48 ms), but the probe caught
   too few flashes to count it as a measurement.
 - **A good or bad capture by chance** after each radio bring-up: detected, then brought up again (usually 1 to 4 tries

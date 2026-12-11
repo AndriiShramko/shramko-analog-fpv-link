@@ -57,7 +57,9 @@ What v0.3 does instead:
 - **Whole-field writer** (`sdr_plane_out --fsync`): each field is drawn into a buffer that the screen is not showing.
   The buffer goes to the screen once row 109 of 240 is written; the rest of the field arrives before the panel scans
   that far. It costs about **+5 ms**: in the PC model the mean age of a line when it first shows goes from 4.96 ms to 9.75 ms.
-- `--ring old` and `--writer front` give the v0.2 path back for comparison. They are for tests only.
+- **Less latency instead of no tear:** `--writer front` removes those ~5 ms. Ring C stays, so the big wave does not
+  come back, but the tear does (29.7 % of refreshes in the model below). Getting both is an open task: [#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44).
+- `--ring old` together with `--writer front` gives the whole v0.2 path back, for comparison.
 
 PC self-test (research/wave-2026-12-11 in the development repository: a synthetic NTSC pan through the real decoder
 and the writer's own code, against a model of the 100.08 Hz panel, 600 refreshes):

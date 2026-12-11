@@ -16,6 +16,8 @@ usable: everything we run on them is volatile or reversible.
 - **The rolling wave is gone.** Ring C (no foreign window) plus a writer that shows each field whole. Live with the
   drone: 15 minutes, 7.7 minutes of signal at about 8970 lines per second, foreign 0.0 % in every second, `RESTORED`.
   I looked at it twice on my stand and found it flyable ([journal](journal/2026-12-11-goggles3-clean-picture.md#v030-alpha-live-with-the-drone)).
+- **Its price:** about +5 ms by model, from the whole-field writer (`--fsync`). `analog_start.sh --writer front`
+  removes those ~5 ms and brings the tear back (not the big wave). Getting both is [#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44).
 - **Open:** bars that flash now and then (Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).); the arm lottery ([#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)); the latency is
   not measured on v0.3 ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)); black-and-white ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)); a fixed gain
   ([#33](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/33)); about 9000 of 15734 lines per second ([#35](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/35)).

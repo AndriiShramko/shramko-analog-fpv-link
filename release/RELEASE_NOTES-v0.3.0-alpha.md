@@ -20,9 +20,12 @@ without warning.
 - **Whole-field writer** (`sdr_plane_out --fsync`). Each field is drawn into a buffer the screen is not showing, and
   that buffer goes to the screen once row 109 of 240 is written. Before, the writer drew into the picture being shown,
   and the 100.08 Hz panel tore across the 59.94 Hz fields. The cost is about +5 ms of latency (PC model).
+- **You can take those 5 ms back.** `bash analog_start.sh --writer front` removes them, with a somewhat worse
+  picture: ring C stays, so the big wave does not come back, but the tear does (in the model, about 3 of 10 screen
+  refreshes). No tear without the extra time is an open task: [#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44).
 - **A stricter start check.** The start tries up to 6 radio bring-ups and accepts one only when the capture coverage is
   88 % or more and the tracker rejects fewer than 1000 records (good states had at most 341, bad ones 7459 or more).
-- `--ring old` and `--writer front` bring back the v0.2 path for a comparison. The receiver gain (index 0 at start,
+- `--ring old` together with `--writer front` brings back the whole v0.2 path for a comparison. The receiver gain (index 0 at start,
   DJI's values back at stop) and the restore are the same as in v0.2.
 
 ## Measured, 11 December 2026
