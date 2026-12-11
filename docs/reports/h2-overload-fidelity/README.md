@@ -30,7 +30,7 @@ remaining task, in §6.
 |---|---|---|
 | U1 | [PR #30 maintainer review](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/30) (`COMMENTED`) | 2026-12-11T09:04:55Z |
 | U2 | [`demod/data/raw-2026-12-11/README.md` and `SHA256SUMS.txt`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/demod/data/raw-2026-12-11) | `main` @ `ba84635fcc` |
-| U3 | [Issue #32 maintainer comment](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/32) | 2026-12-11T09:06:00Z |
+| U3 | [Issue #32](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/32) — body ("first numbers" section) and maintainer comment | body as published; comment 2026-12-11T09:06:00Z |
 | U4 | [PR #40 merge comment](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/40) and its [report](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/collab/analog-low-latency/docs/reports/32-iq-collapse-andriishramko-fpv.md) | merged as `d33bd7c` into `collab/analog-low-latency`, 2026-12-11T09:05:52Z |
 | U5 | [`demod/data/README.md`](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/demod/data/README.md) (per-lane statistics, `t_a0c`, `b5_0c`) | `main` @ `ba84635fcc` |
 | U6 | [PR #30 body](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/30) and `demod/synth/gen_iq.py` | head `2e43a68` (corrections), originally `472863e` |
@@ -54,18 +54,21 @@ numbers with the links above.
   per 245 760-byte file, lane `b` invalid under mask `0x04`. About **1.3 %** of steps repeat the
   previous step (runs up to 20+), a ring/DMA artefact. The **`adc` tap is not settled**; U3 upgrades
   this to "likely 30.72 MS/s", still **not proven**.
-- U3: "all the dump numbers reproduce"; DC removal, a saturating decimation filter and a digital
-  gain stage **do not** collapse the clipped ADC samples; which stage creates the one-axis collapse
-  remains open; whether converter clipping accompanies it is open. The same-moment post/ADC pair at
-  DJI gain and at gain 0 is on the maintainer's next radio window (a hardware capture, **not** one
-  of our offline experiments).
+- U3's maintainer comment: "all the dump numbers reproduce"; DC removal, a saturating decimation
+  filter and a digital gain stage **do not** collapse the clipped ADC samples; which stage creates
+  the one-axis collapse remains open; whether converter clipping accompanies it is open. The
+  same-moment post/ADC pair at DJI gain and at gain 0 is on the maintainer's next radio window (a
+  hardware capture, **not** one of our offline experiments).
+- U3's issue body ("first numbers"): a synthetic carrier with the same circularity, made by a
+  linear imbalance, returns to **24.5 dB** after the same per-block I/Q correction; and five
+  independent discriminators (ideal, float, product-sum, AnalG3N's, ours) give **60–176 phase
+  slips/ms** and tip SNR −5…+4 dB on the same 2 ms, versus 0 slips / 30–36 dB on a synthetic
+  carrier at the same level.
 - U4: the I/Q-imbalance fit matches Gaussian noise and the drone-off dump just as well (0.78 / 42°),
   because `z − k·conj(z)` has circularity `2k/(1+k²)` for **any** circular input; the stage is not
-  identified. A per-block I/Q correction lifts real sync-tip SNR only to **2–7 dB**, while a
-  synthetic carrier with the same circularity returns to **24.5 dB**. Five independent
-  discriminators give **60–176 phase slips/ms** and tip SNR −5…+4 dB on the same 2 ms, versus
-  0 slips / 30–36 dB on a synthetic carrier. Collapse axis ≈ **42°**; post-tap 1 ms rms/peak/
-  circularity separate the files as cleanly as the ADC clip share.
+  identified. A per-block I/Q correction lifts real sync-tip SNR only to **2–7 dB**. Collapse axis
+  ≈ **42°**; post-tap 1 ms rms/peak/circularity separate the files as cleanly as the ADC clip
+  share.
 - U6 (PR #30 body): clean lanes match well — `rho` 0.013–0.026 real vs 0.020–0.022 synthetic,
   image rejection 38.5–43.9 dB vs ≈39 dB, decoded lines 156/149/62 vs 155/149/62. Overloaded
   behaviour does not: lane 1 101 vs 31, MRC 142 vs 24, DIV 142 vs 24. The PR itself states the
