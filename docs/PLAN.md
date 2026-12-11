@@ -39,7 +39,8 @@ Then less latency with every release.
 ## Doing now
 
 - **The wave on movement.** v0.2 shows a clean picture, but when the camera pans a wave of rows rolls bottom to top.
-  We are looking for the cause on the display path. Reports from other people's goggles are welcome.
+  Two causes found in a PC model: a hole in the old capture ring (the wave) and writing into the frame on screen (a
+  tear). A ring without the hole plus field-by-field display is being tested. Reports from other goggles are welcome.
 - **An automatic receiver gain**, so the picture holds close up and far away.
 - **The latency probe:** it sees a response 35-55 ms after a flash but misses about half of the flashes, so there is
   no proven number yet.

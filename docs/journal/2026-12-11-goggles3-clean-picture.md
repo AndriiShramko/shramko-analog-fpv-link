@@ -43,6 +43,26 @@ kept running and left no new crash dumps.
 The numbers above (noisy lines) do not catch this: they judge single lines, not how a moving picture is put on the
 screen. So the next work is on the display path, with a test that can see the wave.
 
+## The rolling wave: two causes (found the same night)
+
+Found with a PC model of our path (a synthetic camera signal with a moving bar, our decoder and writer code, a model
+of the 100.08 Hz panel). Not confirmed on the goggles yet.
+
+![Four combinations of capture ring and writer: only the new ring with field-by-field display gives a straight bar](img/2026-12-11-wave-causes.png)
+
+1. **The wave comes from the data.** v0.2 reads a 16 ms capture ring, and another DMA of the radio writes into 4 ms
+   of it. The decoder skips that part (`fmask`), so there is a 4 ms hole every 16 ms. An NTSC field is 16.68 ms, so the
+   hole lands about 10.7 lines earlier in every field: a band of rows that do not refresh climbs the screen, and the
+   rows in it stay old for about 6 fields. On a pan that is a slab climbing the picture. In the model 23 % of the rows
+   on screen are 2 or more fields old.
+2. **A tear on top.** The writer draws into the buffer the panel is scanning. On a clean stream 29.7 % of the panel
+   refreshes show a crawling one-field tear.
+
+**The fix being tested:** a capture ring without the foreign window, plus a writer option `--fsync` that puts each
+field into a buffer the panel is not showing. In the model: 0.3 % old rows, no tear, about 4.8 ms more delay.
+
+AnalG3N shows whole fields at vsync through DJI's compositor, so it has no tear; it reads the same old ring.
+
 ## Latency: closer, still not proven
 
 Window 7, 436 screen flashes in 120 s on the clean picture: a response shows 35-55 ms after the flash (median about
@@ -51,7 +71,7 @@ needs 25 %, so I do not call it a measurement. The probe misses about half of th
 
 ## Open after this night
 
-- The rolling wave on movement, then colour.
+- The rolling wave: the fix on the goggles, then colour.
 - Range: gain 0 was tested up to 5 m. Far away a higher gain may be needed; an automatic gain is the plan.
 - Lines still missing: about 9300 of NTSC's 15734 per second reach the screen.
 - The receiver spur texture.
