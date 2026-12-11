@@ -30,6 +30,7 @@ usage examples:
 import argparse
 import json
 import math
+import os
 import sys
 
 import numpy as np
@@ -437,7 +438,7 @@ def main(argv=None):
     s = STANDARDS[a.standard]
     truth = {
         "generator": "demod/synth/gen_iq.py", "args": {k: v for k, v in vars(a).items() if k != "out"},
-        "file": a.out.rsplit("/", 1)[-1], "layout": a.layout, "samples": int(len(data)),
+        "file": os.path.basename(a.out), "layout": a.layout, "samples": int(len(data)),
         "standard": a.standard, "line_rate_hz": s["fh"] * (1 + a.ppm * 1e-6), "field_lines": s["nl"] / 2,
         "first_active": s["first_active"], "rows": s["rows"], "start_line": tr["line0"],
         "levels": {"blank_hz": BLANK_HZ, "hz_per_ire": HZ_PER_IRE, "tip_rad_15m36": TIP_RAD,

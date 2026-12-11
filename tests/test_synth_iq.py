@@ -7,6 +7,7 @@ H pulse it found (sub-sample position) and the row it wrote.  Needs a C compiler
 
 Run: python -X utf8 -I -m pytest -q tests      (or, without pytest: python -X utf8 -I tests/test_synth_iq.py)
 """
+import atexit
 import hashlib
 import json
 import os
@@ -32,8 +33,21 @@ except ImportError:                                    # plain runner
     class _Skip(Exception):
         pass
 
-_TMP = tempfile.mkdtemp(prefix="synth_iq_")
+_TMP = None
 _PROBE = []
+
+
+def tmpdir():
+    """Session temporary directory, created on first use and removed at exit.
+
+    Importing this module must not allocate anything: pytest imports test modules at collection time and the
+    maintainer's review found an abandoned 305 MB tree left behind by the old import-time mkdtemp.
+    """
+    global _TMP
+    if _TMP is None:
+        _TMP = tempfile.mkdtemp(prefix="synth_iq_")
+        atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
+    return _TMP
 
 
 def skip(msg):
@@ -43,7 +57,7 @@ def skip(msg):
 def probe_bin():
     if _PROBE:
         return _PROBE[0]
-    out = os.path.join(_TMP, "snap_probe")
+    out = os.path.join(tmpdir(), "snap_probe")
     src = os.path.join(SYNTH, "snap_probe.c")
     inc = os.path.join(ROOT, "demod", "cvbs_snap")
     cands = []
@@ -63,7 +77,7 @@ def probe_bin():
 
 
 def gen(name, *args):
-    path = os.path.join(_TMP, name)
+    path = os.path.join(tmpdir(), name)
     assert gen_iq.main([path, *args]) == 0
     with open(path + ".json") as f:
         return path, json.load(f)
@@ -186,8 +200,10 @@ def test_int16_format_and_12_bit_range():
 
 
 def test_scan_cycle_and_lane_state():
-    path, truth = gen("scan.iq", "--layout", "pair", "--duration", "1.0", "--scan", "--seed", "17",
-                      "--level-a", "1100", "--level-b", "900")
+    # a 0.1 s scan period keeps 4 whole high/low/dead cycles (40/20/40 % exactly, independent of the random phase)
+    # in 0.4 s instead of one second: same state machine, same truth checks, about a quarter of the samples.
+    path, truth = gen("scan.iq", "--layout", "pair", "--duration", "0.4", "--scan", "--scan-period", "0.1",
+                      "--seed", "17", "--level-a", "1100", "--level-b", "900")
     v = np.fromfile(path, dtype="<i2").reshape(-1, 4).astype(np.float64)
     fs = 15.36e6
     for li, lane in enumerate(truth["lanes"]):
@@ -210,6 +226,8 @@ def test_scan_cycle_and_lane_state():
 def test_scan_overload_truth_follows_applied_state():
     # issue #17 review H1: an overloaded lane through high / low / dead and fades. The truth must describe what was
     # applied to the samples: no overload and no carrier level while dead, overload exactly where the transfer was used.
+    # kept at 1.0 s: with this fade rate only about a quarter of the high ms cross the knee, so the > 50 ms
+    # overloaded / > 50 ms clean assertions in this test need the longer file (0.4 s leaves 41 overloaded ms)
     path, truth = gen("scanov.iq", "--layout", "pair", "--duration", "1.0", "--scan", "--fades", "3", "--seed", "18",
                       "--level-a", "1900", "--level-b", "900")
     v = np.fromfile(path, dtype="<i2").reshape(-1, 4).astype(np.float64)
@@ -262,7 +280,7 @@ def test_rate_switch_runs_and_holes():
     for r in runs:
         if r["samples"] < 200000:
             continue
-        cut = os.path.join(_TMP, "cut.iq")
+        cut = os.path.join(tmpdir(), "cut.iq")
         k = r["first_sample"] + 1000
         v[2 * k: 2 * (k + 167936)].tofile(cut)
         assert decode(cut, "single", "0", 0)["fs"] == int(r["fs"])
@@ -310,5 +328,6 @@ if __name__ == "__main__":
         except Exception as e:                        # noqa: BLE001
             failed += 1
             print("FAIL", name, type(e).__name__, e)
-    shutil.rmtree(_TMP, ignore_errors=True)
+    if _TMP is not None:
+        shutil.rmtree(_TMP, ignore_errors=True)
     sys.exit(1 if failed else 0)
