@@ -11,6 +11,10 @@ and found the picture flyable. Bars of interference still flash now and then.
 **Alpha, for the bench. Do not fly with it yet:** the latency of this build is not measured, and the picture can drop
 without warning.
 
+> **Known issue (found 11 December 2026):** this version refuses to start right after the goggles were switched off
+> and on (`REFUSED: dji_glasses not running 3 min after adb came up`), although they are fine. Use
+> [v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha).
+
 ## What changed
 
 - **Ring C instead of the old sample ring.** The old 16 ms capture ring has a 4 ms part that another part of the radio
