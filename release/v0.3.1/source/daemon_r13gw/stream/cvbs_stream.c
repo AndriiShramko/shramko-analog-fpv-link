@@ -364,10 +364,15 @@ static void hot(cvbs_stream_t *st, const int8_t *ph, uint32_t n)
 }
 
 /* ---------------- tracking ---------------- */
+#ifndef CVS_GAPW_R
+#define CVS_GAPW_R 0.42      /* bars lane: CVS_R7_GAPW window after a hole, in lines (half-line pulses lie at 0.5) */
+#endif
 static void sched_edge(cvbs_stream_t *st)
 {
-    /* the search reads S(k) for k <= E+R and the 1.5 us confirmation, S needs W-hb-1 samples ahead */
-    double last = st->E + st->R + 1.5 * st->us + 1.0;
+    /* the search reads S(k) for k <= E+R and the 1.5 us confirmation, S needs W-hb-1 samples ahead
+       (GAPW: the first edge after a hole searches +-CVS_GAPW_R L, so it waits for that much data) */
+    const double R = ((st->r7 & CVS_R7_GAPW) && st->after_gap == 3) ? CVS_GAPW_R * st->L : st->R;
+    double last = st->E + R + 1.5 * st->us + 1.0;
     st->ev_kind = EV_EDGE;
     st->ev_at = (uint64_t)(ifl(last) + (int64_t)(st->W - st->hb) + 2);
 }
@@ -443,7 +448,8 @@ static void enter_track(cvbs_stream_t *st, double edge, double L)
 
 static void do_edge(cvbs_stream_t *st)
 {
-    const double E = st->E, R = st->R;
+    const int gw = (st->r7 & CVS_R7_GAPW) && st->after_gap == 3;   /* the first edge after a hole */
+    const double E = st->E, R = gw ? CVS_GAPW_R * st->L : st->R;
     int64_t klo = ifl(E - R) + 1, khi = ifl(E + R) + 1;
     int64_t kmin = (int64_t)(st->valid_from + (uint64_t)st->hb) + 1;
     if (klo < kmin) klo = kmin;
@@ -484,7 +490,11 @@ static void do_edge(cvbs_stream_t *st)
             }
         }
         double L = st->L;
-        if (st->n_since >= 8) {
+        if (gw) {
+            /* GAPW: the hole's length was off by err; the source did not re-time, so L stays */
+            st->e_fit = best;
+            st->big_err = 0;
+        } else if (st->n_since >= 8) {
             /* after a gap (>= 8 lines coasted): take the edge, spread the error over the coasted lines, bounded.
                Not after a few missed edges in noise: one false edge there would kick L far off (seen on t_a0c B). */
             st->e_fit = best;
@@ -1017,8 +1027,10 @@ static void handle_gap(cvbs_stream_t *st, uint64_t sidx_abs)
             st->ln_abs++;
         }
         /* at most CVS_RESTART_FRAMES * NL (+1) passes: the jump is bounded above */
-        const double need = (double)(sidx + (uint64_t)st->hb) + 2.0 + (CVS_EDGE_AFTER_GAP ? -st->R : st->R);
-        while (st->E - st->R < need) {
+        /* GAPW: the whole wide window of the first edge must lie in the new data */
+        const double Rg = (st->r7 & CVS_R7_GAPW) ? CVS_GAPW_R * st->L : st->R;
+        const double need = (double)(sidx + (uint64_t)st->hb) + 2.0 + (CVS_EDGE_AFTER_GAP ? -st->R : Rg);
+        while (st->E - Rg < need) {
             st->E += st->L;
             st->ln_abs++;
             if (st->n_since < (1 << 20)) st->n_since++;

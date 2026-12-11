@@ -9,7 +9,7 @@ This release is free software under the GNU Affero General Public License v3.0 o
 | Files | Licence | Source |
 |---|---|---|
 | `analog_start.sh`, `analog_stop.sh`, `analog_common.sh`, `source/rebuild.sh` | AGPL-3.0-or-later | the files themselves |
-| `bin/daemon_s2_sdr_daemon_r12` | AGPL-3.0-or-later; contains OpenDJI code (MIT) | `source/daemon_r12/` |
+| `bin/daemon_s2_sdr_daemon_r13gw` | AGPL-3.0-or-later; contains OpenDJI code (MIT) | `source/daemon_r13gw/` |
 | `rx_gain.py` | AGPL-3.0-or-later; logic re-implemented from AnalG3N code (MIT) | the file itself |
 | `bin/s2_usb3_ctl_b13`, `bin/s2_usb3_ctl_b9` | AGPL-3.0-or-later; contains OpenDJI code (MIT) | `source/ctl_b13/`, `source/ctl_b9/` |
 | `bin/sdr_plane_out` | AGPL-3.0-or-later; contains natartos code (AGPL-3.0-or-later) | `source/writer/` |

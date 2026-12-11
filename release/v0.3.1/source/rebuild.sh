@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# rebuild.sh -- rebuild the goggles programs of release v0.2.0-alpha from the source in this folder and compare
+# rebuild.sh -- rebuild the goggles programs of release v0.3.1-alpha from the source in this folder and compare
 # each one with ../SHA256SUMS.txt. Needs zig 0.17.1 (`pip install ziglang==0.17.1`, or a `zig` on PATH, or Z=<python
 # with ziglang>). The two OpenDJI programs (bringup/s2_usb3_ctl, bin/die_probe) need clang; they are built only
 # when `clang` is on PATH.
@@ -52,9 +52,9 @@ for b in b13 b9; do
 done
 
 # receiver daemon (stream/daemon_build.sh final)
-(cd "$HERE/daemon_r12" && ZCC "${A53[@]}" -s -o "$OUT/daemon_s2_sdr_daemon_r12" \
+(cd "$HERE/daemon_r13gw" && ZCC "${A53[@]}" -s -o "$OUT/daemon_s2_sdr_daemon_r13gw" \
     s2_sdr_daemon.c fm_cvbs_demod.c analog_routes.c cvbs_snap.c stream/cvbs_stream.c)
-check "$OUT/daemon_s2_sdr_daemon_r12" bin/daemon_s2_sdr_daemon_r12
+check "$OUT/daemon_s2_sdr_daemon_r13gw" bin/daemon_s2_sdr_daemon_r13gw
 
 # video writer (stream/plane/build.sh): link stubs for bionic libc / libdl, then the program
 TGT=(-target aarch64-linux-none -mcpu=cortex_a55)

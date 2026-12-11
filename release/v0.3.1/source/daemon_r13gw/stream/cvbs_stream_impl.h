@@ -155,6 +155,12 @@ struct cvbs_stream {
 #define CVS_R7_FLY     0x8u
 #define CVS_R7_CLAMP   0x10u
 #define CVS_R7_CLAMPT  0x20u
+/* round 9 (bars lane, 2026-12-11; research/bars-2026-12-11):
+ *   CVS_R7_GAPW:   the first H edge after a hole (a sample_index jump) is searched within +-CVS_GAPW_R L (0.42), not
+ *                  +-0.08 L, and taken as the new line phase (L untouched, the line counter kept). A hole whose length
+ *                  is known only to some us (the hook's time model AP_PH_FLAG_TM measures a DMA writer stall from
+ *                  pointer readings) then costs no H loss and no V drop (replay numbers: research/bars-2026-12-11). */
+#define CVS_R7_GAPW    0x40u
 #ifndef CVS_FLY_N
 #define CVS_FLY_N 4
 #endif

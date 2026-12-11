@@ -1,14 +1,16 @@
 # analog_common.sh - shared code of analog_start.sh and analog_stop.sh (sourced, never run on its own).
-# Shramko Analog FPV Link v0.3.0-alpha. SPDX-License-Identifier: AGPL-3.0-or-later
+# Shramko Analog FPV Link v0.3.1-alpha. SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Derived from the drone window 2 script of 2026-12-10 (the run that showed the drone picture on the goggles):
 # the same binaries, the same daemon flags (DECIMAL), the same bring-up, scan, arm check and restore steps.
 # v0.3 (11.12.2026): ring C (hook kit r13) + the whole-field writer (--fsync) against the rolling wave; --ring old
 # and --writer front keep the v0.2 path for comparison.
+# v0.3.1 (11.12.2026): the flashing-bars fix on ring C (daemon flags TM 0x8, daemon r13gw, decoder dec7=64; issue #45),
+# one daemon + writer run for the whole live span (no black gap every 2 minutes), explicit --accept-risk.
 # Every adb call goes through A(); with --dry (ANALOG_DRY=1) A() prints the command and answers with a reply
 # copied from real goggles output (folder dry/, see dry_reply).
 export MSYS_NO_PATHCONV=1
-VERSION=v0.3.0-alpha
+VERSION=v0.3.1-alpha
 REL=$(cd "$(dirname "${BASH_SOURCE[0]}")" && { pwd -W 2>/dev/null || pwd; })
 BIN=$REL/bin; FX=$REL/dry; FW=$REL/fw/sparrow2_01.00.1400.sha256
 HOOK13=$REL/bringup/hooks/s2_ap_hook_g3_r13.bin  # 3e8b6c1b: RING_C (a3 0x80); an older hook ignores 0x80 SILENTLY
@@ -31,15 +33,19 @@ use_kit() { # $1 r13 | r9: the hook of the next bring-up and its CLI (phstream, 
 # has no foreign window and no record is ever flagged, so fmask=1 never settles there (goggles ring-C replay 11.12:
 # fw_ok 0, fw_resets 1417 in 15 s, fw_samples 0) and its cut, if it ever fired, is computed on the old ring's 245760
 # steps, i.e. on valid ring-C samples: on ring C fmask is 0.
-if [ "$RING" = c ]; then use_kit r13; DF=336281729; FM=0; else use_kit r9; DF=336281601; FM=1; fi
-D=./daemon_s2_sdr_daemon_r12         # receiver daemon (scan, tune, live stream into the shared rows); r12 = r11 + fmask
-DOPT="fmask=$FM hlp=1 vlp=1"         # r12 decoder filters of the clean picture (windows 6 and 7, 10-11.12.2026)
+# v0.3.1: 336281737 = 336281729 | 0x8 TM: the hook adds each ring-C DMA stall to the sample index and flags that record;
+# the decoder bit GAPW (dec7=64, daemon r13gw) re-finds the line phase after such a hole. Without them the stalls put
+# rows in the wrong place (the flashing bars, #45). The old ring keeps v0.2's flags and no dec7 (GAPW without TM is worse).
+if [ "$RING" = c ]; then use_kit r13; DF=336281737; FM=0; D7=" dec7=64"; else use_kit r9; DF=336281601; FM=1; D7=""; fi
+D=./daemon_s2_sdr_daemon_r13gw       # receiver daemon (scan, tune, live stream into the shared rows); r13gw = r12 + GAPW
+DOPT="fmask=$FM hlp=1 vlp=1$D7"      # decoder filters of the clean picture (windows 6 and 7, 10-11.12.2026) + GAPW on ring C
 RXPY=$REL/rx_gain.py                 # RX gain of the receiver chips (r32 / w32 through the control program)
 GAIN=${ANALOG_GAIN:-0}               # RX gain index 0..13 at start (--gain); 0 = the clean picture; stock = no write
 RXR25=(0 2 4 6 8 14 15 16 17 18 19 20 22 23)   # index -> RFIC register r25 (12 = stock 22)
 GAINON=0; GAINT=0; GAINRB=""         # GAINON: a non-stock gain may be set; GAINT: this session wrote the gain
 DBM=${ANALOG_DBM:--55}               # a channel counts as a transmitter above this estimate (dBm)
-CHUNK=${ANALOG_CHUNK_S:-120}         # the live picture runs in pieces of this many seconds (window 2: up to 147 s)
+CHUNK=${ANALOG_CHUNK_S:-120}         # a stats piece: one summary line per this many live seconds of the daemon
+SPAN=${ANALOG_SPAN_S:-1800}          # one daemon + writer run lasts this long (writer limit 3600 s); --minutes N sets N*60
 PY=${ANALOG_PYTHON:-python}
 LOCK=${ANALOG_LOCK:-${TMP:-/tmp}/shramko-analog-goggles.lock}
 SETUP=${ANALOG_GGL_SETUP:-${USERPROFILE:-$HOME}/Downloads/ShramkoGogglesLink-Setup-1.6.6.exe}
@@ -75,7 +81,8 @@ dry_reply() { # canned replies; files in dry/ are copied from the real window 2 
   # keeps 3 of its per-field "fsync push:" lines). Fault switch ANALOG_DRY_RINGC: oldhook = the bring-up log of the
   # r9 hook (21544 B) where the r13 hook was asked for; foreign = the live reply of the old ring (foreign 31 %).
   case "$1" in
-    *sdr_plane_out*--fsync*) cat "$FX/writer_fsync.txt"; echo rc=0;;
+    *sdr_plane_out*--fsync*) if [ "${ANALOG_DRY_WRITER:-}" = fail ]; then echo "hal: display open failed (dry: ANALOG_DRY_WRITER=fail)"; echo rc=3
+      else cat "$FX/writer_fsync.txt"; echo rc=0; fi;;
     *phstream*) local k=""; [ "$KIT" = r13 ] && k=r13_   # ANALOG_DRY_ARMBAD=N: the first N bring-ups arm BAD (default 1)
       if [ "$NB" -le "${ANALOG_DRY_ARMBAD:-1}" ]; then cat "$FX/${k}arm_bad.txt"; else cat "$FX/${k}arm_good.txt"; fi;;
     *r32*) if [ "$LASTKIND" = mute-lock ] && [ "$KIT" = r13 ]; then cat "$FX/r13_words_patched.txt"
@@ -95,7 +102,7 @@ dry_reply() { # canned replies; files in dry/ are copied from the real window 2 
         *--shm*|*--pattern*) cat "$FX/writer.txt"; echo rc=0;;
         *) echo "usage: sdr_plane_out --pattern | --shm | --flip | --probe ... (dry: no mode flag)"; echo rc=2;; esac;;
     *"--seconds 3;"*) cat "$FX/daemon_tune.txt";;
-    *--stream*flags=336281729*) if [ "${ANALOG_DRY_RINGC:-}" = foreign ]; then cat "$FX/daemon_live.txt"; else cat "$FX/daemon_live_ringc.txt"; fi;;
+    *--stream*flags=336281737*) if [ "${ANALOG_DRY_RINGC:-}" = foreign ]; then cat "$FX/daemon_live.txt"; else cat "$FX/daemon_live_ringc.txt"; fi;;
     *--stream*) cat "$FX/daemon_live.txt";;
     *" fast 0"*) cat "$FX/fast_0.txt";;
     *" restore"*) cat "$FX/restore.txt";;

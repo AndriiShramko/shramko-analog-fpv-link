@@ -1,4 +1,4 @@
-# Source of the programs in release v0.3.0-alpha
+# Source of the programs in release v0.3.1-alpha
 
 Every program in `bin/` and `bringup/` comes with its complete source here: the files the compiler read, the
 linker script, the table generator and the build script of that day. `bash source/rebuild.sh` builds them again
@@ -11,7 +11,7 @@ from this folder and compares each result with `SHA256SUMS.txt`.
 | `bringup/hooks/s2_ap_hook_g3_r8b.bin` (`a7bf7ef1`) | `hook_r8b/` | development commit `2329fa7` | byte-equal |
 | `bin/s2_usb3_ctl_b13` (`79c23d38`) | `ctl_b13/` | development commit `e5317b7` (`ring=c`; `r32` / `w32` unchanged from `c108c11`) | byte-equal (11.12.2026, build folder mapped) |
 | `bin/s2_usb3_ctl_b9` (`411790f7`) | `ctl_b9/` | development commit `c108c11` | byte-equal (build folder mapped, see below) |
-| `bin/daemon_s2_sdr_daemon_r12` (`3fb90f6d`) | `daemon_r12/` | development commit `2f54c1c` (r11 + `fmask`) | byte-equal (11.12.2026) |
+| `bin/daemon_s2_sdr_daemon_r13gw` (`e68c4304`) | `daemon_r13gw/` | development commit `4491eda` (r12 + decoder bit `GAPW`, `dec7=64`) | byte-equal (11.12.2026) |
 | `bin/sdr_plane_out` (`366476f0`) | `writer/` | development commit `4fb156e` (`--fsync`; `--front` as before) | byte-equal (11.12.2026, build folder mapped) |
 | `bringup/s2_usb3_ctl` (`c74e6e7d`) | `bringup_ctl/` | OpenDJI `sdr/s2_usb3_ctl.c`, unchanged, upstream commit `65a5b2e73352068deb1c5635d61137c0a4a4eb65` | not checked: built with clang by OpenDJI's `build.sh` |
 | `bin/die_probe` (`ec683392`) | `die_probe/` | OpenDJI `sdr/die-usb/die_probe.c`, unchanged, same upstream commit | not checked: built with clang by OpenDJI's `die-usb/build.sh` |
@@ -37,11 +37,13 @@ Build commands, in short (the full ones are in `rebuild.sh`):
 - control program: `zig cc -target aarch64-linux-none -mcpu=cortex_a53 -O3 -ffreestanding -fno-builtin -nostdlib
   -static -fno-stack-protector -Wl,--entry=_start s2_usb3_ctl.c`.
 - daemon: the same aarch64 flags plus `-s`, sources `s2_sdr_daemon.c fm_cvbs_demod.c analog_routes.c cvbs_snap.c
-  stream/cvbs_stream.c`. Daemon r12 provenance: exported from development commit `2f54c1c` (10.12.2026 22:16,
-  "daemon r12: fmask"), built by `stream/daemon_build.sh` with `zig cc -target aarch64-linux-none -mcpu=cortex_a53 -O3
-  -ffreestanding -fno-builtin -nostdlib -static -fno-stack-protector -Wall -Wextra -s -o daemon_s2_sdr_daemon_r12
-  s2_sdr_daemon.c fm_cvbs_demod.c analog_routes.c cvbs_snap.c stream/cvbs_stream.c` (zig 0.17.1); rebuilt from this
-  folder on 11.12.2026: SHA-256 `3fb90f6d5917fc25...`, equal to the shipped file (328400 bytes).
+  stream/cvbs_stream.c`. Daemon r13gw provenance (v0.3.1): v0.3's daemon r12 (development commit `2f54c1c`) plus the
+  decoder bit `GAPW` (0x40 of `dec7`, off unless asked; the start script asks with `dec7=64` on ring C), development
+  commit `4491eda`; only `stream/cvbs_stream.c` and `stream/cvbs_stream_impl.h` differ from r12. Built with
+  `zig cc -target aarch64-linux-none -mcpu=cortex_a53 -O3 -ffreestanding -fno-builtin -nostdlib -static
+  -fno-stack-protector -Wall -Wextra -s -o daemon_s2_sdr_daemon_r13gw s2_sdr_daemon.c fm_cvbs_demod.c analog_routes.c
+  cvbs_snap.c stream/cvbs_stream.c` (zig 0.17.1); rebuilt from this folder on 11.12.2026: SHA-256
+  `e68c43044c3168804d03541ba746a6db59dd9430075edafbccc80b808833dc99`, equal to the shipped file.
 - RX gain (`../rx_gain.py`): a Python script, no build; it only reads and writes radio memory through the control
   program's `r32` / `w32` verbs.
 - writer: two stub libraries from `stub_libc.c`, then `crt_bionic.c sdr_plane_out.c` linked as a PIE against them
