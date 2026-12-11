@@ -149,7 +149,7 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
 ## What we are working on now
 
 My own development is paused for a while after v0.3. The order stays, and you can take any part of it:
-**a picture you can rely on** (first the flashing bars, then colour, an automatic gain for any distance and fewer
+**a picture you can rely on** (first the lagging bands on fast turns, then colour, an automatic gain for any distance and fewer
 lost lines), then **the latency**: first a
 proven number, then less with every release. The target stays **glass-to-glass at most 20 ms, ideally under 10 ms,
 and 5 ms as the dream.**
@@ -239,7 +239,7 @@ we adopted the OpenDJI method, is in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
 |---|---|
 | [`docs/KNOWLEDGE.md`](docs/KNOWLEDGE.md) | What works, what is a dead end and what is open, with numbers. Read before you start. |
 | [`docs/STATUS.md`](docs/STATUS.md) | What was done, when, with evidence; what is next. |
-| [`release/v0.3/`](release/v0.3/README.md) | The current prerelease: start and stop scripts, device programs, their full source. |
+| [`release/v0.3.1/`](release/v0.3.1/README.md) | The current prerelease: start and stop scripts, device programs, their full source. |
 | [`docs/contribute/`](docs/contribute/README.md) | Tasks by level (light, medium, heavy, pro), prompts for your AI assistant, how to send work, safety rules. |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phases, decision points, what "done" means for each. |
 | [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md) | The feasibility analysis: hardware, the two routes, the signature wall, what we will and won't do. Written before the 2026-12-08 pivot to the OpenDJI hook. |
@@ -277,6 +277,9 @@ reports from your own Goggles 3, documentation and translations.
   (working notes, in Russian).
 
 ## Safety and your goggles
+
+**Read [SAFETY.md](SAFETY.md) (why this should not be able to brick your goggles, and what I cannot promise) and
+[DISCLAIMER.md](DISCLAIMER.md) (no warranty, your risk, not DJI) before you run anything.**
 
 Nothing in this repo changes the goggles' `/system`, `/vendor`, bootloader or radio firmware. What runs on the
 goggles today is volatile: the OpenDJI hook lives in the radio core's RAM, and our decoder runs as a process from
