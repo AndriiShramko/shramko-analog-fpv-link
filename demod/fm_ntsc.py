@@ -43,6 +43,7 @@ MAX_H = 1024
 HIST_BINS = 2048
 LINE_CLICKS_MAX = 3
 DIV_RATIO = np.float32(3.0)
+DESPIKE_GATE = np.float32(1.45)   # AnalG3N despiker outlier gate (rad); > this dev -> median
 LANE_MRC = 2
 LANE_DIV = 3
 W = 640                 # CVBS_SNAP_W
@@ -254,6 +255,27 @@ def _disc_mrc(iq, dci, dcq, dbi, dbq, n):
     return _atan2(ima + imb, rea + reb)
 
 
+def _despike_3tap_median(bb, gate):
+    """Outlier-gated 3-tap median despiker (AnalG3N, sdr/fm_cvbs_demod.c despike_bb_sample,
+    reimplemented — not copied). Replaces a baseband sample with the median of its three
+    neighbours only when it deviates from that median by more than `gate`, so clean video is
+    left bit-identical and single-sample FM clicks (±pi phase jumps) are removed. Returns a
+    new array; the first and last samples are never touched (no neighbours)."""
+    n = len(bb)
+    out = bb.copy()
+    if n < 3:
+        return out
+    s0 = bb[:-2]
+    s1 = bb[1:-1]
+    s2 = bb[2:]
+    lo = np.minimum(np.minimum(s0, s1), s2)
+    hi = np.maximum(np.maximum(s0, s1), s2)
+    med = s0 + s1 + s2 - lo - hi
+    dev = np.abs(s1 - med)
+    out[1:-1] = np.where(dev > gate, med, s1)
+    return out
+
+
 class SnapDecoder:
     """The persistent decoder state, mirroring cvbs_snap_t: the field (luma + which
     snapshot last wrote each row) survives across decode_i16 calls; the diagnostics
@@ -338,11 +360,14 @@ class SnapDecoder:
                 mrc, li = False, 0
                 self.lane_a_weight_pm = 1000
 
-        # --- 1. FM discriminator + click clamp -------------------------------------
+        # --- 1. FM discriminator + despiker + click clamp --------------------------
         if mrc:
             d = _disc_mrc(iq, dc_i, dc_q, db_i, db_q, n)
         else:
             d = _disc_single(iq, li, stride, dc_i, dc_q, n)
+        # despiker (AnalG3N 3-tap median): drop single-sample FM clicks before the clamp;
+        # the hold-last-good clamp below still catches whatever outliers remain.
+        d = _despike_3tap_median(d, DESPIKE_GATE)
         click = np.abs(d) > np.float32(2.6)
         self.clicks_pm = (int(np.count_nonzero(click)) * 1000) // n
         self._g_c = click.astype(np.uint8)

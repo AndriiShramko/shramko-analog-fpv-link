@@ -16,6 +16,7 @@
 #define HIST_BINS  2048
 #define LINE_CLICKS_MAX 3   /* more FM clicks than this in one line: drop the line */
 #define DIV_RATIO 3.0f       /* DIV: lane quality ratio above which the better antenna is taken alone */
+#define DESPIKE_GATE 1.45f   /* despiker outlier gate (rad): dev from 3-tap median above this -> median */
 
 static float g_d[CVBS_SNAP_MAX_N];   /* FM discriminator, rad/sample, clicks clamped */
 static float g_s[CVBS_SNAP_MAX_N];   /* ~1 us boxcar for sync slicing (centered) */
@@ -37,6 +38,8 @@ extern void cvbs_snap_debug_line(int vb, float ln, float lf, float lf0);
 #define PROF(i) do { if (cvbs_snap_clock_us) { uint64_t _t = cvbs_snap_clock_us(); st->prof_us[i] = (uint32_t)(_t - prof_t0); prof_t0 = _t; } } while (0)
 
 static inline float f_abs(float x) { return __builtin_fabsf(x); }
+static inline float f_min(float x, float y) { return x < y ? x : y; }
+static inline float f_max(float x, float y) { return x > y ? x : y; }
 
 /* branch-free atan2 (compiles to fcsel).  The odd polynomial for atan(a), a in [0,1],
  * is our own minimax fit (demod/cvbs_snap/tools/atan_fit.py, Lawson IRLS, float32):
@@ -321,6 +324,16 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
     else if (stride == 4u) disc_stride4(iq + li, n, dci, dcq);
     else if (stride == 2u) disc_stride2(iq + li, n, dci, dcq);
     else disc_generic(iq + li, n, stride, dci, dcq);
+    /* despiker (AnalG3N despike_bb_sample, reimplemented): replace a sample with the
+     * 3-tap median only when it deviates from that median by more than DESPIKE_GATE, so
+     * clean video is untouched and single-sample FM clicks are removed before the clamp. */
+    for (int k = 1; k < n - 1; k++) {
+        float s0 = g_d[k - 1], s1 = g_d[k], s2 = g_d[k + 1];
+        float lo = f_min(f_min(s0, s1), s2);
+        float hi = f_max(f_max(s0, s1), s2);
+        float med = s0 + s1 + s2 - lo - hi;
+        if (f_abs(s1 - med) > DESPIKE_GATE) g_d[k] = med;
+    }
     /* click clamp: |dphi| near pi is an FM click -> hold the previous value;
      * the flags feed the per-line quality gate in the render step */
     float last_good = 0.0f;
