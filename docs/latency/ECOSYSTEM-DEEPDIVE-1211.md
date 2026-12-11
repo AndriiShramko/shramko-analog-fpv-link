@@ -106,10 +106,14 @@ path-length difference) cancels inside the increment. Two antennas seeing the sa
 noise therefore average the noise down (+3 dB) while the signal adds coherently; when one antenna fades the
 other carries. The `[1,1]/2` pre-filter halves the noise bandwidth for another −3 dB.
 
-This reopens our 09.12 verdict line "Two-antenna combining: WE_ARE_BETTER — pre-detection was worse
-(2.18 vs 0.22 clicks/1000)". Our earlier pre-detection attempt did **not** have their DC removal and IF
-pre-filter in the chain, and our lanes are post-detection int8 (phase already taken — two phase streams
-cannot be coherently summed without unwrapping). Proposal M3 reruns the experiment with their exact chain.
+This reopened our 09.12 verdict line "Two-antenna combining: WE_ARE_BETTER — pre-detection was worse
+(2.18 vs 0.22 clicks/1000)": our earlier attempt did **not** have their DC removal and IF pre-filter, and
+our live lanes are post-detection int8 (phase already taken — two phase streams
+cannot be coherently summed without unwrapping). Proposal M3 reran the experiment with their exact chain on the pair captures — and the
+verdict **stands**: pre-detection gives 7–9 clicks/1000 where our product-domain MRC gives 0, because our
+pair captures always have one bad lane whose phase noise makes the complex sum fade (§7 M3 for the numbers).
+AnalG3N's pre-detection MRC would need both antennas clean and phase-locked — a drone-window capture we
+do not have yet.
 
 ## 3. free-visor v2.6 — code study
 
@@ -235,11 +239,26 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
   the plain circular mean is dragged; real recordings — the s8_1/s8_6 numbers from the issue report
   reproduce. The same PR also fixes the phase-reference sign bug §6.4 mentions (the locked burst phase
   must carry the +ψ₀ convention the demodulator's LO needs; a sign slip rotates every hue by 2ψ₀).
-- **M3 — MRC revisit with their exact chain.** The 09.12 verdict's "pre-detection was worse" was measured
-  without DC removal and the `[1,1]/2` IF pre-filter. Rerun offline on the 11.12 raw I/Q dumps
-  (`demod/data/raw-2026-12-11/`): DC-remove → IF pre-filter → coherent dual-ant sum → cross-product FM, and
-  compare click rate and burst SNR against our post-detection combining. **Test:** if clicks ≤ 0.22/1000 and
-  burst SNR +3 dB, the verdict line flips to TAKE and the dual-antenna path enters the live decoder.
+- **M3 — MRC revisit with their exact chain. Reran 11.12 — the test fails, the verdict stands, and now we
+  know why.** The 09.12 verdict's "pre-detection was worse (2.18 vs 0.22 clicks/1000)" was measured without
+  DC removal and the `[1,1]/2` IF pre-filter, so the proposal was to rerun with their exact chain
+  (DC-remove → IF pre-filter → coherent dual-ant sum → cross-product FM) on the pair captures
+  (`t_a0c`, `b5_0c` — the 11.12 dumps are single-tap, they belong to #32). Result on the research PC:
+  clicks/1000 — `t_a0c`: pre-detection 7 (9 without the IF pre-filter) vs our product-domain MRC **0**
+  (lane 0 alone 37, lane 1 alone 4); `b5_0c`: pre-detection 5 vs product-domain **0** (lane 0 4, lane 1 0).
+  The pre-detection sum never reaches the 0.22/1000 bar, so the verdict line stays WE_ARE_BETTER.
+  **The mechanism:** the pre-detection complex sum is `z_A + z_B = C·e^{jθ}` with
+  `C = A·e^{jΔ_A} + B·e^{jΔ_B}`; when the inter-lane offset wanders and C passes near zero the sum's angle
+  jumps — clicks. Measured inter-lane offset: circstd 63.8° (`t_a0c`), 51.2° (`b5_0c`), fade share 4 % / 2 %.
+  The wander is dominated by the *bad* lane: on both pair captures one antenna is the distorted one
+  (`t_a0c` lane 0 writes 0 lines, `b5_0c` lane 0 finds no sync), so its phase noise drags C around. Our
+  product-domain MRC (`_disc_mrc`, the arg of the summed differential products) is immune by construction —
+  each antenna's offset cancels inside its own product and the powers add (A²+B², never zero) — which is
+  exactly what the 0 clicks confirm. **What a fair pre-detection test needs:** a pair capture where *both*
+  antennas are clean and phase-locked (AnalG3N's ANT2+ANT3 are hardware-verified coherent; ours are not
+  verified so). That is a drone-window capture, not a PC experiment — filed under #34. Until then the live
+  decoder keeps the product-domain MRC plus the antsel DIV pick, and `b5_0c`'s known 23-vs-63-line MRC/DIV
+  gap stays an antsel problem (the bad lane drags the sum even at 0 clicks), not an MRC-formula problem.
 - **M4 — click despiker update.** The 09.12 TRY entry cited the plain 3-tap median despiker; their v9.2.0
   version (`tbc_sample_despiked`) is outlier-gated (±58 codes) with a median fallback — strictly better on
   clean signals. **Test:** the verdict's own criterion: ≥ +1 dB PSNR at 1–20 clicks/1000, no loss on clean
@@ -267,9 +286,12 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
 - **"Colour burst / killer: WATCH — our core can't carry PAL chroma yet"** → NTSC chroma is proven on real
   recordings (issue #20, in flight); the killer machinery is now specified well enough to port (M2/M5);
   PAL is M6.
-- **"Two-antenna combining: WE_ARE_BETTER — pre-detection was worse"** → reopened (M3). Their chain
-  (DC + IF pre-filter + coherent sum) is a different experiment from the one we ran; the +3…+6 dB claim is
-  hardware-verified on their side.
+- **"Two-antenna combining: WE_ARE_BETTER — pre-detection was worse"** → reopened by M3, then **confirmed
+  with a sharper reason**. Rerun with their exact chain (DC + IF pre-filter + coherent sum) on the pair
+  captures: pre-detection 7–9 clicks/1000 vs our product-domain MRC 0. The blocker is not the chain but our
+  hardware: both pair captures have one bad lane, and its phase noise (inter-lane offset circstd 51–64°)
+  makes the pre-detection complex sum fade. Their +3…+6 dB claim is hardware-verified on coherent ANT2+ANT3;
+  a fair test of ours needs a both-antennas-clean drone capture (#34).
 - **"Continuous ring; on-chip FM demod: WE_ARE_BETTER (our phase core is exact at 31.4 cycles/step)"** →
   still true for the radio core, but the framing changes: with the CP offload the demodulation does not need
   to live on the budgeted core at all. Our holes come from the M7 time budget; their answer is a core that
