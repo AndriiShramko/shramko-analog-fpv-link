@@ -22,8 +22,8 @@ under 10 ms if we can. A change that buys picture quality with latency states it
 [v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha) (bench only, [release README](../release/v0.2/README.md)): a **clean** picture in one
 eyepiece (the right one as worn). RX gain index 0 instead of DJI's value: 0.4 % noisy lines with the drone 3-5 m
 away, 0.8 % on the close stand with the test chart found in 7 of 7 frames. About 9300 of NTSC's 15734 lines per
-second reach the screen. **Latency is not proven.** Not yet done: the release check of this package with the drone,
-anything beyond 5 m, a second unit.
+second reach the screen. **Seen by eye:** clean, but black-and-white, with a wave of rows rolling bottom to top when
+the camera moves: not flyable yet. **Latency is not proven.** Not yet done: anything beyond 5 m, a second unit.
 
 ## Radio core (the hook on the Sparrow2 Cortex-M7)
 
@@ -77,6 +77,8 @@ anything beyond 5 m, a second unit.
 | The strongest channel carried no video | Scan of 68 channels with the drone on | O7 5582 MHz at -37 dBm: 0 lines in 3 s. R1 5658 MHz at -38 dBm: 22436 lines. The start script tries up to the 3 strongest and takes the first with video lines | **WORKS** |
 | **Noisy live picture** of v0.1: sparkle, torn lines | Raw I/Q with the drone close, then the RX gain turned down (AnalG3N's method, MIT-era code) | **Receiver overload.** At DJI's gain the samples lie on a line instead of a circle. Gain index 0: noisy lines 16.7 % -> 0.4 % (3-5 m), 26.5 % -> 0.8 % (close stand, chart 7 of 7). With antenna A alone: 4.7 % against 26.5 %, so gain is the main cause, not the antenna | **WORKS** (v0.2) |
 | RX gain index 9 | The same method, a smaller step | Noisy lines 27 % -> 18 %, and the signal level did not drop | **DEAD END** (use 0 close up) |
+| **A rolling wave when the camera moves** (seen by eye, v0.2) | Not yet tested. Our reading: the writer draws into the front buffer with the panel near 100 Hz against 59.94 NTSC fields per second; AnalG3N presents through DJI's compositor with vsync | Rows update in turn, bottom to top; a clean still picture is not enough to fly | **OPEN**, first priority |
+| Colour | Not decoded yet | Black-and-white picture | **OPEN** |
 | Which gain far from the drone | Index 0 tested up to 5 m only | `--gain N` for tests; an automatic gain is the plan | **OPEN** |
 | Checking DJI's gain after the stop | Read r25 30 s after our exit, in DJI's digital mode | DJI's own automatic gain moves the live value (6, 8, 22, 40 within seconds, no writes of ours). Check the gain table and that no value of ours is left | **WORKS** |
 | Lines damaged in one part of every capture ring | Mapped noisy rows to ring position on a recording | 66 % of them fell where the radio's own DMA writes (about a quarter of the ring). Decoder r12 `fmask` skips it: noisy lines -71 % | **WORKS**; recovering those rows is **OPEN** |

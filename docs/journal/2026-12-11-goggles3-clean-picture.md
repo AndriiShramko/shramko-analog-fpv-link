@@ -27,6 +27,15 @@ otherwise.
 
 ![Raw I/Q samples: drone off, drone on, and how it should look](img/2026-12-11-iq-scatter-overload.png)
 
+## Looking through the goggles with the drone (about 01:15)
+
+The package started, the gain read back as set, and 8700-9400 lines per second reached the screen. In the right
+eyepiece the picture is clean. It is also **black-and-white**, and when the drone pans I see **a wave of rows
+refreshing in turn, from bottom to top**. Flying with this is not realistic yet.
+
+The numbers above (noisy lines) do not catch this: they judge single lines, not how a moving picture is put on the
+screen. So the next work is on the display path, with a test that can see the wave.
+
 ## Latency: closer, still not proven
 
 Window 7, 436 screen flashes in 120 s on the clean picture: a response shows 35-55 ms after the flash (median about
@@ -35,7 +44,7 @@ needs 25 %, so I do not call it a measurement. The probe misses about half of th
 
 ## Open after this night
 
-- The release check of the v0.2 package with the drone.
+- The rolling wave on movement, then colour.
 - Range: gain 0 was tested up to 5 m. Far away a higher gain may be needed; an automatic gain is the plan.
 - Lines still missing: about 9300 of NTSC's 15734 per second reach the screen.
 - The receiver spur texture.

@@ -38,7 +38,8 @@ Then less latency with every release.
 
 ## Doing now
 
-- **The release check of v0.2 with the drone**, and reports from other people's goggles.
+- **The wave on movement.** v0.2 shows a clean picture, but when the camera pans a wave of rows rolls bottom to top.
+  We are looking for the cause on the display path. Reports from other people's goggles are welcome.
 - **An automatic receiver gain**, so the picture holds close up and far away.
 - **The latency probe:** it sees a response 35-55 ms after a flash but misses about half of the flashes, so there is
   no proven number yet.
@@ -63,7 +64,7 @@ Then less latency with every release.
 
 Each step has a decision point: it moves on only on measured evidence.
 
-1. **A picture you can rely on:** automatic gain, then fewer lost lines (about 9300 of NTSC's 15734 per second reach
+1. **A picture you can rely on:** first no rolling wave on movement, then automatic gain, fewer lost lines (about 9300 of NTSC's 15734 per second reach
    the screen today), the receiver spur, coverage toward 99 %. *Decision:* a change goes to the goggles only if it
    scores better on recorded captures, with its cost in milliseconds; then replay on the goggles; then the drone.
 2. **The first real glass-to-glass number.** *Decision:* we publish a number only when the probe proves it sees the

@@ -11,7 +11,8 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 
 > **Status, 2026-12-11: a clean analog picture from a drone camera inside DJI Goggles 3, received by the goggles' own
 > radio.** No extra receiver. Prerelease for the bench: [v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha). The noise of v0.1 was an overloaded receiver; v0.2 turns the receiver gain down at start and puts DJI's
-> value back at stop. The latency is not proven yet. **[Try it and test it](#try-it-and-test-it)** · What works, what
+> value back at stop. **Seen in the goggles:** clean but **black-and-white**, and **a wave of lines rolls across it when
+> the camera moves**, so it is not flyable yet. The latency is not proven. **[Try it and test it](#try-it-and-test-it)** · What works, what
 > does not and what we tried: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** · The running log:
 > [docs/STATUS.md](docs/STATUS.md).
 >
@@ -83,6 +84,8 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
   both antennas ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
 
 **Not good enough yet**
+- **A wave on movement:** when the camera pans, rows update in turn and a wave of lines rolls from bottom to top.
+- **Black-and-white:** colour is not decoded yet.
 - **Range:** the gain is fixed at 0, tested up to 5 m. Far away you may need `--gain` higher; an automatic gain is
   planned.
 - **Lost lines:** about 9300 of NTSC's 15734 lines per second reach the screen.
@@ -93,7 +96,8 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
 
 ## What we are working on now
 
-**A picture you can rely on** (an automatic gain for any distance, fewer lost lines), then **the latency**: first a
+**A picture you can rely on** (first the wave on movement, then colour, an automatic gain for any distance and fewer
+lost lines), then **the latency**: first a
 proven number, then less with every release. The target stays **glass-to-glass at most 20 ms, ideally under 10 ms,
 and 5 ms as the dream.**
 

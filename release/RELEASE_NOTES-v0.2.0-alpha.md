@@ -4,6 +4,9 @@ v0.1 showed an analog FPV camera on DJI Goggles 3 through the goggles' own radio
 sparkle. The cause turned out to be simple: the goggles' receiver was overloaded. v0.2 turns the receiver gain down
 at start and puts DJI's value back at stop. With that, and the newer decoder, the picture is clean on my bench.
 
+**What I see in the goggles with this build:** the picture is clean, but **black-and-white**, and when the drone
+pans, **a wave of lines rolls from bottom to top** as the rows refresh in turn. It is not flyable yet.
+
 **Bench and research only. Never in flight.** The latency is not proven yet.
 
 ![Same stand, drone camera looking at a test chart on a laptop screen: stock gain (noise) and gain 0 (clean)](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-stand-stock-vs-gain0.png)
@@ -83,6 +86,10 @@ The gain method comes from [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT-e
 
 ## Known limits
 
+- **A rolling wave on movement.** When the camera moves, rows update in turn and you see a wave of lines going
+  from bottom to top. Likely cause, not yet proven: the writer draws straight into the buffer that is on screen,
+  with the panel at about 100 Hz and NTSC at 59.94 fields per second. This is what I am fixing next.
+- **Black-and-white only.** Colour is not decoded yet.
 - **Not every line arrives:** about 9300 video lines per second reach the screen, of the 15734 that NTSC sends.
 - **The latency is not proven yet.** In a 120 s flash test (436 flashes) a response shows 35-55 ms after the flash,
   median about 48 ms, but the probe caught it on only 19 % of the flashes and the test needs 25 %. So: likely in
@@ -126,8 +133,8 @@ firmware, channel, distance, `--gain`, which eyepiece, photos, and the `summary.
 
 ## What comes next, and how to help with your AI agent
 
-First a picture you can rely on at any distance (an automatic gain, fewer lost lines), then the latency: measure it,
-then bring it to **20 ms or less** from the camera lens to the eye. Many of these tasks need no goggles, only a PC and
+First a steady picture (the wave on movement), then colour and a picture at any distance (an automatic gain, fewer
+lost lines), then the latency: measure it, then bring it to **20 ms or less** from the camera lens to the eye. Many of these tasks need no goggles, only a PC and
 recorded signals, and come with a ready prompt for Claude Code, Codex, Cursor or another agent:
 [contributor guide](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/contribute/README.md), [task branches](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/contribute/TASKS.md),
 [the plan](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/PLAN.md).

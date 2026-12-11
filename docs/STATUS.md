@@ -21,8 +21,9 @@ The night with numbers: [journal/2026-12-11](journal/2026-12-11-goggles3-clean-p
   7 of 7 frames (26.5 % and no chart before).
 - **Also new:** decoder r12 skips the part of the capture ring the radio's own DMA writes into, and smooths the
   picture lightly.
-- **Not yet:** the release check of the v0.2 package with the drone (the package passed start and restore on the
-  goggles without it).
+- **Seen by eye with the drone (11 December, about 01:15):** the picture is clean, but black-and-white, and when the
+  drone pans a wave of rows rolls from bottom to top. Not flyable yet. Start, the gain read-back and the picture
+  worked; 8700-9400 lines per second reached the screen.
 - **Latency is not proven.** A response shows 35-55 ms after a flash (median about 48 ms) on 19 % of the flashes; the
   test needs 25 %.
 - **Limits:** gain tested up to 5 m, about 9300 of NTSC's 15734 lines per second, NTSC only, one eyepiece, start from
@@ -30,7 +31,7 @@ The night with numbers: [journal/2026-12-11](journal/2026-12-11-goggles3-clean-p
 
 ## Next
 
-1. The release check of v0.2 with the drone, then reports from other people's goggles.
+1. The wave on movement: find the cause, test it without the drone, fix it. Then colour.
 2. An automatic receiver gain, so the picture holds at any distance.
 3. Fewer lost lines; the receiver spur texture; the arm state after a bring-up.
 4. The first proven glass-to-glass number (the probe misses about half of the flashes today), then less latency
