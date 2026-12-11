@@ -187,8 +187,8 @@ contributor. Day-to-day work happens on the branch
   [`demod/data`](demod/data/README.md) (4.5 MiB, CC BY 4.0). The snapshot decoder
   [`demod/cvbs_snap`](demod/cvbs_snap/README.md) builds and runs on a PC against them. The streaming decoder's
   interface is specified in [`demod/stream`](demod/stream/README.md) (headers only so far).
-- **You have DJI Goggles 3 on 01.00.1400 and an analog camera:** [try v0.3](#try-it-and-test-it) and send the
-  [result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.3_result.md). On other firmware: send your version and the read-only output of
+- **You have DJI Goggles 3 on 01.00.1400 and an analog camera:** [try v0.3.1](#try-it-and-test-it) and tell me what
+  you saw in [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57). On other firmware: send your version and the read-only output of
   [`tools/recon/goggles_recon.py`](tools/recon/) in
   [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions). Run device programs only from
   a source you trust: our release zip lists the SHA-256 of every file and carries the full source to rebuild them.
