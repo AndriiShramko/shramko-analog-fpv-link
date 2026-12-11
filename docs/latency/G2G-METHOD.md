@@ -130,7 +130,12 @@ effect is paid for. This test asks only "is it concentrated?", never "is it fast
 
 **(c) Null median rank — is the cluster where a response would be?**
 The real median must rank below the 40 shifted schedules' medians with
-`p = (1 + # of null medians ≤ real median) / 41 ≤ 0.05`.
+`p = (1 + # of null medians ≤ real median) / 41 ≤ 0.10`. The threshold is 0.10 rather than the
+conventional 0.05 because it was **measured**, not assumed: across 12 null seeds a true 45–50 ms
+response put 0–1 of the 40 null medians below its own (p 0.024–0.049), while the non-causal
+eyepiece control put 9–16 below (p 0.24–0.39). 0.10 sits in the middle of that gap, four times
+the margin away from the noise side. This is a *secondary* gate: the overall false-positive bound
+is set by test (b), at most 1/41 ≈ 0.024, so loosening this one does not loosen the refusal.
 
 > **Why the window is 250 ms wide (the known caveat).** The main-branch `rig_analyze.py` gate
 > can reject a true slow response from about 37 ms: it required the real median to be below

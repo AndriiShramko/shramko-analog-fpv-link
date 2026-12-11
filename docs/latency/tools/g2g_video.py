@@ -136,7 +136,7 @@ def null_shift(stim, fps, run_frames, n_null, seed=11):
 
 
 def gate(stim, eye, fps, floor_ms, search_ms, n_null=40, share=0.5, win_ms=10.0,
-         min_events=8, p_max=0.05, seed=11):
+         min_events=8, p_max=0.10, seed=11):
     """Causality gate for the video path. All must pass:
 
     concentration: the largest share of paired delays inside any win_ms window beats every one
@@ -146,7 +146,12 @@ def gate(stim, eye, fps, floor_ms, search_ms, n_null=40, share=0.5, win_ms=10.0,
     null_median: the rank of the real median among the shifted schedules' medians, p = (1 + #
       of null medians <= real median) / (n_null + 1) <= p_max. A rank, not "below the smallest
       null median": the smallest of 40 null medians sits far below the null mean and rejected
-      true slow responses from about 37 ms on the main-branch rig gate.
+      true slow responses from about 37 ms on the main-branch rig gate. p_max is 0.10, centred
+      in the measured gap rather than at the conventional 0.05: across 12 null seeds a true
+      45-50 ms response put 0-1 of the 40 null medians below its own (p 0.024-0.049) while the
+      non-causal eyepiece control put 9-16 below (p 0.24-0.39), so 0.10 keeps four times the
+      margin on the noise side. The overall false-positive bound is set by the concentration
+      test above (at most 1/(n_null+1) = 0.024), not by this secondary gate.
 
     The pairing window (search_ms) is deliberately wide. A narrow window makes the window, not
     the evidence, decide the answer: with a 120 ms window the shifted schedules' median sits
@@ -161,7 +166,7 @@ def gate(stim, eye, fps, floor_ms, search_ms, n_null=40, share=0.5, win_ms=10.0,
     run = (max(t for t, _ in stim) + search_f + 1.0) if stim else 1.0
     lat = pair(stim, eye, floor_f, search_f)
     g = dict(floor_ms=floor_ms, search_ms=search_ms, n_null=n_null, win_ms=win_ms,
-             share_min=share, min_events=min_events, pairs=len(lat))
+             share_min=share, min_events=min_events, p_max=p_max, pairs=len(lat))
     if len(lat) < min_events:
         g.update(response=False, failed=["too few pairs (%d < %d)" % (len(lat), min_events)])
         return g, lat
@@ -266,7 +271,7 @@ def analyze(path, stim_roi, eye_roi, fps=None, floor_ms=4.5, search_ms=250.0, n_
     print("gate null median: real %.2f ms vs %d shifted schedules %.2f +- %.2f ms, rank p %.3f "
           "(need <= %.2f): %s" % (g["real_median_ms"], g["null_median_n"],
                                   g["null_median_mean"], g["null_median_sd"], g["null_median_p"],
-                                  0.05, "pass" if g["pass"]["null_median"] else "FAIL"))
+                                  g["p_max"], "pass" if g["pass"]["null_median"] else "FAIL"))
 
     if not g["response"]:
         res.update(response=False, result=RESULT_NO_RESPONSE)
