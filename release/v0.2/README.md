@@ -36,8 +36,10 @@ More pictures from the bench, filmed through the eyepiece with a GoPro:
 - **RX gain index 0 at start.** `rx_gain.py` writes the receiver gain (chip register r25) from DJI's 22 down to 0
   on both receiver chips: the gain table, the current-gain copies, the radio's own gain templates and the live
   chips. It reads the value back from both chips and shows no picture unless both read 0. At stop, on Ctrl-C and on
-  any error it writes DJI's values back and reads 22 on both chips; `RESTORED` needs that. A power cycle also
-  brings them back. `--gain N` (0..13) or `--gain stock` (nothing written) are there for tests.
+  any error it writes DJI's values back while our mode still runs and reads 22 on both chips. Once DJI's digital
+  mode is back, DJI's own automatic gain changes the live gain by itself (it read 6, 8, 22 and 40 within seconds),
+  so the final check is that DJI's gain table is stock and none of our gain values is left in the radio;
+  `RESTORED` needs that. A power cycle also brings everything back. `--gain N` (0..13) or `--gain stock` (nothing written) are there for tests.
 - **Decoder r12** with `fmask=1 hlp=1 vlp=1`: r11 plus a mask for a foreign window in the capture ring, and line
   and frame filters.
 - Measured with the drone 3-5 m away (window 6, 24 s each): stock gain 16.7 % noisy lines, 280 horizontal re-locks,
@@ -145,7 +147,8 @@ are copied from that session.
 
 `bash analog_start.sh --minutes 3` stops by itself after 3 minutes. `bash analog_start.sh --gain 3` starts with a
 higher receiver gain (0..13, default 0; `--gain stock` writes nothing). `bash analog_start.sh --help` lists the
-options. At the end the summary must say `RX gain CH0 22 CH1 22 (stock)` and `RESTORED`.
+options. At the end the summary must say `RX gain stock (DJI mode: LUT stock, our gain templates 0; ...)` and `RESTORED`;
+the live gain numbers in that line belong to DJI's automatic gain and change from run to run.
 
 ## Stop and restore by hand
 

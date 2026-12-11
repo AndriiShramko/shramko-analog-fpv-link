@@ -10,8 +10,10 @@ at start and puts DJI's value back at stop. With that, and the newer decoder, th
 
 - **Receiver gain 0 = the clean picture.** At start the script sets the RX gain index to 0 (chip register r25 from
   DJI's 22 to 0) on both receiver chips, reads it back, and shows no picture unless both chips read 0. At stop, on
-  Ctrl-C and on any error it writes DJI's values back and reads 22 on both chips; the run only says `RESTORED` when
-  that read-back is right. A power cycle of the goggles also undoes it. `--gain N` (0..13) and `--gain stock` are
+  Ctrl-C and on any error it writes DJI's values back while our mode still runs and reads 22 on both chips. Back in
+  DJI's digital mode, DJI's own automatic gain moves the live gain by itself, so the final check is DJI's gain table
+  and that none of our gain values is left; the run only says `RESTORED` when that holds. A power cycle of the
+  goggles also undoes everything. `--gain N` (0..13) and `--gain stock` are
   there for tests and for longer range.
 - **Decoder r12** with its filters on (`fmask=1 hlp=1 vlp=1`): it masks a foreign window in the capture ring and
   filters line and frame sync.
