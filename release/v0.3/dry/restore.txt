@@ -1,0 +1,1 @@
+RESTORE_DIGITAL status=0x00000000 scan_bw=0x00040a00
