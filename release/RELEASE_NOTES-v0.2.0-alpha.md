@@ -47,7 +47,8 @@ My standard stand (drone 30-50 cm away, its camera on a laptop screen with a tes
 
 These runs used my test scripts with the same daemon, options and gain writes as this package. The package itself
 was started and stopped on the goggles without the drone on 11 December: gain set to 0 and read back, DJI's 22
-restored, `RESTORED`. Its release check with the drone is still to come.
+restored, `RESTORED`. Then I ran the package with the drone: it started, the gain read back as set, 8700-9400 lines
+per second reached the screen, I watched it through the goggles, and the stop ended with `RESTORED`.
 
 ![Drone 3-5 m away: stock gain (noise) and gain 0 (a clean room scene with the drone's on-screen text)](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-3to5m-stock-vs-gain0.png)
 
@@ -106,6 +107,9 @@ The gain method comes from [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT-e
 
 DJI Goggles 3 on firmware 01.00.1400, Shramko Goggles Link 1.6.6 (service mode), a Windows PC with Git Bash,
 Python 3 and adb, a USB-C data cable, an analog camera and transmitter at the lowest power.
+
+The script looks for `ShramkoGogglesLink-Setup-1.6.6.exe` in your Downloads folder. With a newer installer, point
+it there: `ANALOG_GGL_SETUP="<full path to the .exe>" bash analog_start.sh` (I tested with 1.6.6 only).
 
 ## Try it and test it
 
