@@ -33,6 +33,9 @@ The package started, the gain read back as set, and 8700-9400 lines per second r
 eyepiece the picture is clean. It is also **black-and-white**, and when the drone pans I see **a wave of rows
 refreshing in turn, from bottom to top**. Flying with this is not realistic yet.
 
+The run ended with `RESTORED`: the gain settings read back 22/22, the check in DJI's digital mode passed, DJI's app
+kept running and left no new crash dumps.
+
 The numbers above (noisy lines) do not catch this: they judge single lines, not how a moving picture is put on the
 screen. So the next work is on the display path, with a test that can see the wave.
 

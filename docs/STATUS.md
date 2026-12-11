@@ -23,7 +23,8 @@ The night with numbers: [journal/2026-12-11](journal/2026-12-11-goggles3-clean-p
   picture lightly.
 - **Seen by eye with the drone (11 December, about 01:15):** the picture is clean, but black-and-white, and when the
   drone pans a wave of rows rolls from bottom to top. Not flyable yet. Start, the gain read-back and the picture
-  worked; 8700-9400 lines per second reached the screen.
+  worked; 8700-9400 lines per second reached the screen. The run ended with `RESTORED`: every setting we changed read
+  back as DJI's and DJI's app kept running.
 - **Latency is not proven.** A response shows 35-55 ms after a flash (median about 48 ms) on 19 % of the flashes; the
   test needs 25 %.
 - **Limits:** gain tested up to 5 m, about 9300 of NTSC's 15734 lines per second, NTSC only, one eyepiece, start from
