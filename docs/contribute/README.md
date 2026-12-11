@@ -93,7 +93,9 @@ all goggles work in this project:
   `/vendor/modem_firmware`.
 - Display timing is read-only.
 - No power cycle as part of a script.
-- Never run prebuilt binaries from anyone, us included. Build from source.
+- Never run prebuilt binaries somebody sends you. Build from source. The one exception is a tester running this
+  project's own published release zip: check its SHA-256 against the release page, or rebuild the programs from the
+  source inside it (`source/rebuild.sh`).
 - Do not change your goggles' firmware for us. Our work is verified on 01.00.1400 only.
 - DJI Goggles 3 only: N3 and other models are out of scope.
 

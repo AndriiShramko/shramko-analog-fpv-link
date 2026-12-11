@@ -1,0 +1,45 @@
+# 10-11 December 2026: from noise to a clean picture (v0.2)
+
+v0.1 put an analog camera's picture into DJI Goggles 3, but it was noise and sparkle. This page is how it became
+clean, problem by problem. All numbers are from my goggles (firmware 01.00.1400), a drone with an NTSC camera on
+R1 5658 MHz, and replays of its recorded signal. Pictures are frames from the decoder's screen buffer unless I say
+otherwise.
+
+## The problems and how they went
+
+| Problem | What I did | Result |
+|---|---|---|
+| Window 4 (10 December, evening), the v0.1 decoder: not flyable | 260 s of drone: test chart, a raw recording, flashes | No chart in 7 frames; lines missing for 25-60 ms about 10 times a second; no latency (the probe needs continuous rows). I kept the recording as the standard replay source |
+| Which rows are damaged? | Replayed that recording on the goggles through the whole chain | 66 % of the noisy rows fell into one window of the capture ring, the one the radio's own DMA writes into (about a quarter of the ring) |
+| Skip that window | Decoder r12 with `fmask` | Noisy lines -71 %, horizontal re-locks -80 %, frame re-locks 292 -> 9 (24 s replay). With `fmask` off r12 decodes byte for byte like r11 |
+| A fine beat texture everywhere | Light smoothing along and across the lines (`hlp`, `vlp`) and a look at the spectrum | The texture is a receiver spur about 1.1 MHz from the tuning frequency, present with the drone off. The filters soften it; they do not remove it |
+| Still noise with the drone close (window 5) | Raw I/Q samples with the drone on | The samples lay on a line instead of running around a circle: the phase that carries FM video was destroyed |
+| "The samples wrap in our compact record format" | Counted the saturated samples | I and Q do clip at the limit, but only 0.01 % of them: not the cause |
+| Turn the receiver down: gain index 9 | Wrote the gain the way AnalG3N does | Noisy lines 27 % -> 18 %. The register changed, the level did not drop |
+| **Gain index 0** (window 6, drone 3-5 m) | Same decoder, 24 s each | Noisy lines 16.7 % -> **0.4 %** (884 of 224208), horizontal re-locks 280 -> 50, frame re-locks 18 -> **0**. A clean room scene with the drone's text |
+| Gain or antenna? At gain 0 antenna B carried most lines | Window 7, same stand as window 5, gain 0 with both antennas, then antenna A alone | Both: **0.8 %** noisy, chart in 7 of 7 frames. A alone: 4.7 %, chart in 6 of 7 (stock gain with A: 26.5 %, no chart). Gain is the main cause; antenna B adds to it |
+| Putting it in a package people can run | Start sets gain 0 on both receiver chips and reads it back; every exit path writes DJI's value back | Without a drone: set and read back, restored 22/22, `RESTORED` |
+| The stop script said "NOT FULLY RESTORED" 30 s later | Read the registers with no writes of ours | In DJI's digital mode DJI's own automatic gain moves the live value (6, 8, 22, 40 within seconds). The stop check now looks at the gain table and that no value of ours is left |
+
+![Drone 3-5 m away: stock gain and gain 0](img/2026-12-11-3to5m-stock-vs-gain0.png)
+
+![The close stand, camera on a test chart: stock gain, gain 0, gain 0 with antenna A alone](img/2026-12-11-stand-stock-vs-gain0.png)
+
+![Raw I/Q samples: drone off, drone on, and how it should look](img/2026-12-11-iq-scatter-overload.png)
+
+## Latency: closer, still not proven
+
+Window 7, 436 screen flashes in 120 s on the clean picture: a response shows 35-55 ms after the flash (median about
+48 ms), and 40 time-shifted schedules never reach it. But the probe caught it on only 19 % of the flashes and my test
+needs 25 %, so I do not call it a measurement. The probe misses about half of the flashes; that is being fixed.
+
+## Open after this night
+
+- The release check of the v0.2 package with the drone.
+- Range: gain 0 was tested up to 5 m. Far away a higher gain may be needed; an automatic gain is the plan.
+- Lines still missing: about 9300 of NTSC's 15734 per second reach the screen.
+- The receiver spur texture.
+- Why the radio's raw ADC samples look clean while the samples after its processing collapse.
+- The first proven glass-to-glass number, then the way to 20 ms or less.
+
+The gain method is from [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT-era code, commit `0df2675`).

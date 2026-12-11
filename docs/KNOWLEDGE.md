@@ -4,7 +4,8 @@ Read this before you start work on this project, whether you are a person or a c
 what is proven, what turned out to be a dead end and what is still open, so that nobody walks the same road twice.
 The numbers come from our own goggles (firmware 01.00.1400) and our own PC tests. The story behind them is in the
 journals: [9 December](journal/2026-12-09-goggles3-hardware-day.md),
-[10 December](journal/2026-12-10-goggles3-night.md). Last updated: 10 December 2026, evening.
+[10 December](journal/2026-12-10-goggles3-night.md),
+[10-11 December, the clean picture](journal/2026-12-11-goggles3-clean-picture.md). Last updated: 11 December 2026.
 The plan on one page: [PLAN.md](PLAN.md).
 
 **Status words.** **WORKS**: proven, use it. **DEAD END**: tried and measured; do not repeat it as it was.
@@ -18,15 +19,11 @@ under 10 ms if we can. A change that buys picture quality with latency states it
 
 ## Where it stands
 
-[v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha) (bench only,
-[release README](../release/v0.1/README.md)), checked with a drone on 10 December: the analog picture shows in one
-eyepiece (the right one as worn, per our recordings; if you see nothing, look with the other eye), noisy (coloured sparkle, torn lines), the drone's on-screen text readable. 3 minutes on R1: 6956 video
-lines per second on average (NTSC sends about 15734), the radio heard 100 % of every second, coverage 93.5 %, clean
-restore. **Latency is not measured.**
-
-Drone window 3 (10 December, evening) gave no video at all: every probe ran in a bad arm state at about 10 %
-coverage, not on a weak signal. What we changed because of it is below and in the
-[journal](journal/2026-12-10-goggles3-night.md#evening-window-3-aborted-and-what-we-changed).
+[v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha) (bench only, [release README](../release/v0.2/README.md)): a **clean** picture in one
+eyepiece (the right one as worn). RX gain index 0 instead of DJI's value: 0.4 % noisy lines with the drone 3-5 m
+away, 0.8 % on the close stand with the test chart found in 7 of 7 frames. About 9300 of NTSC's 15734 lines per
+second reach the screen. **Latency is not proven.** Not yet done: the release check of this package with the drone,
+anything beyond 5 m, a second unit.
 
 ## Radio core (the hook on the Sparrow2 Cortex-M7)
 
@@ -78,7 +75,13 @@ coverage, not on a weak signal. What we changed because of it is below and in th
 | Testing a decoder build without the drone | Replayed the window-2 air capture on the goggles in real time: decoder, writer, right eyepiece, filmed by the stand camera | A picture in the eyepiece for every build: r11 194 frames / 14247 lines, r8 196 / 14275, r8 in clean mode 205 / 16910. Streaky in all three (the capture has one antenna); more lines is not a cleaner picture by itself | **WORKS**; every new build passes it before a drone window |
 | Which eyepiece is display VOP 0? | Camera recordings from drone window 2 and the release check | The **right** one as worn (window-2 recording, 100-142 s). We first wrote "left", most likely from looking at the goggles from outside. Whether the other eyepiece shows a mirror copy is not proven | **OPEN** for the other eyepiece (10 s check) |
 | The strongest channel carried no video | Scan of 68 channels with the drone on | O7 5582 MHz at -37 dBm: 0 lines in 3 s. R1 5658 MHz at -38 dBm: 22436 lines. The start script tries up to the 3 strongest and takes the first with video lines | **WORKS** |
-| **Noisy live picture**: coloured sparkle, torn lines | Release check; the first drone frames (older record format) looked cleaner | 6956 lines/s against 9377 in a 30 s run of the same build. Cause not established: record holes, FM clicks, overload or the other signal on 5582, line placement, or the display path. Our decoder writes grey, so the colour is not explained either | **OPEN**, top task |
+| **Noisy live picture** of v0.1: sparkle, torn lines | Raw I/Q with the drone close, then the RX gain turned down (AnalG3N's method, MIT-era code) | **Receiver overload.** At DJI's gain the samples lie on a line instead of a circle. Gain index 0: noisy lines 16.7 % -> 0.4 % (3-5 m), 26.5 % -> 0.8 % (close stand, chart 7 of 7). With antenna A alone: 4.7 % against 26.5 %, so gain is the main cause, not the antenna | **WORKS** (v0.2) |
+| RX gain index 9 | The same method, a smaller step | Noisy lines 27 % -> 18 %, and the signal level did not drop | **DEAD END** (use 0 close up) |
+| Which gain far from the drone | Index 0 tested up to 5 m only | `--gain N` for tests; an automatic gain is the plan | **OPEN** |
+| Checking DJI's gain after the stop | Read r25 30 s after our exit, in DJI's digital mode | DJI's own automatic gain moves the live value (6, 8, 22, 40 within seconds, no writes of ours). Check the gain table and that no value of ours is left | **WORKS** |
+| Lines damaged in one part of every capture ring | Mapped noisy rows to ring position on a recording | 66 % of them fell where the radio's own DMA writes (about a quarter of the ring). Decoder r12 `fmask` skips it: noisy lines -71 % | **WORKS**; recovering those rows is **OPEN** |
+| A fine beat texture over the picture | Spectrum with the drone off | A receiver spur about 1.1 MHz from the tuning frequency. Light filters (`hlp`, `vlp`) only soften it | **OPEN** |
+| "The compact record format wraps the samples" | Counted clipped samples with the drone on | I and Q clip at the limit, but only 0.01 % of them | **DEAD END** as the cause |
 | The panel rate is not fixed | Read `/proc/display/timing` | DJI switches between 59.912 and 100.079 Hz. Record the active line with every timing number | **WORKS** |
 | A "tear" seen in a dump of our plane | Frame codes top and bottom differed by the number of buffers | The dump read a buffer being redrawn. Test tearing on the composed writeback | **DEAD END** |
 
@@ -88,6 +91,7 @@ coverage, not on a weak signal. What we changed because of it is below and in th
 |---|---|---|---|
 | First glass-to-glass number: the writer flips a band, the drone camera looks at the eyepiece, a probe finds the flip | Drone window 2 | Median 47.5 / mean 56.6 / p95 134.9 ms. **Withdrawn**: 40 time-shifted flip schedules give 44.4 +- 2.7 / 54.3 +- 1.9 / 134.9 +- 3.5, so the probe never saw the flips. Why is not settled (hand-held framing, the other eyepiece, or lost rows) | **DEAD END** |
 | A way to refuse such numbers | Causality gate in [`rig_analyze.py`](latency/tools/rig_analyze.py): shifted-schedule null, excess after a flip above all 40 shifts, polarity test, 0.6-1.6 events per flip, 4.5 ms physical floor. It prints `NO RESPONSE` instead of a median | Window-2 logs: `NO RESPONSE`. A synthetic response is found. Caveat: the version on `main` can also reject a true slow response (from about 37 ms); the fix is not on `main` yet | **WORKS** on the PC |
+| Flash test on the clean picture | 436 flashes, 120 s (window 7) | A response 35-55 ms after the flash (median about 48 ms), above all 40 shifted schedules, but on 19 % of the flashes; the gate needs 25 %. The probe misses about half of them | **OPEN** (probe being fixed) |
 | One stage: from the radio to the Linux side (A55) | Measured on the goggles without a drone, 1x tracking | p50 3.15 ms above the run's minimum (p90 4.7, p99 5.6, max 12.1 ms); the absolute delay of this stage is not known. One stage only; glass-to-glass is still not measured | **OPEN** |
 | Timed "go" prompts to a person during a drone session | A reply came 4 s after the timeout | Two of the three loop series were skipped. No timed markers, or waits of at least 10 minutes | **DEAD END** |
 
@@ -124,12 +128,9 @@ Floors that no receiver can remove are in the [display study](latency/DISPLAY-RO
 
 ## What to try next
 
-For the clean picture (v0.2), each to be judged on the window-2 recordings with its latency cost: suppress FM clicks,
-hold the previous field's line where the record has a hole or the line is damaged, place lines by a flywheel PLL so
-they never tear, swap whole fields on the display (tear-free, one field slower), choose the antenna per record, and
-more coverage from the radio core. Under consideration for measuring both quality and latency: a laptop screen with a
-known test chart and flashes, the drone camera on a stand looking at it, and a second camera that sees both the screen
-and the eyepiece.
+An automatic receiver gain from the signal level or the share of noisy lines; recovering the rows of the DMA window
+(a clean ring read); removing the receiver spur at the radio; fewer lost lines; why the raw ADC samples look circular
+while the samples after the radio's processing collapse; a probe that sees every flash.
 
 Decoder ideas taken from AnalG3N's MIT-era code, not yet benched: a sync slice per line from the back porch, a
 flywheel that coasts at most 2 strips, a despiker; colour from a 3:2 FM output. Every idea is judged first on

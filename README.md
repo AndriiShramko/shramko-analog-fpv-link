@@ -9,11 +9,10 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
-> **Status, 2026-12-10: live analog video from a drone on the DJI Goggles 3 screen, received by the goggles' own
-> radio.** No extra receiver. First prerelease for the bench:
-> [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha). The picture is
-> noisy and the latency is not measured yet. Priority now: a clean, flyable picture, then less latency. What works,
-> what does not and what we tried: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**. The running log:
+> **Status, 2026-12-11: a clean analog picture from a drone camera inside DJI Goggles 3, received by the goggles' own
+> radio.** No extra receiver. Prerelease for the bench: [v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha). The noise of v0.1 was an overloaded receiver; v0.2 turns the receiver gain down at start and puts DJI's
+> value back at stop. The latency is not proven yet. **[Try it and test it](#try-it-and-test-it)** · What works, what
+> does not and what we tried: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** · The running log:
 > [docs/STATUS.md](docs/STATUS.md).
 >
 > **2026-12-10 (night):** mute-lock works with our dump (radio listens all the time we record, no 0.5 s cycle; stock floor 62 %), live coverage about 90 % (90.4-90.8 %). Journal: [docs/journal/2026-12-10-goggles3-night.md](docs/journal/2026-12-10-goggles3-night.md).
@@ -25,21 +24,54 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 > is the remaining blocker for live video: 337 of the 1000 records per second we need. The herringbone cause is found. Day log with the
 > problems and fixes: [docs/journal/2026-12-09](docs/journal/2026-12-09-goggles3-hardware-day.md).
 
-![A live field from an analog quad, decoded on DJI Goggles 3](demod/cvbs_snap/img/live_mrc_field_clean.png)
+![The same drone camera and test chart: stock receiver gain (noise) and gain 0 (clean)](docs/journal/img/2026-12-11-stand-stock-vs-gain0.png)
 
-*A live field from an analog quad (R1 5658 MHz, NTSC), received by the Goggles 3's own Sparrow2 radio with both
-antennas and decoded by [`demod/cvbs_snap`](demod/cvbs_snap/README.md). The fine diagonal texture is the open
-"herringbone" defect we are fixing ([analysis](demod/cvbs_snap/HERRINGBONE-2026-12-08.md)).*
+*A drone camera looking at a test chart, received by the Goggles 3's own radio: DJI's receiver gain (left), gain 0
+(middle), gain 0 with one antenna (right). Frames from the decoder's screen buffer. How we got there:
+[10-11 December](docs/journal/2026-12-11-goggles3-clean-picture.md).*
+
+## Try it and test it
+
+**You need:** DJI Goggles 3 on firmware **01.00.1400** (only that one; do not change your firmware for this),
+[Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) 1.6.6, a Windows PC with Git Bash,
+Python 3 and adb, a USB-C data cable, and an analog 5.8 GHz camera and transmitter (NTSC, lowest power).
+
+1. Download `analog-v0.2.0-alpha.zip` from [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha) and unzip it.
+2. Open Git Bash in that folder. Check the PC side without goggles (it must end with `RESTORED`):
+
+   ```bash
+   bash analog_start.sh --dry
+   ```
+
+3. Switch the goggles on, connect them by USB, switch the camera on, then:
+
+   ```bash
+   bash analog_start.sh
+   ```
+
+4. When it prints `== LIVE`, look with your **right eye**. **Ctrl-C** stops and restores; wait for `RESTORED`
+   before you unplug. If the window was closed or the cable came out: `bash analog_stop.sh`.
+
+Full steps, options (`--channel`, `--freq`, `--gain`) and safety: [release/v0.2/README.md](release/v0.2/README.md).
+
+**Safety.** Bench only, never in flight. What it changes on the running goggles is volatile: switching them off and
+on returns them to stock. Nothing is written to `/system`, `/vendor`, the bootloader or the radio's calibration; its
+program files stay in `/data/local/tmp/` until you delete them. This is unofficial, not made or supported by DJI:
+the risk is yours.
+
+**Tell me what you saw, good or bad:** [the v0.2 result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.2_result.md) (firmware, channel, distance,
+`--gain`, which eyepiece, photos, the logs folder).
 
 ## Where we are (on our own Goggles 3)
 
 Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**.
 
 **Works today**
-- **Live picture** ([v0.1.0-alpha](release/v0.1/README.md), bench only): a drone's analog video goes through our
-  streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display writer) to one
-  eyepiece: the right one as worn, per our recordings; if you see nothing, look with the other eye. Release check with a drone: 3 minutes, 6956 video lines per second on average (NTSC sends about 15734),
-  the drone's on-screen text readable, clean restore.
+- **A clean live picture** ([v0.2.0-alpha](release/v0.2/README.md), bench only): a drone's analog video goes through
+  our streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display writer) to one eyepiece,
+  the right one as worn. With the drone 3-5 m away: 0.4 % noisy lines (16.7 % at DJI's gain). On the close stand:
+  0.8 % noisy, the test chart found in 7 of 7 frames
+  ([journal](docs/journal/2026-12-11-goggles3-clean-picture.md)).
 - **Radio access:** the [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) method, reproduced on our goggles: a
   volatile hook on the Sparrow2 radio core (RAM only; a reboot removes it), receive-only, over the internal USB 3.0
   link to the goggles' Linux side. Nothing in `/system`, `/vendor`, the bootloader or the radio firmware is changed.
@@ -51,17 +83,19 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
   both antennas ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
 
 **Not good enough yet**
-- **A noisy picture:** coloured sparkle and torn lines; many lines are lost before the screen.
-- **Latency is not measured.** A first loop number was withdrawn by its own control. Model estimate: mean about
-  25-31 ms, p95 about 45-70 ms.
+- **Range:** the gain is fixed at 0, tested up to 5 m. Far away you may need `--gain` higher; an automatic gain is
+  planned.
+- **Lost lines:** about 9300 of NTSC's 15734 lines per second reach the screen.
+- **Latency is not proven.** A response shows 35-55 ms after a screen flash (median about 48 ms), but the probe caught
+  too few flashes to count it as a measurement.
 - **A good or bad capture by chance** after each radio bring-up (detected, then brought up again).
-- **NTSC only** in v0.1, one eyepiece, tested on one unit with firmware 01.00.1400.
+- **NTSC only**, one eyepiece, tested on one unit with firmware 01.00.1400, started from a PC.
 
 ## What we are working on now
 
-**First a clean, flyable picture**, even at 30-50 ms of latency, steady with either antenna and at any distance:
-find what damages the picture, then a clean mode (v0.2). **Then less latency with every release.** The target stays
-**glass-to-glass at most 20 ms, ideally under 10 ms, and 5 ms as the dream.**
+**A picture you can rely on** (an automatic gain for any distance, fewer lost lines), then **the latency**: first a
+proven number, then less with every release. The target stays **glass-to-glass at most 20 ms, ideally under 10 ms,
+and 5 ms as the dream.**
 
 We surveyed the open projects that solved low latency before us ([PRIOR-ART.md](docs/latency/PRIOR-ART.md)). All of
 them follow the same three rules: stream continuously instead of taking snapshots, write each line into the buffer
@@ -96,10 +130,11 @@ contributor. Day-to-day work happens on the branch
   [`demod/data`](demod/data/README.md) (4.5 MiB, CC BY 4.0). The snapshot decoder
   [`demod/cvbs_snap`](demod/cvbs_snap/README.md) builds and runs on a PC against them. The streaming decoder's
   interface is specified in [`demod/stream`](demod/stream/README.md) (headers only so far).
-- **You have DJI Goggles 3:** post a test report in
-  [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions) with your firmware version and
-  the read-only output of [`tools/recon/goggles_recon.py`](tools/recon/). The radio hook is not a one-click install
-  yet. Please do not run prebuilt binaries from anyone, us included, on your goggles.
+- **You have DJI Goggles 3 on 01.00.1400 and an analog camera:** [try v0.2](#try-it-and-test-it) and send the
+  [result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.2_result.md). On other firmware: send your version and the read-only output of
+  [`tools/recon/goggles_recon.py`](tools/recon/) in
+  [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions). Run device programs only from
+  a source you trust: our release zip lists the SHA-256 of every file and carries the full source to rebuild them.
 - **Pull requests** go to `main`. Work on the low-latency path may target
   [`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency)
   instead. Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -147,6 +182,7 @@ we adopted the OpenDJI method, is in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
 |---|---|
 | [`docs/KNOWLEDGE.md`](docs/KNOWLEDGE.md) | What works, what is a dead end and what is open, with numbers. Read before you start. |
 | [`docs/STATUS.md`](docs/STATUS.md) | What was done, when, with evidence; what is next. |
+| [`release/v0.2/`](release/v0.2/README.md) | The current prerelease: start and stop scripts, device programs, their full source. |
 | [`docs/contribute/`](docs/contribute/README.md) | Tasks by level (light, medium, heavy, pro), prompts for your AI assistant, how to send work, safety rules. |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phases, decision points, what "done" means for each. |
 | [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md) | The feasibility analysis: hardware, the two routes, the signature wall, what we will and won't do. Written before the 2026-12-08 pivot to the OpenDJI hook. |

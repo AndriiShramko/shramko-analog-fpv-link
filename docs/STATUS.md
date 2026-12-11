@@ -8,11 +8,36 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-10, evening): where we are
+## Now (2026-12-11, night): where we are
 
 **What works, what does not and what we tried, on one page: [KNOWLEDGE.md](KNOWLEDGE.md).** Read it before you start.
 **The plan, and how you can help: [PLAN.md](PLAN.md).** Task branches: [contribute/TASKS.md](contribute/TASKS.md).
-The day with numbers: [journal/2026-12-10](journal/2026-12-10-goggles3-night.md).
+The night with numbers: [journal/2026-12-11](journal/2026-12-11-goggles3-clean-picture.md).
+
+- **Released:** [v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha) (bench only): the first **clean** analog picture on DJI Goggles 3 through
+  its own radio, in the right eyepiece as worn ([release README](../release/v0.2/README.md)).
+- **The noise was receiver overload.** At DJI's gain the drone's signal collapsed onto one axis. At RX gain index 0:
+  0.4 % noisy lines with the drone 3-5 m away (16.7 % before), 0.8 % on the close stand with the test chart found in
+  7 of 7 frames (26.5 % and no chart before).
+- **Also new:** decoder r12 skips the part of the capture ring the radio's own DMA writes into, and smooths the
+  picture lightly.
+- **Not yet:** the release check of the v0.2 package with the drone (the package passed start and restore on the
+  goggles without it).
+- **Latency is not proven.** A response shows 35-55 ms after a flash (median about 48 ms) on 19 % of the flashes; the
+  test needs 25 %.
+- **Limits:** gain tested up to 5 m, about 9300 of NTSC's 15734 lines per second, NTSC only, one eyepiece, start from
+  a PC, firmware 01.00.1400 on one unit.
+
+## Next
+
+1. The release check of v0.2 with the drone, then reports from other people's goggles.
+2. An automatic receiver gain, so the picture holds at any distance.
+3. Fewer lost lines; the receiver spur texture; the arm state after a bring-up.
+4. The first proven glass-to-glass number (the probe misses about half of the flashes today), then less latency
+   release by release toward 20 ms.
+5. The controller on the goggles; a menu item and a power-on start only later, when the owner decides.
+
+## Previous state (2026-12-10, evening)
 
 **Priority:** a clean, flyable picture first, even at 30-50 ms of latency, steady with either antenna and at any
 distance. Then less latency with every release; the goal of at most 20 ms stays.
@@ -50,19 +75,6 @@ distance. Then less latency with every release; the goal of at most 20 ms stays.
   `restore_all`), so a menu item and a power-on start can call it later without rewrites. The power-on start is
   designed (crash-loop guard, persistent "touched" flag, recovery on start, full rollback) and **not installed**.
 - Details: [journal, evening](journal/2026-12-10-goggles3-night.md#evening-window-3-aborted-and-what-we-changed).
-
-## Next
-
-1. A full rehearsal without the drone with the new gates, and each new decoder build replayed from a recorded drone
-   signal to the eyepiece.
-2. Drone window 4, short: r11 as the base (chart and flash), then one row deciding between r11, r8 and r8 with a
-   5200 MHz pre-tune (about 25 s).
-3. Fix or work around the arm state (does a re-arm clear the 10 % state on the goggles?), then coverage toward 99 %.
-4. A clean mode (v0.2), each idea judged on recorded captures with its cost in milliseconds, then by replay on the
-   goggles. The picture is still noisy and the cause is not established.
-5. The first real glass-to-glass number, only once the probe proves it sees the stimulus. Then cut latency release
-   by release (lost rows first, then the receiver, then the panel lock).
-6. The controller: the PC entry first; the menu item and the power-on start later, only when the owner decides.
 
 ## Previous state (2026-12-09 and the night to 10 December)
 
@@ -114,6 +126,18 @@ Full day log with numbers, problems and fixes:
   [`demod/data/`](../demod/data/README.md) (CC BY 4.0).
 
 ## Done
+
+### 2026-12-11 (and the night before)
+
+Details and numbers: [journal](journal/2026-12-11-goggles3-clean-picture.md).
+
+| Time | What |
+|---|---|
+| 10.12, 21:45-22:30 | Window 4 and replay: decoder r12 `fmask` cuts noisy lines by 71 % on the recording |
+| 10.12, 23:51 | Window 5: the raw I/Q samples collapse onto a line with the drone on: overload |
+| 00:23 | Window 6: **RX gain index 0 gives the first clean picture** (16.7 % -> 0.4 % noisy lines) |
+| 00:36 | Window 7: clean on the close stand too, chart 7 of 7; latency response visible, not proven |
+| 01:02 | v0.2 package: start and restore pass on the goggles without the drone |
 
 ### 2026-12-10
 

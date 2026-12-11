@@ -1,10 +1,15 @@
-# v0.2.0-alpha: a clean analog picture on DJI Goggles 3 (bench only) - DRAFT
+# v0.2.0-alpha: a clean analog picture on DJI Goggles 3 (bench only)
 
 v0.1 showed an analog FPV camera on DJI Goggles 3 through the goggles' own radio, but the picture was noise and
 sparkle. The cause turned out to be simple: the goggles' receiver was overloaded. v0.2 turns the receiver gain down
 at start and puts DJI's value back at stop. With that, and the newer decoder, the picture is clean on my bench.
 
-**Bench and research only. Never in flight.**
+**Bench and research only. Never in flight.** The latency is not proven yet.
+
+![Same stand, drone camera looking at a test chart on a laptop screen: stock gain (noise) and gain 0 (clean)](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-stand-stock-vs-gain0.png)
+
+*Frames from the decoder's screen buffer (not photographed through the eyepiece). Left: stock receiver gain.
+Middle: gain index 0. Right: gain 0 with antenna A alone.*
 
 ## What changed
 
@@ -15,8 +20,8 @@ at start and puts DJI's value back at stop. With that, and the newer decoder, th
   and that none of our gain values is left; the run only says `RESTORED` when that holds. A power cycle of the
   goggles also undoes everything. `--gain N` (0..13) and `--gain stock` are
   there for tests and for longer range.
-- **Decoder r12** with its filters on (`fmask=1 hlp=1 vlp=1`): it masks a foreign window in the capture ring and
-  filters line and frame sync.
+- **Decoder r12** with three options on (`fmask=1 hlp=1 vlp=1`): `fmask` skips the part of the capture ring that
+  the radio's own DMA writes into; `hlp` and `vlp` smooth the picture lightly along and across the lines.
 - **Right eyepiece.** The picture is in the RIGHT eyepiece (display VOP 0). The v0.1 notes said left: that was a
   mistake.
 
@@ -37,11 +42,48 @@ My standard stand (drone 30-50 cm away, its camera on a laptop screen with a tes
 | Noisy lines | 26.5 % (36058 of 136012) | **0.8 % (1723 of 223417)** |
 | Test chart found | no | **7 of 7 frames** |
 
-These runs used the lead scripts with the same daemon, options and gain writes as this package. The release check
-of this package itself with the drone is still to come; its numbers and a picture will go here.
+These runs used my test scripts with the same daemon, options and gain writes as this package. The package itself
+was started and stopped on the goggles without the drone on 11 December: gain set to 0 and read back, DJI's 22
+restored, `RESTORED`. Its release check with the drone is still to come.
+
+![Drone 3-5 m away: stock gain (noise) and gain 0 (a clean room scene with the drone's on-screen text)](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-3to5m-stock-vs-gain0.png)
+
+## How it works
+
+Everything runs on the goggles; the PC only starts and stops it.
+
+1. **Radio-core hook.** A small program loaded into the RAM of the goggles' own radio chip (Sparrow2, a Cortex-M7
+   core). It keeps the radio tuned to your camera's channel and listening all the time, takes the raw samples of
+   both antennas, turns them into the FM phase and sends it over the USB link inside the goggles to their Linux side.
+2. **Daemon and decoder.** A program on the goggles' application processor. It reads those records, picks the
+   better antenna, finds the NTSC line and field sync and builds the picture row by row.
+3. **Writer.** It writes each row straight into the buffer the screen is showing, on the goggles' video layer
+   (display VOP 0, plane 4), without DJI's interface or compositor in between. That is the right eyepiece.
+4. **Receiver gain.** New in v0.2: a PC script sets the gain of the radio's two receiver chips before the picture
+   starts and puts DJI's value back at the end.
+
+## How the picture became clean
+
+| Step (10-11 December) | What I saw | What it told me |
+|---|---|---|
+| v0.1 and window 4 | Noise, torn lines, lines missing for 25-60 ms about 10 times a second | The cause was not known |
+| Replay of a recorded drone signal | Skipping the part of the capture ring the radio's DMA writes into cut noisy lines by 71 % (`fmask`) | One real cause, but not the main one |
+| Window 5: raw I/Q samples with the drone close | Instead of running around a circle, the samples lay on a line | The phase, which carries FM video, was being destroyed in the receiver |
+| Window 5: gain 9 | Noisy lines 27 % -> 18 %; the signal level did not drop | The right direction, not enough |
+| Window 6: gain index 0, drone 3-5 m | Noisy lines 16.7 % -> **0.4 %**, frame re-locks 18 -> **0** | **The receiver was overloaded at DJI's gain** |
+| Window 7: gain 0 on the close stand | Noisy lines **0.8 %**, test chart in 7 of 7 frames | It holds close up too |
+
+![Raw I/Q samples: drone off, drone on and squashed onto a line, and how an FM signal should look](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-iq-scatter-overload.png)
+
+One thing I checked: at gain 0 the second antenna carried most of the lines, so part of the gain could have come from
+the antenna. With antenna A alone at gain 0 there were 4.7 % noisy lines against 26.5 % with antenna A at stock gain,
+so the gain is the main cause and the second antenna adds to it.
+
+The gain method comes from [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT-era code, commit `0df2675`). Thank you.
 
 ## Known limits
 
+- **Not every line arrives:** about 9300 video lines per second reach the screen, of the 15734 that NTSC sends.
 - **The latency is not proven yet.** In a 120 s flash test (436 flashes) a response shows 35-55 ms after the flash,
   median about 48 ms, but the probe caught it on only 19 % of the flashes and the test needs 25 %. So: likely in
   the 30-50 ms range of the v0.2 goal, not measured. Lower latency comes after this release.
@@ -58,20 +100,41 @@ of this package itself with the drone is still to come; its numbers and a pictur
 DJI Goggles 3 on firmware 01.00.1400, Shramko Goggles Link 1.6.6 (service mode), a Windows PC with Git Bash,
 Python 3 and adb, a USB-C data cable, an analog camera and transmitter at the lowest power.
 
-## Get started
+## Try it and test it
 
-Download `analog-v0.2.0-alpha.zip`, unzip, open Git Bash in the folder, run `bash analog_start.sh --dry`, then
-`bash analog_start.sh`. Ctrl-C stops and restores. Step by step, safety and how to report your result:
-`README.md` in the zip, also on GitHub:
+Download `analog-v0.2.0-alpha.zip` below, unzip it, open Git Bash in that folder:
+
+```bash
+bash analog_start.sh --dry
+```
+
+No goggles needed: it prints what it would do and must end with `RESTORED`. Then connect the goggles, switch your
+camera on at the lowest power (NTSC) and run:
+
+```bash
+bash analog_start.sh
+```
+
+Look with your **right eye**. **Ctrl-C** stops and restores; wait for `RESTORED` before you unplug. Everything it
+changes on the running goggles is volatile: switching them off and on undoes it. **Firmware 01.00.1400 only** (the
+script refuses anything else; do not change your firmware for this). Full steps and safety:
 [release/v0.2/README.md](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/release/v0.2/README.md).
 
-Please report every try, good or bad, as an
-[issue](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues) with your `summary.txt`, a few status
-lines and the `--gain` you used.
+**Report every try, good or bad,** with the
+[v0.2 result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.2_result.md):
+firmware, channel, distance, `--gain`, which eyepiece, photos, and the `summary.txt` from the run folder.
+
+## What comes next, and how to help with your AI agent
+
+First a picture you can rely on at any distance (an automatic gain, fewer lost lines), then the latency: measure it,
+then bring it to **20 ms or less** from the camera lens to the eye. Many of these tasks need no goggles, only a PC and
+recorded signals, and come with a ready prompt for Claude Code, Codex, Cursor or another agent:
+[contributor guide](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/contribute/README.md), [task branches](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/contribute/TASKS.md),
+[the plan](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/PLAN.md).
 
 ## Files
 
-- `analog-v0.2.0-alpha.zip`, SHA-256: (filled in at publishing). Every file inside is listed with its SHA-256 in
+- `analog-v0.2.0-alpha.zip`, SHA-256 `730d6c1825954152ce41d3c55d84dfbf35f20b48efd64ff5004fdd1ae6c7b4a8`. Every file inside is listed with its SHA-256 in
   `SHA256SUMS.txt`; the start script refuses to run when a program, the bring-up or `rx_gain.py` differs. The
   complete source of every program is in the zip (`source/`, with `source/rebuild.sh`); licences and notices are in
   `NOTICE.md` and `LICENSES/`. The zip is reproducible: `python release/build_zip_v0.2.py <folder>` in the

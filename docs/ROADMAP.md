@@ -3,7 +3,10 @@
 Each phase has a **decision point** with a clear, evidence-based answer that decides whether the next phase is
 worth doing. We do not bet the project on an unproven step. Read [FEASIBILITY.md](FEASIBILITY.md) for the why.
 
-> **Where we are (2026-12-10, evening):** Decision point 1 was answered on 8 December by OpenDJI's RAM-only radio
+> **11 December 2026:** [v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha)
+> (bench only) shows a clean picture: the noise was an overloaded receiver. Latency is still not proven.
+>
+> **Where we were (2026-12-10, evening):** Decision point 1 was answered on 8 December by OpenDJI's RAM-only radio
 > hook. The streaming path of Phase 2 and the display writer of Phase 3 run on our goggles: the first prerelease
 > [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha) (bench only)
 > shows live analog video from a drone in one eyepiece, noisy, with latency not measured yet. Drone window 3 on

@@ -1,8 +1,9 @@
 # Plan: what is done, what we do now, what comes next, how you can help
 
-One page for users and helpers. Updated **10 December 2026, evening**. The dated log with evidence is
+One page for users and helpers. Updated **11 December 2026**. The dated log with evidence is
 [STATUS.md](STATUS.md); what works, what is a dead end and what is open is [KNOWLEDGE.md](KNOWLEDGE.md); the day
-with every number is the [10 December journal](journal/2026-12-10-goggles3-night.md).
+with every number is the [10 December journal](journal/2026-12-10-goggles3-night.md) and the
+[clean picture night](journal/2026-12-11-goggles3-clean-picture.md).
 
 ## Goal
 
@@ -15,6 +16,9 @@ Then less latency with every release.
 
 ## Done
 
+- **A clean picture** ([v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha), bench only): the noise was receiver overload. At RX gain index 0
+  the drone's picture is clean up to 5 m (0.4-0.8 % noisy lines, test chart found). **Try it:**
+  [release README](../release/v0.2/README.md), then send the [result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.2_result.md).
 - **First public prerelease** [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha)
   (bench only, firmware 01.00.1400): live analog video from a drone in one eyepiece (the right one as worn).
   Release check with a drone: 3 minutes on R1 5658 MHz, 6956 video lines per second on average (NTSC sends about
@@ -34,6 +38,10 @@ Then less latency with every release.
 
 ## Doing now
 
+- **The release check of v0.2 with the drone**, and reports from other people's goggles.
+- **An automatic receiver gain**, so the picture holds close up and far away.
+- **The latency probe:** it sees a response 35-55 ms after a flash but misses about half of the flashes, so there is
+  no proven number yet.
 - **The arm state.** After a radio bring-up the capture is sometimes good (about 93-95 % coverage) and sometimes
   bad. The worst bad state streams about 10 % of the air time: the radio's dump runs at twice the rate and repeats
   each sample. We are tying it to one radio register that reads like the stock 5200 MHz scan slot (bandwidth 5, state
@@ -55,29 +63,16 @@ Then less latency with every release.
 
 Each step has a decision point: it moves on only on measured evidence.
 
-1. **A full rehearsal without the drone**, on the goggles, with all the new gates, and each new decoder build
-   replayed from a recorded drone signal to the eyepiece. *Decision:* only a build that shows a picture in replay goes
-   to the drone.
-2. **Drone window 4, short:** the release build r11 as the base (test chart and flash), then one row that decides
-   between r11, r8 and r8 with the 5200 MHz pre-tune (about 25 s). *Decision:* the build that arms on the first
-   attempt with a real signal becomes the base for v0.2.
-3. **Fix or work around the arm state**, then coverage toward 99 %. *Decision:* if a re-arm clears the 10 % state on
-   the real goggles, the gate plus re-arm is the workaround; if not, we find the writer of the 2x rate.
-4. **Clean mode (v0.2).** The picture is still noisy (coloured sparkle, torn lines) and the cause is not established:
-   holes in the record, FM clicks, close-range overload, record format, line placement or the display path. Ideas:
-   a sync slice taken from the back porch of each line, a flywheel that coasts at most 2 strips, a despiker (the
-   first three from AnalG3N's MIT-era code, with credit), holding the previous line where data is missing.
-   *Decision:* an idea goes to the goggles only if it raises clean rows on recorded captures, with its cost in
-   milliseconds; then replay on the goggles; then the drone.
-5. **The first real glass-to-glass number.** *Decision:* we publish a number only when the probe proves it sees the
-   stimulus (the loop analysis finds a response, not `NO RESPONSE`).
-6. **Less latency, release by release**, toward at most 20 ms: lost rows and fields first, then the receiver, then
-   the panel lock. Model estimate today (not a measurement): mean about 25-31 ms, p95 about 45-70 ms.
-7. **The controller:** the PC entry first; the menu item and the power-on start later, only when the owner says so.
-   *Decision:* the controller passes host tests built on real replies and restores the goggles to stock on every
-   exit.
-8. **Colour** (issue [#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)): v0.1 shows grey
-   only, and NTSC only.
+1. **A picture you can rely on:** automatic gain, then fewer lost lines (about 9300 of NTSC's 15734 per second reach
+   the screen today), the receiver spur, coverage toward 99 %. *Decision:* a change goes to the goggles only if it
+   scores better on recorded captures, with its cost in milliseconds; then replay on the goggles; then the drone.
+2. **The first real glass-to-glass number.** *Decision:* we publish a number only when the probe proves it sees the
+   stimulus.
+3. **Less latency, release by release**, toward at most 20 ms: lost rows and fields first, then the receiver, then
+   the panel lock.
+4. **The controller:** the PC entry first; the menu item and the power-on start later, only when the owner says so.
+5. **Colour** (issue [#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)) and PAL: today the
+   picture is grey and NTSC only.
 
 ## How you can help
 
@@ -94,7 +89,7 @@ Pick a task by what you have. The full index of task branches, each with a full 
 - **With your own DJI Goggles 3:** report your firmware version (issue
   [#27](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/27)). Our work is verified on 01.00.1400
   only; do not change your firmware for us. Read the [safety rules](contribute/README.md#5-safety-rules-for-anything-that-touches-real-goggles)
-  and the [release README](../release/v0.1/README.md) before anything touches your goggles.
+  and the [release README](../release/v0.2/README.md) before anything touches your goggles.
 - **Without any hardware:** most tasks need only a PC and recorded or synthetic signals: the replay bench, the
   clean-picture decoder ideas, the controller's host tests, the latency analysis tool, the menu design, research and
   documentation (issues [#25](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/25),

@@ -3,7 +3,9 @@
 Each task below has its own branch. On that branch, the file `docs/tasks/<name>.md` describes the task in full: the
 goal, why it matters now, what already exists, the steps, what "done" means, how to test it without goggles, the
 level and time, a ready prompt for your AI agent, and spec notes if you are a programmer. Updated
-**10 December 2026, evening**. Why these tasks and in what order: [PLAN.md](../PLAN.md). What is proven and what is
+**10 December 2026, evening**; since then [v0.2](../../release/v0.2/README.md) cured most of the noise (the receiver
+was overloaded: [journal](../journal/2026-12-11-goggles3-clean-picture.md)), so the picture tasks now aim at lost lines,
+the receiver spur and long range. Why these tasks and in what order: [PLAN.md](../PLAN.md). What is proven and what is
 a dead end: [KNOWLEDGE.md](../KNOWLEDGE.md).
 
 | Branch | What | Level | Needs goggles / drone | Related issue | Status |
