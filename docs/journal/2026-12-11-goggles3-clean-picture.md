@@ -79,9 +79,25 @@ Window 7, 436 screen flashes in 120 s on the clean picture: a response shows 35-
 48 ms), and 40 time-shifted schedules never reach it. But the probe caught it on only 19 % of the flashes and my test
 needs 25 %, so I do not call it a measurement. The probe misses about half of the flashes; that is being fixed.
 
+## v0.3.0-alpha: live with the drone
+
+The same morning the fix went into a package, [v0.3.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha): ring C (hook r13) and the whole-field
+writer. The start also became stricter: up to 6 radio bring-ups, one is accepted only at 88 % coverage or more with
+fewer than 1000 tracker rejects.
+
+First live run with the drone, 15 minutes on R1: ready after 4 bring-ups (188 s), 7.7 minutes of drone signal at about
+8970 video lines per second, capture coverage about 83 % while the drone was on, no foreign samples in any second,
+`RESTORED` at the end. A second 20-minute run armed after 3 bring-ups. The rolling wave is gone, and I found the
+picture flyable.
+
+What I still see: fat and thin bars that flash now and then at different places, with what looks like a mirrored piece
+of the picture from another part of the frame. Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+
+Not measured on v0.3: the latency. Here I pause my own development for a while.
+
 ## Open after this night
 
-- The rolling wave: the live check with a drone, then a release with the fix. Then colour.
+- The bars that flash now and then (v0.3 has no rolling wave). Then colour.
 - Range: gain 0 was tested up to 5 m. Far away a higher gain may be needed; an automatic gain is the plan.
 - Lines still missing: about 9300 of NTSC's 15734 per second reach the screen.
 - The receiver spur texture.

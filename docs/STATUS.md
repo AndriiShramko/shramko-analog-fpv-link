@@ -8,7 +8,21 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-11, night): where we are
+## Now (2026-12-11, midday): v0.3.0-alpha is out, development paused
+
+**What works, what does not and what we tried, on one page: [KNOWLEDGE.md](KNOWLEDGE.md).** Read it before you start.
+
+- **Released:** [v0.3.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha) (alpha, bench) ([release README](../release/v0.3/README.md)).
+- **The rolling wave is gone.** Ring C (no foreign window) plus a writer that shows each field whole. Live with the
+  drone: 15 minutes, 7.7 minutes of signal at about 8970 lines per second, foreign 0.0 % in every second, `RESTORED`.
+  I looked at it twice on my stand and found it flyable ([journal](journal/2026-12-11-goggles3-clean-picture.md#v030-alpha-live-with-the-drone)).
+- **Open:** bars that flash now and then (Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).); the arm lottery ([#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)); the latency is
+  not measured on v0.3 ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)); black-and-white ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)); a fixed gain
+  ([#33](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/33)); about 9000 of 15734 lines per second ([#35](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/35)).
+- **Next:** my own development is paused for a while. The open problems are tasks by level in
+  [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28); pull requests are welcome.
+
+## Previous state (2026-12-11, night)
 
 **What works, what does not and what we tried, on one page: [KNOWLEDGE.md](KNOWLEDGE.md).** Read it before you start.
 **The plan, and how you can help: [PLAN.md](PLAN.md).** Task branches: [contribute/TASKS.md](contribute/TASKS.md).
@@ -30,7 +44,7 @@ The night with numbers: [journal/2026-12-11](journal/2026-12-11-goggles3-clean-p
 - **Limits:** gain tested up to 5 m, about 9300 of NTSC's 15734 lines per second, NTSC only, one eyepiece, start from
   a PC, firmware 01.00.1400 on one unit.
 
-## Next
+## Next, as planned that night
 
 1. The wave on movement: the cause is found and the fix is shown on the goggles with a replayed signal. Next: the live
    check with a drone, then a release with the fix ([journal](journal/2026-12-11-goggles3-clean-picture.md)). Then colour.

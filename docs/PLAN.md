@@ -16,9 +16,11 @@ Then less latency with every release.
 
 ## Done
 
+- **No rolling wave** ([v0.3.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha), bench): ring C plus a whole-field writer, run live with a drone.
+  **Try it:** [release README](../release/v0.3/README.md), then send the
+  [result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.3_result.md).
 - **A clean picture** ([v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha), bench only): the noise was receiver overload. At RX gain index 0
-  the drone's picture is clean up to 5 m (0.4-0.8 % noisy lines, test chart found). **Try it:**
-  [release README](../release/v0.2/README.md), then send the [result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.2_result.md).
+  the drone's picture is clean up to 5 m (0.4-0.8 % noisy lines, test chart found).
 - **First public prerelease** [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha)
   (bench only, firmware 01.00.1400): live analog video from a drone in one eyepiece (the right one as worn).
   Release check with a drone: 3 minutes on R1 5658 MHz, 6956 video lines per second on average (NTSC sends about
@@ -36,12 +38,9 @@ Then less latency with every release.
   ([rig_analyze.py](latency/tools/rig_analyze.py)). The first loop number (47.5 ms) was withdrawn by that control.
 - **Launch architecture decided** (below, under "Doing now").
 
-## Doing now
+## Open (my own development is paused after v0.3; take any of these)
 
-- **The wave on movement.** v0.2 shows a clean picture, but when the camera pans a wave of rows rolls bottom to top.
-  Two causes found: a hole in the old capture ring (the wave) and writing into the frame on screen (a tear). A ring
-  without the hole plus field-by-field display fixes it on the goggles with a replayed signal; the live check with a
-  drone is still to come. Reports from other goggles are welcome.
+- **Bars that flash now and then** at different places on the screen. Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
 - **An automatic receiver gain**, so the picture holds close up and far away.
 - **The latency probe:** it sees a response 35-55 ms after a flash but misses about half of the flashes, so there is
   no proven number yet.
@@ -66,7 +65,7 @@ Then less latency with every release.
 
 Each step has a decision point: it moves on only on measured evidence.
 
-1. **A picture you can rely on:** first no rolling wave on movement, then automatic gain, fewer lost lines (about 9300 of NTSC's 15734 per second reach
+1. **A picture you can rely on:** first no flashing bars, then automatic gain, fewer lost lines (about 9300 of NTSC's 15734 per second reach
    the screen today), the receiver spur, coverage toward 99 %. *Decision:* a change goes to the goggles only if it
    scores better on recorded captures, with its cost in milliseconds; then replay on the goggles; then the drone.
 2. **The first real glass-to-glass number.** *Decision:* we publish a number only when the probe proves it sees the
@@ -92,7 +91,7 @@ Pick a task by what you have. The full index of task branches, each with a full 
 - **With your own DJI Goggles 3:** report your firmware version (issue
   [#27](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/27)). Our work is verified on 01.00.1400
   only; do not change your firmware for us. Read the [safety rules](contribute/README.md#5-safety-rules-for-anything-that-touches-real-goggles)
-  and the [release README](../release/v0.2/README.md) before anything touches your goggles.
+  and the [release README](../release/v0.3/README.md) before anything touches your goggles.
 - **Without any hardware:** most tasks need only a PC and recorded or synthetic signals: the replay bench, the
   clean-picture decoder ideas, the controller's host tests, the latency analysis tool, the menu design, research and
   documentation (issues [#25](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/25),

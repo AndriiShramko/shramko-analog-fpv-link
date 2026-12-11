@@ -9,12 +9,12 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
-> **Status, 2026-12-11: a clean analog picture from a drone camera inside DJI Goggles 3, received by the goggles' own
-> radio.** No extra receiver. Prerelease for the bench: [v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha). The noise of v0.1 was an overloaded receiver; v0.2 turns the receiver gain down at start and puts DJI's
-> value back at stop. **Seen in the goggles:** clean but **black-and-white**, and **a wave of lines rolls across it when
-> the camera moves**, so it is not flyable yet. The latency is not proven. **[Try it and test it](#try-it-and-test-it)** · What works, what
-> does not and what we tried: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** · The running log:
-> [docs/STATUS.md](docs/STATUS.md).
+> **Status, 2026-12-11: [v0.3.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha) puts a drone camera's analog picture inside DJI Goggles 3,
+> received by the goggles' own radio.** No extra receiver. The rolling wave of v0.2 is gone, and on my stand with the
+> drone I found the picture flyable. It is **black-and-white**, and **bars of interference flash now and then**. The
+> latency is not measured, so it is an alpha for the bench: do not fly with it yet. **[Try it and test it](#try-it-and-test-it)** ·
+> My own development is paused for a while; the [open problems are tasks](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28) · What works, what
+> does not and what we tried: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** · The running log: [docs/STATUS.md](docs/STATUS.md).
 >
 > **2026-12-10 (night):** mute-lock works with our dump (radio listens all the time we record, no 0.5 s cycle; stock floor 62 %), live coverage about 90 % (90.4-90.8 %). Journal: [docs/journal/2026-12-10-goggles3-night.md](docs/journal/2026-12-10-goggles3-night.md).
 >
@@ -28,7 +28,7 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 ![A drone camera looking at a test chart, received by DJI Goggles 3: a clean black-and-white picture with the drone readouts](docs/journal/img/2026-12-11-gain0-clean-frame.png)
 
 *A drone camera looking at a test chart on a laptop screen, received by the Goggles 3's own radio. A still frame
-from the decoder's screen buffer: the picture is black-and-white, and on movement a wave of lines rolls across it.
+from the decoder's screen buffer (11 December): the picture is black-and-white.
 How we got there: [10-11 December](docs/journal/2026-12-11-goggles3-clean-picture.md).*
 
 ## Try it and test it
@@ -37,30 +37,30 @@ How we got there: [10-11 December](docs/journal/2026-12-11-goggles3-clean-pictur
 [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) 1.6.6, a Windows PC with Git Bash,
 Python 3 and adb, a USB-C data cable, and an analog 5.8 GHz camera and transmitter (NTSC, lowest power).
 
-1. Download `analog-v0.2.0-alpha.zip` from [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha) and unzip it.
+1. Download `analog-v0.3.0-alpha.zip` from [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha) and unzip it.
 2. Open Git Bash in that folder. Check the PC side without goggles (it must end with `RESTORED`):
 
    ```bash
    bash analog_start.sh --dry
    ```
 
-3. Switch the goggles on, connect them by USB, switch the camera on, then:
+3. Switch the goggles on, connect them by USB, keep the drone off for now, then (with your camera's channel):
 
    ```bash
-   bash analog_start.sh
+   bash analog_start.sh --channel R1
    ```
 
-4. When it prints `== LIVE`, look with your **right eye**. **Ctrl-C** stops and restores; wait for `RESTORED`
-   before you unplug. If the window was closed or the cable came out: `bash analog_stop.sh`.
+4. When it prints `== LIVE`, power the drone and look with your **right eye**. **Ctrl-C** stops and restores; wait for
+   `RESTORED` before you unplug. If the window was closed or the cable came out: `bash analog_stop.sh`.
 
-Full steps, options (`--channel`, `--freq`, `--gain`) and safety: [release/v0.2/README.md](release/v0.2/README.md).
+Full steps, options (the channel scan, `--freq`, `--gain`) and safety: [release/v0.3/README.md](release/v0.3/README.md).
 
 **Safety.** Bench only, never in flight. What it changes on the running goggles is volatile: switching them off and
 on returns them to stock. Nothing is written to `/system`, `/vendor`, the bootloader or the radio's calibration; its
 program files stay in `/data/local/tmp/` until you delete them. This is unofficial, not made or supported by DJI:
 the risk is yours.
 
-**Tell me what you saw, good or bad:** [the v0.2 result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.2_result.md) (firmware, channel, distance,
+**Tell me what you saw, good or bad:** [the v0.3 result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.3_result.md) (firmware, channel, distance,
 `--gain`, which eyepiece, photos, the logs folder).
 
 ## Where we are (on our own Goggles 3)
@@ -68,11 +68,10 @@ the risk is yours.
 Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**.
 
 **Works today**
-- **A clean live picture** ([v0.2.0-alpha](release/v0.2/README.md), bench only): a drone's analog video goes through
-  our streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display writer) to one eyepiece,
-  the right one as worn. With the drone 3-5 m away: 0.4 % noisy lines (16.7 % at DJI's gain). On the close stand:
-  0.8 % noisy, the test chart found in 7 of 7 frames
-  ([journal](docs/journal/2026-12-11-goggles3-clean-picture.md)).
+- **A clean live picture without the rolling wave** ([v0.3.0-alpha](release/v0.3/README.md), bench only): a drone's
+  analog video goes through our streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display
+  writer) to one eyepiece, the right one as worn. Live with the drone on 11 December: about 8970 video lines per
+  second, no foreign samples in any second, a clean restore ([journal](docs/journal/2026-12-11-goggles3-clean-picture.md#v030-alpha-live-with-the-drone)).
 - **Radio access:** the [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) (MIT) method, reproduced on our goggles: a
   volatile hook on the Sparrow2 radio core (RAM only; a reboot removes it), receive-only, over the internal USB 3.0
   link to the goggles' Linux side. Nothing in `/system`, `/vendor`, the bootloader or the radio firmware is changed.
@@ -84,22 +83,22 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
   both antennas ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
 
 **Not good enough yet**
-- **A wave on movement:** when the camera pans, a wave of lines rolls from bottom to top. The cause is found (a hole in
-  the captured signal that climbs the screen, plus a tear from writing into the frame on screen) and a fix is shown on
-  the goggles with a replayed signal. The live check with a drone is still to come, and v0.2 does not have the fix
-  ([how it works](docs/journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night)).
+- **Bars flash now and then:** fat and thin bars at different places, with what looks like a mirrored piece of the
+  picture from another part of the frame. Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
 - **Black-and-white:** colour is not decoded yet.
 - **Range:** the gain is fixed at 0, tested up to 5 m. Far away you may need `--gain` higher; an automatic gain is
   planned.
-- **Lost lines:** about 9300 of NTSC's 15734 lines per second reach the screen.
+- **Lost lines:** about 9000 of NTSC's 15734 lines per second reach the screen.
 - **Latency is not proven.** A response shows 35-55 ms after a screen flash (median about 48 ms), but the probe caught
   too few flashes to count it as a measurement.
-- **A good or bad capture by chance** after each radio bring-up (detected, then brought up again).
+- **A good or bad capture by chance** after each radio bring-up: detected, then brought up again (usually 1 to 4 tries
+  of about 45 s; [#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)).
 - **NTSC only**, one eyepiece, tested on one unit with firmware 01.00.1400, started from a PC.
 
 ## What we are working on now
 
-**A picture you can rely on** (first the wave on movement, then colour, an automatic gain for any distance and fewer
+My own development is paused for a while after v0.3. The order stays, and you can take any part of it:
+**a picture you can rely on** (first the flashing bars, then colour, an automatic gain for any distance and fewer
 lost lines), then **the latency**: first a
 proven number, then less with every release. The target stays **glass-to-glass at most 20 ms, ideally under 10 ms,
 and 5 ms as the dream.**
