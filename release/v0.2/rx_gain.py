@@ -6,9 +6,12 @@ The logic is the research script that ran on the goggles in drone windows 6 and 
 from AnalG3N sdr/s2_ap_hook.c l.317-536 (g3_rfic_spi_write/read, g3_rfic_scan_templates_once, g3_rfic_save_lut_once,
 g3_set_rx_gain) at commit 0df2675, MIT licence. Credit: the OpenDJI (LAP87) and AnalG3N authors (see NOTICE.md).
 
-usage: python rx_gain.py [--adb ADB] [--T DIR] [--C CLI] read | set N | restore | selftest
+usage: python rx_gain.py [--adb ADB] [--T DIR] [--C CLI] read | set N | restore | dji | selftest
   set N     N = 0..13 -> r25 0 2 4 6 8 14 15 16 17 18 19 20 22 23 (12 = stock 22). The release starts with 0.
-  restore   the stock values of firmware 01.00.1400 (read on the goggles 10.12.2026): LUT 0x16..0x06, shadows
+  dji       in DJI digital mode (after the plain bring-up, or at stop): the firmware's own RX AGC owns the shadows
+            and the live r25 (they vary within seconds), so they are printed as info only and never written; the
+            LUT and gain templates of ours are written back only when not stock. Pass = LUT stock, no template ours.
+  restore   (our mode only, before the plain bring-up) the stock values of firmware 01.00.1400 (read on the goggles 10.12.2026): LUT 0x16..0x06, shadows
             0x16 0x16, gain templates 0x2516/0x2d16, live SPI r25 0x16. No state file, so a later session (the
             stop script) restores the same way.
 Writes, in AnalG3N's order: (1) the 17-word SHARERAM gain LUT (pointer at 0x7126c0e0, default 0x73002e34);
@@ -192,13 +195,54 @@ def do_set(n):
     return readback(r25, [r25] * LUT_LEN)
 
 
+def ours(full):
+    """Gain templates that still carry a value of ours (0x25NN with NN != 0x16)."""
+    return [(a, o25, o2d) for a, o25, o2d in full if is_gain_tpl(o25, o2d) and o25 != 0x2500 | STOCK]
+
+
+def do_dji():
+    """DJI digital mode (after the plain bring-up, or at stop): the firmware's own RX AGC owns the shadows and the live
+    r25, so they are read as info only and never written. Only the LUT (at the pointer it reads now) and gain
+    templates of ours are written, and only when they are not stock. Pass = LUT stock and no template of ours."""
+    la = lut_addr()
+    lut = r32(la, LUT_LEN)
+    lv = [lut.get(la + 4 * i, -1) for i in range(LUT_LEN)]
+    full, _ = scan_templates(r32(TPL0, (TPL1 - TPL0) // 4 + 1))
+    mine = ours(full)
+    c = [w32(la + 4 * i, v) for i, v in enumerate(STOCK_LUT)] if lv != STOCK_LUT else []
+    for a, _, _ in mine:
+        c += [w32(a, 0x2500 | STOCK), w32(a + 4, 0x2d00 | STOCK)]
+    ngain = sum(1 for _, o25, o2d in full if is_gain_tpl(o25, o2d))
+    print(f'dji: LUT @0x{la:08x} {"stock" if lv == STOCK_LUT else "NOT stock"}, gain templates {ngain} '
+          f'(ours {len(mine)}), {len(c)} w32')
+    bad = run_batches(c) if c else 0
+    if c:                            # something was written: read both again
+        la = lut_addr()
+        lut = r32(la, LUT_LEN)
+        lv = [lut.get(la + 4 * i, -1) for i in range(LUT_LEN)]
+        mine = ours(scan_templates(r32(TPL0, (TPL1 - TPL0) // 4 + 1))[0])
+    s = r32(SH[0], 2)
+    c0, c1 = spi_r(0, 0x25), spi_r(1, 0x25)
+    print(f'LUT @0x{la:08x}: ' + ' '.join(f'{v:#x}' for v in lv))
+    print(f'shadows 0x7126c17c/180: {s.get(SH[0], -1):#x} {s.get(SH[1], -1):#x}   (firmware AGC, varies; info only)')
+    print(f'SPI r25 CH0 {c0} CH1 {c1}   (firmware AGC, varies; info only)')
+    print(f'dji check: LUT {"stock" if lv == STOCK_LUT else "NOT stock"}, our gain templates {len(mine)}')
+    diff = []
+    if lv != STOCK_LUT:
+        diff.append(f'LUT {sum(1 for x, y in zip(lv, STOCK_LUT) if x != y)} of {LUT_LEN} words not stock')
+    if mine:
+        diff.append(f'{len(mine)} gain templates still ours')
+    if bad:
+        raise WriteError(f'{bad} write batch(es) failed in DJI mode' + (f'; {"; ".join(diff)}' if diff else ''))
+    return diff
+
+
 def do_restore():
     la = lut_addr()
     full, short = scan_templates(r32(TPL0, (TPL1 - TPL0) // 4 + 1))
     pc = []
-    for a, o25, o2d in full:
-        if is_gain_tpl(o25, o2d) and o25 != 0x2500 | STOCK:
-            pc += [w32(a, 0x2500 | STOCK), w32(a + 4, 0x2d00 | STOCK)]
+    for a, _, _ in ours(full):
+        pc += [w32(a, 0x2500 | STOCK), w32(a + 4, 0x2d00 | STOCK)]
     c = [w32(la + 4 * i, v) for i, v in enumerate(STOCK_LUT)] + [w32(SH[0], STOCK_SH[0]), w32(SH[1], STOCK_SH[1])]
     c += pc + live_cmds(STOCK)
     print(f'restore: LUT, shadows, templates full {len(full)} (back to 0x2516: {len(pc) // 2}) short {len(short)}, '
@@ -212,13 +256,19 @@ def do_restore():
 
 class Sim:
     """Offline goggles for the selftest: memory words, two RFICs with SPI registers, optional faults."""
-    def __init__(self, mem, fail_w=False, stuck=None):
-        self.mem, self.fail_w, self.stuck = dict(mem), fail_w, stuck
+    def __init__(self, mem, fail_w=False, stuck=None, agc=False, ro_lut=False):
+        self.mem, self.fail_w, self.stuck, self.agc, self.ro_lut = dict(mem), fail_w, stuck, agc, ro_lut
         self.spi = [{0x25: STOCK}, {0x25: STOCK}]
+        self.n, self.writes = 0, []
 
     def rd(self, a):
+        self.n += 1
+        if self.agc and a in SH:                     # DJI mode: the firmware AGC moves the shadows and r25
+            return (0x6, 0x28, 0x48)[self.n % 3]
         for ch, (b, _) in enumerate(CH):
             if a == b + 0x18:
+                if self.agc:
+                    return (6, 8, 40, 22)[self.n % 4]
                 return self.spi[ch].get((self.mem.get(b + 0x14, 0) >> 8) & 0x7f, 0)
         return self.mem.get(a, 0)
 
@@ -234,6 +284,9 @@ class Sim:
                 f += 1
                 continue
             a, v = c[1], c[2]
+            self.writes.append((a, v))
+            if self.ro_lut and LUT_DEF <= a < LUT_DEF + 4 * LUT_LEN:
+                continue
             self.mem[a] = v
             for ch, (b, _) in enumerate(CH):
                 if a == b + 0x50 and v == 2:
@@ -280,6 +333,25 @@ def selftest():
     check('restore: LUT stock, templates 0x2516/0x2d16, shadows 0x16, SPI 22/22',
           [g.mem[LUT_DEF + 4 * i] for i in range(LUT_LEN)] == STOCK_LUT and g.mem[TPL0 + 0x100] == 0x2516
           and g.mem[TPL0 + 0x204] == 0x2d16 and g.mem[SH[0]] == 0x16 and [s[0x25] for s in g.spi] == [22, 22])
+    g = sim_goggles()
+    OPT['sim'] = g
+    do_set(0)
+    g.agc, g.writes = True, []
+    check('DJI mode after a lost session (LUT 0, templates ours): dji restores them, passes', do_dji() == [])
+    frame = lambda w: any(a == b + 0x50 and v == 2 for b, _ in CH for a, v in w)   # an SPI write frame
+    check('DJI mode: no shadow write, no SPI write frame; LUT and templates stock again',
+          not any(a in SH for a, _ in g.writes) and not frame(g.writes) and g.mem[TPL0 + 0x100] == 0x2516
+          and [g.mem[LUT_DEF + 4 * i] for i in range(LUT_LEN)] == STOCK_LUT)
+    g.writes = []
+    spi_ctl = {b + o for b, _ in CH for o in (0x10, 0x14, 0x1c, 0x50)}
+    check('DJI mode, all stock, AGC varies: passes, only the SPI read transactions written', do_dji() == []
+          and all(a in spi_ctl for a, _ in g.writes) and not frame(g.writes))
+    g = sim_goggles(ro_lut=True)
+    OPT['sim'] = g
+    do_set(0)
+    g.agc = True
+    g.mem.update({LUT_DEF + 4 * i: 0 for i in range(LUT_LEN)})
+    check('DJI mode, LUT stays 0: dji fails', do_dji() != [])
     OPT['sim'] = sim_goggles(stuck=STOCK)
     check('fault: SPI stays 22 -> set read-back differs', do_set(0) != [])
     OPT['sim'] = sim_goggles(fail_w=True)
@@ -329,6 +401,11 @@ def main():
             bad = do_set(int(args[1]))
         elif args[:1] == ['restore'] and len(args) == 1:
             bad = do_restore()
+        elif args[:1] == ['dji'] and len(args) == 1:
+            bad = do_dji()
+            if bad:
+                print('RESULT DJI FAIL: ' + '; '.join(bad))
+                return 3
         else:
             print(__doc__)
             return 2

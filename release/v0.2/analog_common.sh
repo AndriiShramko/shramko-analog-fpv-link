@@ -221,12 +221,14 @@ dry_gain() { # $1 set|restore|read: canned rx_gain.py replies; dry/rxg_set0.txt,
       else sed -e "s/idx 0 r25 0x0/idx $2 r25 $(printf '%#x' "${RXR25[$2]}")/" -e "s/ 0x0\b/ $(printf '%#x' "${RXR25[$2]}")/g" \
         -e "s/CH0 0 CH1 0/CH0 ${RXR25[$2]} CH1 ${RXR25[$2]}/" "$FX/rxg_set0.txt"; fi; echo "RESULT OK"; return 0;;
     restore:rfail) echo "restore: (dry, does not take)"; sed 1d "$FX/rxg_set0.txt"; echo "RESULT READBACK FAIL: SPI r25 CH0 0 CH1 0, want 22"; return 3;;
-    read:rfail) sed 1d "$FX/rxg_set0.txt"; echo "RESULT READ"; return 0;;
     restore:*) cat "$FX/rxg_restore.txt"; echo "RESULT OK"; return 0;;
-    read:*) cat "$FX/rxg_restore.txt"; echo "RESULT READ"; return 0;;
+    # DJI digital mode: dry/rxg_dji.txt carries the shadows and r25 the stop on the goggles read (11.12.2026 01:04,
+    # firmware AGC: 0x6/0x28 and 6/22); djilut0 / rfail = the LUT still reads 0 in DJI mode (must fail)
+    dji:djilut0|dji:rfail) cat "$FX/rxg_dji_lut0.txt"; return 3;;
+    dji:*) cat "$FX/rxg_dji.txt"; return 0;;
   esac; }
 rxg() { # $1 set N | restore | read: rx_gain.py over adb (adb found the way the bring-up finds it)
-  if dry; then echo "  [dry] (PATH=<adb folder>:\$PATH $PY -X utf8 rx_gain.py --T $T $*)" >&3; dry_gain "$@"; return; fi
+  if dry; then echo "  [dry] (PATH=<adb folder>:\$PATH $PY -X utf8 rx_gain.py --T $T $*)" >&3; dry_gain "$@"; return $?; fi   # bare return in a trap = the pre-trap status
   PATH="$ADBPATH:$PATH" timeout 300 "$PY" -X utf8 "$RXPY" --T $T "$@" 2>&1; }
 rxg_rb() { grep -a 'SPI r25 CH0' "$1" 2> /dev/null | tail -1 | grep -oE 'CH0 [0-9A-Za-z]+ CH1 [0-9A-Za-z]+'; }
 gain_set() { # RX gain index $GAIN before the picture: the read-back must be the table value on both chips, else no picture
@@ -237,12 +239,18 @@ gain_set() { # RX gain index $GAIN before the picture: the read-back must be the
   if [ "$rc" = 0 ] && [ "$g" = "CH0 $want CH1 $want" ]; then
     sum "RX gain: index $GAIN (r25 $want) set, read-back $g OK | $(grep -a '^set idx' "$f" | tr -d '\r' | cut -c1-90)"; return 0; fi
   refuse "RX gain index $GAIN not proven: read-back '${g:-none}' (want CH0 $want CH1 $want), $(grep -a '^RESULT' "$f" | tail -1 | tr -d '\r' | cut -c1-100) (rc $rc): no picture; the stock gain is restored now"; }
-gain_restore() { # $1 label: stock RX gain (rx_gain.py restore); the read-back must be CH0 22 CH1 22
+gain_restore() { # $1 label: OUR mode only (before the plain bring-up): stock RX gain (rx_gain.py restore), read-back 22/22
   local f=$O/rxg_restore_$1.txt g rc; STAGE="RX gain restore"
   rxg restore > "$f"; rc=$?; g=$(rxg_rb "$f")
-  if [ "$rc" = 0 ] && [ "$g" = "CH0 22 CH1 22" ]; then GAINON=0; say "RX gain $1: stock restored, read-back $g"; return 0; fi
-  say "!!! RX gain $1: restore read-back '${g:-none}' ($(grep -a '^RESULT' "$f" | tail -1 | tr -d '\r' | cut -c1-90), rc $rc)"; return 1; }
-gain_read() { rxg read > "$O/rxg_read_$1.txt"; GAINRB=$(rxg_rb "$O/rxg_read_$1.txt"); GAINRB=${GAINRB:-none}; }
+  if [ "$rc" = 0 ] && [ "$g" = "CH0 22 CH1 22" ]; then GAINON=0; sum "RX gain $1 (our mode): stock restored, read-back $g"; return 0; fi
+  sum "!!! RX gain $1 (our mode): restore read-back '${g:-none}' ($(grep -a '^RESULT' "$f" | tail -1 | tr -d '\r' | cut -c1-90), rc $rc)"; return 1; }
+gain_dji() { # $1 label: DJI digital mode (after the plain bring-up, or at stop). The firmware's own RX AGC owns the
+  # shadows and the live r25 (on the goggles they read 6/22, 6/8, 40/22 within seconds), so they are info only and
+  # never written; rx_gain.py dji writes back only the LUT and gain templates of ours. Pass = LUT stock + none ours.
+  local f=$O/rxg_dji_$1.txt rc; STAGE="RX gain check"
+  rxg dji > "$f"; rc=$?
+  GAINRB="$(grep -a '^dji check:' "$f" | tail -1 | tr -d '\r' | cut -c12-80); live $(rxg_rb "$f"), shadows $(grep -a '^shadows' "$f" | tail -1 | tr -d '\r' | awk '{ print $3, $4 }') (firmware AGC, varies)"
+  [ "$rc" = 0 ] && grep -aq '^RESULT OK' "$f"; }
 
 restore_all() { # $1 label: stop our programs, RX gain stock, plain bring-up (words back to STOCK), restore x3, fast 0, plane off
   STAGE="restore"
@@ -251,12 +259,11 @@ restore_all() { # $1 label: stop our programs, RX gain stock, plain bring-up (wo
   local hk=$HOOK9; [ "$NOPONG" = 1 ] && hk=$HOOK8
   bringup "$1" "" "$hk"; step "$1 bring-up" && DIRTY=0
   restore3 "$1"; fast 0; words "$1"; plane_off "$1"
-  if [ "$GAINT" = 1 ]; then gain_read "$1"         # after the bring-up: the gain must still read stock, else once more
-    [ "$GAINRB" = "CH0 22 CH1 22" ] || { gain_restore "${1}_2"; gain_read "${1}_2"; }; fi
+  local pid1 core1 gok=1
+  if [ "$GAINT" = 1 ]; then gain_dji "$1" || gain_dji "${1}_2" || gok=0; fi   # DJI mode now: LUT + templates, once more on a miss
   step "$1 end"
-  local pid1 core1 gok=1; pid1=$(A shell pidof dji_glasses | tr -d '\r'); core1=$(A shell 'ls /blackbox/system/coredump/ | wc -l' | tr -d '\r ')
-  [ "$GAINT" = 1 ] && [ "$GAINRB" != "CH0 22 CH1 22" ] && gok=0
-  sum "restore: words $WSTATE | plane 4 $([ "$PLANE_OK" = 1 ] && echo off || echo 'NOT OFF') | RX gain $([ "$GAINT" = 1 ] && echo "$GAINRB$([ $gok = 1 ] && echo ' (stock)' || echo ' NOT STOCK')" || echo 'not touched') | dji_glasses $pid1 ($([ "$pid1" = "${PID0:-$pid1}" ] && echo same || echo "CHANGED from $PID0")) | crash dumps $core1 ($([ "$core1" = "${CORE0:-$core1}" ] && echo none new || echo "NEW, before $CORE0"))"
+  pid1=$(A shell pidof dji_glasses | tr -d '\r'); core1=$(A shell 'ls /blackbox/system/coredump/ | wc -l' | tr -d '\r ')
+  sum "restore: words $WSTATE | plane 4 $([ "$PLANE_OK" = 1 ] && echo off || echo 'NOT OFF') | RX gain $([ "$GAINT" = 1 ] && echo "$([ $gok = 1 ] && echo stock || echo 'NOT STOCK') (DJI mode: $GAINRB)" || echo 'not touched') | dji_glasses $pid1 ($([ "$pid1" = "${PID0:-$pid1}" ] && echo same || echo "CHANGED from $PID0")) | crash dumps $core1 ($([ "$core1" = "${CORE0:-$core1}" ] && echo none new || echo "NEW, before $CORE0"))"
   if [ "$WSTATE" = STOCK ] && [ "$PLANE_OK" = 1 ] && [ $gok = 1 ]; then sum "RESTORED: DJI digital mode back; service mode and SELinux stay until you power the goggles off"
   else sum "!!! NOT FULLY RESTORED: power the goggles off and on (everything we change is undone by a reboot)"; fi
   CLEAN=1; }
