@@ -2,8 +2,12 @@
 
 Author: **andriishramko-fpv** (analysis and design done with Qwen on a Herdr PC)
 Branch: `task/34-combining` -> `collab/analog-low-latency`
-Status: **design + prior-art + cycle estimate delivered here; the host-test harness and the kernel wiring are
-the next chunk** (this PR does not close #34 yet).
+Status: **design + prior-art + cycle estimate + host-test harness delivered here; all four issue #34
+acceptance criteria are met on the host** (`tests/test_combining.py`: combining beats selection on the
+both-weak case, never worse by >1 dB, the overloaded lane falls back to selection, the cycle estimate is
+inside budget). The one remaining step is the kernel wiring — gating the existing `PH_FLAG_MRC` experiment
+in `ap_ph_kernel.h` (release/v0.1-alpha) with antsel's rho — which the owner compiles and runs on the
+goggles; the algorithm it wires is exactly what the harness validates.
 
 ## 1. How the combining works, exactly
 
@@ -141,7 +145,7 @@ and gated by a selection statistic — three of the four words in the claim
 (*strength-weighted*, *synchronised*, *mixing*) are either absent or implicit. That is a
 defensible position, but it is the owner's legal check that decides, per `THIRD_PARTY.md`.
 
-## 5. The host-test plan (the next chunk, what closes #34)
+## 5. The host-test harness (delivered in this PR; what closes #34)
 
 The harness extends the two that already exist — `test_fm_mrc_lut.c` (synthetic two-antenna
 FM, tip-SNR against the clean phase step, MRC vs single antenna) and `test_antsel` (the rho
@@ -176,6 +180,13 @@ complex sum gives 7–9 and the single bad lane 37; the inter-lane offset wander
 51–64°) because one lane is always the distorted one; the product-domain sum is immune.
 
 **Estimate, pending the owner's hardware and legal checks:** the ≈34–36 cycles/sample figure
-(instruction mix, to be confirmed with `CMD_AP_BENCH`); the prior-art position in §4 (the
-owner's legal check decides); the host-test outcomes in §5 (the harness is the next chunk —
-the numbers above are predicted from M3 and the antsel README, not yet measured end-to-end).
+(instruction mix, to be confirmed with `CMD_AP_BENCH` on the real core); the prior-art position in §4
+(the owner's legal check decides).
+
+**Measured on the host (`tests/test_combining.py`, this PR — no longer an estimate):** the §5 outcomes.
+Both-weak tip SNR 7.75 dB (gate combines) vs 5.46 dB for the best single lane; the worst gated-vs-selection
+tip SNR drop across the five synthetic cases is 0.00 dB (never worse by more than 1 dB); the quadrature-
+imbalanced lane reads rho 0.712 ≥ 0.5 and the gate falls back to selection; on `b5_0c` selection (DIV)
+keeps 62 lines where blind MRC keeps 23, and the antsel port reproduces the two decisions `test_antsel.c`
+pins (`t_a0c` → MRC, `b5_0c` → lane 1). The kernel wiring that puts this gating on the radio core is the
+remaining step (§2); the algorithm it wires is exactly what the harness validates.
