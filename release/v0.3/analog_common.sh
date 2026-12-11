@@ -144,14 +144,14 @@ restore3() { local r; for r in 1 2 3; do A shell "cd $T; $C restore" > "$O/resto
 ph() { # $1 label, $2 phstream args
   A shell "ulimit -c 0; cd $T; timeout 70 $C phstream $2" > "$O/ph_$1.txt" 2>&1
   echo "  ph $1: $(grep -E '^end:' "$O/ph_$1.txt" | tail -1 | grep -oE 'reason=[0-9]+|records=[0-9]+' | tr '\n' ' ')$(grep -oE 'covered_pct=[0-9.]+|trk_rejects=[0-9]+' "$O/ph_$1.txt" | sort -u | tr '\n' ' ')"; }
-arm_check() { # $1 label: 15 s health capture; GOOD = covered >= 88 % and trk_rejects < 100 (the arm lottery)
+arm_check() { # $1 label: 15 s health capture; GOOD = covered >= 88 % and trk_rejects < 1000 (the arm lottery; lane G 11.12: good checks <= 165 rejects, bad >= 7459)
   ph "arm_$1" "0 0x0c 0x140b4000 - secs=15"
   local f="$O/ph_arm_$1.txt" rec cov rej
   rec=$(grep -E '^end:' "$f" | tail -1 | grep -oE 'records=[0-9]+' | cut -d= -f2)
   cov=$(grep -oE 'covered_pct=[0-9.]+' "$f" | tail -1 | cut -d= -f2)
   rej=$(grep -oE 'trk_rejects=[0-9]+' "$f" | tail -1 | cut -d= -f2)
   if [ -z "$rec" ] || [ "$rec" = 0 ]; then ARM=NOSTART
-  elif awk -v c="${cov:-0}" -v r="${rej:-999999}" 'BEGIN { exit !(c >= 88 && r < 100) }'; then ARM=GOOD
+  elif awk -v c="${cov:-0}" -v r="${rej:-999999}" 'BEGIN { exit !(c >= 88 && r < 1000) }'; then ARM=GOOD
   else ARM=BAD; fi
   sum "arm check $1: $ARM (records ${rec:-none}, covered ${cov:-?} %, trk_rejects ${rej:-?})"; }
 cycle() { # $1 label: one bring-up in mode $WANT (plain when the mute-lock did not apply), fast 57000, arm check
