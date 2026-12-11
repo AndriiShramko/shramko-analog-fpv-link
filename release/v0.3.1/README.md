@@ -40,6 +40,9 @@ It is an alpha for the bench. **Do not fly with it.** The latency is not measure
   one summary line per 2 minutes of picture, a writer failure still stops the run at once, and Ctrl-C still restores.
   After 30 minutes the run restarts once, with one short gap.
   LIVE_CHECK: not yet run on the goggles with the drone; tested with the dry run and the host tests only.
+- **Starts right after a power cycle.** v0.2.0 and v0.3.0 refused there after 3 minutes (`dji_glasses not running`),
+  because they looked for DJI's process while SELinux still hid it. The script now asks Android's init for the
+  service state.
 - **Explicit risk acceptance.** A live start needs `--accept-risk` (or `ANALOG_ACCEPT_RISK=1`). Without it the script
   prints a short risk notice and exits with code 2; it does nothing else. `--dry` and `--help` need no acceptance,
   and `analog_stop.sh` never does.
@@ -107,9 +110,9 @@ options. At the end the summary must say `RX gain stock (DJI mode: ...)` and `RE
 
 ## If it refuses to start
 
-- **`dji_glasses not running 3 min after adb came up`**: the goggles look switched off. With the cable plugged in,
-  USB power keeps only adb alive after you press the power button, so the PC still sees them. Press the power
-  button, wait for the DJI screen, then start again.
+- **`dji_glasses not running 3 min after adb came up`**: wait until the goggles show DJI's screen, then start again.
+- **v0.2.0 and v0.3.0 stopped with this right after a power cycle**, with the goggles on: they looked for DJI's
+  process while the goggles' security (SELinux) still hid it. Fixed in v0.3.1.
 
 ## Stop and restore by hand
 

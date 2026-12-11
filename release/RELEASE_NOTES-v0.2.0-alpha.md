@@ -14,6 +14,10 @@ pans, **a wave of lines rolls from bottom to top** as the rows refresh in turn. 
 *A still frame from the decoder's screen buffer (not photographed through the eyepiece): the drone camera looking
 at a test chart on a laptop screen.*
 
+> **Known issue (found 11 December 2026):** this version refuses to start right after the goggles were switched off
+> and on (`REFUSED: dji_glasses not running 3 min after adb came up`), although they are fine. Use
+> [v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha).
+
 ## What changed
 
 - **Receiver gain 0 = the clean picture.** At start the script sets the RX gain index to 0 (chip register r25 from

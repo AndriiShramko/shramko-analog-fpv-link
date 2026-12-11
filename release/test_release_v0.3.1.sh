@@ -191,6 +191,29 @@ if [ "$SEL" = all ] || [ "$SEL" = v031 ] || [ "$SEL" = risk ]; then
   RD=$R
 fi
 
+# the fresh-boot path (11.12.2026): SELinux enforcing, so pidof of DJI's processes is empty while init says running
+c_enf() { ANALOG_DRY_ENFORCING=1 ANALOG_SVC_WAIT_S=0 run enf analog_start.sh --dry --channel R1
+  has "$S" 'SELinux: permissive after' && has "$S" '== LIVE' && has "$S" 'RESTORED:' && has "$S" 'goggles: dji_glasses 977' && ! has "$S" 'REFUSED'; }
+c_svcdown() { ANALOG_DRY_ENFORCING=1 ANALOG_DRY_SVCSTATE=stopped ANALOG_SVC_WAIT_S=0 run svcdown analog_start.sh --dry
+  [ "$RC" = 3 ] && has "$S" 'REFUSED: dji_glasses not running' && ! has "$S" 'SELinux' && ! has "$S" '== LIVE' && ! grep -q 'devmem' "$L"; }
+if [ "$SEL" = all ] || [ "$SEL" = v031 ]; then
+  RD=$R
+  ok "fresh boot (enforcing, pidof empty, init.svc running): SELinux step, LIVE, RESTORED, PID read after it" c_enf
+  ok "init.svc.dji_glasses not running: REFUSED rc 3, no SELinux step, nothing written" c_svcdown
+  ok "fresh boot: analog_stop.sh finds nothing to restore, rc 0" "ANALOG_DRY_ENFORCING=1 ANALOG_SVC_WAIT_S=0 run enfstop analog_stop.sh --dry && has \"\$S\" 'SELinux is enforcing: none of our programs can be running'"
+  rm -rf "$W/neg2"; cp -r "$R" "$W/neg2"; python -X utf8 - "$(cygpath -m "$W/neg2/analog_common.sh" 2> /dev/null || echo "$W/neg2/analog_common.sh")" << 'PY'
+import sys
+p = sys.argv[1]; t = open(p, 'rb').read()
+old = b'[ "$(A shell getprop init.svc.dji_glasses 2> /dev/null | tr -d \'\\r\')" = running ]'
+new = b'[ -n "$(A shell pidof dji_glasses 2> /dev/null | tr -d \'\\r\')" ]'
+assert t.count(old) == 1, t.count(old)
+open(p, 'wb').write(t.replace(old, new))
+PY
+  RD=$W/neg2
+  ok "NEG c_enf fails with the old pidof wait (v0.2 and v0.3's bug)" "! c_enf && has \"\$S\" 'REFUSED: dji_glasses not running'"
+  RD=$R
+fi
+
 if [ -n "${Z:-}" ] && { [ "$SEL" = all ] || [ "$SEL" = v031 ]; }; then
   Z="$Z" bash "$R/source/rebuild.sh" "$W/rebuild" > "$W/rebuild.log" 2>&1
   ok "source/rebuild.sh: hooks, CLIs, daemon r13gw, writer EQUAL ($(grep -c '^EQUAL' "$W/rebuild.log") EQUAL)" "grep -q '^EQUAL  bin/daemon_s2_sdr_daemon_r13gw$' '$W/rebuild.log' && ! grep -q '^DIFF' '$W/rebuild.log'"

@@ -58,6 +58,7 @@ NB=0; DIRTY=0; NOPONG=0; TOUCHED=0; CLEAN=0; HAVE_LOCK=0; STAGE=start; WSTATE=""
 LASTKIND=plain; PLANE_OK=0; GL_DONE=0; FW_HS=""; PID0=""; CORE0=""; F=""; CH=""; LINES=""; SHOWN=0
 DRY_SVC=1; DRY_PERM=1                # dry: goggles already in service mode with SELinux permissive (window 2 start)
 [ "${ANALOG_DRY_FRESH:-0}" = 1 ] && { DRY_SVC=0; DRY_PERM=0; }   # dry: goggles just switched on (stock USB mode)
+[ "${ANALOG_DRY_ENFORCING:-0}" = 1 ] && DRY_PERM=0   # dry: service mode on, but a fresh boot (SELinux enforcing)
 
 dry() { [ "$DRY" = 1 ]; }
 zz() { dry || sleep "$1"; }
@@ -107,7 +108,8 @@ dry_reply() { # canned replies; files in dry/ are copied from the real window 2 
     *" fast 0"*) cat "$FX/fast_0.txt";;
     *" restore"*) cat "$FX/restore.txt";;
     *" ping"*) echo "PONG tick=6881 dump_id=0xc4670000 dump_cfg=0x00130101";;
-    *pidof*) echo 977;;
+    *"getprop init.svc.dji_glasses"*) echo "${ANALOG_DRY_SVCSTATE:-running}";;   # real output on a fresh, enforcing boot
+    *pidof*) [ "$DRY_PERM" = 1 ] && echo 977;;                 # enforcing: our shell cannot see DJI's processes
     *coredump*) echo 5;;
     *"df /data"*) echo "/dev/block/mmcblk0p22    499656 267464    232192  54% /data";;
     *"plane 4 - video"*) printf '\t\tblending : pos: 0-0, order: 0, alpha: 0, alg: 0\n';;
@@ -212,8 +214,11 @@ service_mode() { # adb up (Goggles Link when not), one Goggles 3, dji_glasses ru
   fi
   [ "$(A devices | tr -d '\r' | grep -c "$(printf '\t')device$")" = 1 ] || refuse "more than one adb device: leave only the DJI Goggles 3 connected"
   A shell 'getprop ro.product.device' | tr -d '\r' | grep -q zv902 || refuse "the adb device is not a DJI Goggles 3 (e3t_zv902)"
-  until [ -n "$(A shell pidof dji_glasses 2> /dev/null | tr -d '\r')" ]; do   # sys.boot_completed stays empty on 1400
-    [ $((SECONDS - t0)) -ge 180 ] && refuse "dji_glasses not running 3 min after adb came up: the goggles look switched off (USB power keeps only adb alive): press the power button, wait for the DJI screen, then start again"; sleep 5; done
+  # init's own state, not pidof: right after a power cycle SELinux is enforcing and our root shell cannot see DJI's
+  # processes (pidof comes back empty although the service runs; v0.2 and v0.3 refused there). pidof is used only
+  # after selinux_step. sys.boot_completed stays empty on 1400.
+  until [ "$(A shell getprop init.svc.dji_glasses 2> /dev/null | tr -d '\r')" = running ]; do
+    [ $((SECONDS - t0)) -ge "${ANALOG_SVC_WAIT_S:-180}" ] && refuse "dji_glasses not running 3 min after adb came up: wait for the DJI screen, then start again"; sleep 5; done
   say "adb up, DJI Goggles 3 (e3t_zv902), dji_glasses running"; }
 selinux_step() { # SELinux permissive until power-off: the Goggles Link procedure (one byte, checked before and after)
   STAGE="SELinux"

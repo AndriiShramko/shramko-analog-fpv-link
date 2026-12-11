@@ -33,6 +33,8 @@ Ctrl-C stops and restores. Then switch the goggles off and on. Details: `README.
   picture. Now they run for the whole session (up to 30 minutes per run); the summary line every 2 minutes, the stop
   on a writer failure and the restore on Ctrl-C stay.
   LIVE_CHECK: not yet run on the goggles with the drone; tested with the dry run and the host tests only.
+- **Starts right after a power cycle.** v0.2.0 and v0.3.0 refused there (`dji_glasses not running`) with the goggles
+  on: they looked for DJI's process while SELinux still hid it.
 - **Explicit risk acceptance.** A live start needs `--accept-risk` or `ANALOG_ACCEPT_RISK=1`; without it the script
   prints a short notice and exits 2 without doing anything. `--dry`, `--help` and `analog_stop.sh` need nothing.
 
