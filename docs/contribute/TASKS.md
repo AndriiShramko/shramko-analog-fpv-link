@@ -27,11 +27,11 @@ run on ours, and we post the output in the issue.
 
 | # | Problem | Issue | Level | Your part runs on | Needs our goggles for the proof |
 |---|---|---|---|---|---|
-| 1 | Rolling wave on pans: show whole fields at the panel refresh (compositor route) | [#31](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/31) | pro | PC: a model and a design | yes, a GoPro at the eyepiece |
+| 1 | Rolling wave on pans: check our two-cause model; the compositor route against the tear | [#31](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/31) | pro | PC: a model and a design | yes, a GoPro at the eyepiece |
 | 2 | Colour (NTSC chroma) | [#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20) | pro | PC, recordings in `demod/data` (**good for an AI agent**) | later, live |
 | 3 | Automatic receiver gain for range | [#33](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/33) | heavy | PC: a controller and a simulator (**good for an AI agent**) | yes, a gain sweep |
 | 4 | Both antennas combined in the live stream (MRC) | [#34](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/34) | pro | PC: a C kernel and host tests (**good for an AI agent**) | yes, a live run |
-| 5 | Get back the quarter of the signal lost to the radio's own DMA window | [#35](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/35) | pro | PC: a ring simulator | yes, a drone run |
+| 5 | Get back the quarter of the signal lost to the radio's own DMA window (the main cause of the wave) | [#35](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/35) | pro | PC: a ring simulator | yes, a drone run |
 | 6 | The bring-up lottery: why the radio sometimes dumps at 2x rate | [#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36) | pro | PC: analysis and read-only checks | yes, we run your checks |
 | 7 | Why the samples collapse onto one line when the receiver overloads | [#32](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/32) | heavy | PC, raw dumps in `demod/data/raw-2026-12-11` (**good for an AI agent**) | no |
 | 8 | An independent glass-to-glass latency measurement with a 240 fps camera | [#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37) | heavy | PC: method and tool on synthetic videos (**good for an AI agent**) | yes, we film the stand |
@@ -40,10 +40,13 @@ run on ours, and we post the output in the issue.
 ### What we know about each, in short
 
 **1. Rolling wave ([#31](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/31)).**
-- **Known:** the writer puts rows into the buffer the panel is scanning out, with no second buffer and no vsync. The panel runs at 100.079 Hz (1080 rows in 9.705 ms) while NTSC fields come at 59.94 Hz, so one refresh shows two fields. I am fixing the writer side myself.
-- **Your part:** the route [AnalG3N](https://github.com/0x796935/AnalG3N) uses, whole frames pushed through DJI's compositor. A PC model of three ways to show the picture, with the latency each adds, plus a design.
+- **Known:** a PC model found two causes; neither is confirmed on the goggles yet ([journal](../journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night)).
+  - **The wave:** the 4 ms hole every 16 ms in the capture ring (problem 5) climbs about 10.7 lines per field. 23 % of the rows on screen are 2 or more fields old.
+  - **A tear on top:** the writer draws into the buffer the panel is scanning out (100.079 Hz against 59.94 Hz fields): 29.7 % of refreshes.
+  - **What I am testing:** a ring without the hole plus field-by-field display (`--fsync`). In the model: 0.3 % old rows, no tear, +4.8 ms.
+- **Your part:** an independent model that checks ours, and the route [AnalG3N](https://github.com/0x796935/AnalG3N) uses against the tear: whole frames pushed through DJI's compositor, with its latency compared with `--fsync`.
 - **Start from:** `sdr_plane_out.c` and `plane_core.h` in the [v0.1 release source](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/release/v0.1-alpha/release/v0.1/source/README.md), and [DISPLAY-ROUTE.md](../latency/DISPLAY-ROUTE.md).
-- **Done:** the model shows a moving boundary for today's writer and none for the vsync routes, with the latency of each.
+- **Done:** the model reproduces both causes (or explains where it differs), shows no tear for the vsync routes, and gives the latency of each.
 
 **2. Colour ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)).**
 - **Known:** in `s8_1` and `s8_6` the burst window shows a tone at 3.58 MHz, +10 to +12 dB over its neighbours (a quick check, to confirm). The stream is an int8 discriminator output at 15.36 MS/s, so 3.58 MHz fits; v0.2's smoothing along the line may cut it.
@@ -61,7 +64,7 @@ run on ours, and we post the output in the issue.
 - **Done:** an integer kernel with a cycle estimate, and host tests against selection.
 
 **5. Lost DMA window ([#35](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/35)).**
-- **Known:** a foreign writer owns 25 % of the 245760-step capture ring, which flags 31 % of 1 ms records. A smaller ring inside the clean part gave 0 foreign records of 14200 on our goggles, at +0.75 ms median lag. It has not run with the drone yet, and at 2x rate it can lose a lap.
+- **Known:** a foreign writer owns 25 % of the 245760-step capture ring, which flags 31 % of 1 ms records. The hole this leaves is the main cause of the rolling wave (problem 1). A smaller ring inside the clean part gave 0 foreign records of 14200 on our goggles, at +0.75 ms median lag. It has not run with the drone yet, and at 2x rate it can lose a lap.
 - **Start from:** `s2_ap_hook.c` and `ap_ph_kernel.h` in the v0.1 release source.
 - **Done:** a ring simulator that reproduces 25 % / 31 %, and a reader rule with its lap-loss rate and lag cost.
 
