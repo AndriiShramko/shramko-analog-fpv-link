@@ -6,7 +6,10 @@ Goggles 3, using only the goggles' own radio. No extra receiver, no hardware cha
 was not flyable. v0.3 removes that wave. It reads the radio's samples from a second place ("ring C") that no other part
 of the radio writes into, and it shows each video field whole instead of drawing lines into the picture on screen.
 
-It is an alpha for the bench. **Do not fly with it.** The latency is not proven yet, and it can stop at any moment.
+On 11 December I ran it live on my stand with the drone, twice, and found the picture flyable. Bars of interference
+still flash now and then.
+
+It is an alpha for the bench. **Do not fly with it yet.** The latency is not proven, and it can stop at any moment.
 
 ## What you see
 
@@ -17,12 +20,12 @@ It is an alpha for the bench. **Do not fly with it.** The latency is not proven 
   drone's on-screen text (DISARMED, temperature, battery) are sharp; under 1 % of the lines are noisy.
 - A narrow band of white and black stripes on the right edge of the picture. It is a fixed row scale that we use
   when we film the eyepiece with a camera to measure. It is part of this build.
+- Now and then fat or thin bars flash at different places on the screen (see the limits below).
 - DJI's own menu layer may stay on top of the picture.
 
-![v0.1 through the eyepiece (stock gain, noisy): 12 frames from 60 s of video, drone on R1 5658 MHz, NTSC](../../docs/journal/img/2026-12-10-release-v0.1-left-eyepiece.jpg)
+![A bench frame through the right eyepiece at receiver gain 0: the drone camera's picture with its on-screen text](../../docs/journal/img/2026-12-11-gain0-clean-frame.png)
 
-v0.1 for comparison (stock receiver gain): 12 frames from one minute, filmed with a GoPro through the eyepiece (the
-file name says "left"; it was the right eyepiece). A v0.2 picture from the release check will be added here.
+A bench frame at receiver gain 0, filmed with a GoPro through the eyepiece (11 December, black and white).
 
 More pictures from the bench, filmed through the eyepiece with a GoPro:
 
@@ -75,8 +78,11 @@ daemon r12 into the real writer `366476f0` on the right eyepiece, filmed with a 
 
 The v0.3 package ran on the goggles without the drone on 11 December (`--channel R1 --minutes 1`). Ring C showed
 foreign 0.0 % and coverage about 94 %. The gain read back 0/0, LIVE said "ring c, writer fsync", and the run ended
-`RESTORED`. The arm needed 3 bring-ups, which is why v0.3 now allows 6. Its first live check with the drone is next,
-and its result will be added here.
+`RESTORED`. The arm needed 3 bring-ups, which is why v0.3 now allows 6.
+
+Live with the drone (11 December, channel R1), first run of 15 minutes: ready after 4 bring-ups (188 s), 7.7 minutes
+of drone signal at about 8970 video lines per second, capture coverage about 83 % while the drone was on, foreign
+records 0.0 % in every second, `RESTORED` at the end. A second run of 20 minutes armed after 3 bring-ups.
 
 ## What changed in v0.2 (11 December 2026, still in v0.3)
 
@@ -127,9 +133,10 @@ are copied from that session.
   35-55 ms after the flash (median about 48 ms), but the probe caught it on only 19 % of the flashes and our test
   needs 25 %, so this is not a measurement yet. That was the v0.2 path. The whole-field writer of v0.3 adds about 5 ms
   (PC model), and the v0.3 path has not been measured. The target now is 30-50 ms; the project goal is 20 ms or less.
-- **v0.3 has not run with the drone yet.** Ring C and the whole-field writer ran on the goggles only without the
-  drone (ring C capture on 10 December; the synthetic pan and this package's own check on 11 December).
-- **About 7 % of the radio's samples are not captured** (ring C coverage 93 %, the same as the old ring).
+- **Fat and thin bars flash now and then**, at different places. In them I seem to see a mirrored piece of the
+  picture from another part of the frame. Help wanted: [the open tasks (#28)](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+- **Part of the radio's samples is not captured:** ring C coverage was about 93 % without the drone and about 83 %
+  while its signal was on.
 - **Range: gain 0 is tuned for a drone within a few metres.** Far away the signal is weaker and gain 0 may be too
   low. If the picture gets noisy or drops at a distance, try a higher index (`--gain 3`, `--gain 6`, ... up to 13;
   12 is DJI's own value) and tell me what worked. An automatic gain is planned.
@@ -139,11 +146,13 @@ are copied from that session.
   your camera. The script checks up to the 3 strongest channels for video lines and takes the first
   that has them; if none does, it stops with `NO VIDEO`. Then use `--channel` or `--freq` with your camera's
   channel.
-- **The arm lottery.** After each radio bring-up the capture lands in a good or a bad state at random. On 10
-  December it was bad, bad, good. On 11 December the v0.3 check was the same: 52.3 % and 52.4 % coverage, then 93.7 %.
-  The start script checks this after every bring-up, prints one line per bad try with the time so far, and tries up
-  to 6 bring-ups (about 45 s each). If all 6 are bad, it stops and restores: stop and start again (power the
-  goggles off and on if it repeats).
+- **The arm lottery.** After each radio bring-up the capture lands in a good or a bad state at random. The start
+  script checks this after every bring-up (good: coverage 88 % or more and fewer than 1000 tracker rejects), prints
+  one line per bad try with the time so far, and tries up to 6 bring-ups (about 45 s each; it usually arms within
+  4). If all 6 are bad, it stops and restores: start again (power the goggles off and on if it repeats). Starting
+  with the drone already powered may make the worst state more likely (seen 2 times of 2, not proven): start analog
+  first, then power the drone.
+  [#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)
 - **Right eyepiece only** (display VOP 0), see above.
 - **NTSC works; PAL is not shown with this build.** On 9 December the decoder locked a PAL camera as NTSC. Set your
   camera to NTSC for now.
@@ -190,7 +199,8 @@ are copied from that session.
 2. Check the PC side without goggles: `bash analog_start.sh --dry`. It prints every command it would send and
    answers with real goggles output from 10 and 11 December; it must end with `RESTORED`.
 3. Switch the goggles on and wait until DJI's screen is up (about a minute). Connect them to the PC by USB.
-4. Switch the camera and video transmitter on, lowest power, set to NTSC.
+4. Have the camera and video transmitter ready, lowest power, set to NTSC, still switched off. With `--channel` power
+   them when the script says `== LIVE`; without it, when it says `radio ready` (the scan needs the signal).
 5. Run `bash analog_start.sh` (or `bash analog_start.sh --channel R1` to skip the scan, or `--freq 5658`).
    - If the goggles are not in service mode yet, Shramko Goggles Link turns it on; follow its window if it asks.
    - Then about 2-7 minutes: SELinux step, firmware check, up to 6 radio bring-ups (about 45 s each), the channel
@@ -243,8 +253,8 @@ Want to help beyond a report? The [contributor guide](../../docs/contribute/READ
 | `SHA256SUMS.txt` | the hash of every file; the start script refuses to run when a program or the bring-up differs |
 
 The programs in `bin/` and `bringup/` are copies of the exact files that ran on the goggles. The daemon r12,
-the control program b9 and the hook r9 ran with the drone (10 and 11 December). The hook r13 and the control program b13
-ran on the goggles without the drone (10 December). The writer `366476f0` ran in the goggles self-test (11 December).
+the control program b9 and the hook r9 ran with the drone (10 and 11 December). The hook r13, the control program b13
+and the writer `366476f0` ran live with the drone on 11 December.
 Their SHA-256: daemon r12 `3fb90f6d...`, control program b13 `79c23d38...`, control program b9 `411790f7...`, writer
 `366476f0...`, hook r13 `3e8b6c1b...`, hook r9 `de231250...`, hook r8b `a7bf7ef1...`, bring-up script `45ab2e88...`
 (full values in `SHA256SUMS.txt`). Their source is in `source/`: `bash source/rebuild.sh` (zig 0.17.1) builds the
