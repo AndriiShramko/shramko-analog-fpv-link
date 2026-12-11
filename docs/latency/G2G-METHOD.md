@@ -136,6 +136,24 @@ response put 0–1 of the 40 null medians below its own (p 0.024–0.049), while
 eyepiece control put 9–16 below (p 0.24–0.39). 0.10 sits in the middle of that gap, four times
 the margin away from the noise side. This is a *secondary* gate: the overall false-positive bound
 is set by test (b), at most 1/41 ≈ 0.024, so loosening this one does not loosen the refusal.
+**That bound is theoretical, not measured:** it holds only if the real schedule and the 40
+shifted schedules are exchangeable under the null — the U(0.3, 3 s) shift fully decorrelates any
+within-window relation, and the dithered schedule breaks periodic re-alignment. It is a
+per-clip upper bound under that argument, not an empirically established false-positive rate.
+
+> **The gate is "fast AND causal" — a slow true response is refused (important limitation).**
+> Test (c) ranks the real median against shifted schedules whose medians sit near the middle of
+> the 250 ms window (≈ 125 ms), so a genuine response must also be *faster* than that null.
+> Measured on synthetic clips: 45–50 ms pass (p 0.024–0.049), **60 ms is refused** (p 0.122),
+> and 100–200 ms refuse (p 0.24–0.61). So a genuinely slow link — anything slower than
+> ≈ 55–60 ms — is reported `NO RESPONSE`. That is a deliberate false negative in the safe
+> direction ("a wrong number costs more than no number"), but it must not be misread as "the
+> eyepiece did not respond": the gate answers "clustered **and** faster than ≈ 125 ms", not
+> merely "causal". The intended measurement target is 20–50 ms (owner goal ≤ 20 ms; first
+> flyable release a clean 30–50 ms); inside that range the gate is comfortably sensitive. The
+> fuller statistical limitations (exchangeability assumptions behind the 1/41 bound, threshold
+> provenance, effective null sample, pooled rise/fall latencies) are recorded in
+> [STATISTICAL-LIMITATIONS.md](STATISTICAL-LIMITATIONS.md).
 
 > **Why the window is 250 ms wide (the known caveat).** The main-branch `rig_analyze.py` gate
 > can reject a true slow response from about 37 ms: it required the real median to be below
@@ -200,7 +218,8 @@ directory. Recorded results of exactly these commands are in the handover
 `VERIFICATION.md` for this task.
 
 **Read the outcome as:** *the tool recovers known synthetic delays and refuses non-causal
-clips.* It says nothing about the real goggles until a real clip is analysed.
+clips.* It says nothing about the real goggles until a real clip is analysed; the actual
+v0.3.1-alpha glass-to-glass latency remains **unmeasured**.
 
 ## 9. When the real clip arrives
 
