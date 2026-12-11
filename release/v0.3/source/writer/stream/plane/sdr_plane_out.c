@@ -108,8 +108,12 @@ static struct {
     uint64_t flash_next;
     pc_front_t fr;
     int flip, flip_whole, flip_pol, probe;      /* round 6: --flip HOLD,DITHER[,whole]; --probe (rows probe process) */
+    int fsync, fs_h, fs_need;       /* 2026-12-11 --fsync (plane_core.h pc_fsync_*): field-synchronous buffers */
+    pc_fsync_t fs;
+    uint32_t fs_push_err, fs_logged;
     uint32_t flip_hold_us, flip_dither_us, flip_k, flip_rng, flip_wr[NPOP], n_flip_wr;
     uint64_t flip_next;
+    int flip_static, probe_roi_set, probe_roi_a, probe_roi_b, probe_aim_s;   /* round 8 */
     int flip_band_set, flip_band_a, flip_band_b, flip_y0, flip_y1;   /* round 7: --flip-band A,B (percent of dst_h); rows [y0, y1) */
     uint32_t dry_scan_writes;      /* --dry-run: renders into a buffer held or possibly scanned (C4 check) */
     const char *shm_path, *log_path;
@@ -473,6 +477,41 @@ static void front_rows(fb_t *f) {
     uint64_t nn = mono_ns();
     if (newest && nn > newest && A.n_fage < NPOP) A.fage_us[A.n_fage++] = (uint32_t)((nn - newest) / 1000u);
 }
+/* --fsync (2026-12-11, research/wave-2026-12-11): field n goes into a buffer the panel does not scan, is pushed once its
+ * write front reaches fs_need (the rest of the field then arrives before the scan reaches it) and is finished in place.
+ * Free = no VOP holds it and it popped at least one panel period ago (C4, as pc_pick). */
+static void fsync_step(void) {
+    if (!shm_ready()) return;
+    int h = A.g.src_h;
+    if (h != A.fs_h) {
+        uint32_t P = A.pace.P ? A.pace.P : PC_PACE_HOLD_UNKNOWN;
+        pc_fsync_cfg_t c = { h, h == 288 ? 64000u : 63556u, (uint32_t)((uint64_t)P * 1083u / 1100u), 1500u, 0u };
+        A.fs_h = h; A.fs_need = pc_fsync_need(&c); pc_fsync_init(&A.fs);
+        lg("fsync: %d rows per field, push at row %d (panel %u us, active scan %u us, jitter %u us)", h, A.fs_need, P,
+           c.scan_us, c.jit_us);
+    }
+    uint64_t t = now_us(), hold = pc_pace_hold(&A.pace), newest = 0;
+    uint32_t fm = 0, *ap[MAX_BUF]; uint8_t *lu[MAX_BUF];
+    for (int i = 0; i < A.nfb; i++) {
+        uint64_t tf = __atomic_load_n(&A.fb[i].t_free_us, __ATOMIC_ACQUIRE);
+        ap[i] = A.fb[i].applied; lu[i] = A.fb[i].va;
+        if (__atomic_load_n(&A.fb[i].refs, __ATOMIC_ACQUIRE) == 0 && (!tf || (t >= tf && t - tf >= hold))) fm |= 1u << i;
+    }
+    uint32_t pu = A.fs.pushes, co = A.fs.complete;
+    int b = pc_fsync_pass(&A.fs, A.fs_need, &A.g, A.m, &A.ft, ap, lu, A.nfb, fm, A.line, &newest);
+    if (b < 0) return;
+    if (push(&A.fb[b])) { A.fs_push_err++; return; }
+    if (A.fs_logged < 1200u) {                              /* per pushed field: the writer log of self-test 2b */
+        A.fs_logged++;
+        lg("fsync push: field %u buf %d seq %u row %d (%s) t %llu us", A.fs.fields, b, A.fb[b].seq, A.ft.last_row,
+           A.fs.pushes != pu ? "at need" : A.fs.complete != co ? "complete" : "?", (unsigned long long)(t - g_t0));
+    }
+}
+static void report_fsync(const char *when) {
+    lg("fsync[%s]: fields %u, pushed at row >= %d: %u, pushed complete: %u, passes without a free buffer %u, push errors %u, "
+       "pops %u", when, A.fs.fields, A.fs_need, A.fs.pushes, A.fs.complete, A.fs.nofree, A.fs_push_err, A.popped);
+}
+
 static void report_front(const char *when) {
     static uint32_t age[NPOP];
     uint32_t na = A.n_fage > NPOP ? NPOP : A.n_fage;
@@ -564,8 +603,11 @@ static void flip_do(fb_t *f) {
         uint64_t P = A.pace.P, x = t1 >= A.pace.phase ? (t1 - A.pace.phase) % P : (P - (A.pace.phase - t1) % P) % P;
         snprintf(ph, sizeof ph, "%llu us of %u", (unsigned long long)x, A.pace.P);
     } else snprintf(ph, sizeof ph, "- (no pop grid)");
-    lg("flip %u: mono %llu us pol %+d written %u us, late %lld us, panel phase %s", A.flip_k++, (unsigned long long)t1,
-       A.flip_pol, d, (long long)(t1 - sched), ph);
+    /* round 8: row y of the band is written at about T0 + (y - y0) x rate (top to bottom, one pass) */
+    int nr = A.flip_y1 - A.flip_y0 > 0 ? A.flip_y1 - A.flip_y0 : 1;
+    lg("flip %u: mono %llu us pol %+d written %u us, late %lld us, panel phase %s, rows %d-%d at %u ns/row", A.flip_k++,
+       (unsigned long long)t1, A.flip_pol, d, (long long)(t1 - sched), ph, A.flip_y0, A.flip_y1 - 1,
+       (uint32_t)((uint64_t)d * 1000u / (uint32_t)nr));
     A.flip_next = pc_flip_next(sched, A.flip_hold_us, A.flip_dither_us, &A.flip_rng);
 }
 static void report_flip(void) {
@@ -581,6 +623,17 @@ static void report_flip(void) {
 /* --probe [path] (round 6): a separate process (copy the binary as sdr_rows_probe so pidof tells it from the writer)
  * maps the rows read only (no waiter count, so it polls every --batch-us) and logs every transition of the ROI rows
  * (plane_core.h pc_probe_*) on CLOCK_MONOTONIC, the clock of the writer's flip lines. No HAL, no display. */
+#ifndef MAP_PRIVATE
+#define MAP_PRIVATE 2
+#endif
+#ifndef MAP_ANONYMOUS
+#define MAP_ANONYMOUS 0x20
+#endif
+static void probe_log_ev(const pc_probe_ev_t *e, uint32_t *k, const char *tag) {   /* tag " aim" before " cal" */
+    lg("probe %u: mono %llu us rows %d-%d (seq %u sync %llu) pol %+d level %.1f -> %.1f, row S %.1f%s%s", (*k)++,
+       (unsigned long long)(e->t_ns / 1000u), e->row, e->row + PC_PROBE_CONF - 1, e->seq, (unsigned long long)e->sync,
+       e->pol, (double)e->from, (double)e->to, (double)e->s, tag, e->cal ? " cal" : "");
+}
 static int probe_main(void) {
     int fd = open(A.shm_path, O_RDONLY | O_CLOEXEC);
     if (fd < 0) { lg("probe: open %s: errno %d", A.shm_path, errno); return 1; }
@@ -594,24 +647,66 @@ static int probe_main(void) {
     pc_probe_ev_t ev[64];
     int h = 0;
     uint32_t k = 0;
-    uint64_t t_end = g_t0 + (uint64_t)A.seconds * 1000000u;
+    uint64_t t_end = g_t0 + (uint64_t)A.seconds * 1000000u, t_aim = ~0ull;
+    pc_aim_s_t *ab = NULL;
+    int acap = 0;
+    if (A.probe_aim_s) {                       /* ~9400 ROI rows/s at 70 % of h; 15000/s of headroom */
+        acap = A.probe_aim_s * 15000;
+        void *q = mmap(0, (size_t)acap * sizeof(pc_aim_s_t), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        if (q == MAP_FAILED) { lg("probe aim: mmap %d rows: errno %d", acap, errno); munmap(mp, sizeof(sdr_rows_shm_t)); return 1; }
+        ab = q;
+    }
     lg("probe: %s mapped read-only, magic %08x h %u writer_pid %u; %s, %d %% of the swing, %d rows to confirm, poll %d us",
        A.shm_path, m->magic, m->h, m->writer_pid, A.flip_whole ? "whole (row mean)" : "split (left - right)",
        PC_PROBE_PCT, PC_PROBE_CONF, A.batch_us);
+    static pc_tpl_save_t ts;                   /* round 8 review: templates of the aim's height (h 0: none yet) */
+    pc_hwatch_t hw = { 0, 0 };
     while (!A.stop && now_us() < t_end) {
         uint32_t mh = m->h;
         if (m->magic != SDR_ROWS_MAGIC || mh < 1 || mh > SDR_ROWS_H_MAX) { sleep_us(10000); continue; }
-        if ((int)mh != h) { h = (int)mh; pc_probe_init(&p, h, A.flip_whole); lg("probe: h %d, ROI rows %d-%d", h, p.r0, p.r1 - 1); }
+        pc_probe_ev_t he;
+        int hs = pc_probe_h(&p, &hw, &ts, m, (int)mh, now_us() * 1000u, A.flip_whole, A.probe_roi_a, A.probe_roi_b, &he);
+        if (hs == PC_H_PEND_START)
+            lg("probe: h %u seen (h %d now): re-init only if it lasts %u ms, no rows read meanwhile", mh, h,
+               (unsigned)(PC_PROBE_H_DEBOUNCE_NS / 1000000u));
+        if (hs == PC_H_PEND_START || hs == PC_H_PEND) { sleep_us((uint64_t)A.batch_us); continue; }
+        if (hs == PC_H_BLIP) {
+            lg("probe: h back to %d after %llu us (blip): template %s, levels kept, the span is a hole", h,
+               (unsigned long long)((he.t2_ns - hw.t) / 1000u), p.tpl ? "kept" : "none");
+            lg("probe hole: mono %llu us to %llu us (%llu us without ROI rows)", (unsigned long long)(he.t_ns / 1000u),
+               (unsigned long long)(he.t2_ns / 1000u), (unsigned long long)((he.t2_ns - he.t_ns) / 1000u));
+        }
+        if (hs >= PC_H_NEW) {
+            h = p.h;
+            lg("probe: h %d, ROI rows %d-%d (%d-%d %%)", h, p.r0, p.r1 - 1, A.probe_roi_a, A.probe_roi_b);
+            if (hs == PC_H_NEW_KEPT) lg("probe: template kept (h %d = aim h): %d rows used", h, ts.rows_used);
+            if (hs == PC_H_NEW_DROPPED)
+                lg("probe: template dropped (h %d, aim h %d): halves detector until h %d returns", h, ts.h, ts.h);
+            if (ab) { p.ab = ab; p.acap = acap; t_aim = now_us() + (uint64_t)A.probe_aim_s * 1000000u;
+                      lg("probe aim: storing ROI rows for %d s (cap %d rows), mono %llu us to %llu us", A.probe_aim_s, acap,
+                         (unsigned long long)(t_aim - (uint64_t)A.probe_aim_s * 1000000u), (unsigned long long)t_aim); }
+        }
         int n = pc_probe_pass(&p, m, ev, 64);
+        if (p.ab && now_us() >= t_aim) {
+            static pc_probe_ev_t ea[512];
+            pc_aim_rep_t rp;
+            int na = pc_aim_finish(&p, &rp, ea, 512);
+            lg("probe aim: %d rows stored, ROI %d rows, template rows used %d (swing >= %.0f), swinging > 60 codes %d, "
+               "swing p50 %.1f max %.1f codes; %d aim events (replayed)", rp.n, rp.rows_roi, rp.rows_used,
+               (double)PC_PROBE_SWING, rp.rows_60, (double)rp.swing_p50, (double)rp.swing_max, na);
+            for (int r = p.r0; r < p.r1; r++)
+                if (p.tuse[r]) lg("probe aim row %d: swing %.1f", r, (double)p.swing[r]);
+            for (int i = 0; i < na; i++) probe_log_ev(&ea[i], &k, " aim");
+            munmap(ab, (size_t)acap * sizeof(pc_aim_s_t)); ab = NULL;
+            pc_tpl_save(&p, &ts);
+            lg("probe: template saved for h %d (%d rows used): kept over height blips < %u ms, restored when h %d returns",
+               ts.h, ts.rows_used, (unsigned)(PC_PROBE_H_DEBOUNCE_NS / 1000000u), ts.h);
+        }
         for (int i = 0; i < n; i++) {
             if (ev[i].kind == 1)
                 lg("probe hole: mono %llu us to %llu us (%llu us without ROI rows)", (unsigned long long)(ev[i].t_ns / 1000u),
                    (unsigned long long)(ev[i].t2_ns / 1000u), (unsigned long long)((ev[i].t2_ns - ev[i].t_ns) / 1000u));
-            else
-                lg("probe %u: mono %llu us rows %d-%d (seq %u sync %llu) pol %+d level %.1f -> %.1f, row S %.1f%s", k++,
-                   (unsigned long long)(ev[i].t_ns / 1000u), ev[i].row, ev[i].row + PC_PROBE_CONF - 1, ev[i].seq,
-                   (unsigned long long)ev[i].sync, ev[i].pol, (double)ev[i].from, (double)ev[i].to, (double)ev[i].s,
-                   ev[i].cal ? " cal" : "");
+            else probe_log_ev(&ev[i], &k, "");
         }
         sleep_us((uint64_t)A.batch_us);
     }
@@ -852,6 +947,8 @@ static void usage(void) {
     dprintf(2,
         "usage: sdr_plane_out (--pattern | --shm [path]) [options]   (--shm default " SDR_ROWS_PATH ")\n"
         "  --front             push one buffer once, then draw into it in place (T7)\n"
+        "  --fsync             with --shm: one buffer per field, pushed when the rest of the field arrives before the\n"
+        "                      scan (no tear; +5 ms mean row age vs --front; needs --bufs >= 3, default 4)\n"
         "  --log-pop           pop period / jitter, push->pop, row age, every 2 s and at exit\n"
         "  --seconds N         watchdog, default 30 (1..3600)\n"
         "  --vops M            VOP mask, default 1 (VOP0 drives both eyes); 3 = both VOPs\n"
@@ -882,6 +979,10 @@ static void usage(void) {
         "  --flip-band A,B     only rows A-B %% of the height flip (default 40,60 split, 0,100 whole); the rest grey\n"
         "  --probe [path]      rows probe, own process, shm read only: 'probe k: mono T1 us rows ...' per transition of\n"
         "                      ROI rows 35-65 %%; --probe-whole for --flip ...,whole; polls every --batch-us\n"
+        "  --probe-roi A,B     (round 8) probe ROI rows A-B %% of h (default 35,65; aim runs use 15,85)\n"
+        "  --probe-aim S       (round 8) first S s (1..60) store the ROI rows, then learn a column template per row\n"
+        "                      (writer --flip 500,0 meanwhile), replay them ('... aim' events), detect with it after\n"
+        "  --flip-static       (round 8) with --flip: show the pol +1 fill (aim pattern) and never flip\n"
         "  --dry-run           no HAL, no display: memory buffers + simulated 100 Hz pops\n");
 }
 
@@ -923,6 +1024,7 @@ int main(int argc, char **argv) {
         else if (v && !strcmp(a, "--wrb-dump")) { A.wrb_n = atoi(v); A.tearcheck = 1; i++; }
         else if (v && !strcmp(a, "--dump-dir")) { A.dump_dir = v; i++; }
         else if (!strcmp(a, "--ruler")) A.ruler = 1;
+        else if (!strcmp(a, "--fsync")) A.fsync = 1;
         else if (v && !strcmp(a, "--flash")) { A.flash_s = atoi(v); i++; }
         else if (v && !strcmp(a, "--flip")) {             /* HOLD_MS,DITHER_MS[,whole] */
             char *e; A.flip = 1; mode++; i++;
@@ -938,6 +1040,13 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(a, "--probe")) { A.probe = 1; mode++; A.shm_path = SDR_ROWS_PATH; if (v && v[0] != '-') { A.shm_path = v; i++; } }
         else if (!strcmp(a, "--probe-whole")) A.flip_whole = 1;
+        else if (!strcmp(a, "--flip-static")) A.flip_static = 1;          /* round 8: aim pattern, no flips */
+        else if (v && !strcmp(a, "--probe-aim")) { A.probe_aim_s = atoi(v); i++; if (A.probe_aim_s < 1 || A.probe_aim_s > 60) A.probe_aim_s = -1; }
+        else if (v && !strcmp(a, "--probe-roi")) {        /* A,B percent of h (round 8) */
+            char *e; A.probe_roi_set = 1; i++; A.probe_roi_a = (int)strtol(v, &e, 10);
+            A.probe_roi_b = *e == ',' ? (int)strtol(e + 1, &e, 10) : -1;
+            if (*e) A.probe_roi_b = -1;
+        }
         else if (v && !strcmp(a, "--order")) { A.order = atoi(v); i++; }
         else if (v && !strcmp(a, "--restore-order")) { A.restore_order = atoi(v); i++; }
         else if (v && !strcmp(a, "--ts")) { A.ts_mode = !strcmp(v, "now"); i++; }
@@ -955,10 +1064,14 @@ int main(int argc, char **argv) {
         (A.flip && (!A.front || A.flash_s || A.tearcheck || A.flip_hold_us < 20000u || A.flip_hold_us > 5000000u ||
                     A.flip_dither_us > 1000000u)) ||
         (A.flip_band_set && (!A.flip || A.flip_band_a < 0 || A.flip_band_b > 100 || A.flip_band_b - A.flip_band_a < 5)) ||
-        (A.probe && (A.front || A.flash_s || A.batch_us < 100 || A.batch_us > 20000))) {
+        (A.probe && (A.front || A.flash_s || A.batch_us < 100 || A.batch_us > 20000)) ||
+        (A.flip_static && !A.flip) ||
+        (A.fsync && (!A.shm_path || A.pattern || A.front || A.flip || A.probe || A.flash_s || A.tearcheck || A.nbuf < 3)) || A.probe_aim_s < 0 || (A.probe_aim_s && !A.probe) ||
+        (A.probe_roi_set && (!A.probe || A.probe_roi_a < 0 || A.probe_roi_b > 100 || A.probe_roi_b - A.probe_roi_a < 10))) {
         usage();
         return 2;
     }
+    if (!A.probe_roi_set) { A.probe_roi_a = 35; A.probe_roi_b = 65; }
     if (A.flip && !A.flip_band_set) { A.flip_band_a = A.flip_whole ? 0 : 40; A.flip_band_b = A.flip_whole ? 100 : 60; }
     /* round 7: the loop-test logs (--flip, --probe) start empty each run (r9c: 282 flips of two runs in one file) */
     if (A.log_path) A.logfd = open(A.log_path, O_WRONLY | O_CREAT | (A.flip || A.probe ? O_TRUNC : O_APPEND) | O_CLOEXEC, 0644);
@@ -979,7 +1092,7 @@ int main(int argc, char **argv) {
     }
 
     lg("sdr_plane_out: mode %s%s%s, %d s, vops 0x%x, %dx%d, %d bufs, margin %d us, pid %d, core dumps %s",
-       A.flip ? "flip" : A.pattern ? "pattern" : "shm", A.front ? "+front" : "", A.dry ? " DRY-RUN (no HAL)" : "", A.seconds, A.vops,
+       A.flip ? "flip" : A.pattern ? "pattern" : "shm", A.front ? "+front" : A.fsync ? "+fsync" : "", A.dry ? " DRY-RUN (no HAL)" : "", A.seconds, A.vops,
        A.dst_w, A.dst_h, A.front ? 1 : A.nbuf, A.margin_us, (int)getpid(),
        g_core_rc == 0 ? "off (RLIMIT_CORE 0/0)" : "NOT off (prlimit64 failed)");
     if (A.shm_path && shm_open_map()) { lg("exit: no shm"); return 1; }
@@ -1017,6 +1130,7 @@ int main(int argc, char **argv) {
            A.flip_whole ? "whole black/white" : "split (left/right halves swap)", A.flip_rng, A.g.cw, A.flip_y0,
            A.flip_y1 - 1, A.flip_band_a, A.flip_band_b, A.g.cw * (A.flip_y1 - A.flip_y0), PC_GREY);
         A.flip_next = pc_flip_next(now_us() + 500000u, A.flip_hold_us, A.flip_dither_us, &A.flip_rng);
+        if (A.flip_static) { A.flip_next = ~0ull; lg("flip: --flip-static: aim pattern (the pol +1 fill), no flips"); }
     }
     A.wrb_next = g_t0 + 1000000u;
     A.wrb_gap = A.wrb_n ? (uint64_t)(A.seconds > 2 ? A.seconds - 2 : 1) * 1000000u / (uint64_t)A.wrb_n : 0;
@@ -1052,6 +1166,11 @@ int main(int argc, char **argv) {
             if (t >= A.flip_next) { flip_do(target); continue; }
             uint64_t w = A.flip_next - t;
             sleep_us(w > 2000u ? 2000u : w);
+            continue;
+        }
+        if (A.fsync) {
+            if (shm_wait(&seen, (uint64_t)A.batch_us)) fsync_step();
+            if (t >= next_freport) { report_fsync("2s"); next_freport = t + 2000000u; }
             continue;
         }
         if (A.front) {
@@ -1129,6 +1248,7 @@ int main(int argc, char **argv) {
 out:
     if (A.log_pop) report_pop("final");
     if (A.front && A.m) report_front("final");
+    if (A.fsync) report_fsync("final");
     if (A.flash_s) lg("flash: %u flash(es) every %d s", A.flash_k, A.flash_s);
     if (A.flip) report_flip();
     if (A.wrb_n)

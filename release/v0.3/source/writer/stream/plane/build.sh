@@ -22,7 +22,7 @@ STUBF="$TGT -O1 -fPIC -ffreestanding -fno-builtin -nostdlib -shared -Wno-incompa
 LDF="-nostdlib -fPIE -pie -Wl,--dynamic-linker=/system/bin/linker64 -Wl,--hash-style=both -Wl,-z,now -Wl,-z,relro -Wl,--no-undefined -Wl,--as-needed"
 LIBS="$OUT/stub/libc.so $OUT/stub/libdl.so"
 
-for prog in laneC_hello sdr_plane_out; do
+for prog in laneC_hello sdr_plane_out laneC_clk; do
   [ -f "$prog.c" ] || continue
   "$Z" -m ziglang cc $CF $LDF -o "$OUT/$prog" crt_bionic.c "$prog.c" $LIBS
   "$PY" -P elfcheck.py "$OUT/$prog" "$OUT/stub/libc.so" "$OUT/stub/libdl.so"

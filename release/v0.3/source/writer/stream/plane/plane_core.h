@@ -137,12 +137,19 @@ static void pc_scale_row(const pc_geom_t *g, const uint8_t *src, uint8_t *line) 
 /* Copy every shm row whose seq differs from applied[r] onto its field's dst rows. ft == NULL: every row as field 0
  * (plain line doubling, no overlap). With ft, rows not yet classified wait for the next pass. Returns rows copied;
  * *newest_t = largest row_t_ns copied. */
+static int pc_apply_shm_lim(const pc_geom_t *g, const sdr_rows_shm_t *m, const pc_fields_t *ft, uint32_t *applied,
+                            uint8_t *luma, uint8_t *line, uint64_t *newest_t, uint32_t lim);
 static int pc_apply_shm(const pc_geom_t *g, const sdr_rows_shm_t *m, const pc_fields_t *ft, uint32_t *applied,
                         uint8_t *luma, uint8_t *line, uint64_t *newest_t) {
+    return pc_apply_shm_lim(g, m, ft, applied, luma, line, newest_t, 0);
+}
+/* lim != 0 (--fsync): only rows with row_seq before lim, and a neighbour at or after lim does not count */
+static int pc_apply_shm_lim(const pc_geom_t *g, const sdr_rows_shm_t *m, const pc_fields_t *ft, uint32_t *applied,
+                            uint8_t *luma, uint8_t *line, uint64_t *newest_t, uint32_t lim) {
     int n = 0, h = g->src_h;
     for (int r = 0; r < h; r++) {
         uint32_t s = __atomic_load_n(&m->row_seq[r], __ATOMIC_ACQUIRE);
-        if (s == applied[r]) continue;
+        if (s == applied[r] || (lim && (int32_t)(s - lim) >= 0)) continue;
         int f = 0, a, b;
         if (ft) { if (ft->fseq[r] != s) continue; f = ft->fld[r]; }
         pc_span(g, r, f, &a, &b);
@@ -150,7 +157,7 @@ static int pc_apply_shm(const pc_geom_t *g, const sdr_rows_shm_t *m, const pc_fi
             int q = r + d, qa, qb;
             if (q < 0 || q >= h) continue;
             uint32_t sn = __atomic_load_n(&m->row_seq[q], __ATOMIC_ACQUIRE);
-            if (!sn || sn != ft->fseq[q] || (int32_t)(sn - s) <= 0) continue;
+            if (!sn || sn != ft->fseq[q] || (int32_t)(sn - s) <= 0 || (lim && (int32_t)(sn - lim) >= 0)) continue;
             pc_span(g, q, ft->fld[q], &qa, &qb);
             if (d < 0 && qb > a) a = qb;
             if (d > 0 && qa < b) b = qa;
@@ -638,6 +645,15 @@ typedef struct {
     int row, pol, cal;          /* pol: sign of (new level - old level); cal: other level not seen before */
     float s, from, to;
 } pc_probe_ev_t;
+/* Round 8 (window 2: the camera's framing was unknown; the halves split saw nothing): an aim phase stores every ROI
+ * row as PC_TB column bins (no detection); pc_aim_finish learns per ROI row a column template = the first principal
+ * component of that row's bins over the phase (2 Hz flips make the flip the dominant change), sign-aligned to the
+ * pooled component (itself aligned to left + / right -), scaled to sum |w| = 2 (a centred split gives the old
+ * S = mean(left) - mean(right)). A row is used when its S swings >= PC_PROBE_SWING (two-means of S over the phase);
+ * the stored rows are then replayed through the detector (events marked aim) and live rows use the templates. */
+#define PC_TB 64
+typedef struct { uint64_t t, sync; uint32_t seq; int16_t row; uint8_t b[PC_TB]; } pc_aim_s_t;
+typedef struct { int n, rows_roi, rows_used, rows_60, events; float swing_p50, swing_max; } pc_aim_rep_t;
 typedef struct {
     int h, r0, r1, whole;
     uint32_t done; int primed;
@@ -646,6 +662,8 @@ typedef struct {
     uint64_t t_change, last_t;
     int run; pc_probe_ev_t cand;
     uint32_t rows, torn, events, holes;
+    pc_aim_s_t *ab; int an, acap;                     /* round 8: aim phase store (NULL: detect) */
+    int tpl; uint8_t tuse[SDR_ROWS_H_MAX]; float tw[SDR_ROWS_H_MAX][PC_TB], swing[SDR_ROWS_H_MAX];
 } pc_probe_t;
 static void pc_probe_init(pc_probe_t *p, int h, int whole) {
     memset(p, 0, sizeof *p);
@@ -661,6 +679,39 @@ static float pc_probe_s(const uint8_t *row, int w, int whole) {
     return whole ? (float)(a + b) / (float)w : ((float)a - (float)b) / (float)hw;
 }
 static float pc_absf(float v) { return v < 0 ? -v : v; }
+/* round 8: ROI rows [lo %, hi %) of h (pc_probe_init keeps 35-65) */
+static void pc_probe_init_roi(pc_probe_t *p, int h, int whole, int lo, int hi) {
+    pc_probe_init(p, h, whole);
+    p->r0 = h * lo / 100; p->r1 = (h * hi + 99) / 100;
+    if (p->r1 > (int)SDR_ROWS_H_MAX) p->r1 = (int)SDR_ROWS_H_MAX;
+}
+static void pc_bins(const uint8_t *row, uint8_t *b) {
+    const int bw = (int)SDR_ROWS_W / PC_TB;
+    for (int i = 0; i < PC_TB; i++) {
+        uint32_t a = 0;
+        for (int x = 0; x < bw; x++) a += row[i * bw + x];
+        b[i] = (uint8_t)((a + (uint32_t)bw / 2u) / (uint32_t)bw);
+    }
+}
+static float pc_tpl_s(const float *w, const uint8_t *b) {
+    float s = 0;
+    for (int i = 0; i < PC_TB; i++) s += w[i] * (float)b[i];
+    return s;
+}
+static void pc_pc1(const double *C, double *v) {      /* power iteration, max-abs normalised (no libm) */
+    double t[PC_TB];
+    for (int it = 0; it < 80; it++) {
+        double n = 0;
+        for (int i = 0; i < PC_TB; i++) {
+            double a = 0;
+            for (int j = 0; j < PC_TB; j++) a += C[i * PC_TB + j] * v[j];
+            t[i] = a;
+            if ((a < 0 ? -a : a) > n) n = a < 0 ? -a : a;
+        }
+        if (n <= 0) return;
+        for (int i = 0; i < PC_TB; i++) v[i] = t[i] / n;
+    }
+}
 /* one ROI row, in row_seq order; returns 1 with *ev filled on a confirmed transition */
 static int pc_probe_row(pc_probe_t *p, float s, uint64_t t, int row, uint32_t seq, uint64_t sync, pc_probe_ev_t *ev) {
     int c = p->cur, o = !c;
@@ -722,10 +773,212 @@ static int pc_probe_pass(pc_probe_t *p, const sdr_rows_shm_t *m, pc_probe_ev_t *
             if (ne >= max) { p->last_t = t; break; }
         }
         if (t > p->last_t) p->last_t = t;
-        if (pc_probe_row(p, pc_probe_s(buf, (int)SDR_ROWS_W, p->whole), t, r, sq[i], sy, &ev[ne])) ne++;
+        if (p->ab) {                                  /* round 8 aim phase: store, detect after pc_aim_finish */
+            if (p->an < p->acap) {
+                pc_aim_s_t *a = &p->ab[p->an++];
+                a->t = t; a->sync = sy; a->seq = sq[i]; a->row = (int16_t)r;
+                pc_bins(buf, a->b);
+            }
+            continue;
+        }
+        float s;
+        if (p->tpl) {
+            if (!p->tuse[r]) continue;                /* a row that did not swing in the aim phase */
+            uint8_t b[PC_TB];
+            pc_bins(buf, b);
+            s = pc_tpl_s(p->tw[r], b);
+        } else s = pc_probe_s(buf, (int)SDR_ROWS_W, p->whole);
+        if (pc_probe_row(p, s, t, r, sq[i], sy, &ev[ne])) ne++;
     }
     p->done = S; p->primed = 1;
     return ne;
+}
+/* end of the aim phase: learn the templates from p->ab[0..an) (see PC_TB), reset the levels, replay the stored rows
+ * (events -> ev[], at most max), then live detection with the templates. C: scratch of PC_TB^2 doubles. */
+static int pc_aim_finish(pc_probe_t *p, pc_aim_rep_t *rep, pc_probe_ev_t *ev, int max) {
+    static double C[PC_TB * PC_TB], G[PC_TB * PC_TB], mu[PC_TB], v[PC_TB], g[PC_TB];
+    static float sw[SDR_ROWS_H_MAX];
+    const pc_aim_s_t *A = p->ab;
+    int n = p->an, ne = 0;
+    memset(rep, 0, sizeof *rep);
+    memset(G, 0, sizeof G);
+    rep->n = n; rep->rows_roi = p->r1 - p->r0;
+    for (int r = p->r0; r < p->r1; r++) {             /* per row: covariance of the bins, first component */
+        int m = 0;
+        memset(mu, 0, sizeof mu); memset(C, 0, sizeof C);
+        for (int k = 0; k < n; k++) if (A[k].row == r) { m++; for (int i = 0; i < PC_TB; i++) mu[i] += A[k].b[i]; }
+        p->tuse[r] = 0; p->swing[r] = 0;
+        if (m < 8) { memset(p->tw[r], 0, sizeof p->tw[r]); continue; }
+        for (int i = 0; i < PC_TB; i++) mu[i] /= m;
+        for (int k = 0; k < n; k++) if (A[k].row == r)
+            for (int i = 0; i < PC_TB; i++) {
+                double di = A[k].b[i] - mu[i];
+                for (int j = i; j < PC_TB; j++) C[i * PC_TB + j] += di * (A[k].b[j] - mu[j]);
+            }
+        for (int i = 0; i < PC_TB; i++) for (int j = i; j < PC_TB; j++) {
+            C[j * PC_TB + i] = C[i * PC_TB + j];
+            G[i * PC_TB + j] += C[i * PC_TB + j]; if (j != i) G[j * PC_TB + i] += C[i * PC_TB + j];
+        }
+        for (int i = 0; i < PC_TB; i++) v[i] = (i < PC_TB / 2 ? 1.0 : -1.0) + 0.01 * i;
+        pc_pc1(C, v);
+        for (int i = 0; i < PC_TB; i++) p->tw[r][i] = (float)v[i];
+    }
+    for (int i = 0; i < PC_TB; i++) g[i] = (i < PC_TB / 2 ? 1.0 : -1.0) + 0.01 * i;
+    pc_pc1(G, g);
+    double gs = 0;
+    for (int i = 0; i < PC_TB; i++) gs -= g[i] * (i - (PC_TB - 1) / 2.0);     /* > 0: the + weights sit left */
+    for (int r = p->r0; r < p->r1; r++) {             /* sign, scale, swing */
+        double d = 0, l1 = 0;
+        sw[r - p->r0] = 0;
+        for (int i = 0; i < PC_TB; i++) { d += p->tw[r][i] * g[i]; l1 += pc_absf(p->tw[r][i]); }
+        if (l1 <= 0) continue;
+        float sc = (float)((d * (gs < 0 ? -1 : 1) < 0 ? -2.0 : 2.0) / l1);
+        for (int i = 0; i < PC_TB; i++) p->tw[r][i] *= sc;
+        double s1 = 0, thr, hi = 0, lo = 0; int nh = 0, nl = 0, m = 0;
+        for (int k = 0; k < n; k++) if (A[k].row == r) { s1 += pc_tpl_s(p->tw[r], A[k].b); m++; }
+        thr = s1 / m;
+        for (int k = 0; k < n; k++) if (A[k].row == r) {
+            float s = pc_tpl_s(p->tw[r], A[k].b);
+            if (s > thr) { hi += s; nh++; } else { lo += s; nl++; }
+        }
+        p->swing[r] = nh && nl ? (float)(hi / nh - lo / nl) : 0.0f;
+        p->tuse[r] = p->swing[r] >= PC_PROBE_SWING;
+        rep->rows_used += p->tuse[r]; rep->rows_60 += p->swing[r] > 60.0f;
+        sw[r - p->r0] = p->swing[r];
+    }
+    int ns = rep->rows_roi;
+    for (int i = 1; i < ns; i++) { float x = sw[i]; int j = i; while (j > 0 && sw[j - 1] > x) { sw[j] = sw[j - 1]; j--; } sw[j] = x; }
+    rep->swing_p50 = ns ? sw[ns / 2] : 0; rep->swing_max = ns ? sw[ns - 1] : 0;
+    memset(p->lvl, 0, sizeof p->lvl); memset(p->have, 0, sizeof p->have);
+    p->cur = 0; p->t_change = 0; p->run = 0; p->tpl = 1; p->ab = NULL;
+    for (int k = 0; k < n && ne < max; k++) {         /* replay in row_seq order (the store order) */
+        int r = A[k].row;
+        if (p->tuse[r] && pc_probe_row(p, pc_tpl_s(p->tw[r], A[k].b), A[k].t, r, A[k].seq, A[k].sync, &ev[ne])) ne++;
+    }
+    rep->events = ne;
+    return ne;
+}
+
+/* Round 8 review (window 2 probe_ntsc.log: h 240 -> 288 -> 240 within ~17 ms, three times; the re-init on every height
+ * change cleared the aim templates for the rest of the run and no new aim ran): a new decoder height counts only after
+ * it lasted PC_PROBE_H_DEBOUNCE_NS (no passes meanwhile). If the old height comes back sooner it was a blip: the rows
+ * written up to now are skipped, the span is one hole event, levels and templates stay. After the aim the templates are
+ * saved (pc_tpl_save) for the aim's height and every re-init at that height restores them. */
+#define PC_PROBE_H_DEBOUNCE_NS 60000000ull       /* 3 PAL fields */
+typedef struct { int h, r0, r1, rows_used; uint8_t tuse[SDR_ROWS_H_MAX]; float tw[SDR_ROWS_H_MAX][PC_TB], swing[SDR_ROWS_H_MAX]; } pc_tpl_save_t;
+typedef struct { int h; uint64_t t; } pc_hwatch_t;     /* pending height (0: none), first seen at t (ns) */
+enum { PC_H_SAME, PC_H_PEND_START, PC_H_PEND, PC_H_BLIP, PC_H_NEW, PC_H_NEW_KEPT, PC_H_NEW_DROPPED };
+static void pc_tpl_save(const pc_probe_t *p, pc_tpl_save_t *s) {
+    s->h = p->tpl ? p->h : 0; s->r0 = p->r0; s->r1 = p->r1; s->rows_used = 0;
+    memcpy(s->tuse, p->tuse, sizeof s->tuse); memcpy(s->tw, p->tw, sizeof s->tw); memcpy(s->swing, p->swing, sizeof s->swing);
+    for (int r = 0; r < (int)SDR_ROWS_H_MAX; r++) s->rows_used += s->tuse[r];
+}
+/* one poll before pc_probe_pass: mh = the decoder's height now, now_ns on the rows' clock, s = saved templates (NULL or
+ * h 0: none). PC_H_PEND*: skip the pass. PC_H_BLIP: *hole is the hole event (log it). PC_H_NEW*: re-initialised to mh
+ * (KEPT: templates restored, DROPPED: saved for another height, the halves detector runs). */
+static int pc_probe_h(pc_probe_t *p, pc_hwatch_t *w, const pc_tpl_save_t *s, const sdr_rows_shm_t *m, int mh,
+                      uint64_t now_ns, int whole, int lo, int hi, pc_probe_ev_t *hole) {
+    if (mh == p->h) {
+        if (!w->h) return PC_H_SAME;
+        w->h = 0;
+        memset(hole, 0, sizeof *hole);
+        hole->kind = 1; hole->t_ns = p->last_t ? p->last_t : w->t; hole->t2_ns = now_ns;
+        p->done = __atomic_load_n(&m->write_seq, __ATOMIC_ACQUIRE); p->primed = 1; p->run = 0;
+        if (now_ns > p->last_t) p->last_t = now_ns;
+        p->holes++;
+        return PC_H_BLIP;
+    }
+    if (p->h) {
+        if (w->h != mh) { int st = !w->h; w->h = mh; w->t = now_ns; return st ? PC_H_PEND_START : PC_H_PEND; }
+        if (now_ns - w->t < PC_PROBE_H_DEBOUNCE_NS) return PC_H_PEND;
+    }
+    w->h = 0;
+    pc_probe_init_roi(p, mh, whole, lo, hi);
+    if (!s || !s->h) return PC_H_NEW;
+    if (s->h != mh || s->r0 != p->r0 || s->r1 != p->r1) return PC_H_NEW_DROPPED;
+    memcpy(p->tuse, s->tuse, sizeof p->tuse); memcpy(p->tw, s->tw, sizeof p->tw); memcpy(p->swing, s->swing, sizeof p->swing);
+    p->tpl = 1;
+    return PC_H_NEW_KEPT;
+}
+
+/* ---- 2026-12-11 lane D (rolling wave, research/wave-2026-12-11): --fsync, a field-synchronous double buffer.
+ * --front draws every row into the scanned buffer: the panel (100.08 Hz) scans faster than a field arrives (59.94 Hz),
+ * so in 2 of 5 refreshes the scan overtakes the write front and shows the new field above a tear and the previous
+ * one below it; the tear drifts with the 100.08 / 59.94 beat. --fsync fills field n into a buffer the panel does not
+ * scan (rows of field n-1 caught up through pc_apply_shm's applied[]), pushes it once the rest of the field arrives
+ * before the scan can reach it, and keeps writing field n's later rows into it in place, ahead of the scan. Every
+ * refresh shows one field (no tear) for about 3 ms more mean row age than --front (self-test 2a).
+ * pc_fsync_need(): the smallest write front w (newest row of the field in the buffer) at which a push is safe for ANY
+ * latch after it: row r > w arrives at now + (r - w) * row + jit and is scanned at L + r / h * scan with L >= now +
+ * guard; the scan is faster than the rows, so r = h - 1 decides: w >= h - 1 - (guard + (h - 1) / h * scan - jit) / row.
+ * A later latch is only safer, so no panel phase is needed. */
+#define PC_FSYNC 1
+typedef struct {
+    int h;                  /* rows per field (240 NTSC, 288 PAL) */
+    uint32_t row_ns;        /* line period: 63556 NTSC, 64000 PAL */
+    uint32_t scan_us;       /* panel latch to the start of its last active row (period minus blanking) */
+    uint32_t jit_us;        /* allowance: 1 ms record bursts + decoder + writer wake */
+    uint32_t guard_us;      /* shortest push-to-latch time that still takes effect (0 = assume any) */
+} pc_fsync_cfg_t;
+static int pc_fsync_need(const pc_fsync_cfg_t *c) {
+    if (c->h < 2 || !c->row_ns) return 0;
+    int64_t lead_ns = ((int64_t)c->guard_us + (int64_t)c->scan_us * (c->h - 1) / c->h - (int64_t)c->jit_us) * 1000;
+    int64_t w = (int64_t)(c->h - 1) - (lead_ns > 0 ? lead_ns / (int64_t)c->row_ns : 0);
+    if (lead_ns < 0) w = c->h;                      /* the panel can never be ahead: push complete fields only */
+    return w < 0 ? 0 : (int)w;
+}
+typedef struct {
+    int cur, pushed;                /* buffer filled with the current field (-1: none free yet); pushed this field */
+    int last_row, last_f;           /* newest classified row and its field at the previous pass (-1: none) */
+    uint32_t fields, pushes, complete, nofree;   /* fields seen; pushes at the bound; pushed complete; waits for a buffer */
+} pc_fsync_t;
+static void pc_fsync_init(pc_fsync_t *s) { memset(s, 0, sizeof *s); s->cur = -1; s->last_row = -1; }
+/* after pc_fields_update: 1 = the newest row belongs to a new field (its field changed or its row went up the screen) */
+static int pc_fsync_newfield(pc_fsync_t *s, const pc_fields_t *ft) {
+    if (ft->last_row < 0) return 0;
+    int nf = s->last_row >= 0 && (ft->last_f != s->last_f || ft->last_row < s->last_row);
+    s->last_row = ft->last_row; s->last_f = ft->last_f;
+    if (nf) s->fields++;
+    return nf;
+}
+/* the oldest row_seq of the newest field among the rows classified after prev (rows rise within a field) */
+static uint32_t pc_fsync_boundary(const sdr_rows_shm_t *m, const pc_fields_t *ft, int h, uint32_t prev) {
+    uint32_t sq[SDR_ROWS_H_MAX]; int idx[SDR_ROWS_H_MAX], n = 0;
+    for (int r = 0; r < h; r++) {
+        uint32_t s = __atomic_load_n(&m->row_seq[r], __ATOMIC_ACQUIRE);
+        if (!s || s != ft->fseq[r] || (int32_t)(s - prev) <= 0 || (int32_t)(s - ft->seen) > 0) continue;
+        int j = n++;                                            /* newest first */
+        while (j > 0 && (int32_t)(sq[j - 1] - s) < 0) { sq[j] = sq[j - 1]; idx[j] = idx[j - 1]; j--; }
+        sq[j] = s; idx[j] = r;
+    }
+    if (!n) return ft->seen + 1u;
+    int i = 0;
+    while (i + 1 < n && idx[i + 1] < idx[i]) i++;
+    return sq[i];
+}
+/* One --fsync pass (after the shm moved). luma[i] / applied[i]: buffer i; free_mask bit i: buffer i is neither held
+ * by the panel nor possibly still scanned. Returns the buffer to push now, or -1. At a field start the finished
+ * buffer gets the old field's last rows only (pc_apply_shm_lim) and is pushed complete if it never reached need. */
+static int pc_fsync_pass(pc_fsync_t *s, int need, const pc_geom_t *g, const sdr_rows_shm_t *m, pc_fields_t *ft,
+                         uint32_t *const *applied, uint8_t *const *luma, int nbuf, uint32_t free_mask, uint8_t *line,
+                         uint64_t *newest_t) {
+    uint32_t prev = ft->seen;
+    if (!pc_fields_update(ft, m, g->src_h)) return -1;
+    int pushb = -1;
+    if (pc_fsync_newfield(s, ft)) {
+        if (s->cur >= 0) {
+            pc_apply_shm_lim(g, m, ft, applied[s->cur], luma[s->cur], line, newest_t, pc_fsync_boundary(m, ft, g->src_h, prev));
+            if (!s->pushed) { pushb = s->cur; s->complete++; }
+        }
+        s->cur = -1; s->pushed = 0;
+    }
+    if (s->cur < 0) {
+        for (int i = 0; i < nbuf && s->cur < 0; i++) if (((free_mask >> i) & 1u) && i != pushb) s->cur = i;
+        if (s->cur < 0) { s->nofree++; return pushb; }
+    }
+    pc_apply_shm(g, m, ft, applied[s->cur], luma[s->cur], line, newest_t);
+    if (pushb < 0 && !s->pushed && ft->last_row >= need) { pushb = s->cur; s->pushed = 1; s->pushes++; }
+    return pushb;
 }
 
 #endif

@@ -38,7 +38,7 @@ M7=(-target thumb-freestanding-eabi -mcpu=cortex_m7 -Os -g -ffreestanding -fno-b
 A53=(-target aarch64-linux-none -mcpu=cortex_a53 -O3 -ffreestanding -fno-builtin -nostdlib -static
      -fno-stack-protector -Wall -Wextra)
 
-for h in r9 r8b; do   # Sparrow2 radio hooks (stream/ap_build.sh, "hook g3")
+for h in r13 r9 r8b; do   # Sparrow2 radio hooks (stream/ap_build.sh, "hook g3")
   (cd "$HERE/hook_$h" && ZCC "${M7[@]}" -DTARGET_G3_1400 -T s2_ap_hook.ld -Wl,--entry=odji_omc_hook s2_ap_hook.c \
       -o "$OUT/hook_$h.elf")
   "${ZIG[@]}" objcopy -O binary "$OUT/hook_$h.elf" "$OUT/s2_ap_hook_g3_$h.bin"
@@ -46,8 +46,10 @@ for h in r9 r8b; do   # Sparrow2 radio hooks (stream/ap_build.sh, "hook g3")
 done
 
 # control program (stream/ap_build.sh, "s2_usb3_ctl")
-(cd "$HERE/ctl_b9" && ZCCM C:/dev/ggl-analog-fix "${A53[@]}" -Wl,--entry=_start s2_usb3_ctl.c -o "$OUT/s2_usb3_ctl_b9")
-check "$OUT/s2_usb3_ctl_b9" bin/s2_usb3_ctl_b9
+for b in b13 b9; do
+  (cd "$HERE/ctl_$b" && ZCCM C:/dev/ggl-analog-fix "${A53[@]}" -Wl,--entry=_start s2_usb3_ctl.c -o "$OUT/s2_usb3_ctl_$b")
+  check "$OUT/s2_usb3_ctl_$b" "bin/s2_usb3_ctl_$b"
+done
 
 # receiver daemon (stream/daemon_build.sh final)
 (cd "$HERE/daemon_r12" && ZCC "${A53[@]}" -s -o "$OUT/daemon_s2_sdr_daemon_r12" \

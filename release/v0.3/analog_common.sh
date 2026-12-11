@@ -1,27 +1,43 @@
 # analog_common.sh - shared code of analog_start.sh and analog_stop.sh (sourced, never run on its own).
-# Shramko Analog FPV Link v0.2.0-alpha. SPDX-License-Identifier: AGPL-3.0-or-later
+# Shramko Analog FPV Link v0.3.0-alpha. SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Derived from the drone window 2 script of 2026-12-10 (the run that showed the drone picture on the goggles):
 # the same binaries, the same daemon flags (DECIMAL), the same bring-up, scan, arm check and restore steps.
+# v0.3 (11.12.2026): ring C (hook kit r13) + the whole-field writer (--fsync) against the rolling wave; --ring old
+# and --writer front keep the v0.2 path for comparison.
 # Every adb call goes through A(); with --dry (ANALOG_DRY=1) A() prints the command and answers with a reply
-# copied from the real window 2 output (folder dry/).
+# copied from real goggles output (folder dry/, see dry_reply).
 export MSYS_NO_PATHCONV=1
-VERSION=v0.2.0-alpha
+VERSION=v0.3.0-alpha
 REL=$(cd "$(dirname "${BASH_SOURCE[0]}")" && { pwd -W 2>/dev/null || pwd; })
 BIN=$REL/bin; FX=$REL/dry; FW=$REL/fw/sparrow2_01.00.1400.sha256
-HOOK9=$REL/bringup/hooks/s2_ap_hook_g3_r9.bin    # de231250: the hook of every bring-up in window 2
+HOOK13=$REL/bringup/hooks/s2_ap_hook_g3_r13.bin  # 3e8b6c1b: RING_C (a3 0x80); an older hook ignores 0x80 SILENTLY
+H13B=24380                                       # its size: the bring-up log must say "s2_ap_hook_g3.bin: 24380 B"
+HOOK9=$REL/bringup/hooks/s2_ap_hook_g3_r9.bin    # de231250: the hook of every bring-up in window 2; the restore hook
 HOOK8=$REL/bringup/hooks/s2_ap_hook_g3_r8b.bin   # a7bf7ef1: only for a recovery bring-up after a lost PONG
 DRY=${ANALOG_DRY:-0}
 TS=$(date +%Y%m%d-%H%M%S)
 T=/data/local/tmp/odji; P=$T/plane4
-C=./s2_usb3_ctl_b9                   # CLI (phstream, r32, fast, restore, ping)
+RING=${ANALOG_RING:-c}               # c = RING_C: the dump ring without the other DMA's window (v0.3); old = v0.2's ring
+WRITER=${ANALOG_WRITER:-fsync}       # fsync = whole-field buffers, pushed at row 109 (no tear, v0.3); front = v0.2
+case "$RING" in c|old) ;; *) echo "--ring needs c or old"; exit 64;; esac
+case "$WRITER" in fsync|front) ;; *) echo "--writer needs fsync or front"; exit 64;; esac
+use_kit() { # $1 r13 | r9: the hook of the next bring-up and its CLI (phstream, r32, w32, fast, restore, ping), a pair
+  if [ "$1" = r13 ]; then KIT=r13; HOOK=$HOOK13; CTLN=s2_usb3_ctl_b13; else KIT=r9; HOOK=$HOOK9; CTLN=s2_usb3_ctl_b9; fi
+  C=./$CTLN; }
+# Daemon flags are DECIMAL. 336281601 = 0x140b4001: D2 SELECT YIELD0 SAFE 20 + pieces + ARM2 (v0.1, v0.2).
+# 336281729 = the same | 0x80 RING_C (stream/ap_hw_round13.md), valid only behind hook r13 (gated below).
+# fmask (daemon r12) learns the old ring's foreign window from the records flagged 0x10 and cuts those samples. Ring C
+# has no foreign window and no record is ever flagged, so fmask=1 never settles there (goggles ring-C replay 11.12:
+# fw_ok 0, fw_resets 1417 in 15 s, fw_samples 0) and its cut, if it ever fired, is computed on the old ring's 245760
+# steps, i.e. on valid ring-C samples: on ring C fmask is 0.
+if [ "$RING" = c ]; then use_kit r13; DF=336281729; FM=0; else use_kit r9; DF=336281601; FM=1; fi
 D=./daemon_s2_sdr_daemon_r12         # receiver daemon (scan, tune, live stream into the shared rows); r12 = r11 + fmask
-DOPT="fmask=1 hlp=1 vlp=1"           # r12 decoder filters of the clean picture (windows 6 and 7, 10-11.12.2026)
+DOPT="fmask=$FM hlp=1 vlp=1"         # r12 decoder filters of the clean picture (windows 6 and 7, 10-11.12.2026)
 RXPY=$REL/rx_gain.py                 # RX gain of the receiver chips (r32 / w32 through the control program)
 GAIN=${ANALOG_GAIN:-0}               # RX gain index 0..13 at start (--gain); 0 = the clean picture; stock = no write
 RXR25=(0 2 4 6 8 14 15 16 17 18 19 20 22 23)   # index -> RFIC register r25 (12 = stock 22)
 GAINON=0; GAINT=0; GAINRB=""         # GAINON: a non-stock gain may be set; GAINT: this session wrote the gain
-DF=336281601                         # daemon flags are DECIMAL: 0x140b4001 = D2 SELECT YIELD0 SAFE 20 + pieces + ARM2
 DBM=${ANALOG_DBM:--55}               # a channel counts as a transmitter above this estimate (dBm)
 CHUNK=${ANALOG_CHUNK_S:-120}         # the live picture runs in pieces of this many seconds (window 2: up to 147 s)
 PY=${ANALOG_PYTHON:-python}
@@ -52,8 +68,19 @@ out_dir() { # $1 default suffix; O = output folder in C:/ form (Windows python a
   cp "$REL/bringup/s2_ap_bringup.py" "$REL/bringup/sparrow2_lk_dump.py" "$REL/bringup/s2_usb3_ctl" "$BW/"
   exec 3>&1; }                         # dry mode prints the adb commands here, even inside redirected calls
 
-dry_reply() { # canned replies; files in dry/ are copied from the real window 2 output (2026-12-10)
+dry_reply() { # canned replies; files in dry/ are copied from the real window 2 output (2026-12-10). Ring C (v0.3):
+  # dry/r13_* = the real replies of the r13 kit on the goggles (lane B block 1, 10.12.2026; drone_window3 dw3_canned);
+  # daemon_live_ringc.txt / writer_fsync.txt = the real daemon r12 / writer --fsync output of the goggles ring-C replay
+  # (wave_replay.sh 11.12.2026 01:41, cfsync; no live ring-C daemon output exists before window 8; the writer file
+  # keeps 3 of its per-field "fsync push:" lines). Fault switch ANALOG_DRY_RINGC: oldhook = the bring-up log of the
+  # r9 hook (21544 B) where the r13 hook was asked for; foreign = the live reply of the old ring (foreign 31 %).
   case "$1" in
+    *sdr_plane_out*--fsync*) cat "$FX/writer_fsync.txt"; echo rc=0;;
+    *phstream*) local k=""; [ "$KIT" = r13 ] && k=r13_
+      if [ "$NB" -le 1 ]; then cat "$FX/${k}arm_bad.txt"; else cat "$FX/${k}arm_good.txt"; fi;;
+    *r32*) if [ "$LASTKIND" = mute-lock ] && [ "$KIT" = r13 ]; then cat "$FX/r13_words_patched.txt"
+      elif [ "$LASTKIND" = mute-lock ]; then cat "$FX/words_patched.txt"; else cat "$FX/words_stock.txt"; fi;;
+    *" fast 57000"*) if [ "$KIT" = r13 ]; then cat "$FX/r13_fast_57000.txt"; else cat "$FX/fast_57000.txt"; fi;;
     *pkill*) ;;
     get-state) [ "$DRY_SVC" = 1 ] && echo device;;
     devices) printf 'List of devices attached\nXXXXXXXXXXXX\tdevice\n\n';;    # serial masked
@@ -68,10 +95,8 @@ dry_reply() { # canned replies; files in dry/ are copied from the real window 2 
         *--shm*|*--pattern*) cat "$FX/writer.txt"; echo rc=0;;
         *) echo "usage: sdr_plane_out --pattern | --shm | --flip | --probe ... (dry: no mode flag)"; echo rc=2;; esac;;
     *"--seconds 3;"*) cat "$FX/daemon_tune.txt";;
+    *--stream*flags=336281729*) if [ "${ANALOG_DRY_RINGC:-}" = foreign ]; then cat "$FX/daemon_live.txt"; else cat "$FX/daemon_live_ringc.txt"; fi;;
     *--stream*) cat "$FX/daemon_live.txt";;
-    *phstream*) if [ "$NB" -le 1 ]; then cat "$FX/arm_bad.txt"; else cat "$FX/arm_good.txt"; fi;;
-    *r32*) if [ "$LASTKIND" = mute-lock ]; then cat "$FX/words_patched.txt"; else cat "$FX/words_stock.txt"; fi;;
-    *" fast 57000"*) cat "$FX/fast_57000.txt";;
     *" fast 0"*) cat "$FX/fast_0.txt";;
     *" restore"*) cat "$FX/restore.txt";;
     *" ping"*) echo "PONG tick=6881 dump_id=0xc4670000 dump_cfg=0x00130101";;
@@ -92,17 +117,20 @@ step() { # ping with 3 tries + dji_glasses pid + core count; returns 1 on NO PON
   NOPONG=1; say "NO PONG after $1"; return 1; }
 must() { step "$1" || { say "STOP: no PONG after $1 (the exit trap restores)"; exit 1; }; }
 
-bringup() { # $1 label, $2 "" = plain, 1 = mute-lock; $3 hook (default r9)
-  local hook=${3:-$HOOK9} rc=0 kind=plain
+bringup() { # $1 label, $2 "" = plain, 1 = mute-lock; $3 hook (default: the kit's, see use_kit); pushes the kit's CLI
+  local hook=${3:-$HOOK} rc=0 kind=plain
   NB=$((NB + 1)); TOUCHED=1; [ "$2" = 1 ] && { DIRTY=1; kind=mute-lock; }
   cp "$hook" "$BW/s2_ap_hook_g3.bin"
   if dry; then echo "  [dry] (cd $BW && ODJI_PRODUCT=e3t_zv902 ODJI_MUTELOCK='$2' timeout 300 $PY s2_ap_bringup.py)" >&3
-    if [ "$2" = 1 ]; then cat "$FX/bringup_mutelock.txt"; else cat "$FX/bringup_plain.txt"; fi > "$O/$1_bringup.txt"
+    if [ "$2" = 1 ] && [ "$hook" = "$HOOK13" ] && [ "${ANALOG_DRY_RINGC:-}" != oldhook ]; then cat "$FX/r13_bringup_mutelock.txt"
+    elif [ "$2" = 1 ]; then cat "$FX/bringup_mutelock.txt"; else cat "$FX/bringup_plain.txt"; fi > "$O/$1_bringup.txt"
   else (cd "$BW" && PATH="$ADBPATH:$PATH" ODJI_PRODUCT=e3t_zv902 ODJI_MUTELOCK="$2" timeout 300 "$PY" s2_ap_bringup.py > "$O/$1_bringup.txt" 2>&1); rc=$?; fi
   LASTKIND=$kind
-  say "bring-up $NB ($1, $kind, $(basename "$hook")) rc=$rc | $(tail -1 "$O/$1_bringup.txt" | tr -d '\r' | cut -c1-80)"
+  say "bring-up $NB ($1, $kind, $(basename "$hook"), CLI $CTLN) rc=$rc | $(tail -1 "$O/$1_bringup.txt" | tr -d '\r' | cut -c1-80)"
   grep -a MUTELOCK "$O/$1_bringup.txt" | cut -c1-120 | sed 's/^/    /'
-  A push "$BIN/s2_usb3_ctl_b9" $T/s2_usb3_ctl_b9 > /dev/null 2>&1; A shell "chmod 755 $T/s2_usb3_ctl_b9" > /dev/null 2>&1
+  A push "$BIN/$CTLN" $T/$CTLN > /dev/null 2>&1; A shell "chmod 755 $T/$CTLN" > /dev/null 2>&1
+  if [ "$hook" = "$HOOK13" ] && ! grep -qa "s2_ap_hook_g3.bin: $H13B B" "$O/$1_bringup.txt"; then   # ring C proof
+    refuse "ring C: the bring-up log has no 's2_ap_hook_g3.bin: $H13B B' line (not the r13 hook?); RING_C flags on an older hook read the old ring without a word: no picture"; fi
   zz 3; return $rc; }
 words() { # $1 label -> WSTATE = PATCHED | STOCK | ... (the 5 L1C2 mute-lock words, read back and classified)
   A shell "cd $T; $C r32 0x7302a710 1; $C r32 0x7302a798 2; $C r32 0x7302a860 1; $C r32 0x7302a890 1" > "$O/$1_r32.txt" 2>&1
@@ -146,7 +174,7 @@ gate_dev() { # $1 path on the goggles, $2 sha256 prefix, $3 host copy: pushed wh
   refuse "goggles copy of $1 has sha ${s:-missing}, need $2"; }
 host_gate() { # every file that goes to the goggles or decides a gate must match SHA256SUMS.txt
   local list bad; list=$(cd "$REL" && grep -E '[ *](bin|bringup|fw)/|[ *]rx_gain\.py$' SHA256SUMS.txt)
-  [ "$(echo "$list" | grep -c .)" -ge 11 ] || refuse "SHA256SUMS.txt lists fewer than the 11 files to check (download the release zip again)"
+  [ "$(echo "$list" | grep -c .)" -ge 13 ] || refuse "SHA256SUMS.txt lists fewer than the 13 files to check (download the release zip again)"
   bad=$(cd "$REL" && echo "$list" | sha256sum -c 2>&1 | grep -v ': OK$')
   [ -z "$bad" ] || { echo "$bad" | head -5; refuse "release files differ from SHA256SUMS.txt (download the release zip again)"; }
   echo "  release files match SHA256SUMS.txt"; }
@@ -227,9 +255,10 @@ dry_gain() { # $1 set|restore|read: canned rx_gain.py replies; dry/rxg_set0.txt,
     dji:djilut0|dji:rfail) cat "$FX/rxg_dji_lut0.txt"; return 3;;
     dji:*) cat "$FX/rxg_dji.txt"; return 0;;
   esac; }
-rxg() { # $1 set N | restore | read: rx_gain.py over adb (adb found the way the bring-up finds it)
-  if dry; then echo "  [dry] (PATH=<adb folder>:\$PATH $PY -X utf8 rx_gain.py --T $T $*)" >&3; dry_gain "$@"; return $?; fi   # bare return in a trap = the pre-trap status
-  PATH="$ADBPATH:$PATH" timeout 300 "$PY" -X utf8 "$RXPY" --T $T "$@" 2>&1; }
+rxg() { # $1 set N | restore | read: rx_gain.py over adb (adb found the way the bring-up finds it), through the CLI of
+  # the loaded kit (b13 with hook r13, b9 with r9; r32 / w32 are the same code in both, c108c11..e5317b7)
+  if dry; then echo "  [dry] (PATH=<adb folder>:\$PATH $PY -X utf8 rx_gain.py --T $T $* --C $C)" >&3; dry_gain "$@"; return $?; fi   # bare return in a trap = the pre-trap status
+  PATH="$ADBPATH:$PATH" timeout 300 "$PY" -X utf8 "$RXPY" --T $T "$@" --C $C 2>&1; }
 rxg_rb() { grep -a 'SPI r25 CH0' "$1" 2> /dev/null | tail -1 | grep -oE 'CH0 [0-9A-Za-z]+ CH1 [0-9A-Za-z]+'; }
 gain_set() { # RX gain index $GAIN before the picture: the read-back must be the table value on both chips, else no picture
   [ "$GAIN" = stock ] && { sum "RX gain: stock (--gain stock: nothing written)"; return 0; }
@@ -257,6 +286,7 @@ restore_all() { # $1 label: stop our programs, RX gain stock, plain bring-up (wo
   A shell "pkill daemon_s2_sdr_d; pkill sdr_plane_out" > /dev/null 2>&1; zz 2
   [ "$GAINON" = 1 ] && gain_restore "$1"        # before the bring-up: the order of drone windows 6 and 7
   local hk=$HOOK9; [ "$NOPONG" = 1 ] && hk=$HOOK8
+  use_kit r9                                    # the restore is v0.2's path on both rings: plain bring-up, hook r9, CLI b9
   bringup "$1" "" "$hk"; step "$1 bring-up" && DIRTY=0
   restore3 "$1"; fast 0; words "$1"; plane_off "$1"
   local pid1 core1 gok=1

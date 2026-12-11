@@ -5,7 +5,7 @@
  *
  * The daemon is a static freestanding binary; sdr_plane_out is a bionic binary (it must dlopen libduml_hal.so).
  * They share one mmap(MAP_SHARED) file, default path SDR_ROWS_PATH. Single writer, any number of readers.
- * The file must be on tmpfs (on the goggles /tmp is tmpfs, 32 MiB; this file is 190160 B). On ext4 (/data) the first
+ * The file must be on tmpfs (on the goggles /tmp is tmpfs, 32 MiB; this file is 190160 B, + 2304 B of sdr_rows_ext_t since round 7). On ext4 (/data) the first
  * store to a page after writeback takes a page_mkwrite fault that waits for the journal: measured up to 230 ms on the
  * decoder thread (2026-12-08). The daemon refuses a non-tmpfs path unless it is given --allow-non-tmpfs.
  *
@@ -52,12 +52,25 @@ typedef struct {
     volatile uint32_t lines_total;         /* lines written since start */
     volatile uint32_t fields_total;        /* fields completed since start */
     volatile uint32_t gaps_total;          /* stream gaps seen by the writer */
-    uint32_t reserved0;
+    uint32_t ext_flags;                    /* round 7: SDR_ROWS_EXT_* (0 = nothing after this struct; was reserved0) */
     uint64_t reserved[4];
     volatile uint32_t row_seq[SDR_ROWS_H_MAX];
     volatile uint64_t row_t_ns[SDR_ROWS_H_MAX];
     volatile uint64_t row_sync_index[SDR_ROWS_H_MAX];
     uint8_t rows[SDR_ROWS_H_MAX][SDR_ROWS_W];
 } sdr_rows_shm_t;
+
+/* Round 7 (lane D): optional extension right after sdr_rows_shm_t in the same file (offset sizeof(sdr_rows_shm_t)).
+ * sizeof(sdr_rows_shm_t) and every offset above are unchanged, so readers built before round 7 and their size checks
+ * keep working with a new writer, and new readers with an old writer. A reader uses the extension only when
+ * ext_flags has the bit AND the file is at least SDR_ROWS_FILE_BYTES long.
+ *   row_hold_ns[row]: row_t_ns[row] - CLOCK_MONOTONIC reap time of the record that held the row's sync edge
+ *   (how long the line waited in the A55 after its first sample arrived), 0 = unknown (the edge lies in no recent
+ *   record, e.g. a flywheel line projected into a hole). Written before row_seq[row]. */
+#define SDR_ROWS_EXT_HOLD 0x1u
+typedef struct {
+    volatile uint64_t row_hold_ns[SDR_ROWS_H_MAX];
+} sdr_rows_ext_t;
+#define SDR_ROWS_FILE_BYTES (sizeof(sdr_rows_shm_t) + sizeof(sdr_rows_ext_t))
 
 #endif

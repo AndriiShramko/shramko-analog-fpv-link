@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# analog_start.sh - Shramko Analog FPV Link v0.2.0-alpha: analog 5.8 GHz FPV picture on DJI Goggles 3 (fw 01.00.1400).
+# analog_start.sh - Shramko Analog FPV Link v0.3.0-alpha: analog 5.8 GHz FPV picture on DJI Goggles 3 (fw 01.00.1400).
 # SPDX-License-Identifier: AGPL-3.0-or-later. Bench and research use only, never in flight. Read README.md first.
 #
 # Usage (Windows PC, Git Bash, goggles on USB, drone camera and video transmitter switched on):
@@ -9,7 +9,10 @@
 #   bash analog_start.sh --minutes 3        stop by itself after 3 minutes
 #   bash analog_start.sh --gain 3           RX gain index 0..13 (default 0 = the clean picture; 12 = the stock value)
 #   bash analog_start.sh --gain stock       leave the receiver gain as DJI set it (nothing written)
-#   bash analog_start.sh --dry              no goggles needed: prints every adb command, answers with real window output
+#   bash analog_start.sh --ring old         test only: v0.2's sample ring (hook r9, fmask=1): shows the rolling wave
+#   bash analog_start.sh --writer front     test only: v0.2's writer mode (draws into the shown buffer): shows a tear
+#   bash analog_start.sh --dry              no goggles needed: prints every adb command, answers with real goggles output
+# Defaults: --ring c (ring C, hook r13, daemon flags 336281729, fmask=0) and --writer fsync (whole-field buffers).
 # Env: ANALOG_ADB (adb.exe, default: adb on PATH), ANALOG_GGL_SETUP (ShramkoGogglesLink-Setup-1.6.6.exe, default in
 #   Downloads), ANALOG_OUT (output folder), ANALOG_LOCK (lock folder), ANALOG_PYTHON (python 3), ANALOG_DBM (scan
 #   threshold, -55), ANALOG_CHUNK_S (live piece length, 120 s).
@@ -24,7 +27,9 @@ while [ $# -gt 0 ]; do
     --minutes) MINUTES=${2:-0}; shift;;
     --chunk) export ANALOG_CHUNK_S=${2:-120}; shift;;
     --gain) export ANALOG_GAIN=${2:-}; shift;;
-    -h|--help) sed -n 2,18p "$0"; exit 0;;
+    --ring) export ANALOG_RING=${2:-}; shift;;
+    --writer) export ANALOG_WRITER=${2:-}; shift;;
+    -h|--help) sed -n 2,21p "$0"; exit 0;;
     *) echo "unknown argument $1 (see: bash analog_start.sh --help)"; exit 64;;
   esac; shift
 done
@@ -69,20 +74,26 @@ status_lines() { # $1 daemon output: one status line per new "live" second
   [ "$n" -gt "$SHOWN" ] || return 0
   grep '^live ' "$1" | tr -d '\r' | sed -n "$((SHOWN + 1)),${n}p" | awk -v t="$(date +%T)" -v ch="$CH" -v f="$F" '
     { delete v; for (i = 2; i <= NF; i++) { split($i, kv, "="); v[kv[1]] = kv[2] }
-      printf "%s live %s %s MHz | std %s | lines/s %s | listen %s %% | coverage %s %% | antenna %s\n", t, ch, f, v["std"],
-        v["lines_s"], v["listen"], v["cov"], (v["laneA"] + 0 >= v["laneB"] + 0 ? "A" : "B") }' | tee -a "$O/status.txt"
+      printf "%s live %s %s MHz | std %s | lines/s %s | rows %s %% | listen %s %% | coverage %s %% | foreign %s %% | antenna %s\n",
+        t, ch, f, v["std"], v["lines_s"], v["rows"], v["listen"], v["cov"], v["foreign"], (v["laneA"] + 0 >= v["laneB"] + 0 ? "A" : "B") }' | tee -a "$O/status.txt"
+  if [ "$RING" = c ] && [ "$FOREIGN_SAID" = 0 ] && grep '^live ' "$1" | sed -n "$((SHOWN + 1)),${n}p" | grep -qE 'foreign=(0*[1-9]|0*\.[0-9]*[1-9])'; then
+    FOREIGN_SAID=1; sum "!!! ring C reads foreign records ($(grep '^live ' "$1" | sed -n "$((SHOWN + 1)),${n}p" | grep -oE 'foreign=[0-9.]+' | tail -1)): the old ring is read (hook not r13?), expect the rolling wave"; fi
   SHOWN=$n; }
 chunk_stats() { # $1 label, $2 daemon output -> one summary line
   awk -v L="$1" '
     /^live / { n++; for (i = 2; i <= NF; i++) { split($i, kv, "="); k = kv[1]; x = kv[2]
         if (k == "lines_s") { ls += x; if (n == 1 || x + 0 < lmin) lmin = x + 0 }
         else if (k == "listen") { if (n == 1 || x + 0 < lnmin) lnmin = x + 0 }
+        else if (k == "rows") rs += x
+        else if (k == "cov") cs += x
+        else if (k == "foreign") { if (x + 0 > fmax) fmax = x + 0 }
         else if (k == "std") stdc[x]++ } }
     /m7_trailer/ { if (match($0, /covered_pct=[0-9.]+/)) cov = substr($0, RSTART + 12, RLENGTH - 12) }
     /^rc=/ { rc = $0 }
     END { if (n == 0) { printf "  %s: no live seconds (%s)\n", L, rc; exit }
       best = ""; bn = 0; for (s in stdc) if (stdc[s] > bn) { bn = stdc[s]; best = s }
-      printf "  %s: %d live s, std %s, lines/s mean %.0f min %d, listen min %.1f %%, coverage %s %%, daemon %s\n", L, n, best, ls / n, lmin, lnmin, cov, rc }' "$2" | tr -d '\r' | tee -a "$SUM"; }
+      printf "  %s: %d live s, std %s, lines/s mean %.0f min %d, rows mean %.1f %%, listen min %.1f %%, coverage mean %.1f %% (M7 %s %%), foreign max %.1f %%, daemon %s\n",
+        L, n, best, ls / n, lmin, rs / n, lnmin, cs / n, cov, fmax, rc }' "$2" | tr -d '\r' | tee -a "$SUM"; }
 vtx_probe() { # $1 label: 3 s daemon on $F (it also tunes the radio to $F) -> LINES = video lines decoded
   A shell "ulimit -c 0; cd $T && timeout 20 $D --stream ant=0xc flags=$DF freq=$F $DOPT --seconds 3; echo rc=\$?" > "$O/d_$1.txt" 2>&1
   LINES=$(grep -oE '^lines=[0-9]+' "$O/d_$1.txt" | head -1 | cut -d= -f2); }
@@ -101,7 +112,7 @@ live_chunk() { # $1 piece number: daemon (rows into shared memory) + writer (row
   SHOWN=0; STAGE="live piece $1"
   A shell "ulimit -c 0; cd $T && timeout $((CHUNK + 20)) $D --stream ant=0xc flags=$DF freq=$F $DOPT --seconds $((CHUNK + 2)); echo rc=\$?" > "$f" 2>&1 &
   dp=$!; zz 1
-  A shell "ulimit -c 0; cd $P && ./sdr_plane_out --shm --front --ruler --seconds $CHUNK; echo rc=\$?" > "$wf" 2>&1 &
+  A shell "ulimit -c 0; cd $P && ./sdr_plane_out --shm --$WRITER --ruler --seconds $CHUNK; echo rc=\$?" > "$wf" 2>&1 &
   wp=$!
   while kill -0 $dp 2> /dev/null || kill -0 $wp 2> /dev/null; do
     status_lines "$f"
@@ -110,7 +121,8 @@ live_chunk() { # $1 piece number: daemon (rows into shared memory) + writer (row
   wait $dp $wp 2> /dev/null; status_lines "$f"
   chunk_stats "piece $1" "$f"
   if ! grep -q '^rc=0' "$wf"; then sum "!!! writer $(grep -E '^rc=' "$wf" | tail -1 | tr -d '\r'): NO PICTURE ($(grep -E 'hal|usage|error' "$wf" | head -1 | tr -d '\r' | cut -c1-100))"; exit 1; fi
-  [ "$1" = 1 ] && sum "  writer: $(grep -oE 'panel: vop [0-9]+ active mode [0-9.]+ Hz' "$wf" | head -1 | tr -d '\r') | $(grep -oE 'gui-hide: [^(]*' "$wf" | head -1 | tr -d '\r')"
+  [ "$1" = 1 ] && sum "  writer: $(grep -oE 'mode shm[+a-z]*' "$wf" | head -1 | tr -d '\r') | $(grep -oE 'panel: vop [0-9]+ active mode [0-9.]+ Hz' "$wf" | head -1 | tr -d '\r') | $(grep -oE 'gui-hide: [^(]*' "$wf" | head -1 | tr -d '\r')"
+  [ "$WRITER" = fsync ] && sum "  writer $(grep -aoE 'fsync\[[a-z0-9]+\]: .*' "$wf" | tail -1 | tr -d '\r' | cut -c1-150)"
   must "live piece $1"; }
 
 sum "== Shramko Analog FPV Link $VERSION start -> $O$(dry && echo ' [DRY]')"
@@ -131,8 +143,10 @@ sum "goggles: dji_glasses $PID0, crash dumps $CORE0, /data: $(echo "$df0" | tr -
 STAGE="install"
 A shell "mkdir -p $P" > /dev/null 2>&1
 gate_dev $T/daemon_s2_sdr_daemon_r12 3fb90f6d5917fc25 "$BIN/daemon_s2_sdr_daemon_r12"
-gate_dev $T/s2_usb3_ctl_b9 411790f75e0a34de "$BIN/s2_usb3_ctl_b9"
-gate_dev $P/sdr_plane_out 850f349090412633 "$BIN/sdr_plane_out"
+gate_dev $T/s2_usb3_ctl_b9 411790f75e0a34de "$BIN/s2_usb3_ctl_b9"   # the restore's CLI (hook r9), both rings
+[ "$RING" = c ] && gate_dev $T/s2_usb3_ctl_b13 79c23d38f90594e5 "$BIN/s2_usb3_ctl_b13"   # ring C: the CLI of hook r13
+gate_dev $P/sdr_plane_out 366476f0805ee5f5 "$BIN/sdr_plane_out"   # 4fb156e: --fsync (and v0.2's --front)
+sum "path: ring $([ "$RING" = c ] && echo "C (hook r13 3e8b6c1b + CLI b13 79c23d38)" || echo "old (hook r9 de231250 + CLI b9 411790f7; test only, rolling wave)") | daemon r12 flags=$DF $DOPT ant=0xc | writer --$WRITER$([ "$WRITER" = front ] && echo ' (test only, tear)')"
 gate_dev /data/local/tmp/die_probe ec683392968ba1d5 "$BIN/die_probe"
 
 STAGE="bring-up"; WANT=1; ready=0     # mute-lock bring-up; the arm lottery: up to 3 bring-ups until GOOD
@@ -166,8 +180,8 @@ gain_set
 dry && [ "${ANALOG_DRY_INT:-}" = gain ] && { say "dry: Ctrl-C right after the RX gain set (the exit trap must restore 22/22)"; kill -INT $$; sleep 1; }
 [ "$GAIN" = stock ] || must "RX gain"
 
-sum "== LIVE on $CH $F MHz, RX gain $GAIN: the picture is in the RIGHT eyepiece (display VOP 0). Ctrl-C stops and restores."
-LIVE_T0=$SECONDS; k=0
+sum "== LIVE on $CH $F MHz, RX gain $GAIN, ring $RING, writer $WRITER: the picture is in the RIGHT eyepiece (display VOP 0). Ctrl-C stops and restores."
+LIVE_T0=$SECONDS; k=0; FOREIGN_SAID=0
 while :; do k=$((k + 1)); live_chunk $k
   dry && { say "dry: one live piece done, now the same Ctrl-C path a user takes"; kill -INT $$; sleep 1; }
 done

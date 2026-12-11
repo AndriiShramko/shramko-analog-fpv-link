@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# analog_stop.sh - Shramko Analog FPV Link v0.2.0-alpha: stop and restore by hand.
+# analog_stop.sh - Shramko Analog FPV Link v0.3.0-alpha: stop and restore by hand.
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # analog_start.sh restores by itself on Ctrl-C, on an error and at the end. Run this one when that could not happen
