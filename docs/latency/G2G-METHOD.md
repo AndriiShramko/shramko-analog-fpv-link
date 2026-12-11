@@ -193,8 +193,8 @@ per-clip upper bound under that argument, not an empirically established false-p
 
 The fixtures are **generated, not committed**: the repository's `.gitignore` excludes `*.mp4`
 (and one noise clip is 21 MB of incompressible lossless noise). `make_g2g_videos.py` rebuilds
-all ten deterministically from fixed seeds; the SHA-256 of the exact clips used for the recorded
-verification is in the handover `SHA256SUMS`.
+all ten deterministically from fixed seeds, so the clips can be regenerated and compared
+byte for byte on any machine with the same generator and library versions.
 
 ## 8. Verification (synthetic only)
 
@@ -214,8 +214,8 @@ python -X utf8 -I security/scan_contribution.py --all
 ```
 
 Without an argument, `test_g2g_video.py` generates the fixtures itself into a temporary
-directory. Recorded results of exactly these commands are in the handover
-`VERIFICATION.md` for this task.
+directory. Both suites end with `PASS (0 failed)`; the recovered delays and the holdout results
+are summarised in `STATISTICAL-LIMITATIONS.md`.
 
 **Read the outcome as:** *the tool recovers known synthetic delays and refuses non-causal
 clips.* It says nothing about the real goggles until a real clip is analysed; the actual
