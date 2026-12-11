@@ -33,7 +33,7 @@ trap 'exit 130' INT TERM
 sum "== Shramko Analog FPV Link $VERSION stop -> $O$(dry && echo ' [DRY]')"
 STAGE=preflight
 host_gate
-dry || [ -n "$ADB" ] || refuse "adb not found: install Android platform-tools or set ANALOG_ADB to adb.exe"
+dry || [ -n "$ADB" ] || refuse "adb not found: install Android platform-tools or set ANALOG_ADB to adb"
 take_lock stop
 service_mode stop
 perm_ok || { sum "SELinux is enforcing: none of our programs can be running; nothing to restore"; exit 0; }

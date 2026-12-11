@@ -19,9 +19,10 @@ D=./daemon_s2_sdr_daemon_r11         # receiver daemon (scan, tune, live stream 
 DF=336281601                         # daemon flags are DECIMAL: 0x140b4001 = D2 SELECT YIELD0 SAFE 20 + pieces + ARM2
 DBM=${ANALOG_DBM:--55}               # a channel counts as a transmitter above this estimate (dBm)
 CHUNK=${ANALOG_CHUNK_S:-120}         # the live picture runs in pieces of this many seconds (window 2: up to 147 s)
-PY=${ANALOG_PYTHON:-python}
+PY=${ANALOG_PYTHON:-$(command -v python >/dev/null 2>&1 && echo python || echo python3)}   # macOS has python3, not python
 LOCK=${ANALOG_LOCK:-${TMP:-/tmp}/shramko-analog-goggles.lock}
-SETUP=${ANALOG_GGL_SETUP:-${USERPROFILE:-$HOME}/Downloads/ShramkoGogglesLink-Setup-1.6.6.exe}
+if [ "$(uname -s)" = Darwin ]; then SETUP=${ANALOG_GGL_SETUP:-}   # macOS: set ANALOG_GGL_SETUP to the Mac package of Shramko Goggles Link (there is no .exe here)
+else SETUP=${ANALOG_GGL_SETUP:-${USERPROFILE:-$HOME}/Downloads/ShramkoGogglesLink-Setup-1.6.6.exe}; fi
 command -v cygpath > /dev/null 2>&1 && SETUP=$(cygpath -m "$SETUP")
 ADB=${ANALOG_ADB:-$(command -v adb 2> /dev/null)}
 ADBPATH=""; [ -n "$ADB" ] && ADBPATH=$(dirname "$ADB") && command -v cygpath > /dev/null 2>&1 && ADBPATH=$(cygpath -u "$ADBPATH")
@@ -38,6 +39,24 @@ say() { echo "$(date +%T) $*"; echo "$(date +%T) $*" >> "$O/timeline.txt"; }
 sum() { echo "$*"; echo "$*" >> "$SUM"; }
 onoff() { [ "$1" = 1 ] && echo ON || echo OFF; }
 refuse() { sum "REFUSED: $*"; exit 3; }
+htimeout() { # $1 seconds, rest = the command: a timeout that also works on macOS (no GNU timeout there)
+  local secs=$1; shift
+  command -v gtimeout >/dev/null 2>&1 && { gtimeout "$secs" "$@"; return $?; }
+  command -v timeout  >/dev/null 2>&1 && { timeout  "$secs" "$@"; return $?; }
+  # last resort (macOS without coreutils): run in the background and watch the clock. The watcher exits 0 if
+  # it had to kill the command (we then report 124, exactly like GNU timeout does) or 1 if the command ended
+  # on its own (we then report the command's own exit code); either way it is gone, so nothing lingers behind
+  "$@" & local pid=$!
+  ( t=0; while [ "$t" -lt "$secs" ]; do kill -0 "$pid" 2>/dev/null || exit 1; sleep 1; t=$((t + 1)); done
+    kill -TERM "$pid" 2>/dev/null; exit 0 ) >/dev/null 2>&1 &
+  local wd=$!
+  wait "$pid" 2>/dev/null
+  local prc=$?
+  wait "$wd" 2>/dev/null
+  local wrc=$?
+  [ "$wrc" = 0 ] && return 124
+  return $prc; }
+sha256_tool() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }   # macOS has shasum, not sha256sum
 
 out_dir() { # $1 default suffix; O = output folder in C:/ form (Windows python and adb need it)
   O=${ANALOG_OUT:-$HOME/shramko-analog-runs/$TS$1}
@@ -91,9 +110,9 @@ bringup() { # $1 label, $2 "" = plain, 1 = mute-lock; $3 hook (default r9)
   local hook=${3:-$HOOK9} rc=0 kind=plain
   NB=$((NB + 1)); TOUCHED=1; [ "$2" = 1 ] && { DIRTY=1; kind=mute-lock; }
   cp "$hook" "$BW/s2_ap_hook_g3.bin"
-  if dry; then echo "  [dry] (cd $BW && ODJI_PRODUCT=e3t_zv902 ODJI_MUTELOCK='$2' timeout 300 $PY s2_ap_bringup.py)" >&3
+  if dry; then echo "  [dry] (cd $BW && ODJI_PRODUCT=e3t_zv902 ODJI_MUTELOCK='$2' htimeout 300 $PY s2_ap_bringup.py)" >&3
     if [ "$2" = 1 ]; then cat "$FX/bringup_mutelock.txt"; else cat "$FX/bringup_plain.txt"; fi > "$O/$1_bringup.txt"
-  else (cd "$BW" && PATH="$ADBPATH:$PATH" ODJI_PRODUCT=e3t_zv902 ODJI_MUTELOCK="$2" timeout 300 "$PY" s2_ap_bringup.py > "$O/$1_bringup.txt" 2>&1); rc=$?; fi
+  else (cd "$BW" && PATH="$ADBPATH:$PATH" ODJI_PRODUCT=e3t_zv902 ODJI_MUTELOCK="$2" htimeout 300 "$PY" s2_ap_bringup.py > "$O/$1_bringup.txt" 2>&1); rc=$?; fi
   LASTKIND=$kind
   say "bring-up $NB ($1, $kind, $(basename "$hook")) rc=$rc | $(tail -1 "$O/$1_bringup.txt" | tr -d '\r' | cut -c1-80)"
   grep -a MUTELOCK "$O/$1_bringup.txt" | cut -c1-120 | sed 's/^/    /'
@@ -140,7 +159,7 @@ gate_dev() { # $1 path on the goggles, $2 sha256 prefix, $3 host copy: pushed wh
   [ "$s" = "$2" ] && { echo "  sha $s $1 OK"; return 0; }
   refuse "goggles copy of $1 has sha ${s:-missing}, need $2"; }
 host_gate() { # every file that goes to the goggles or decides a gate must match SHA256SUMS.txt
-  local bad; bad=$(cd "$REL" && grep -E ' (bin|bringup|fw)/' SHA256SUMS.txt | sha256sum -c 2>/dev/null | grep -v ': OK$')
+  local bad; bad=$(cd "$REL" && grep -E ' (bin|bringup|fw)/' SHA256SUMS.txt | sha256_tool -c 2>/dev/null | grep -v ': OK$')
   [ -z "$bad" ] || { echo "$bad" | head -5; refuse "release files differ from SHA256SUMS.txt (download the release zip again)"; }
   echo "  release files match SHA256SUMS.txt"; }
 
@@ -157,7 +176,7 @@ run_gl() { # Shramko Goggles Link 1.6.6: service mode (until power-off) + a read
   if dry; then echo "  [dry] $SETUP --cli --scan-report --no-update-check" >&3; cat "$FX/goggles_link_scan_report.txt" > "$O/goggles_link.txt"; DRY_SVC=1
   else [ -f "$SETUP" ] || refuse "Shramko Goggles Link 1.6.6 not found at $SETUP (set ANALOG_GGL_SETUP)"
     say "Shramko Goggles Link: service mode + read-only SELinux report (up to 10 min; follow its window if it asks)"
-    timeout 600 "$SETUP" --cli --scan-report --no-update-check > "$O/goggles_link.txt" 2>&1; fi
+    htimeout 600 "$SETUP" --cli --scan-report --no-update-check > "$O/goggles_link.txt" 2>&1; fi
   FW_HS=$(grep -aoE 'firmware [0-9]{2}\.[0-9]{2}\.[0-9]{4}' "$O/goggles_link.txt" | head -1 | cut -d' ' -f2)
   sum "Goggles Link: $(grep -aE 'turning on service mode|SELinux scan report' "$O/goggles_link.txt" | tr -d '\r' | cut -c1-150 | tr '\n' ' ')"
   if [ -n "$FW_HS" ] && [ "$FW_HS" != 01.00.1400 ]; then refuse "the goggles report firmware $FW_HS; this release works on 01.00.1400 only"; fi; }

@@ -85,6 +85,12 @@ are copied from that session.
   goggles' service mode (USB debugging) until power-off.
 - A Windows 10/11 PC with [Git for Windows](https://git-scm.com/download/win) (Git Bash), Python 3.8 or newer on
   PATH (`python --version`), and Android platform-tools (`adb`; on PATH or set `ANALOG_ADB` to `adb.exe`).
+- **A Mac (macOS 12 or newer) works too** — the v0.1 scripts detect the OS. You need [Homebrew](https://brew.sh),
+  a USB-C **data** cable, and `python3` on PATH. Clone the [goggles-link repo](https://github.com/AndriiShramko/shramko-goggles-link)
+  and run `bash mac/setup.sh`: it installs `adb`, `libusb` and `ffmpeg` and builds the `.venv` Python environment
+  the goggles side needs. For the service-mode step, set `ANALOG_GGL_SETUP` to Shramko Goggles Link for macOS (its
+  launcher runs through that `.venv`, which carries the `pyusb` it needs). This release was built and dry-run on
+  Windows; the first real macOS run still needs a Mac to confirm.
 - A USB-C cable between the goggles and the PC (a data cable).
 - An analog 5.8 GHz camera and video transmitter on one of the 68 channels in `analog_start.sh` (A, B, E, F, R and
   more), set to the **lowest power**.

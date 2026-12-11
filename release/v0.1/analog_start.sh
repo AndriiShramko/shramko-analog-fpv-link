@@ -2,15 +2,15 @@
 # analog_start.sh - Shramko Analog FPV Link v0.1.0-alpha: analog 5.8 GHz FPV picture on DJI Goggles 3 (fw 01.00.1400).
 # SPDX-License-Identifier: AGPL-3.0-or-later. Bench and research use only, never in flight. Read README.md first.
 #
-# Usage (Windows PC, Git Bash, goggles on USB, drone camera and video transmitter switched on):
+# Usage (Windows PC with Git Bash, or a Mac, goggles on USB, drone camera and video transmitter switched on):
 #   bash analog_start.sh                    scan all channels, tune to the strongest, live until Ctrl-C
 #   bash analog_start.sh --channel R1       no scan: band letter + number (A B E F R L D U O H X, as the scan names them)
 #   bash analog_start.sh --freq 5658        no scan: a frequency from the same table (MHz)
 #   bash analog_start.sh --minutes 3        stop by itself after 3 minutes
 #   bash analog_start.sh --dry              no goggles needed: prints every adb command, answers with real window 2 output
-# Env: ANALOG_ADB (adb.exe, default: adb on PATH), ANALOG_GGL_SETUP (ShramkoGogglesLink-Setup-1.6.6.exe, default in
-#   Downloads), ANALOG_OUT (output folder), ANALOG_LOCK (lock folder), ANALOG_PYTHON (python 3), ANALOG_DBM (scan
-#   threshold, -55), ANALOG_CHUNK_S (live piece length, 120 s).
+# Env: ANALOG_ADB (adb, default: adb on PATH), ANALOG_GGL_SETUP (ShramkoGogglesLink-Setup-1.6.6.exe on Windows or the
+#   Mac package, default in Downloads), ANALOG_OUT (output folder), ANALOG_LOCK (lock folder), ANALOG_PYTHON (python 3),
+#   ANALOG_DBM (scan threshold, -55), ANALOG_CHUNK_S (live piece length, 120 s).
 # On exit, Ctrl-C or any error the exit trap ALWAYS restores: plain bring-up (mute-lock words back to STOCK), restore x3,
 # fast 0, video plane off. If the window was closed hard, run analog_stop.sh.
 MINUTES=0; CHAN=""; FREQ=""
@@ -112,9 +112,9 @@ sum "== Shramko Analog FPV Link $VERSION start -> $O$(dry && echo ' [DRY]')"
 STAGE=preflight
 echo "  host: $(uname -s), bash $BASH_VERSION, python: $("$PY" --version 2>&1 | head -1)"
 host_gate
-dry || [ -n "$ADB" ] || refuse "adb not found: install Android platform-tools or set ANALOG_ADB to adb.exe"
+dry || [ -n "$ADB" ] || refuse "adb not found: install Android platform-tools or set ANALOG_ADB to adb"
 take_lock start
-hf=$(df -Pk "$O" 2> /dev/null | awk 'NR == 2 { print $4 }'); [ "${hf:-0}" -ge 102400 ] || dry || refuse "less than 100 MB free on the PC for $O"
+dry || hf=$(df -Pk "$O" 2> /dev/null | awk 'NR == 2 { print $4 }'); [ "${hf:-0}" -ge 102400 ] || dry || refuse "less than 100 MB free on the PC for $O"
 service_mode start
 selinux_step
 fw_gate
