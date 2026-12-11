@@ -168,7 +168,16 @@ def gate(stim, eye, fps, floor_ms, search_ms, n_null=40, share=0.5, win_ms=10.0,
     g = dict(floor_ms=floor_ms, search_ms=search_ms, n_null=n_null, win_ms=win_ms,
              share_min=share, min_events=min_events, p_max=p_max, pairs=len(lat))
     if len(lat) < min_events:
-        g.update(response=False, failed=["too few pairs (%d < %d)" % (len(lat), min_events)])
+        # Independent review, blocking defect B1: every return path of gate() must carry the
+        # detail keys analyze() reads (real_peak_frac, null_peak_max, real_median_ms,
+        # null_median_*, pass), or the caller raises KeyError instead of refusing. No causal
+        # statistic exists at this point, so they are None and both sub-gates are failed;
+        # analyze() then prints the clean NO RESPONSE line and writes no latency.
+        g.update(response=False, failed=["too few pairs (%d < %d)" % (len(lat), min_events)],
+                 stats_computed=False, real_peak_frac=None, null_peak_max=None,
+                 real_median_ms=None, null_median_n=None, null_median_mean=None,
+                 null_median_sd=None, null_median_p=None, null_schedules_with_pairs=0)
+        g["pass"] = dict(concentration=False, null_median=False)
         return g, lat
     real_med = float(np.median(lat) / fps * 1000.0)
     real_peak = peak_frac(lat, fps, win_ms)
@@ -187,7 +196,8 @@ def gate(stim, eye, fps, floor_ms, search_ms, n_null=40, share=0.5, win_ms=10.0,
     c = int(np.sum(finite <= real_med)) if len(finite) else 0
     p = (1 + c) / (n_null + 1.0)
     null_max = float(np.max(npeak)) if npeak else 0.0
-    g.update(real_median_ms=real_med, real_peak_frac=real_peak, null_peak_max=null_max,
+    g.update(stats_computed=True, real_median_ms=real_med, real_peak_frac=real_peak,
+             null_peak_max=null_max,
              null_median_p=p, null_median_n=int(len(finite)),
              null_median_mean=float(np.mean(finite)) if len(finite) else float("nan"),
              null_median_sd=float(np.std(finite)) if len(finite) else float("nan"),
@@ -265,13 +275,17 @@ def analyze(path, stim_roi, eye_roi, fps=None, floor_ms=4.5, search_ms=250.0, n_
     g, lat_f = gate(sc, ec, fps, floor_ms, search_ms, n_null=n_null, share=share, win_ms=win_ms)
     res["gate"] = g
     res["pairs"] = g["pairs"]
-    print("gate concentration: real %.2f of the pairs inside %.0f ms, shifted schedules max %.2f, "
-          "need > that and >= %.2f: %s" % (g["real_peak_frac"], win_ms, g["null_peak_max"], share,
-                                           "pass" if g["pass"]["concentration"] else "FAIL"))
-    print("gate null median: real %.2f ms vs %d shifted schedules %.2f +- %.2f ms, rank p %.3f "
-          "(need <= %.2f): %s" % (g["real_median_ms"], g["null_median_n"],
-                                  g["null_median_mean"], g["null_median_sd"], g["null_median_p"],
-                                  g["p_max"], "pass" if g["pass"]["null_median"] else "FAIL"))
+    if g.get("stats_computed"):
+        print("gate concentration: real %.2f of the pairs inside %.0f ms, shifted schedules max %.2f, "
+              "need > that and >= %.2f: %s" % (g["real_peak_frac"], win_ms, g["null_peak_max"], share,
+                                               "pass" if g["pass"]["concentration"] else "FAIL"))
+        print("gate null median: real %.2f ms vs %d shifted schedules %.2f +- %.2f ms, rank p %.3f "
+              "(need <= %.2f): %s" % (g["real_median_ms"], g["null_median_n"],
+                                      g["null_median_mean"], g["null_median_sd"], g["null_median_p"],
+                                      g["p_max"], "pass" if g["pass"]["null_median"] else "FAIL"))
+    else:
+        # too few pairs: the causal statistics were never computed, so report the refusal only
+        print("gate: not evaluated (%s); no causal statistics computed" % g["failed"][0])
 
     if not g["response"]:
         res.update(response=False, result=RESULT_NO_RESPONSE)
