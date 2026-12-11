@@ -112,7 +112,8 @@ What I saw: the bars are much smaller. On fast turns left, right, up and down th
 bands, some of which lag. Calm flying is fine.
 
 **Second problem.** Every two minutes the screen went black for a few seconds, where one live piece ended and the next
-started. **Fix:** LIVE_CHECK
+started. **Fix:** one daemon and one writer now run for the whole session (up to 30 minutes per run). Run on the goggles:
+420 s with no restart and no gap in the per-second lines, then a clean restore (drone off in that run).
 
 **Third problem.** Right after the goggles were switched off and on, the start refused after 3 minutes with
 `dji_glasses not running`, although DJI's screen was up. This was in v0.2.0 and v0.3.0 too.

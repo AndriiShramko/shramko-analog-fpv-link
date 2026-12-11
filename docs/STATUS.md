@@ -17,10 +17,11 @@ usable: everything we run on them is volatile or reversible.
   not mark the holes; the decoder spliced across them. Now the hook marks them and the decoder resyncs. Replay on the
   goggles: lost horizontal sync 468 to 0, vertical drops 377 to 0, unplaced lines 58036 to 127. Live: rows refreshed
   82 % on average (about 66 % before), about 11800 lines per second, foreign 0 %.
-- **No black gap every two minutes.** LIVE_CHECK
+- **No black gap every two minutes.** Run on the goggles: one unbroken run of 7 minutes with no restart, started right after a power cycle,
+  restored cleanly (drone off in that run).
 - **Starts right after a power cycle.** v0.2.0 and v0.3.0 refused there (SELinux hid DJI's process from the check).
 - **A live start now asks for `--accept-risk`.**
-- **Open:** bands that lag on fast turns ([#PANS](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/PANS), [#46](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/46), [#47](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/47)); the
+- **Open:** bands that lag on fast turns ([#58](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/58), [#46](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/46), [#47](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/47)); the
   arm lottery ([#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)); latency not measured ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)); black-and-white
   ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)); +5 ms by model from the whole-field writer ([#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44)).
 - **Next:** my own development is paused for a while. The tasks by level are in [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).

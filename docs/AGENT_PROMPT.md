@@ -30,7 +30,7 @@ Steps:
    Shramko Goggles Link 1.6.6 for Windows, a USB-C data cable. Help me get what is missing from the official sources
    named in the package README.
 3. Download analog-v0.3.1-alpha.zip from the release page and check its SHA-256. It must be
-   ZIP_SHA
+   b3f54fe6d99ab7f2293df9c8b3fdf67b12b113417a621d14653c206d7bf0644e
    If it differs, stop. Unzip it into a new empty folder.
 4. In that folder, in Git Bash, run "bash analog_start.sh --dry". It talks to no goggles and must end with RESTORED.
 5. Show me the risk notice ("bash analog_start.sh" without --accept-risk prints it and does nothing). Tell me in plain
@@ -48,7 +48,7 @@ Steps:
 11. Ask what I saw: picture or not, bars, bands on fast turns, black gaps, delay as it felt. Then write a short report:
     firmware, channel, camera and transmitter, summary.txt, about 10 status lines, my words. Remove serial numbers,
     user names and folder paths, and anything personal. Show me the exact text. Only after my yes, post it as a comment
-    on https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/TESTER_ISSUE (if you cannot post, give me the
+    on https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57 (if you cannot post, give me the
     text to paste).
 ```
 

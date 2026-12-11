@@ -110,7 +110,7 @@ Python 3 and adb, a USB-C data cable, and an analog 5.8 GHz camera and transmitt
 Full steps, options and limits: [release/v0.3.1/README.md](release/v0.3.1/README.md). Why this should not be able to
 brick your goggles, and what I cannot promise: [SAFETY.md](SAFETY.md).
 
-**Tell me what you saw, good or bad:** [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/TESTER_ISSUE).
+**Tell me what you saw, good or bad:** [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57).
 
 ## Where we are (on our own Goggles 3)
 
@@ -133,7 +133,7 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
 
 **Not good enough yet**
 - **Bands on fast turns:** about 18 % of the rows are not refreshed in a field, so on a fast pan the screen splits into
-  horizontal bands that lag. [#PANS](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/PANS).
+  horizontal bands that lag. [#58](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/58).
 - **Black-and-white:** colour is not decoded yet.
 - **Range:** the gain is fixed at 0, tested up to 5 m. Far away you may need `--gain` higher; an automatic gain is
   planned.
