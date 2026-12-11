@@ -40,10 +40,10 @@ run on ours, and we post the output in the issue.
 ### What we know about each, in short
 
 **1. Rolling wave ([#31](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/31)).**
-- **Known:** a PC model found two causes; neither is confirmed on the goggles yet ([journal](../journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night)).
+- **Known:** two causes, found in a PC model and then on the goggles with a replayed pan (no drone); the live drone check is still to come ([journal](../journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night)).
   - **The wave:** the 4 ms hole every 16 ms in the capture ring (problem 5) climbs about 10.7 lines per field. 23 % of the rows on screen are 2 or more fields old.
   - **A tear on top:** the writer draws into the buffer the panel is scanning out (100.079 Hz against 59.94 Hz fields): 29.7 % of refreshes.
-  - **What I am testing:** a ring without the hole plus field-by-field display (`--fsync`). In the model: 0.3 % old rows, no tear, +4.8 ms.
+  - **The fix:** a ring without the hole plus field-by-field display (`--fsync`), not in v0.2 yet. In the model: 0.3 % old rows, no tear, +4.8 ms. On the goggles, with the replayed pan, the bar stays straight.
 - **Your part:** an independent model that checks ours, and the route [AnalG3N](https://github.com/0x796935/AnalG3N) uses against the tear: whole frames pushed through DJI's compositor, with its latency compared with `--fsync`.
 - **Start from:** `sdr_plane_out.c` and `plane_core.h` in the [v0.1 release source](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/release/v0.1-alpha/release/v0.1/source/README.md), and [DISPLAY-ROUTE.md](../latency/DISPLAY-ROUTE.md).
 - **Done:** the model reproduces both causes (or explains where it differs), shows no tear for the vsync routes, and gives the latency of each.
