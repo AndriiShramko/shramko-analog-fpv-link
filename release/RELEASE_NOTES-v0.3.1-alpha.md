@@ -58,5 +58,5 @@ Ctrl-C stops and restores. Then switch the goggles off and on. Details: `README.
 
 ## Download
 
-`analog-v0.3.1-alpha.zip`, SHA-256 `ZIP_SHA`. Every file in it is listed in `SHA256SUMS.txt`; the programs come with
+`analog-v0.3.1-alpha.zip`, SHA-256 `b3f54fe6d99ab7f2293df9c8b3fdf67b12b113417a621d14653c206d7bf0644e`. Every file in it is listed in `SHA256SUMS.txt`; the programs come with
 their complete source in `source/` and `source/rebuild.sh` rebuilds them byte-equal. Licence: AGPL-3.0-or-later.
