@@ -18,10 +18,10 @@ It is an alpha for the bench. **Do not fly with it.** The latency is not proven 
   when we film the eyepiece with a camera to measure. It is part of this build.
 - DJI's own menu layer may stay on top of the picture.
 
-![v0.1 through the eyepiece (stock gain, noisy): 12 frames from 60 s of video, drone on R1 5658 MHz, NTSC](../../docs/journal/img/2026-12-10-release-v0.1-left-eyepiece.jpg)
+![A drone camera looking at a test chart, received by DJI Goggles 3: a clean black-and-white picture with the drone readouts](../../docs/journal/img/2026-12-11-gain0-clean-frame.png)
 
-v0.1 for comparison (stock receiver gain): 12 frames from one minute, filmed with a GoPro through the eyepiece (the
-file name says "left"; it was the right eyepiece). A v0.2 picture from the release check will be added here.
+A still frame from the decoder's screen buffer (not filmed through the eyepiece), camera on a test chart. The
+picture is black-and-white, and on movement a wave of lines rolls from bottom to top.
 
 More pictures from the bench, filmed through the eyepiece with a GoPro:
 

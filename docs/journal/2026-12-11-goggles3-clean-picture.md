@@ -5,6 +5,10 @@ clean, problem by problem. All numbers are from my goggles (firmware 01.00.1400)
 R1 5658 MHz, and replays of its recorded signal. Pictures are frames from the decoder's screen buffer unless I say
 otherwise.
 
+![A drone camera looking at a test chart, received by DJI Goggles 3: a clean black-and-white picture with the drone readouts](img/2026-12-11-gain0-clean-frame.png)
+
+*Where the night ended: gain index 0, a still frame from the decoder's screen buffer.*
+
 ## The problems and how they went
 
 | Problem | What I did | Result |

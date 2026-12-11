@@ -9,10 +9,10 @@ pans, **a wave of lines rolls from bottom to top** as the rows refresh in turn. 
 
 **Bench and research only. Never in flight.** The latency is not proven yet.
 
-![Same stand, drone camera looking at a test chart on a laptop screen: stock gain (noise) and gain 0 (clean)](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-stand-stock-vs-gain0.png)
+![A drone camera looking at a test chart, received by DJI Goggles 3: a clean black-and-white picture with the drone readouts](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-gain0-clean-frame.png)
 
-*Frames from the decoder's screen buffer (not photographed through the eyepiece). Left: stock receiver gain.
-Middle: gain index 0. Right: gain 0 with antenna A alone.*
+*A still frame from the decoder's screen buffer (not photographed through the eyepiece): the drone camera looking
+at a test chart on a laptop screen.*
 
 ## What changed
 
@@ -50,7 +50,7 @@ was started and stopped on the goggles without the drone on 11 December: gain se
 restored, `RESTORED`. Then I ran the package with the drone: it started, the gain read back as set, 8700-9400 lines
 per second reached the screen, I watched it through the goggles, and the stop ended with `RESTORED`.
 
-![Drone 3-5 m away: stock gain (noise) and gain 0 (a clean room scene with the drone's on-screen text)](https://github.com/AndriiShramko/shramko-analog-fpv-link/raw/main/docs/journal/img/2026-12-11-3to5m-stock-vs-gain0.png)
+Before and after, side by side: [the journal of that night](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/docs/journal/2026-12-11-goggles3-clean-picture.md).
 
 ## How it works
 
@@ -149,7 +149,7 @@ recorded signals, and come with a ready prompt for Claude Code, Codex, Cursor or
   `SHA256SUMS.txt`; the start script refuses to run when a program, the bring-up or `rx_gain.py` differs. The
   complete source of every program is in the zip (`source/`, with `source/rebuild.sh`); licences and notices are in
   `NOTICE.md` and `LICENSES/`. The zip is reproducible: `python release/build_zip_v0.2.py <folder>` in the
-  repository builds the same bytes.
+  repository builds the same bytes at the tag `v0.2.0-alpha`.
 
 Credits: OpenDJI (MIT, Copyright (c) 2026 LAP87), AnalG3N (MIT, the receiver gain method), natartos (AGPL-3.0,
 Copyright (c) 2026 grom-labs) and toolya (AGPL-3.0, toolya — https://toolya.dev), Shramko Goggles Link. DJI is a

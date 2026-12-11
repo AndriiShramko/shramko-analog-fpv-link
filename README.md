@@ -25,11 +25,11 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 > is the remaining blocker for live video: 337 of the 1000 records per second we need. The herringbone cause is found. Day log with the
 > problems and fixes: [docs/journal/2026-12-09](docs/journal/2026-12-09-goggles3-hardware-day.md).
 
-![The same drone camera and test chart: stock receiver gain (noise) and gain 0 (clean)](docs/journal/img/2026-12-11-stand-stock-vs-gain0.png)
+![A drone camera looking at a test chart, received by DJI Goggles 3: a clean black-and-white picture with the drone readouts](docs/journal/img/2026-12-11-gain0-clean-frame.png)
 
-*A drone camera looking at a test chart, received by the Goggles 3's own radio: DJI's receiver gain (left), gain 0
-(middle), gain 0 with one antenna (right). Frames from the decoder's screen buffer. How we got there:
-[10-11 December](docs/journal/2026-12-11-goggles3-clean-picture.md).*
+*A drone camera looking at a test chart on a laptop screen, received by the Goggles 3's own radio. A still frame
+from the decoder's screen buffer: the picture is black-and-white, and on movement a wave of lines rolls across it.
+How we got there: [10-11 December](docs/journal/2026-12-11-goggles3-clean-picture.md).*
 
 ## Try it and test it
 
