@@ -152,7 +152,7 @@ causal loops are what runs at 60 fps. Neither replaces the other — M1/M2 below
 | FM discriminator | exact phase core, 31.4 cycles/step on the radio | exact cross-product, full 15.36 MSPS on the idle CP core | OpenDJI line, ~103 cycles/sample |
 | Wire contract | `stream_ph.h`, int8, 127 codes = π | `fm_s8_ap.h`, int8, 127 codes = π — **same** | OpenDJI FM |
 | Capture | continuous 1 ms records, 86.7–90.5 % coverage, GAP/OVERRUN/FOREIGN flags | segmented, 6 ms DMA stall killed by one-word L1C2 patch, segments split at pauses | continuous ring add-on, 10.6 ms windows ~37 % |
-| Colour | issue #20 in progress: NTSC chroma proven on recordings (burst +14.6 dB, R = 0.994, int8 hue err 0.9°); PAL not yet | full NTSC+PAL on-device, real camera, ACC, hysteresis killer, outlier rejection, 280-line lock | colour bars only; noise-adaptive killer; V-sign undo |
+| Colour | issue #20 in flight: NTSC chroma proven on recordings (burst +14.6 dB, R = 0.994, int8 hue err ≤ 1.2°, decim2 saturation 0.756); PAL not yet | full NTSC+PAL on-device, real camera, ACC, hysteresis killer, outlier rejection, 280-line lock | colour bars only; noise-adaptive killer; V-sign undo |
 | MRC | post-detection combining; pre-detection attempt was worse (no DC/IF chain) | pre-detection coherent dual-ant, +3…+6 dB, ANT2+ANT3 verified | built, off by default (radio too slow live) |
 | Rate | 5592 lines/s PAL (0.28–0.36 s usable air per second) | 55.7 measured (v9.1), 56–60 claimed (v9.2.0) | 34.6 own line; 58.1 on the AnalG3N stack |
 | Latency design | streaming lines, latest-wins, no frame store, one A55 clock | full-frame buffer + 3-slot SHM3 | full-frame |
@@ -194,10 +194,15 @@ causal loops are what runs at 60 fps. Neither replaces the other — M1/M2 below
 3. **The latency design**: streaming lines, latest-wins, no frame store, one A55 clock. Their full-frame
    buffer + SHM3 is the right choice for a product and the wrong one for the ≤10 ms goal.
 4. **The issue #20 proofs — now they explain a design decision in someone else's code.** We measured:
-   int8 at 127 codes = π costs hue error 0.9° (nothing); the two-sample average (`fmk_decim2`, their 7.68
-   MSPS 2:1 decimation) rotates hue ~−85° and drops saturation to 0.76. AnalG3N gates colour off in FAST_BW
-   but publishes no reason; free-visor hit the same wall from the other side. Our numbers are the citation
-   they are missing — and the reason our int8 wire contract is provably lossless for colour.
+   int8 at 127 codes = π costs ≤ 1.2° hue error (mean 0.9°, saturation 0.998 — nothing); the two-sample
+   average (`fmk_decim2`, their 7.68 MSPS 2:1 decimation) drops saturation to 0.756 — the pair average
+   attenuates the subcarrier to cos(π·fsc/fs) = 0.74 (−42°) and folds the image at fs−fsc exactly onto
+   fsc — while the hue survives (< 1.5°) with a correct phase reference. (An earlier draft of this dive
+   reported a ~−85° hue rotation for the decimated chain; that was a phase-reference sign bug in our own
+   prototype, fixed and pinned by `tests/test_chroma.py` — see the issue #20 report §3.) AnalG3N gates
+   colour off in FAST_BW but publishes no reason; free-visor hit the same wall from the other side. Our
+   numbers are the citation they are missing — and the reason our int8 wire contract is provably lossless
+   for colour.
 5. **The adaptive chroma low-pass** (`lp_taps_null`: boxcar whose first null sits on the residual luma tone)
    versus their fixed 7-tap boxcar. Ours is principled and adapts to the measured residual; theirs is
    cheaper. For the on-device path theirs wins on cost; for the reference ours is correct.
@@ -218,13 +223,18 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
   reverse: their int8 output into `fm_ntsc.py`. **Test:** on s8_1/s8_6, hue error between the two decoders
   < 2° on the same burst window; luma PSNR reported. Two open decoders become mutual validators — and any
   future divergence is a bug in one of them, locallyatable. New issue, `demod/xval/`.
-- **M2 — issue #20 absorbs three pieces of their colour machinery** (branch `task/colour`, already open):
-  (a) outlier rejection (> 60° off the parity-group mean) into `measure_burst` — one RF blip must not poison
-  the burst average; (b) ACC normalisation (`0.15/pll_amp`, clamped) as an option for real recordings, so
-  the reference matches on-device behaviour under amplitude variation; (c) a documented note of the
-  three-way equivalence (§3) so the next contributor does not re-derive it. **Test:** synthetic bars — hue
-  error unchanged (< 1°); with injected blips — burst amplitude stable within 1 dB; real recordings — the
-  s8_1/s8_6 numbers from the issue report reproduce.
+- **M2 — issue #20 absorbs three pieces of their colour machinery** (branch `task/colour`, shipped in its
+  PR): (a) `phase_ref_robust` — outlier rejection, drop burst lines > 60° off the circular mean (the
+  AnalG3N/HaloG3N idea, adapted: one coherent mean rather than parity groups, since the offline NTSC
+  reference has no PAL swing) — one RF blip must not poison the burst reference; (b) `acc_gain` — ACC
+  normalisation (`0.15/pll_amp`, clamped 0.85–2.40) as the burst-referenced chroma scale for real
+  recordings, so the reference matches on-device behaviour under amplitude variation; (c) a documented
+  note of the three-way equivalence (§3) in the module docstring so the next contributor does not
+  re-derive it. **Test (`tests/test_chroma.py`, shipped):** synthetic bars — hue error at the issue #20
+  baseline (max 1.5°); injected blips — the robust reference stays within 0.02 rad of the clean one while
+  the plain circular mean is dragged; real recordings — the s8_1/s8_6 numbers from the issue report
+  reproduce. The same PR also fixes the phase-reference sign bug §6.4 mentions (the locked burst phase
+  must carry the +ψ₀ convention the demodulator's LO needs; a sign slip rotates every hue by 2ψ₀).
 - **M3 — MRC revisit with their exact chain.** The 09.12 verdict's "pre-detection was worse" was measured
   without DC removal and the `[1,1]/2` IF pre-filter. Rerun offline on the 11.12 raw I/Q dumps
   (`demod/data/raw-2026-12-11/`): DC-remove → IF pre-filter → coherent dual-ant sum → cross-product FM, and
