@@ -65,7 +65,7 @@ Then less latency with every release.
 
 Each step has a decision point: it moves on only on measured evidence.
 
-1. **A picture you can rely on:** first no flashing bars, then automatic gain, fewer lost lines (about 9300 of NTSC's 15734 per second reach
+1. **A picture you can rely on:** first no lagging bands on fast turns, then automatic gain, fewer lost lines (about 11800 of NTSC's 15734 per second reach
    the screen today), the receiver spur, coverage toward 99 %. *Decision:* a change goes to the goggles only if it
    scores better on recorded captures, with its cost in milliseconds; then replay on the goggles; then the drone.
 2. **The first real glass-to-glass number.** *Decision:* we publish a number only when the probe proves it sees the

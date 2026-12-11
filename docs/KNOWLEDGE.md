@@ -19,10 +19,10 @@ under 10 ms if we can. A change that buys picture quality with latency states it
 
 ## Where it stands
 
-[v0.3.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha) (alpha, bench, [release README](../release/v0.3/README.md)): a clean picture in one eyepiece
+[v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha) (alpha, bench, [release README](../release/v0.3.1/README.md)): a picture in one eyepiece
 (the right one as worn), without the rolling wave of v0.2. RX gain index 0 instead of DJI's value. Live with a drone:
-about 8970 of NTSC's 15734 lines per second reach the screen, capture coverage about 83 %. **Seen by eye:** flyable on
-the stand, black-and-white, with bars that flash now and then. **Latency is not proven.** Not yet done: anything beyond
+about 11800 of NTSC's 15734 lines per second reach the screen. **Seen by eye:** fine when the camera moves
+calmly, bands that lag on fast turns, black-and-white. **Latency is not proven.** Not yet done: anything beyond
 5 m, a second unit. My own development is paused; the open rows below are free to take.
 
 ## Radio core (the hook on the Sparrow2 Cortex-M7)
@@ -79,7 +79,8 @@ the stand, black-and-white, with bars that flash now and then. **Latency is not 
 | **Noisy live picture** of v0.1: sparkle, torn lines | Raw I/Q with the drone close, then the RX gain turned down (AnalG3N's method, MIT-era code) | **Receiver overload.** At DJI's gain the samples lie on a line instead of a circle. Gain index 0: noisy lines 16.7 % -> 0.4 % (3-5 m), 26.5 % -> 0.8 % (close stand, chart 7 of 7). With antenna A alone: 4.7 % against 26.5 %, so gain is the main cause, not the antenna | **WORKS** (v0.2) |
 | RX gain index 9 | The same method, a smaller step | Noisy lines 27 % -> 18 %, and the signal level did not drop | **DEAD END** (use 0 close up) |
 | **A rolling wave when the camera moves** (seen by eye, v0.2) | PC model (synthetic pan, our decoder and writer code, a 100.08 Hz panel), then the same pan replayed on the goggles, GoPro at the right eyepiece | Two causes. (1) The wave: `fmask` leaves a 4 ms hole every 16 ms in the old capture ring, it climbs about 10.7 lines per field (23 % of shown rows 2+ fields old). (2) A tear: `--front` draws into the scanned buffer (29.7 % of refreshes). A ring without the window plus `--fsync`: 0.3 % old rows, no tear, +4.8 ms. On the goggles: old ring + `--front` breaks the bar in every frame; new ring + `--fsync` keeps it straight with small notches (891 of 893 fields pushed at row 109 or later, 0 errors) | **WORKS**: in a replay on the goggles and live with a drone (v0.3, 11 December) |
-| **Fat and thin bars flash now and then** (v0.3) | Seen by eye on the live picture, at different places; they look like a mirrored piece of the picture from another part of the frame | Cause not established | **OPEN** Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28). |
+| **Fat and thin bars flash now and then** (v0.3.0) | With the drone on, whole bands sat at the wrong height or could not be read | The ring C dump writer stalls 1-7 ms while there is a signal and did not mark it; the decoder spliced across the holes. Fix: the hook marks stalls (TM), daemon r13gw, `dec7=64` | **MOSTLY FIXED** in v0.3.1 ([#45](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/45)): replay on the goggles lost H 468 to 0, unplaced lines 58036 to 127; live rows 82 % (66 % before). |
+| **Bands lag on fast turns** (v0.3.1) | Seen by eye: the screen splits into horizontal bands on fast pans | About 18 % of rows are not refreshed in a field: the capture still loses air ([#46](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/46)) and the writer keeps the old rows ([#47](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/47)) | **OPEN** [#PANS](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/PANS). |
 | Colour | Not decoded yet | Black-and-white picture | **OPEN** |
 | Which gain far from the drone | Index 0 tested up to 5 m only | `--gain N` for tests; an automatic gain is the plan | **OPEN** |
 | Checking DJI's gain after the stop | Read r25 30 s after our exit, in DJI's digital mode | DJI's own automatic gain moves the live value (6, 8, 22, 40 within seconds, no writes of ours). Check the gain table and that no value of ours is left | **WORKS** |
@@ -132,7 +133,7 @@ Floors that no receiver can remove are in the [display study](latency/DISPLAY-RO
 
 ## What to try next
 
-The cause of the flashing bars; an automatic receiver gain from the signal level or the share of noisy lines; recovering the rows of the DMA window
+Fresh rows on fast turns; an automatic receiver gain from the signal level or the share of noisy lines; recovering the rows of the DMA window
 (a clean ring read); removing the receiver spur at the radio; fewer lost lines; why the raw ADC samples look circular
 while the samples after the radio's processing collapse; a probe that sees every flash.
 

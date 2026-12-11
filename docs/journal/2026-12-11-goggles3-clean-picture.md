@@ -95,9 +95,30 @@ of the picture from another part of the frame. Help wanted: [#28](https://github
 
 Not measured on v0.3: the latency. Here I pause my own development for a while.
 
+## v0.3.1-alpha: the flashing bars
+
+**Problem.** With the drone on, bars flashed across the picture.
+**Cause.** The radio's dump writer for ring C stalls for 1-7 ms while there is a signal, and did not mark it. The
+decoder took the samples as continuous and put rows in the wrong place ([#45](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/45)).
+**Fix.** The hook now adds each stall to the sample index and flags the record (daemon flags 336281737), the daemon
+r13gw handles the gap, and the decoder runs with `dec7=64`.
+
+Replay on the goggles, v0.3 against the fix: lost horizontal sync 468 / 0, vertical drops 377 / 0, unplaced lines
+58036 / 127. Live with the drone: armed on the first bring-up (coverage 93.8 %), rows refreshed 82.2 % on average
+(75-88 %, about 66 % before), about 11800 lines per second, foreign 0 % in every second
+([per-second lines](../data/2026-12-11-bars-fix-live-status.txt)).
+
+What I saw: the bars are much smaller. On fast turns left, right, up and down the screen still splits into horizontal
+bands, some of which lag. Calm flying is fine.
+
+**Second problem.** Every two minutes the screen went black for a few seconds, where one live piece ended and the next
+started. **Fix:** LIVE_CHECK
+
+Here I stop for now: a working solution with flaws. The open problems are tasks in [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+
 ## Open after this night
 
-- The bars that flash now and then (v0.3 has no rolling wave). Then colour.
+- Bands that lag on fast turns (what is left of the flashing bars). Then colour.
 - Range: gain 0 was tested up to 5 m. Far away a higher gain may be needed; an automatic gain is the plan.
 - Lines still missing: about 9300 of NTSC's 15734 per second reach the screen.
 - The receiver spur texture.

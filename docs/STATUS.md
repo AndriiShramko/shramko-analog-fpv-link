@@ -8,7 +8,23 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-11, midday): v0.3.0-alpha is out, development paused
+## Now (2026-12-11, afternoon): v0.3.1-alpha, a working solution with flaws; development paused
+
+- **Released:** [v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha) (alpha, bench) ([release README](../release/v0.3.1/README.md)).
+  Risk and safety first: [SAFETY.md](../SAFETY.md), [DISCLAIMER.md](../DISCLAIMER.md). Agent prompt:
+  [AGENT_PROMPT.md](AGENT_PROMPT.md).
+- **Flashing bars, much smaller** ([#45](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/45)). The radio's capture stalls while the drone transmits and did
+  not mark the holes; the decoder spliced across them. Now the hook marks them and the decoder resyncs. Replay on the
+  goggles: lost horizontal sync 468 to 0, vertical drops 377 to 0, unplaced lines 58036 to 127. Live: rows refreshed
+  82 % on average (about 66 % before), about 11800 lines per second, foreign 0 %.
+- **No black gap every two minutes.** LIVE_CHECK
+- **A live start now asks for `--accept-risk`.**
+- **Open:** bands that lag on fast turns ([#PANS](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/PANS), [#46](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/46), [#47](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/47)); the
+  arm lottery ([#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)); latency not measured ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)); black-and-white
+  ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)); +5 ms by model from the whole-field writer ([#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44)).
+- **Next:** my own development is paused for a while. The tasks by level are in [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+
+## Previous state (2026-12-11, midday): v0.3.0-alpha
 
 **What works, what does not and what we tried, on one page: [KNOWLEDGE.md](KNOWLEDGE.md).** Read it before you start.
 

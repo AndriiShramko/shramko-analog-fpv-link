@@ -9,12 +9,16 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
-> **Status, 2026-12-11: [v0.3.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha) puts a drone camera's analog picture inside DJI Goggles 3,
-> received by the goggles' own radio.** No extra receiver. The rolling wave of v0.2 is gone, and on my stand with the
-> drone I found the picture flyable. It is **black-and-white**, and **bars of interference flash now and then**. The
-> latency is not measured, so it is an alpha for the bench: do not fly with it yet. **[Try it and test it](#try-it-and-test-it)** ·
-> My own development is paused for a while; the [open problems are tasks](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28) · What works, what
-> does not and what we tried: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** · The running log: [docs/STATUS.md](docs/STATUS.md).
+> **Use at your own risk.** Unofficial, not made or supported by DJI, no warranty, bench only. Read
+> [SAFETY.md](SAFETY.md) and [DISCLAIMER.md](DISCLAIMER.md) before you run anything.
+>
+> **Status, 2026-12-11: [v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha) puts a drone camera's analog picture inside DJI Goggles 3,
+> received by the goggles' own radio.** No extra receiver. It is a working solution with flaws: calm flying looks fine,
+> but on fast turns the screen splits into horizontal bands that lag, and it is **black-and-white**. The flashing bars
+> of v0.3.0 are much smaller. The latency is not measured, so do not fly with it. **[Try it and test it](#try-it-and-test-it)** ·
+> **[Let your AI agent install it](docs/AGENT_PROMPT.md)** · My own development is paused; the
+> [open problems are tasks](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28) · What works and what does not: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** ·
+> The running log: [docs/STATUS.md](docs/STATUS.md).
 >
 > **2026-12-10 (night):** mute-lock works with our dump (radio listens all the time we record, no 0.5 s cycle; stock floor 62 %), live coverage about 90 % (90.4-90.8 %). Journal: [docs/journal/2026-12-10-goggles3-night.md](docs/journal/2026-12-10-goggles3-night.md).
 >
@@ -33,42 +37,42 @@ How we got there: [10-11 December](docs/journal/2026-12-11-goggles3-clean-pictur
 
 ## Try it and test it
 
+**Not a programmer?** Paste [this prompt](docs/AGENT_PROMPT.md) into your own AI agent: it checks your setup, installs,
+asks you before every risky step and writes the report.
+
 **You need:** DJI Goggles 3 on firmware **01.00.1400** (only that one; do not change your firmware for this),
 [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) 1.6.6, a Windows PC with Git Bash,
 Python 3 and adb, a USB-C data cable, and an analog 5.8 GHz camera and transmitter (NTSC, lowest power).
 
-1. Download `analog-v0.3.0-alpha.zip` from [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha) and unzip it.
+1. Download `analog-v0.3.1-alpha.zip` from [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha), check its SHA-256 and unzip it.
 2. Open Git Bash in that folder. Check the PC side without goggles (it must end with `RESTORED`):
 
    ```bash
    bash analog_start.sh --dry
    ```
 
-3. Switch the goggles on, connect them by USB, keep the drone off for now, then (with your camera's channel):
+3. Read [SAFETY.md](SAFETY.md) and [DISCLAIMER.md](DISCLAIMER.md). Switch the goggles on, connect them by USB, keep the
+   drone off for now. If you accept the risk, start (with your camera's channel):
 
    ```bash
-   bash analog_start.sh --channel R1
+   bash analog_start.sh --accept-risk --channel R1
    ```
 
 4. When it prints `== LIVE`, power the drone and look with your **right eye**. **Ctrl-C** stops and restores; wait for
    `RESTORED` before you unplug. If the window was closed or the cable came out: `bash analog_stop.sh`.
+5. After the session, switch the goggles off and on before you use them with a DJI drone.
 
-Full steps, options (the channel scan, `--freq`, `--gain`) and safety: [release/v0.3/README.md](release/v0.3/README.md).
+Full steps, options and limits: [release/v0.3.1/README.md](release/v0.3.1/README.md). Why this should not be able to
+brick your goggles, and what I cannot promise: [SAFETY.md](SAFETY.md).
 
-**Safety.** Bench only, never in flight. What it changes on the running goggles is volatile: switching them off and
-on returns them to stock. Nothing is written to `/system`, `/vendor`, the bootloader or the radio's calibration; its
-program files stay in `/data/local/tmp/` until you delete them. This is unofficial, not made or supported by DJI:
-the risk is yours.
-
-**Tell me what you saw, good or bad:** [the v0.3 result form](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?template=v0.3_result.md) (firmware, channel, distance,
-`--gain`, which eyepiece, photos, the logs folder).
+**Tell me what you saw, good or bad:** [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/TESTER_ISSUE).
 
 ## Where we are (on our own Goggles 3)
 
 Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**.
 
 **Works today**
-- **A clean live picture without the rolling wave** ([v0.3.0-alpha](release/v0.3/README.md), bench only): a drone's
+- **A live picture without the rolling wave** ([v0.3.1-alpha](release/v0.3.1/README.md), bench only): a drone's
   analog video goes through our streaming path (radio-core hook, FM phase stream, streaming NTSC decoder, our display
   writer) to one eyepiece, the right one as worn. Live with the drone on 11 December: about 8970 video lines per
   second, no foreign samples in any second, a clean restore ([journal](docs/journal/2026-12-11-goggles3-clean-picture.md#v030-alpha-live-with-the-drone)).
@@ -83,8 +87,8 @@ Full list with numbers and dead ends: **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)**
   both antennas ([live test](demod/cvbs_snap/LIVE-2026-12-08.md)).
 
 **Not good enough yet**
-- **Bars flash now and then:** fat and thin bars at different places, with what looks like a mirrored piece of the
-  picture from another part of the frame. Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+- **Bands on fast turns:** about 18 % of the rows are not refreshed in a field, so on a fast pan the screen splits into
+  horizontal bands that lag. [#PANS](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/PANS).
 - **Black-and-white:** colour is not decoded yet.
 - **Range:** the gain is fixed at 0, tested up to 5 m. Far away you may need `--gain` higher; an automatic gain is
   planned.
