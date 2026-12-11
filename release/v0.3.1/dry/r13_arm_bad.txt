@@ -1,0 +1,12 @@
+PHSTREAM ant=0x0000000c flags=0x140b4001 bw=0 ring=old
+records=7958 (+2 drained) payload=58100834 seq_gaps=0 idx_gaps=196 lost_steps=7183008 skipped_bytes=0
+flags: gap=196 overrun=0 lane_switch=0 lanes A/B/MRC=7960/0/0
+rate: 58341666 B in 15000.2 ms (3.70 MB/s) stream_steps=123384676 ping_reply=1 drained_bytes=14200
+lag: records=7960 p50_us=204750 p90_us=204750 p99_us=204750 max_us=6841886 (USB receive time - record end index, minus the run's minimum; no TM: writer stalls read as lag)
+lane B flags: foreign=2570 inline=0
+end: status=0x00000000 reason=1 mode=worker records=7960 gaps=196 overruns=0 foreign=2570 switches=0 sleeps=7611 yields=311 max_run_recs=28 max_run_ticks=21 send_retries=0 lap_est=7 cps256=10400 rate_khz=15360 cmds_dropped=0 bw_written=4 meas_steps=30752 meas_cyc=1249362 cyc/step=40.627 (40.6 = 15.36 MS/s, 20.3 = 30.72 MS/s at 624 MHz) bw_found: 0x00040a00 0x00000005 0x00040a00 0x00050856
+COVERAGE covered_pct=50.861 (payload_steps/(wall_ticks x rate_khz) = real time coverage) wall_ticks=14874 payload_steps=116201668 index_pct=94.178 INDEX_MISMATCH stream_steps=123384676 | secondary records/(records+gaps)_pct=97.596 yield0=on safe_ticks=20 
+time: wall_cyc=9281986230 kern_pct=44.331 write_pct=5.684 sleep_forced_pct=2.873 sleep_wait_pct=46.709 other_pct=0.401 accounted_pct=99.598 kern/rec=516937 write/rec=66287 write_max=2588488 write_calls=38256 yield0s=7960 sleep_max_cyc=1232813
+guards: tick_cyc=624000 trk_rejects=7164 forced_min_cyc=642920 backlog_max_seen=250160 piece_writes=38256 write_calls/rec=4.806
+arm2: attempts=2 start_ticks=2 hold_cyc=1250673 base=0x50020000 ctl_found=0x0103ff00 ctl_last=0x000c0101 cnt_last=0x002a0000 wp_last=0x732e1b20 nf_found=0x00040a00 nf_last=0x00040856 probe_rej=6041/0/0 probe_reads=19305
+m7_cycles p50=546228 p99=565809 max=613338 cyc/sample p50=71.376 p99=78.137
