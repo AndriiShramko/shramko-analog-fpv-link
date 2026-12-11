@@ -11,9 +11,9 @@ This release is free software under the GNU Affero General Public License v3.0 o
 | `analog_start.sh`, `analog_stop.sh`, `analog_common.sh`, `source/rebuild.sh` | AGPL-3.0-or-later | the files themselves |
 | `bin/daemon_s2_sdr_daemon_r12` | AGPL-3.0-or-later; contains OpenDJI code (MIT) | `source/daemon_r12/` |
 | `rx_gain.py` | AGPL-3.0-or-later; logic re-implemented from AnalG3N code (MIT) | the file itself |
-| `bin/s2_usb3_ctl_b9` | AGPL-3.0-or-later; contains OpenDJI code (MIT) | `source/ctl_b9/` |
+| `bin/s2_usb3_ctl_b13`, `bin/s2_usb3_ctl_b9` | AGPL-3.0-or-later; contains OpenDJI code (MIT) | `source/ctl_b13/`, `source/ctl_b9/` |
 | `bin/sdr_plane_out` | AGPL-3.0-or-later; contains natartos code (AGPL-3.0-or-later) | `source/writer/` |
-| `bringup/hooks/s2_ap_hook_g3_r9.bin`, `bringup/hooks/s2_ap_hook_g3_r8b.bin` | AGPL-3.0-or-later; contain OpenDJI code (MIT) | `source/hook_r9/`, `source/hook_r8b/` |
+| `bringup/hooks/s2_ap_hook_g3_r13.bin`, `bringup/hooks/s2_ap_hook_g3_r9.bin`, `bringup/hooks/s2_ap_hook_g3_r8b.bin` | AGPL-3.0-or-later; contain OpenDJI code (MIT) | `source/hook_r13/`, `source/hook_r9/`, `source/hook_r8b/` |
 | `bringup/s2_ap_bringup.py` | OpenDJI code (MIT) with our changes (AGPL-3.0-or-later) | the file itself |
 | `bringup/sparrow2_lk_dump.py` | MIT (OpenDJI, unchanged) | the file itself |
 | `bringup/s2_usb3_ctl`, `bin/die_probe` | MIT (OpenDJI, unchanged source) | `source/bringup_ctl/`, `source/die_probe/` |

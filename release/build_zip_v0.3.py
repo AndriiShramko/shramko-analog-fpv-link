@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Build the release zip of release/v0.2 and print its SHA-256.
+"""Build the release zip of release/v0.3 and print its SHA-256.
 
-    python -X utf8 -I release/build_zip_v0.2.py <output folder>
+    python -X utf8 -I release/build_zip_v0.3.py <output folder>
 
 The zip is reproducible: sorted names, a fixed date, mode 0755 for scripts and programs, 0644 for the rest.
-It holds the folder as analog-v0.2.0-alpha/... . It refuses to build when a file differs from SHA256SUMS.txt
+It holds the folder as analog-v0.3.0-alpha/... . It refuses to build when a file differs from SHA256SUMS.txt
 or when a Python cache folder is in the release folder. The zip goes to the output folder, never into git.
 """
 import hashlib
@@ -13,8 +13,8 @@ import os
 import sys
 import zipfile
 
-NAME = "analog-v0.2.0-alpha"
-SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "v0.2")
+NAME = "analog-v0.3.0-alpha"
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "v0.3")
 DATE = (2026, 12, 11, 0, 0, 0)
 EXEC = (".sh", ".py")
 

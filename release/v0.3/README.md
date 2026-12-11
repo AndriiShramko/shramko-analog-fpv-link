@@ -1,9 +1,10 @@
-# Shramko Analog FPV Link v0.2.0-alpha: analog FPV picture on DJI Goggles 3
+# Shramko Analog FPV Link v0.3.0-alpha: analog FPV picture on DJI Goggles 3
 
 This release puts the picture of an ordinary analog 5.8 GHz FPV camera and video transmitter on the screen of DJI
-Goggles 3, using only the goggles' own radio. No extra receiver, no hardware change. v0.2 is the first build with a
-**clean picture**: v0.1 was noisy because the goggles' receiver was overloaded. v0.2 turns the receiver gain down
-(gain index 0) at start and puts DJI's value back at stop, and it uses the newer decoder r12 with its filters on.
+Goggles 3, using only the goggles' own radio. No extra receiver, no hardware change. v0.2 gave a **clean picture**
+(receiver gain 0). But on a pan the v0.2 picture showed a wave of lines climbing from the bottom to the top, so it
+was not flyable. v0.3 removes that wave. It reads the radio's samples from a second place ("ring C") that no other part
+of the radio writes into, and it shows each video field whole instead of drawing lines into the picture on screen.
 
 It is an alpha for the bench. **Do not fly with it.** The latency is not proven yet, and it can stop at any moment.
 
@@ -31,7 +32,50 @@ More pictures from the bench, filmed through the eyepiece with a GoPro:
 - The full story is in the journal: [9 December](../../docs/journal/2026-12-09-goggles3-hardware-day.md),
   [night to 10 December](../../docs/journal/2026-12-10-goggles3-night.md).
 
-## What changed in v0.2, and the numbers behind it (11 December 2026)
+## What changed in v0.3: no rolling wave (11 December 2026)
+
+What I saw with v0.2: on a pan of the drone, a wave made of lines that refresh in turn climbed from the bottom of
+the picture to the top. There were two causes:
+
+1. **The sample ring.** v0.2 read the radio's 16 ms capture ring. Another part of the radio writes into 4 ms of that ring,
+   so the decoder had to skip it (`fmask=1`): a 4 ms hole every 16 ms. A video field lasts 16.68 ms, so the hole
+   lands about 10.7 lines higher in each field. The lines in the hole are not refreshed for about 6 fields (up to
+   about 110 ms old). On a pan that is a slab of older picture that climbs the screen. That was the wave.
+2. **The writer.** v0.2 drew each line into the buffer the screen was showing. The goggles' panel refreshes at
+   100.08 Hz and NTSC fields come at 59.94 Hz, so in about 3 of 10 refreshes the screen showed the new field above
+   and the old one below: a tear that crawls up.
+
+What v0.3 does instead:
+
+- **Ring C** (radio hook r13, `3e8b6c1b`): the hook copies the samples from the part of the capture area that no
+  other part of the radio writes (10.4 ms, flag `RING_C`, daemon flags `336281729`). On the goggles (10 December,
+  no drone): coverage 93.4 %, foreign records 0 of 14200. The decoder r12 runs with `fmask=0 hlp=1 vlp=1`: there is
+  no foreign window to skip on ring C. Gain 0 works as in v0.2.
+- **Whole-field writer** (`sdr_plane_out --fsync`): each field is drawn into a buffer that the screen is not showing.
+  The buffer goes to the screen once row 109 of 240 is written; the rest of the field arrives before the panel scans
+  that far. It costs about **+5 ms**: in the PC model the mean age of a line when it first shows goes from 4.96 ms to 9.75 ms.
+- `--ring old` and `--writer front` give the v0.2 path back for comparison. They are for tests only.
+
+PC self-test (research/wave-2026-12-11 in the development repository: a synthetic NTSC pan through the real decoder
+and the writer's own code, against a model of the 100.08 Hz panel, 600 refreshes):
+
+| Ring / writer | Lines published | Lines 2+ fields old | Refreshes with a tear | Bar break p95 | Mean line age at first show |
+|---|---|---|---|---|---|
+| old ring / front (v0.2) | 74.7 % | 22.8 % | 98.3 % | 1186 px | 4.96 ms |
+| ring C / front | 99.8 % | 0.0 % | 29.7 % | 18 px | 4.96 ms |
+| **ring C / fsync (v0.3)** | **99.8 %** | **0.3 %** | **0.0 %** | **1 px** | **9.75 ms** |
+
+Goggles self-test (11 December, no drone: the same synthetic pan, replayed in real time on the goggles by the
+daemon r12 into the real writer `366476f0` on the right eyepiece, filmed with a GoPro):
+
+| Variant | Daemon lines | Writer | Eyepiece |
+|---|---|---|---|
+| old ring + front (v0.2) | 183362 | front | the bar is broken, a shifted slab in every frame |
+| ring C + fsync (v0.3) | 239780 | 893 fields, 891 pushed at row 109 or later, 0 errors | the bar is straight, small notches only |
+
+The v0.3 package itself has not run with the drone yet. Its first live check is next, and its result will be added here.
+
+## What changed in v0.2 (11 December 2026, still in v0.3)
 
 - **RX gain index 0 at start.** `rx_gain.py` writes the receiver gain (chip register r25) from DJI's 22 down to 0
   on both receiver chips: the gain table, the current-gain copies, the radio's own gain templates and the live
@@ -40,16 +84,17 @@ More pictures from the bench, filmed through the eyepiece with a GoPro:
   mode is back, DJI's own automatic gain changes the live gain by itself (it read 6, 8, 22 and 40 within seconds),
   so the final check is that DJI's gain table is stock and none of our gain values is left in the radio;
   `RESTORED` needs that. A power cycle also brings everything back. `--gain N` (0..13) or `--gain stock` (nothing written) are there for tests.
-- **Decoder r12** with `fmask=1 hlp=1 vlp=1`: r11 plus a mask for a foreign window in the capture ring, and line
-  and frame filters.
+- **Decoder r12**: r11 plus line and frame filters (`hlp=1 vlp=1`) and a mask for the foreign window of the old
+  ring (`fmask=1` with `--ring old`; on ring C it is off).
 - Measured with the drone 3-5 m away (window 6, 24 s each): stock gain 16.7 % noisy lines, 280 horizontal re-locks,
   18 frame re-locks, noise on screen; gain 0: **0.4 % noisy lines (884 of 224208), 50 / 0 re-locks, a clean scene**.
 - Measured on my standard stand (drone 30-50 cm away, camera on a laptop screen; window 7): stock gain 26.5 %
   noisy lines and no test chart found; gain 0: **0.8 % noisy (1723 of 223417), the test chart found in 7 of 7
   frames**.
 
-These are the runs of the lead scripts with the same daemon, options and gain writes. The v0.2 package itself has
-not had its own release check with the drone yet; its result will be added here.
+These are the runs of the lead scripts with the same daemon, options and gain writes. The v0.2 package then ran
+live with the drone on 11 December: the gain was set to 0 and read back 0/0, the run showed 8700-9400 lines per
+second, and the restore was clean. That run showed the rolling wave that v0.3 fixes.
 
 ## v0.1 release check, 10 December 2026 (for comparison)
 
@@ -77,7 +122,11 @@ are copied from that session.
 
 - **The latency is not proven yet.** On 11 December (window 7, 436 screen flashes in 120 s) a response shows
   35-55 ms after the flash (median about 48 ms), but the probe caught it on only 19 % of the flashes and our test
-  needs 25 %, so this is not a measurement yet. The v0.2 target is 30-50 ms; the project goal is 20 ms or less.
+  needs 25 %, so this is not a measurement yet. That was the v0.2 path. The whole-field writer of v0.3 adds about 5 ms
+  (PC model), and the v0.3 path has not been measured. The target now is 30-50 ms; the project goal is 20 ms or less.
+- **v0.3 has not run with the drone yet.** Ring C and the whole-field writer ran on the goggles only without the
+  drone (ring C capture on 10 December, the synthetic pan on 11 December).
+- **About 7 % of the radio's samples are not captured** (ring C coverage 93 %, the same as the old ring).
 - **Range: gain 0 is tuned for a drone within a few metres.** Far away the signal is weaker and gain 0 may be too
   low. If the picture gets noisy or drops at a distance, try a higher index (`--gain 3`, `--gain 6`, ... up to 13;
   12 is DJI's own value) and tell me what worked. An automatic gain is planned.
@@ -132,9 +181,9 @@ are copied from that session.
 
 ## Start, step by step
 
-1. Unzip the release into a folder (for example `C:\analog-v0.2`). Open Git Bash in that folder.
+1. Unzip the release into a folder (for example `C:\analog-v0.3`). Open Git Bash in that folder.
 2. Check the PC side without goggles: `bash analog_start.sh --dry`. It prints every command it would send and
-   answers with real output from 10 December; it must end with `RESTORED`.
+   answers with real goggles output from 10 and 11 December; it must end with `RESTORED`.
 3. Switch the goggles on and wait until DJI's screen is up (about a minute). Connect them to the PC by USB.
 4. Switch the camera and video transmitter on, lowest power, set to NTSC.
 5. Run `bash analog_start.sh` (or `bash analog_start.sh --channel R1` to skip the scan, or `--freq 5658`).
@@ -142,12 +191,14 @@ are copied from that session.
    - Then about 2-5 minutes: SELinux step, firmware check, up to 3 radio bring-ups (about 40 s each), the channel
      scan (about 35 s), tuning, then the RX gain (a few seconds; it must print `read-back CH0 0 CH1 0 OK`).
 6. When it prints `== LIVE`, put the goggles on and look with the right eye. One status line per second:
-   `12:00:01 live R1 5658 MHz | std NTSC | lines/s 9324 | listen 100.0 % | coverage 92.4 % | antenna B`
+   `12:00:01 live R1 5658 MHz | std NTSC | lines/s 13245 | rows 92.1 % | listen 100.0 % | coverage 93.4 % | foreign 0.0 % | antenna B`
+   On ring C, `foreign` must stay 0.0 %. If it is above 0, the script prints a `!!!` line: the old ring is being
+   read and the wave will be back. Stop, and report it.
 7. Press **Ctrl-C** to stop. Wait for `RESTORED` (about a minute). Do not unplug before it.
 
 `bash analog_start.sh --minutes 3` stops by itself after 3 minutes. `bash analog_start.sh --gain 3` starts with a
-higher receiver gain (0..13, default 0; `--gain stock` writes nothing). `bash analog_start.sh --help` lists the
-options. At the end the summary must say `RX gain stock (DJI mode: LUT stock, our gain templates 0; ...)` and `RESTORED`;
+higher receiver gain (0..13, default 0; `--gain stock` writes nothing). `--ring old` and `--writer front` bring
+back the v0.2 path for a comparison. `bash analog_start.sh --help` lists the options. At the end the summary must say `RX gain stock (DJI mode: LUT stock, our gain templates 0; ...)` and `RESTORED`;
 the live gain numbers in that line belong to DJI's automatic gain and change from run to run.
 
 ## Stop and restore by hand
@@ -158,7 +209,7 @@ If the window was closed, the PC slept or the cable was pulled while the picture
 ## Report your result
 
 Open an issue at <https://github.com/AndriiShramko/shramko-analog-fpv-link/issues> titled
-`v0.2 result: <camera> <NTSC/PAL> <channel> <gain>` with:
+`v0.3 result: <camera> <NTSC/PAL> <channel> <gain>` with:
 
 - the file `summary.txt` from the output folder (the script prints its path at the end; default
   `~/shramko-analog-runs/<date-time>/`),
@@ -178,19 +229,22 @@ Want to help beyond a report? The [contributor guide](../../docs/contribute/READ
 |---|---|
 | `analog_start.sh`, `analog_stop.sh`, `analog_common.sh` | the start and stop scripts (Git Bash) |
 | `rx_gain.py` | sets and restores the receiver gain through the control program (Python, runs on the PC) |
-| `bin/` | the goggles programs of the 10 December build: receiver daemon, control program, video writer, die_probe |
-| `bringup/` | the radio bring-up (Python, runs on the PC) and its two hooks: `r9` for every bring-up, `r8b` only to recover a lost radio |
+| `bin/` | the goggles programs: receiver daemon r12, control programs `b13` (with hook r13) and `b9` (with hook r9), video writer, die_probe |
+| `bringup/` | the radio bring-up (Python, runs on the PC) and its hooks: `r13` (ring C) for the start, `r9` for the restore and `--ring old`, `r8b` only to recover a lost radio |
 | `fw/sparrow2_01.00.1400.sha256` | radio firmware images of 01.00.1400, the firmware check |
-| `dry/` | real replies from 10 December for `--dry` |
+| `dry/` | real goggles replies from 10 and 11 December for `--dry` |
 | `source/` | the complete source of every program in `bin/` and `bringup/`, and `rebuild.sh` to build them again |
 | `NOTICE.md`, `LICENSES/`, `THIRD_PARTY.md` | which licence each file is under, the licence texts and the notices we keep |
 | `SHA256SUMS.txt` | the hash of every file; the start script refuses to run when a program or the bring-up differs |
 
-The programs in `bin/` and `bringup/` are copies of the exact files that ran with the drone (the daemon r12 on 10
-and 11 December, the rest on 10 December). Their SHA-256: daemon r12 `3fb90f6d...`, control program `411790f7...`, writer `850f3490...`, hook r9 `de231250...`, hook r8b
-`a7bf7ef1...`, bring-up script `45ab2e88...` (full values in `SHA256SUMS.txt`). Their source is in `source/`:
-`bash source/rebuild.sh` (zig 0.17.1) builds the daemon, the control program, the writer and both hooks from it and
-compares them with `SHA256SUMS.txt`; on my build PC all five came out byte-equal. `bringup/s2_usb3_ctl` and
+The programs in `bin/` and `bringup/` are copies of the exact files that ran on the goggles. The daemon r12,
+the control program b9 and the hook r9 ran with the drone (10 and 11 December). The hook r13 and the control program b13
+ran on the goggles without the drone (10 December). The writer `366476f0` ran in the goggles self-test (11 December).
+Their SHA-256: daemon r12 `3fb90f6d...`, control program b13 `79c23d38...`, control program b9 `411790f7...`, writer
+`366476f0...`, hook r13 `3e8b6c1b...`, hook r9 `de231250...`, hook r8b `a7bf7ef1...`, bring-up script `45ab2e88...`
+(full values in `SHA256SUMS.txt`). Their source is in `source/`: `bash source/rebuild.sh` (zig 0.17.1) builds the
+daemon, both control programs, the writer and the three hooks from it and compares them with `SHA256SUMS.txt`; on my
+build PC all seven came out byte-equal. `bringup/s2_usb3_ctl` and
 `die_probe` are OpenDJI programs built from unchanged OpenDJI source, which is in `source/` too.
 
 ## Credits
