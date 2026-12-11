@@ -73,7 +73,10 @@ daemon r12 into the real writer `366476f0` on the right eyepiece, filmed with a 
 | old ring + front (v0.2) | 183362 | front | the bar is broken, a shifted slab in every frame |
 | ring C + fsync (v0.3) | 239780 | 893 fields, 891 pushed at row 109 or later, 0 errors | the bar is straight, small notches only |
 
-The v0.3 package itself has not run with the drone yet. Its first live check is next, and its result will be added here.
+The v0.3 package ran on the goggles without the drone on 11 December (`--channel R1 --minutes 1`). Ring C showed
+foreign 0.0 % and coverage about 94 %. The gain read back 0/0, LIVE said "ring c, writer fsync", and the run ended
+`RESTORED`. The arm needed 3 bring-ups, which is why v0.3 now allows 6. Its first live check with the drone is next,
+and its result will be added here.
 
 ## What changed in v0.2 (11 December 2026, still in v0.3)
 
@@ -125,7 +128,7 @@ are copied from that session.
   needs 25 %, so this is not a measurement yet. That was the v0.2 path. The whole-field writer of v0.3 adds about 5 ms
   (PC model), and the v0.3 path has not been measured. The target now is 30-50 ms; the project goal is 20 ms or less.
 - **v0.3 has not run with the drone yet.** Ring C and the whole-field writer ran on the goggles only without the
-  drone (ring C capture on 10 December, the synthetic pan on 11 December).
+  drone (ring C capture on 10 December; the synthetic pan and this package's own check on 11 December).
 - **About 7 % of the radio's samples are not captured** (ring C coverage 93 %, the same as the old ring).
 - **Range: gain 0 is tuned for a drone within a few metres.** Far away the signal is weaker and gain 0 may be too
   low. If the picture gets noisy or drops at a distance, try a higher index (`--gain 3`, `--gain 6`, ... up to 13;
@@ -137,8 +140,10 @@ are copied from that session.
   that has them; if none does, it stops with `NO VIDEO`. Then use `--channel` or `--freq` with your camera's
   channel.
 - **The arm lottery.** After each radio bring-up the capture lands in a good or a bad state at random. On 10
-  December it was bad, bad, good. The start script checks this and tries up to 3 bring-ups. When all 3 are bad it
-  still starts, with a warning, and the picture loses many more lines: stop and start again.
+  December it was bad, bad, good. On 11 December the v0.3 check was the same: 52.3 % and 52.4 % coverage, then 93.7 %.
+  The start script checks this after every bring-up, prints one line per bad try with the time so far, and tries up
+  to 6 bring-ups (about 45 s each). If all 6 are bad, it stops and restores: stop and start again (power the
+  goggles off and on if it repeats).
 - **Right eyepiece only** (display VOP 0), see above.
 - **NTSC works; PAL is not shown with this build.** On 9 December the decoder locked a PAL camera as NTSC. Set your
   camera to NTSC for now.
@@ -188,7 +193,7 @@ are copied from that session.
 4. Switch the camera and video transmitter on, lowest power, set to NTSC.
 5. Run `bash analog_start.sh` (or `bash analog_start.sh --channel R1` to skip the scan, or `--freq 5658`).
    - If the goggles are not in service mode yet, Shramko Goggles Link turns it on; follow its window if it asks.
-   - Then about 2-5 minutes: SELinux step, firmware check, up to 3 radio bring-ups (about 40 s each), the channel
+   - Then about 2-7 minutes: SELinux step, firmware check, up to 6 radio bring-ups (about 45 s each), the channel
      scan (about 35 s), tuning, then the RX gain (a few seconds; it must print `read-back CH0 0 CH1 0 OK`).
 6. When it prints `== LIVE`, put the goggles on and look with the right eye. One status line per second:
    `12:00:01 live R1 5658 MHz | std NTSC | lines/s 13245 | rows 92.1 % | listen 100.0 % | coverage 93.4 % | foreign 0.0 % | antenna B`

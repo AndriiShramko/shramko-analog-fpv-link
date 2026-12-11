@@ -36,13 +36,16 @@ Ring C itself was checked on the goggles on 10 December without the drone: cover
 
 ## Known limits
 
-- **v0.3 has not run with the drone yet.** The first live check is next; its numbers will be added here.
+- **v0.3 has not run with the drone yet.** Without the drone (11 December, 60 s live) the package showed foreign
+  0.0 % in all 60 status lines, coverage 93.9 % on average, gain 0/0 and `RESTORED`. The first live check with the
+  drone is next; its numbers will be added here.
 - **The latency is not proven.** The v0.2 path showed responses 35-55 ms after a screen flash, from too few
   flashes to count as a measurement. v0.3 adds about 5 ms, and the v0.3 path has not been measured. The target is
   30-50 ms; the project goal is 20 ms or less.
 - About 7 % of the radio's samples are not captured (coverage 93 %, as on the old ring).
 - Black and white only. NTSC only (set the camera to NTSC). Right eyepiece only. Gain 0 is tuned for a drone within
-  a few metres; try `--gain 3` and higher at a distance. The arm lottery (up to 3 radio bring-ups) is unchanged.
+  a few metres; try `--gain 3` and higher at a distance. The arm lottery: the start now tries up to 6 radio bring-ups (the check without the drone needed 3) and stops and
+  restores if all 6 are bad; then start again.
 
 ## You need
 

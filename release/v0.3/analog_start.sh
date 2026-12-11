@@ -149,15 +149,17 @@ gate_dev $P/sdr_plane_out 366476f0805ee5f5 "$BIN/sdr_plane_out"   # 4fb156e: --f
 sum "path: ring $([ "$RING" = c ] && echo "C (hook r13 3e8b6c1b + CLI b13 79c23d38)" || echo "old (hook r9 de231250 + CLI b9 411790f7; test only, rolling wave)") | daemon r12 flags=$DF $DOPT ant=0xc | writer --$WRITER$([ "$WRITER" = front ] && echo ' (test only, tear)')"
 gate_dev /data/local/tmp/die_probe ec683392968ba1d5 "$BIN/die_probe"
 
-STAGE="bring-up"; WANT=1; ready=0     # mute-lock bring-up; the arm lottery: up to 3 bring-ups until GOOD
-while [ $NB -lt 3 ]; do
-  if cycle "b$((NB + 1))"; then ready=1; [ "$ARM" = GOOD ] && break; say "arm $ARM after bring-up $NB (max 3)"
-  else ready=0; say "bring-up $NB not ready (no PONG or fast failed)"; fi
+STAGE="bring-up"; WANT=1; ready=0     # mute-lock bring-up; the arm lottery: up to $MAXBU bring-ups until GOOD
+MAXBU=6; BU_T0=$SECONDS                # v0.3 hw1 (11.12.2026): BAD 52.3 %, BAD 52.4 %, GOOD 93.7 % (about 47 s per try)
+while [ $NB -lt $MAXBU ]; do
+  if cycle "b$((NB + 1))"; then ready=1; [ "$ARM" = GOOD ] && break
+    sum "arm $ARM on bring-up $NB of max $MAXBU ($((SECONDS - BU_T0)) s so far): the capture is in its bad state at random (the arm lottery)$([ $NB -lt $MAXBU ] && echo '; one more bring-up, about 45 s')"
+  else ready=0; sum "bring-up $NB of max $MAXBU not ready (no PONG or fast failed; $((SECONDS - BU_T0)) s so far)"; fi
 done
-[ $ready = 1 ] || { sum "STOP: no working bring-up in $NB tries"; exit 1; }
-[ "$ARM" = NOSTART ] && { sum "STOP: the capture does not start (arm NOSTART after $NB bring-ups)"; exit 1; }
-if [ "$ARM" = GOOD ]; then sum "radio ready: mute-lock $(onoff $ML), arm GOOD after $NB bring-up(s)"
-else sum "!!! arm $ARM after $NB bring-ups: the picture will lose many lines; stop and start again for a new try"; fi
+[ $ready = 1 ] || { sum "STOP: no working bring-up in $NB tries ($((SECONDS - BU_T0)) s); stop and start again"; exit 1; }
+[ "$ARM" = NOSTART ] && { sum "STOP: the capture does not start (arm NOSTART after $NB bring-ups, $((SECONDS - BU_T0)) s); stop and start again"; exit 1; }
+[ "$ARM" = GOOD ] || { sum "STOP: arm $ARM after all $NB bring-ups ($((SECONDS - BU_T0)) s): the picture would lose many lines. Stop and start again for a new try (power the goggles off and on if it repeats)"; exit 1; }
+sum "radio ready: mute-lock $(onoff $ML), arm GOOD after $NB bring-up(s) in $((SECONDS - BU_T0)) s"
 
 if [ -z "$F" ]; then
   STAGE="scan"; arm0=$ARM

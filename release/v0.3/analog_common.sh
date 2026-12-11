@@ -76,8 +76,8 @@ dry_reply() { # canned replies; files in dry/ are copied from the real window 2 
   # r9 hook (21544 B) where the r13 hook was asked for; foreign = the live reply of the old ring (foreign 31 %).
   case "$1" in
     *sdr_plane_out*--fsync*) cat "$FX/writer_fsync.txt"; echo rc=0;;
-    *phstream*) local k=""; [ "$KIT" = r13 ] && k=r13_
-      if [ "$NB" -le 1 ]; then cat "$FX/${k}arm_bad.txt"; else cat "$FX/${k}arm_good.txt"; fi;;
+    *phstream*) local k=""; [ "$KIT" = r13 ] && k=r13_   # ANALOG_DRY_ARMBAD=N: the first N bring-ups arm BAD (default 1)
+      if [ "$NB" -le "${ANALOG_DRY_ARMBAD:-1}" ]; then cat "$FX/${k}arm_bad.txt"; else cat "$FX/${k}arm_good.txt"; fi;;
     *r32*) if [ "$LASTKIND" = mute-lock ] && [ "$KIT" = r13 ]; then cat "$FX/r13_words_patched.txt"
       elif [ "$LASTKIND" = mute-lock ]; then cat "$FX/words_patched.txt"; else cat "$FX/words_stock.txt"; fi;;
     *" fast 57000"*) if [ "$KIT" = r13 ]; then cat "$FX/r13_fast_57000.txt"; else cat "$FX/fast_57000.txt"; fi;;

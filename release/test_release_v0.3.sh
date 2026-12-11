@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # test_release_v0.3.sh - dry tests of release v0.3 (no goggles, no adb). SPDX-License-Identifier: AGPL-3.0-or-later
-#   bash release/test_release_v0.3.sh [all|restore|dji|ringc] [work folder]
+#   bash release/test_release_v0.3.sh [all|restore|dji|ringc|arm] [work folder]
 # "restore" runs the restore-path cases of v0.2, "dji" only the DJI-mode stop cases, "ringc" only the v0.3 cases
-# (ring C + hook r13 + fmask=0, writer --fsync, --ring old / --writer front, the ring-C guards); the negative
+# (ring C + hook r13 + fmask=0, writer --fsync, --ring old / --writer front, the ring-C guards), "arm" only the
+# arm-lottery cases (up to 6 bring-ups); the negative
 # controls run a subset against the scripts without the change.
 export MSYS_NO_PATHCONV=1
 SEL=${1:-all}
@@ -96,14 +97,21 @@ if [ "$SEL" = all ] || [ "$SEL" = ringc ]; then   # v0.3: ring C + whole-field w
   ok "analog_stop.sh (new session, ring C default): plain bring-up hook r9 + CLI b9, RESTORED" "grep -q 'bring-up 1 (stop, plain, s2_ap_hook_g3_r9.bin, CLI s2_usb3_ctl_b9)' '$L' && ! grep -q 's2_usb3_ctl_b13' '$L' && has '$S' 'RESTORED:'"
 fi
 
-if [ "$SEL" != dji ] && [ "$SEL" != ringc ]; then
+if [ "$SEL" = all ] || [ "$SEL" = arm ]; then   # the arm lottery: up to 6 bring-ups (v0.3 hw1 11.12: BAD, BAD, GOOD)
+  ANALOG_DRY_ARMBAD=5 run arm5 analog_start.sh --dry --channel R1
+  ok "arm lottery: 5 BAD (one line each, with the time) then GOOD on bring-up 6 -> LIVE, RESTORED" "[ \$(grep -c '^arm BAD on bring-up [1-5] of max 6 ([0-9]* s so far).*one more bring-up' '$S') = 5 ] && has '$S' 'arm GOOD after 6 bring-up(s) in' && has '$S' '== LIVE' && has '$S' 'RESTORED:'"
+  ANALOG_DRY_ARMBAD=6 run arm6 analog_start.sh --dry --channel R1
+  ok "arm lottery: 6 BAD -> STOP 'stop and start again', no 7th try, no LIVE, rc 1, restore RESTORED" "[ \$(grep -c '^arm BAD on bring-up [1-6] of max 6' '$S') = 6 ] && ! grep -q '^arm BAD on bring-up 6 of max 6.*one more' '$S' && has '$S' 'STOP: arm BAD after all 6 bring-ups' && has '$S' 'Stop and start again' && ! grep -q 'bring-up 7 (b7' '$L' && grep -q 'bring-up 7 (exit, plain' '$L' && ! has '$S' '== LIVE' && [ $RC = 1 ] && has '$S' 'RESTORED:'"
+fi
+
+if [ "$SEL" != dji ] && [ "$SEL" != ringc ] && [ "$SEL" != arm ]; then
   ANALOG_DRY_INT=gain run ctrlc analog_start.sh --dry
   ok "Ctrl-C right after the gain set: no LIVE, rc 130" "! has '$S' '== LIVE' && [ $RC = 130 ]"
   ok "Ctrl-C right after the gain set: our-mode restore 22/22, DJI-mode check stock, RESTORED" "has '$S' '$OUR' && has '$S' '$DJIOK' && has '$S' 'RESTORED:'"
   ANALOG_DRY_GAIN=rfail run rfail analog_start.sh --dry
   ok "restore does not take: NOT STOCK + NOT FULLY RESTORED" "has '$S' 'NOT STOCK' && has '$S' 'NOT FULLY RESTORED' && ! has '$S' 'RESTORED: DJI'"
 fi
-if [ "$SEL" != ringc ]; then
+if [ "$SEL" != ringc ] && [ "$SEL" != arm ]; then
   # DJI digital mode (hardware 11.12 01:04): the firmware AGC moves r25 and the shadows (6/22, 6/8, 40/22 in seconds).
   # The copy's dry/rxg_restore.txt is the real reply of that stop, so a script that checks 22/22 in DJI mode fails.
   rm -rf "$W/djiv"; cp -r "$R" "$W/djiv"; cp "$R/dry/rxg_restore_dji_real.txt" "$W/djiv/dry/rxg_restore.txt"
