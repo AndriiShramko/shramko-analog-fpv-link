@@ -43,11 +43,9 @@ Steps:
    output. Windows or Shramko Goggles Link may ask me to confirm something: tell me when.
 9. When it prints "== LIVE", tell me to power the drone's camera and transmitter and to look with my RIGHT eye. Ask me
    to keep a fan on the transmitter so it does not overheat.
-10. If it refuses with "dji_glasses not running", the goggles are switched off (USB power keeps only adb alive): ask me to
-    press the power button, wait for the DJI screen, and start again.
-11. After the run, check that the summary says RESTORED. If it says NOT FULLY RESTORED, ask me to switch the goggles off
+10. After the run, check that the summary says RESTORED. If it says NOT FULLY RESTORED, ask me to switch the goggles off
     and on. In any case, remind me to switch them off and on before I use them with a DJI drone, and to unpower the drone.
-12. Ask what I saw: picture or not, bars, bands on fast turns, black gaps, delay as it felt. Then write a short report:
+11. Ask what I saw: picture or not, bars, bands on fast turns, black gaps, delay as it felt. Then write a short report:
     firmware, channel, camera and transmitter, summary.txt, about 10 status lines, my words. Remove serial numbers,
     user names and folder paths, and anything personal. Show me the exact text. Only after my yes, post it as a comment
     on https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/TESTER_ISSUE (if you cannot post, give me the
