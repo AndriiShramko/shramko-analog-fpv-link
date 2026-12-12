@@ -2,10 +2,10 @@
 
 Author: **andriishramko-fpv** (analysis and design done with Qwen on a Herdr PC)
 Branch: `task/34-combining` -> `collab/analog-low-latency`
-Status: **design + prior-art + cycle estimate + host-test harness delivered here; all four issue #34
-acceptance criteria are met on the host** (`tests/test_combining.py`: combining beats selection on the
-both-weak case, never worse by >1 dB, the overloaded lane falls back to selection, the cycle estimate is
-inside budget). The one remaining step is the kernel wiring — gating the existing `PH_FLAG_MRC` experiment
+Status: **design + prior-art + cycle estimate + host-test harness delivered here; three of the four
+issue #34 acceptance criteria are met on the host** (`tests/test_combining.py`: combining beats selection on
+the both-weak case, never worse by >1 dB, the overloaded lane falls back to selection). The cycle count is
+an estimate, not a measurement, and the kernel wiring is not done. The one remaining step is the kernel wiring — gating the existing `PH_FLAG_MRC` experiment
 in `ap_ph_kernel.h` (release/v0.1-alpha) with antsel's rho — which the owner compiles and runs on the
 goggles; the algorithm it wires is exactly what the harness validates.
 
@@ -105,7 +105,7 @@ the antsel README carries. The confirming number comes from `CMD_AP_BENCH` (`ap_
 on the real core, which the owner runs; the host harness below measures the relative cost
 (x64, relative only) so the M7 number is bracketed from both sides.
 
-## 4. Prior-art note (the legal check is the owner's; this is the input to it)
+## 4. Prior-art note
 
 **The patent in play.** US9813659B1 (active, estimated to 2036-05-22) claims
 *signal-strength-weighted mixing of synchronised receivers* (`THIRD_PARTY.md`). The
@@ -114,21 +114,10 @@ codebase's position today: the snapshot decoder already combines by power-weight
 the streaming path is designed for *selection* (`PH_FLAG_SELECT`) precisely to stay clear of
 the claim, with `PH_FLAG_MRC` an experiment off by default.
 
-**How the proposed combining differs from the claim, point by point.**
-
-- *"synchronised receivers"* — the product-domain conjugate-product sum has **no
-  synchronisation step**. The carrier phase cancels inside each antenna's own
-  `z1*conj(z0)`, so the two chains are never phase-aligned to each other; a constant
-  inter-antenna offset drops out of the result (§1). There is no lock loop, no alignment
-  word, no common clock correction between the branches.
-- *"weighted by signal strength"* — the sum is **equal-gain**: both antennas enter with
-  coefficient 1. No measured strength or SNR is computed and applied as a weight. The
-  contribution of each branch is proportional to its own power only *implicitly*, through
-  the magnitude of its differential product. Whether implicit power-proportionality falls
-  inside "weighted by signal strength" is exactly the question for the legal check; the
-  method deliberately avoids an explicit strength-weighting stage.
-- The gating that falls back to selection on an overloaded lane (antsel's rho) is a
-  *selection* decision, not a mixing weight — it picks one branch, it does not weight two.
+**Status (maintainer, 12 December).** This report does not try to settle whether any combining method falls
+inside that claim, and we do not publish an analysis of it. The streaming path stays on antenna selection
+(`PH_FLAG_SELECT`), and `PH_FLAG_MRC` stays an experiment, off by default, as `THIRD_PARTY.md` says.
+Turning any combining on in a shipped path waits for a separate decision.
 
 **Known prior art the method rests on** (all already credited in `fm_mrc_lut.h`, no code
 copied): Rice, Padilla, Nelson, *On FM demodulators in software defined radios using FPGAs*,
@@ -137,13 +126,7 @@ table (GPL-2.0-or-later) and the dump1090 magnitude tables (direct 2-D table ata
 rtl_fm `polar_disc_fast`/`polar_disc_lut` (GPL-2.0-or-later); GNU Radio `fast_atan2f`
 (GPL-3.0-or-later); CMSIS-DSP `arm_atan2_q15` (Apache-2.0) measured against. The two-branch
 conjugate-product sum itself is the standard post-detection diversity combiner applied to the
-FM phase increment; the nearest published forms are equal-gain (not strength-weighted) and
-carry no synchronisation step, which is the distinction the claim turns on.
-
-**Bottom line for the owner:** the combining is equal-gain, unsynchronised, post-detection,
-and gated by a selection statistic — three of the four words in the claim
-(*strength-weighted*, *synchronised*, *mixing*) are either absent or implicit. That is a
-defensible position, but it is the owner's legal check that decides, per `THIRD_PARTY.md`.
+FM phase increment.
 
 ## 5. The host-test harness (delivered in this PR; what closes #34)
 
@@ -177,11 +160,11 @@ selection in the loop and the synthetic overload/fade cases — not a new measur
 **Proven (M3 experiment, 11.12, on the real pair captures; `docs/latency/ECOSYSTEM-DEEPDIVE-1211.md` §7):**
 the product-domain conjugate-product MRC gives 0 clicks/1000 on `t_a0c` where the pre-detection
 complex sum gives 7–9 and the single bad lane 37; the inter-lane offset wanders (circstd
-51–64°) because one lane is always the distorted one; the product-domain sum is immune.
+51–64°) because one lane is always the distorted one; the product-domain sum is immune. On `t_a0c` the
+combined stream gives the same line count as the existing DIV choice, so a gain on real data is not shown yet.
 
-**Estimate, pending the owner's hardware and legal checks:** the ≈34–36 cycles/sample figure
-(instruction mix, to be confirmed with `CMD_AP_BENCH` on the real core); the prior-art position in §4
-(the owner's legal check decides).
+**Estimate, pending the hardware check:** the ≈34–36 cycles/sample figure (instruction mix, to be
+confirmed with `CMD_AP_BENCH` on the real core).
 
 **Measured on the host (`tests/test_combining.py`, this PR — no longer an estimate):** the §5 outcomes.
 Both-weak tip SNR 7.75 dB (gate combines) vs 5.46 dB for the best single lane; the worst gated-vs-selection
