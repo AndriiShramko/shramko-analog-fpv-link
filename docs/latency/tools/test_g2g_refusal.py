@@ -17,10 +17,13 @@ Cases: zero causal pairs; one to seven causal pairs; the eight-pair boundary; a 
 eyepiece; responses outside the pairing window; wrong/overlapping ROI.
 
 Usage: python -X utf8 -I test_g2g_refusal.py
-Exit status 0 = all checks passed. Clips are generated into a temporary directory.
+Exit status 0 = all checks passed. Clips are generated into a temporary directory of this
+test's own making and removed when the run ends, on success and on failure alike.  Set
+G2G_KEEP_FIXTURES=1 to keep that directory for diagnosis; the path is printed when it is kept.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -118,6 +121,16 @@ def run_case(label, path, stim, eye, d):
 
 def main():
     d = tempfile.mkdtemp(prefix="g2g_refusal_")
+    try:
+        return run_scenarios(d)
+    finally:
+        if os.environ.get("G2G_KEEP_FIXTURES"):
+            print("keeping generated fixtures in %s (G2G_KEEP_FIXTURES set)" % d)
+        else:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def run_scenarios(d):
     fails = 0
     for label, path, stim, eye, expect_pairs in scenario_clips(d):
         out, err, rc, res = run_case(label, path, stim, eye, d)

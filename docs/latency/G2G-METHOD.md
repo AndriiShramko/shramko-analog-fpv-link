@@ -214,7 +214,10 @@ python -X utf8 -I security/scan_contribution.py --all
 ```
 
 Without an argument, `test_g2g_video.py` generates the fixtures itself into a temporary
-directory. Both suites end with `PASS (0 failed)`; the recovered delays and the holdout results
+directory and removes that directory when the run ends, on success and on failure alike; a
+directory passed as an argument is the caller's and is never removed. Set
+`G2G_KEEP_FIXTURES=1` to keep a generated directory for diagnosis (the path is printed).
+Both suites end with `PASS (0 failed)`; the recovered delays and the holdout results
 are summarised in `STATISTICAL-LIMITATIONS.md`.
 
 **Read the outcome as:** *the tool recovers known synthetic delays and refuses non-causal
