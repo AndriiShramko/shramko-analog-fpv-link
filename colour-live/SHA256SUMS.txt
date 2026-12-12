@@ -1,0 +1,9 @@
+# Builds that ran on my goggles on 12 December 2026 (source/rebuild.sh rebuilds and compares them)
+4f0332d30f5a4f8b83035c86f594accc6d25044137163391186b102e6e8f0d92  daemon_s2_sdr_daemon_c1
+b740326c1d37d9cce5d038000a9176707697cf973547d45d993ab83c41c4f2ed  sdr_plane_out_c1
+# Replay inputs: tools/gen_bars_ph --secs 3 --stall none --cgaps 0 --full --cbars; tools/iq1_to_ph on demod/data/s8_*.iq
+8e0f9361d0e0527eec1ecc5ed50dcc8888318cac160a0285a440ee65e7972e2e  cbars_full.ph
+4e8f3de778a6e7d2e9b30b3e2f7eda7a6fe3d9465f11fd8ca673757fc8372b7d  s8_1_15m36.ph
+2dbf2e89d57d025c1f36c685495fc3ecc61b0f1d1bcd79c6ccfe17be98fa03b8  s8_6_15m36.ph
+# Picture
+08813662278e020d6cdce1c0cd3a52dbdcff62d6c65ff0d41379c54aae7c0bbb  colour_goggles_2026-12-12.png
