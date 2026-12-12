@@ -23,9 +23,17 @@ STATE="$RUNS/last_run.state"
 DRYARG=""; case " $* " in *" --dry "*) DRYARG="--dry";; esac
 
 winp() { if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
-say() { echo "$*"; }
+RES=""   # while set, say() also writes the line to this file (RESULT.txt, shown again by the launcher)
+say() { echo "$*"; [ -n "$RES" ] && echo "$*" >> "$RES"; return 0; }
 rule() { echo "------------------------------------------------------------------------"; }
 
+restore_tail() { # $1 summary file: how the restore ended (for the endings that do not say it themselves)
+  if grep -aq 'NOT FULLY RESTORED' "$1"; then
+    say "!!! The goggles may not be fully back to normal. Switch them OFF and ON now: that undoes everything this program changed."
+  elif grep -aq 'RESTORED' "$1"; then
+    say "The goggles are back to normal (DJI digital mode). Switch the goggles off and on before you use them with a DJI drone."
+  fi
+}
 explain() { # $1 summary file -> plain words about the end of the run (the first match wins)
   local s=$1
   if grep -aq 'REFUSED: .*firmware' "$s"; then
@@ -48,17 +56,22 @@ explain() { # $1 summary file -> plain words about the end of the run (the first
     say "A file of this package was changed or damaged. Download the zip again from the release page and extract it fresh."
   elif grep -aq 'REFUSED:' "$s"; then
     say "The start was refused before anything was changed on the goggles. The reason is in the line that starts with REFUSED:"
-    grep -a 'REFUSED:' "$s" | head -2 | cut -c1-200
+    say "$(grep -a 'REFUSED:' "$s" | head -2 | cut -c1-200)"
   elif grep -aq 'NO TRANSMITTER' "$s"; then
     say "No video transmitter was found. Is the drone camera and its transmitter switched on, on a 5.8 GHz channel,"
     say "close to the goggles (1-3 metres), with its antenna on? Start again when it is."
+    restore_tail "$s"
   elif grep -aq 'NO VIDEO on' "$s"; then
-    say "A transmitter was found but no video came from it. Is the camera an analog one (PAL or NTSC)? Set it to NTSC and try again."
+    say "No video: is the drone on, with an analog camera set to NTSC, one to three metres from the goggles?"
+    say "(If it is on and still no picture: is the camera analog, not digital? Set it to NTSC and try again.)"
+    restore_tail "$s"
   elif grep -aq 'STOP: arm ' "$s" || grep -aq 'STOP: no working bring-up' "$s" || grep -aq 'STOP: the capture does not start' "$s"; then
     say "The radio did not come up in a good state this time (the 'arm lottery', issue #36). It happens. Start again;"
     say "if it repeats, switch the goggles off and on first."
+    restore_tail "$s"
   elif grep -aq 'NO PICTURE' "$s"; then
-    say "The picture writer on the goggles stopped. The goggles were restored. Start again; if it repeats, tell us in issue #57."
+    say "The picture writer on the goggles stopped. Start again; if it repeats, tell us in issue #57."
+    restore_tail "$s"
   elif grep -aq 'NOT FULLY RESTORED' "$s"; then
     say "!!! The goggles may not be fully back to normal. Switch them OFF and ON now: that undoes everything this program changed."
   elif grep -aq 'RESTORED' "$s"; then
@@ -102,6 +115,7 @@ start)
   kill "$WATCH" 2> /dev/null; sleep 0.3; kill -9 "$WATCH" 2> /dev/null
   rule
   S="$O/summary.txt"; OS=""
+  RES="$O/RESULT.txt"; : > "$RES"   # the launcher shows this text again when this window is gone
   if [ -f "$S" ]; then
     if grep -aqE 'RESTORED|REFUSED' "$S"; then
       say "How it ended (exit code $RC):"; explain "$S"
@@ -114,6 +128,7 @@ start)
   else
     say "The start script ended (exit code $RC) before it wrote a summary; nothing was changed on the goggles."
   fi
+  RES=""
   echo "finished $RC $O" > "$STATE"
   if [ -n "$OS" ]; then Z=$(report_zip "$O" "$OS"); else Z=$(report_zip "$O"); fi
   rule
@@ -129,7 +144,9 @@ stop)
   say "Putting the goggles back to normal (about a minute). Do not unplug and do not close this window."
   ANALOG_OUT="$O" bash "$APP/analog_stop.sh" "$@" < /dev/null
   RC=$?
+  RES="$O/RESULT.txt"; : > "$RES"
   S="$O/summary.txt"; [ -f "$S" ] && explain "$S"
+  RES=""
   echo "finished $RC $O" > "$STATE"
   Z=$(report_zip "$O"); [ -n "${Z:-}" ] && say "Report: $Z"
   exit "$RC";;

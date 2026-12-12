@@ -117,6 +117,21 @@ check "unclean: exit code of the start script is kept" test $RC -eq 1
 check "unclean: analog_stop.sh was run" test -f "$(ls -d "$W"/runs6/2*-stop 2> /dev/null | head -1)/stop_called.txt"
 check "unclean: says so in plain words" has "did not finish cleanly" "$W/unclean.txt"
 
+echo "== no video (drone off): the plain words, the restore, and the same text saved for the launcher (stub start script)"
+cat > "$STUB/_app/analog_start.sh" << 'STUBEOF'
+#!/usr/bin/env bash
+O=${ANALOG_OUT:?}; echo "x" > "$O/timeline.txt"
+printf 'NO VIDEO on the strongest channels (lines <= 2000 in 3 s): is the camera an analog PAL/NTSC one?\nRESTORED: DJI digital mode back; service mode and SELinux stay until you power the goggles off\n' > "$O/summary.txt"; exit 2
+STUBEOF
+ANALOG_ONECLICK_CONSENT=yes ANALOG_RUNS="$W/runs7" bash "$STUB/_oneclick/oneclick_run.sh" start < /dev/null > "$W/novideo.txt" 2>&1; RC=$?
+check "no video: exit code 2 is kept" test $RC -eq 2
+check "no video: asks whether the drone is on, with an analog camera set to NTSC" has "No video: is the drone on, with an analog camera set to NTSC" "$W/novideo.txt"
+check "no video: says the goggles are back to normal" has "back to normal" "$W/novideo.txt"
+RF="$(ls -d "$W"/runs7/2* 2> /dev/null | head -1)/RESULT.txt"
+check "no video: RESULT.txt keeps the text for the launcher" has "No video: is the drone on" "$RF"
+check "no video: RESULT.txt has the restore line" has "back to normal" "$RF"
+check "no video: the state file points at that run" has "finished 2 " "$W/runs7/last_run.state"
+
 echo "== report masking"
 R="$W/maskrun"; mkdir -p "$R"
 printf 'C:/Users/bob_the_tester/shramko-analog-runs/x\nC:\\Users\\bob_the_tester\\Downloads\nABCDEF1234567\tdevice\nserial: 5K1234ABCD\nmac aa:bb:cc:dd:ee:ff end\nplain line stays\n' > "$R/summary.txt"

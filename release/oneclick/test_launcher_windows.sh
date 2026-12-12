@@ -71,6 +71,7 @@ EOF
   ps -Dry -NoPause -ToolsDir "$WW/t4" -RunsDir "$WW/r4" > "$W/o5.txt" 2>&1; RC=$?
   [ $RC -eq 0 ] && ok "dry run through the launcher ends with exit 0" || bad "dry run through the launcher ends with exit 0"
   has "Report for the testers" "$W/o5.txt" && ok "...and offers the report zip" || bad "...and offers the report zip"
+  has "HOW IT ENDED" "$W/o5.txt" && has "back to normal" "$W/o5.txt" && ok "...and repeats the plain-words result after the status window closed" || bad "...and repeats the plain-words result after the status window closed"
   D=$(ls -d "$W"/r4/2*-dry 2> /dev/null | head -1); has "RESTORED" "$D/summary.txt" && ok "...whose summary says RESTORED" || bad "...whose summary says RESTORED"
   # the same tools, now the not-dry preflight cases (all stop before any start)
   T="$WW/t4"

@@ -76,9 +76,16 @@ no installer); Enter stops and restores (stub start script); the safety net; rep
 MAC addresses); the Windows launcher: damaged cache, wrong checksum, no network, good download, unpack, dry run,
 "no installer", "no goggles on USB", "everything ready", answers other than `YES`; PortableGit download and unpack.
 
-**Not verified:** a live run through the launcher on real goggles (waits for the hardware check, see the lead's
-queue); a double-click from Explorer with SmartScreen; Goggles Link newer than 1.6.6 (the launcher prefers 1.6.6 and
-says so when it uses another); anything on a Mac.
+**Hardware check, 12 December 2026 (my Goggles 3, firmware 01.00.1400, no drone, Windows, launcher from the built zip,
+all three helper programs downloaded and checked on that run):** service mode came up by itself, the SELinux step ran,
+the radio came up good on the second bring-up (arm BAD 52.1 %, then GOOD 92.8 %), the scan covered 68 channels and found
+no video (the drone was off, as planned), and the restore ended `RESTORED` (digital words back, plane 4 off,
+`dji_glasses` the same, no new crash dumps). The report zip was made. The same run showed that the main window only said
+"exit code 2"; it now repeats the plain-words result.
+
+**Not verified:** a double-click from Explorer with SmartScreen; a run with the drone through the launcher (v0.3.1 itself
+was checked with the drone); Goggles Link newer than 1.6.6 (the launcher prefers 1.6.6 and says so when it uses
+another); anything on a Mac.
 
 ## Files
 
@@ -88,9 +95,7 @@ _oneclick/   launcher.ps1  mac_launcher.sh  oneclick_run.sh  collect_report.py  
 _app/        release/v0.3.1 unchanged
 ```
 
-## Release checklist (after the hardware check passes)
+## Release
 
-1. Attach `Shramko-Analog-FPV-Link-oneclick-v0.3.1-alpha.zip` and its `.sha256` to the release.
-2. Add two lines to the README "Start here" block: Windows (`START-HERE-WINDOWS.cmd`), Mac (`START-HERE-MAC.command`,
-   dry run only) and the link to the zip.
-3. Say in the release notes what is signed (nothing) and what is not verified (the list above).
+The zip and its `.sha256` are attached to the release. The release notes say what is signed (nothing) and what is not
+verified (the list above).

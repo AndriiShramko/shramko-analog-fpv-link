@@ -285,6 +285,27 @@ if ($state -like 'started *') {
   [void](Invoke-Supervisor 'stop' $dx)
 }
 
+# say it again in plain words: the status window is gone, and this window is the one that stays
+Rule
+Say 'HOW IT ENDED' 'Cyan'
+$state = ''
+if (Test-Path $statePath) { $state = (Get-Content -Raw $statePath).Trim() }
+$resultFile = ''
+if ($state -match '^finished\s+\S+\s+(.+)$') { $resultFile = Join-Path $Matches[1] 'RESULT.txt' }
+if ($resultFile -and (Test-Path $resultFile)) {
+  foreach ($line in (Get-Content $resultFile)) {
+    if ($line -like '!!!*') { Say ('  ' + $line) 'Red' } else { Say ('  ' + $line) }
+  }
+} elseif ($rc -eq 2) {
+  Say '  No video: is the drone on, with an analog camera set to NTSC?'
+} elseif ($rc -eq 130) {
+  Say '  The run was stopped.'
+} elseif ($rc -eq 0) {
+  Say '  The run finished.'
+} else {
+  Say ('  The run ended with exit code ' + $rc + '. The report zip below has the logs.')
+}
+
 $zip = Get-ChildItem -Path $Runs -Filter 'analog-report-*.zip' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 Rule
 if ($zip) {
