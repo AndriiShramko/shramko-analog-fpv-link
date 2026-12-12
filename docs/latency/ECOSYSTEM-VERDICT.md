@@ -1,5 +1,10 @@
 # Ecosystem verdict, 2026-12-09: what we take, try and skip (Goggles 3 analog)
 
+> **Update 11.12.2026:** superseded in part by [ECOSYSTEM-DEEPDIVE-1211.md](ECOSYSTEM-DEEPDIVE-1211.md) —
+> a source-level study of AnalG3N v9.2.0 and free-visor v2.6. It reopens the two-antenna MRC verdict (M3),
+> specifies the colour-killer machinery to port (M2/M5), and finds that our `stream_ph.h` and their
+> `fm_s8_ap.h` share the same FM-S8 int8 contract (127 codes = π) — the cheapest integration win (M1).
+
 We scanned the neighbouring projects and re-checked every claim of the first scan against our own captures. This is the
 result, for everyone who works on the same hardware. Scope: Goggles 3 only.
 
