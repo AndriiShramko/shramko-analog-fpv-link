@@ -338,7 +338,9 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         }
     }
     /* click clamp: |dphi| near pi is an FM click -> hold the previous value;
-     * the flags feed the per-line quality gate in the render step */
+     * the flags feed the per-line quality gate in the render step.  With st->noclamp
+     * the hold-last-good is skipped (clicks are still counted for diagnostics and the
+     * quality gate), so the despiker can be measured in isolation (issue #72 step-1). */
     float last_good = 0.0f;
     uint32_t clicks = 0u;
     for (int k = 0; k < n; k++) {
@@ -346,9 +348,11 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         int c = __builtin_fabsf(d) > 2.6f;
         clicks += (uint32_t)c;
         g_c[k] = (uint8_t)c;
-        d = c ? last_good : d;
-        last_good = d;
-        g_d[k] = d;
+        if (!st->noclamp) {
+            d = c ? last_good : d;
+            last_good = d;
+            g_d[k] = d;
+        }
     }
     st->clicks_pm = (uint32_t)((uint64_t)clicks * 1000u / (uint32_t)n);
     PROF(0);
