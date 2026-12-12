@@ -6,7 +6,7 @@ sees both, plus the analysis tool that reads such a clip. Issue [#37](https://gi
 task branch `task/latency-g2g`.
 
 **What this is not.** No number for the real system is published here. Everything below has been
-verified only on **synthetic clips with known delays** (see [Verification](#verification-synthetic-only)).
+verified only on **synthetic clips with known delays** (see [Verification](#8-verification-synthetic-only)).
 The real stand has not been filmed for this task; when it is, the clip is posted in the issue and
 run through the same tool. v0.3.1-alpha glass-to-glass latency is **not measured** by this
 document — the method exists so that it can be, honestly.
