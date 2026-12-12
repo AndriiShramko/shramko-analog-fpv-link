@@ -1,0 +1,30 @@
+{
+  "_note": "Pinned downloads of the one-click package. Every file is fetched from its official address and its SHA-256 is checked before it is used; a different hash means the file is thrown away. sha256 was computed from a download on 12 December 2026; adb: the sha1 in Google's repository2-3.xml also matched (win 7fea85bc..., mac d48920e2...).",
+  "adb_win": {
+    "what": "Android platform-tools r37.0.3 for Windows (adb), from Google",
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip",
+    "sha256": "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d",
+    "bytes": 8188601
+  },
+  "adb_mac": {
+    "what": "Android platform-tools r37.0.3 for macOS (adb), from Google",
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip",
+    "sha256": "df21339b9371fef9b19264404338dc686f59a88a1dce634b963da344909001d6",
+    "bytes": 16597626
+  },
+  "python_win": {
+    "what": "Python 3.12.10, embeddable package for Windows 64-bit, from python.org (standard library only is used)",
+    "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip",
+    "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
+    "bytes": 11133606
+  },
+  "git_win": {
+    "what": "PortableGit 2.56.1.2 for Windows 64-bit (Git Bash: the shell the start script was tested in), from Git for Windows",
+    "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/PortableGit-2.56.1.2-64-bit.7z.exe",
+    "sha256": "61c3b2828a05e801c8b0f70abfd6df3d8af8c25dfd117d96aadb28f6f326f391",
+    "bytes": 69576064
+  },
+  "goggles_link_page": "https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/",
+  "tested_goggles_link": "1.6.6",
+  "report_issue": "https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57"
+}

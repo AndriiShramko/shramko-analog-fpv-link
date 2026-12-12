@@ -1,0 +1,4 @@
+#!/bin/sh
+# timeout for macOS (it has none): timeout SECONDS COMMAND [ARGS...]; the command is killed after SECONDS.
+secs=$1; shift
+exec perl -e 'alarm shift; exec @ARGV or exit 127' "$secs" "$@"

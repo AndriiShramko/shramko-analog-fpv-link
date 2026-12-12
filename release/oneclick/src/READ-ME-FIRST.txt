@@ -1,0 +1,75 @@
+SHRAMKO ANALOG FPV LINK v0.3.1-alpha - the one-click package
+==============================================================
+
+What it does
+  It shows the picture of an ordinary analog 5.8 GHz FPV camera (with its video transmitter) on the screen of
+  your DJI Goggles 3. The goggles' own radio receives it. No extra receiver, nothing to solder.
+
+What it is NOT
+  It is an alpha for the BENCH. Do not fly with it. The picture is black and white, it splits into bands on
+  fast turns, it shows in the right eyepiece, and its delay has not been measured. It can stop at any moment.
+  It is an unofficial experiment, not made or supported by DJI. While it runs it changes the memory of your
+  goggles. Switching the goggles off and on brings them back (it did every time on mine; I cannot promise it
+  for yours). No warranty: you do this at your own risk. Read SAFETY.md and DISCLAIMER.md in this folder first.
+
+What you need
+  - DJI Goggles 3 with firmware 01.00.1400. Anything else is refused. Do NOT update the goggles to try this.
+  - A Windows 10 or 11 PC, 64-bit, with a USB-C port on the PC itself (a hub or dock often does not work).
+  - An analog FPV camera with its video transmitter. Switch the camera to NTSC and the lowest power.
+    Put it on the table one to three metres from the goggles, drone off the ground, propellers off.
+  - The installer of Shramko Goggles Link (free). The launcher shows you where to get it. You only keep the file
+    in your Downloads folder; this package runs it in a quiet check mode and does not install it.
+
+How to start (Windows)
+  1. Extract the whole zip (right-click, Extract All). Do not run it from inside the zip.
+  2. Double-click START-HERE-WINDOWS.cmd.
+  3. Follow the window. It asks you to accept the risk, gets three small helper programs once (see below),
+     tells you what to switch on, and starts. A second window ("status") shows the picture's status.
+  4. To stop: press ENTER in the status window. The goggles are put back to normal (about a minute).
+     Do not unplug and do not close the window while it says "restoring".
+  5. Switch the goggles off and on before you use them with a DJI drone.
+  Try it without goggles first: START-HERE-WINDOWS.cmd has a dry-run switch. In a Command Prompt in this folder:
+     START-HERE-WINDOWS.cmd -Dry
+
+"Windows protected your PC" / "The publisher could not be verified"
+  These files are not signed with a purchased certificate, so Windows warns about any new file from the internet.
+  They are plain text: you can open START-HERE-WINDOWS.cmd and _oneclick\launcher.ps1 in Notepad and read what
+  they do. To go on, click "More info" and then "Run anyway" (or "Run"). If the zip itself was blocked, right-click
+  the zip, Properties, tick "Unblock", OK, and extract it again.
+  Antivirus programs sometimes dislike scripts that download helpers. The helpers are listed below and each one is
+  checked against a SHA-256 before it is used (_oneclick\tools.json).
+
+What the launcher downloads (once, only from the official address of each)
+  - adb (Android platform-tools r37.0.3), 8 MB, from dl.google.com
+  - Python 3.12.10 (embeddable, only its standard library is used), 11 MB, from python.org
+  - Git for Windows PortableGit 2.56.1.2 (it gives the "Git Bash" the start script was tested in), 70 MB, from github.com
+    (skipped when Git for Windows is already installed on the PC)
+  They go to %LOCALAPPDATA%\ShramkoAnalogFPV\tools. To remove them, delete that folder.
+  The run logs go to %USERPROFILE%\shramko-analog-runs (a folder per run; delete it when you like).
+  Nothing is installed, no registry entry is made, nothing starts with Windows.
+
+If something goes wrong
+  - The window says in plain words what happened and what to do. The usual fixes: switch the goggles off and on,
+    use a USB port on the PC itself, wait for the DJI picture before starting.
+  - If the status window was closed or the PC went to sleep during a run: start the launcher again and choose
+    nothing, or run START-HERE-WINDOWS.cmd -StopOnly. Switching the goggles off and on also undoes everything.
+  - After every run a zip with the logs is made (user name, serial numbers and MAC addresses are masked).
+    Please attach it to https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57 and say which camera and
+    transmitter you used and what you saw. Look into the zip first: it is plain text.
+
+macOS
+  START-HERE-MAC.command has never been run on a Mac. It does a dry run (no goggles) and makes a report zip: that
+  alone helps us. The live start is Windows-only for now, because the tested start script needs a Windows-only step
+  of Shramko Goggles Link. Mac details and what is missing: https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/29
+  macOS warns "cannot be opened because it is from an unidentified developer": right-click the file, choose Open,
+  then Open again. (System Settings, Privacy & Security, "Open Anyway" also works.)
+  If double-clicking does nothing, open Terminal and run:  chmod +x START-HERE-MAC.command _oneclick/*.sh
+
+Why the files are not signed
+  A Windows code-signing certificate costs money and an Apple Developer ID costs 99 USD a year. A free route for
+  open-source projects exists on Windows (SignPath Foundation); it signs .exe and .ps1, not .cmd, and needs an
+  established project. It is on the list, not done. Until then: the files are plain text and you can read them.
+
+The tested start script (_app\analog_start.sh and the files next to it) is exactly v0.3.1-alpha. This package only
+starts it, reads the Enter key for you, and collects the logs. Source and issues:
+https://github.com/AndriiShramko/shramko-analog-fpv-link
