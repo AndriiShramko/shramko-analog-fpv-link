@@ -26,13 +26,13 @@ in. ([README: why this was hard](../../README.md#why-this-was-hard-one-paragraph
 DJI Goggles 3 on firmware 01.00.1400, a Windows PC with Git Bash, Python 3.8 or newer and `adb` (Android's
 command-line device tool), a USB-C data cable, Shramko Goggles Link 1.6.6 (a separate Windows program that turns on
 the goggles' service mode), and an analog 5.8 GHz camera and transmitter set to its lowest power. No extra receiver
-hardware is used. ([release instructions](../../release/v0.3/README.md))
+hardware is used. ([release instructions](../../release/v0.3.1/README.md))
 
 **5. Which goggles, computers and firmware are supported?**
 
 DJI Goggles 3 only — other DJI goggle models are out of scope, and the work is verified on firmware 01.00.1400
 only; do not change your goggles' firmware to try it. The computer side is a Windows PC started from Git Bash, and
-testing so far covers one goggles unit on that one firmware. ([release instructions](../../release/v0.3/README.md),
+testing so far covers one goggles unit on that one firmware. ([release instructions](../../release/v0.3.1/README.md),
 [contributor guide](../contribute/README.md))
 
 **6. Can I keep using my existing analog cameras and transmitters?**
@@ -40,12 +40,12 @@ testing so far covers one goggles unit on that one firmware. ([release instructi
 Probably, if the transmitter is on one of the 68 channels the start script scans and is set to its lowest power, but
 the project has not published a list of cameras and transmitters that work, and it asks testers to report theirs.
 Set the camera to NTSC for now — NTSC and PAL are the two analog
-video standards, and the current build does not show a PAL picture. ([release instructions](../../release/v0.3/README.md))
+video standards, and the current build does not show a PAL picture. ([release instructions](../../release/v0.3.1/README.md))
 
 **7. Is it ready for everyday flying?**
 
-No. It is a research build for the bench only, and the current prerelease says plainly: do not fly with it yet — the
-latency is not measured and the picture can drop without warning. ([release instructions](../../release/v0.3/README.md))
+No. It is a research build for the bench only, and the current prerelease says plainly: never fly with it. The
+latency is not measured and the picture can drop without warning. ([release instructions](../../release/v0.3.1/README.md))
 
 **8. What works today?**
 
@@ -61,10 +61,11 @@ change](../../release/RELEASE_NOTES-v0.2.0-alpha.md), [v0.3 release notes](../..
 
 The rolling wave is fixed. In v0.2, when the camera moved, a wave of lines rolled across the picture; the two
 causes were found the same night and v0.3 removes them. It was tested live with a drone on 11 December and reported
-flyable by eye on the stand — a bench observation, not a flight test — though bars of interference still flash now
-and then ([journal](../journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night),
-[v0.3 release notes](../../release/RELEASE_NOTES-v0.3.0-alpha.md)). What is still open: colour is not decoded yet,
-the receiver gain is tuned for a drone within a few metres, the picture blinks about once every two minutes,
+flyable by eye on the stand — a bench observation, not a flight test — though bars of interference still flashed now
+and then; v0.3.1 makes them much smaller ([journal](../journal/2026-12-11-goggles3-clean-picture.md#the-rolling-wave-two-causes-found-the-same-night),
+[v0.3 release notes](../../release/RELEASE_NOTES-v0.3.0-alpha.md), [v0.3.1 release notes](../../release/RELEASE_NOTES-v0.3.1-alpha.md)). What is still open: colour is not decoded yet,
+the receiver gain is tuned for a drone within a few metres, on fast pans the picture splits into horizontal bands
+that lag (#58),
 starting sometimes needs a few radio bring-ups before the picture arms, and only the right eyepiece, NTSC video,
 one goggles unit and one firmware have been tested. Latency has not been proven either.
 ([what works and what does not](../KNOWLEDGE.md), [status log](../STATUS.md))
@@ -102,7 +103,7 @@ project not made or supported by DJI, and any goggles modification can affect yo
 **14. Is there a one-click installer, and where are the instructions?**
 
 There is no permanent install: the published version is a bench prerelease that you start and stop from a PC, and
-the [release instructions](../../release/v0.3/README.md) have the full steps, options and safety rules. Never run
+the [release instructions](../../release/v0.3.1/README.md) have the full steps, options and safety rules. Never run
 prebuilt binaries somebody sends you — the official release zip lists a SHA-256 hash (a unique fingerprint) for
 every file and ships the
 full source so you can rebuild them. Technical background lives in the [docs folder](../); tasks for
