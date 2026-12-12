@@ -57,6 +57,13 @@ The open questions are listed there as Q1–Q8.
 [ECOSYSTEM-VERDICT.md](ECOSYSTEM-VERDICT.md): what we take, try and skip from the neighbouring projects, where we are
 better and worse, what we must hit to beat Visor, and the errors we found in our first scan.
 
+## Ecosystem scan update (2026-12-11)
+
+[ECOSYSTEM-SCAN-2026-12-11.md](ECOSYSTEM-SCAN-2026-12-11.md): the 2026-12-09 scan re-checked with `gh` — the
+"analog on the goggles' own screen" niche is no longer free (AnalG3N + its fork djAI, OpenDJI decoding live NTSC
+on G3, free-visor full NTSC but PC-only); what we take and what we avoid, and the latency table. Our still-unique
+edge: the direct VIDEO0 front-buffer writer and the M7 demod at PAL 50.6 fields/s.
+
 ## Display route study (2026-12-09 night)
 
 [DISPLAY-ROUTE.md](DISPLAY-ROUTE.md): stage table, scan direction, why a mean under 10 ms glass-to-glass is out of reach
