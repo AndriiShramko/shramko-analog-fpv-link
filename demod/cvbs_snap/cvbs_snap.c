@@ -16,6 +16,7 @@
 #define HIST_BINS  2048
 #define LINE_CLICKS_MAX 3   /* more FM clicks than this in one line: drop the line */
 #define DIV_RATIO 3.0f       /* DIV: lane quality ratio above which the better antenna is taken alone */
+#define DESPIKE_GATE 1.7f   /* despiker outlier gate (rad): dev from 3-tap median above this -> median. 1.7 is above the largest legitimate deviation on the real recordings (1.5512 rad on s8_6; 1.45 clipped 4 of its samples) so clean video stays bit-identical, and below an FM click's ~3.1 rad; what stays under it on overloaded s4_3 is the clamp's job. */
 
 static float g_d[CVBS_SNAP_MAX_N];   /* FM discriminator, rad/sample, clicks clamped */
 static float g_s[CVBS_SNAP_MAX_N];   /* ~1 us boxcar for sync slicing (centered) */
@@ -37,6 +38,8 @@ extern void cvbs_snap_debug_line(int vb, float ln, float lf, float lf0);
 #define PROF(i) do { if (cvbs_snap_clock_us) { uint64_t _t = cvbs_snap_clock_us(); st->prof_us[i] = (uint32_t)(_t - prof_t0); prof_t0 = _t; } } while (0)
 
 static inline float f_abs(float x) { return __builtin_fabsf(x); }
+static inline float f_min(float x, float y) { return x < y ? x : y; }
+static inline float f_max(float x, float y) { return x > y ? x : y; }
 
 /* branch-free atan2 (compiles to fcsel).  The odd polynomial for atan(a), a in [0,1],
  * is our own minimax fit (demod/cvbs_snap/tools/atan_fit.py, Lawson IRLS, float32):
@@ -321,8 +324,23 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
     else if (stride == 4u) disc_stride4(iq + li, n, dci, dcq);
     else if (stride == 2u) disc_stride2(iq + li, n, dci, dcq);
     else disc_generic(iq + li, n, stride, dci, dcq);
+    /* despiker (AnalG3N despike_bb_sample, reimplemented), behind st->despike (issue #72,
+     * default off): replace a sample with the 3-tap median only when it deviates from that
+     * median by more than DESPIKE_GATE, so clean video is untouched and single-sample FM
+     * clicks are removed before the clamp. With the flag off the path is bit-identical. */
+    if (st->despike) {
+        for (int k = 1; k < n - 1; k++) {
+            float s0 = g_d[k - 1], s1 = g_d[k], s2 = g_d[k + 1];
+            float lo = f_min(f_min(s0, s1), s2);
+            float hi = f_max(f_max(s0, s1), s2);
+            float med = s0 + s1 + s2 - lo - hi;
+            if (f_abs(s1 - med) > DESPIKE_GATE) g_d[k] = med;
+        }
+    }
     /* click clamp: |dphi| near pi is an FM click -> hold the previous value;
-     * the flags feed the per-line quality gate in the render step */
+     * the flags feed the per-line quality gate in the render step.  With st->noclamp
+     * the hold-last-good is skipped (clicks are still counted for diagnostics and the
+     * quality gate), so the despiker can be measured in isolation (issue #72 step-1). */
     float last_good = 0.0f;
     uint32_t clicks = 0u;
     for (int k = 0; k < n; k++) {
@@ -330,9 +348,11 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
         int c = __builtin_fabsf(d) > 2.6f;
         clicks += (uint32_t)c;
         g_c[k] = (uint8_t)c;
-        d = c ? last_good : d;
-        last_good = d;
-        g_d[k] = d;
+        if (!st->noclamp) {
+            d = c ? last_good : d;
+            last_good = d;
+            g_d[k] = d;
+        }
     }
     st->clicks_pm = (uint32_t)((uint64_t)clicks * 1000u / (uint32_t)n);
     PROF(0);
