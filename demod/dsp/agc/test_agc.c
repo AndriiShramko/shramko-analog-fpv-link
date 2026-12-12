@@ -99,13 +99,13 @@ static void test_rate_limit_up(void)
 {
     printf("test_rate_limit_up\n");
     agc_state_t s;
-    agc_init(&s, 0);
+    agc_init(&s, 12);
     int changes = 0;
     int prev = s.index;
     int last_change = -1000000;
     int min_gap = 1000000;
     for (int c = 0; c < 10000; c++) {
-        int idx = agc_update(&s, 500, QAQB, QAQB, 0, 0);   /* rho ~0.008, clean but weak */
+        int idx = agc_update(&s, 20000, QAQB, QAQB, 0, 0);   /* rho ~0.30, strong: step down */
         if (idx != prev) {
             int gap = c - last_change;
             if (gap < min_gap) min_gap = gap;
@@ -118,7 +118,7 @@ static void test_rate_limit_up(void)
            changes, min_gap, prev);
     CHECK(min_gap >= AGC_MIN_CHANGE_MS,
           "changes must be >= %d chunks apart, got %d", AGC_MIN_CHANGE_MS, min_gap);
-    CHECK(prev <= 10, "10 s at one change/s must not pass index 10, got %d", prev);
+    CHECK(prev >= 2, "10 s at one change/s must not go below index 2, got %d", prev);
 }
 
 /* ------------------------------------------------------------------ */
@@ -204,6 +204,21 @@ static void test_maps_converge(void)
     }
 }
 
+/* test 6: step-down only -- a clean (weak-looking) signal never raises the gain,
+ *         and a failed write falls back to the last applied index */
+static void test_no_raise_and_fallback(void)
+{
+    printf("test_no_raise_and_fallback\n");
+    agc_state_t s;
+    agc_init(&s, 0);
+    for (int c = 0; c < 20000; c++) agc_update(&s, 500, QAQB, QAQB, 0, 0);
+    CHECK(s.index == 0, "clean rho must not raise the gain, got %d", s.index);
+    agc_init(&s, 6);
+    for (int c = 0; c < 1100 && s.index == 6; c++) agc_update(&s, 20000, QAQB, QAQB, 0, 0);
+    CHECK(s.index == 5, "strong rho must request 5, got %d", s.index);
+    CHECK(agc_update(&s, 20000, QAQB, QAQB, 0, 1) == 6, "failed write must fall back to applied 6");
+}
+
 /* ------------------------------------------------------------------ */
 
 int main(void)
@@ -213,6 +228,7 @@ int main(void)
     test_overload_escape();
     test_write_failure_hold();
     test_maps_converge();
+    test_no_raise_and_fallback();
     if (g_fail == 0) {
         printf("all agc tests passed\n");
         return 0;

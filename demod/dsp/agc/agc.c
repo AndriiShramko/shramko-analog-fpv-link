@@ -20,6 +20,7 @@ void agc_init(agc_state_t *s, int32_t boot_index)
 {
     s->index     = clamp_index(boot_index);
     s->target    = s->index;
+    s->applied   = s->index;
     s->dwell     = 0;
     s->hold      = 0;
     s->rho_acc   = 0;
@@ -35,9 +36,12 @@ int32_t agc_update(agc_state_t *s, int32_t rho, int32_t qa, int32_t qb, int32_t 
      * recover before the rate limit elapses again. */
     if (write_failed) {
         s->hold = 1;
+        s->index = s->applied;   /* the request was not applied: fall back, wait a full dwell */
+        s->dwell = 0;
         return s->index;
     }
     s->hold = 0;
+    s->applied = s->index;       /* a call without failure confirms the previous request */
 
     /* Smoothed evidence: an integer leaky accumulator (leak 1/4), whose steady state is four
      * times the mean, so the mean is recovered with a >> 2 below. Bounded, no overflow. */
@@ -66,12 +70,15 @@ int32_t agc_update(agc_state_t *s, int32_t rho, int32_t qa, int32_t qb, int32_t 
          * gain comes down. Step down one index. Acting at the target-band top, not at the overload
          * threshold, is what lets the controller track a fast approach before it overloads. */
         next = s->index - 1;
-    } else if (rho_avg < AGC_RHO_CLEAN_Q16 && noise_avg > AGC_NOISE_FLOOR &&
+    }
+#if AGC_RAISE_ENABLED
+    else if (rho_avg < AGC_RHO_CLEAN_Q16 && noise_avg > AGC_NOISE_FLOOR &&
                noisy_avg <= AGC_NOISY_CEILING) {
         /* Clean but weak: raise the gain one index, but only while the picture is still mostly
          * clean, so a weak-signal move never walks into the overload. */
         next = s->index + 1;
     }
+#endif
     /* else: inside the target band -- hold. */
 
     if (next != s->index) {

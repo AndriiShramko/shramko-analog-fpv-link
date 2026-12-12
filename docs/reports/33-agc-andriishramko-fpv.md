@@ -5,6 +5,15 @@ was touched and nothing persistent is written. The controller (`demod/dsp/agc/ag
 asks the existing volatile path (`rx_gain.py set N`) for a gain index, exactly like the stop path
 does today.
 
+> **Review note (maintainer, 12 December).** Merged as a **step-down-only** controller: raising the gain is
+> compiled out (`AGC_RAISE_ENABLED 0` in `agc.h`), because the raise rule reads a clean picture as a weak one
+> (from index 0 on a clean signal it climbed to 13 in 13 s, away from v0.2's clean gain 0). A failed write now
+> falls back to the last applied index. Post-tap `rho` alone has not been checked at 3-5 m with DJI's gain (our
+> only capture there is the converter tap), so a real overload input is still to come (#32, #33). The
+> index-to-level maps and the noise model below are hypotheses, not fitted to measurements: at 3-5 m the model
+> calls DJI's gain better than index 0, while we measured 16.7 % against 0.4 % noisy lines. The numbers below
+> are from the raise-enabled version. Nothing calls this code yet.
+
 ## What is delivered
 
 | file | what |

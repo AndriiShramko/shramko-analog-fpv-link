@@ -6,6 +6,11 @@ sweep that measures the real index-to-level map. Gain index 0 is the **lowest** 
 13 the **highest** (issue #33: "v0.2 sets the receiver gain to index 0 (the lowest)"), so the
 controller raises the index to add gain and lowers it to take gain away.
 
+> **Status: step-down only (hypothesis).** Raising the gain is compiled out (`AGC_RAISE_ENABLED 0`): the
+> raise rule cannot tell a clean signal from a weak one, and `rho` alone misses the clipped overload
+> measured at 3-5 m. The index-to-level maps and noise model in `sim_agc.py` (which still mirrors the
+> raise-enabled controller) are hypotheses, not fitted to measurements. Nothing calls this code yet.
+
 ## The problem
 
 v0.1's noise was receiver overload. v0.2 sets the receiver gain to index 0 at start and the

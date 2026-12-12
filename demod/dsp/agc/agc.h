@@ -24,7 +24,8 @@
 /* One agc_state_t per receive chain. The caller feeds it the per-chunk / per-field measures
  * and reads the gain index it should ask for. */
 typedef struct {
-    int32_t index;          /* the gain index currently applied (0..13), starts at the boot value */
+    int32_t index;          /* the gain index REQUESTED from rx_gain.py (0..13), starts at the boot value */
+    int32_t applied;        /* the last index the caller confirmed (a later call with write_failed == 0) */
     int32_t target;         /* the index the controller is moving toward, or == index when settled */
     int32_t dwell;          /* chunks elapsed since the last change (anti-hunt counter) */
     int32_t hold;           /* nonzero while a write is failing: freeze the index, do not flap */
@@ -38,6 +39,12 @@ typedef struct {
  * (AGC_RHO_CLEAN_Q16) and whose top is AGC_RHO_STRONG_Q16 -- well below the overload threshold
  * AGC_RHO_OVERLOAD_Q16 that antsel (#19) and the #32 analysis use, so the carrier never has to
  * reach the overload range for the controller to react. */
+/* Raising the gain is OFF: the raise rule treats a clean picture as a weak one (it climbs 0 -> 13 on a
+ * clean signal) and rho alone cannot see the clipped overload. Step-down only until a real weak-signal
+ * input exists. The simulator and the index-to-level maps are a HYPOTHESIS, not fitted to measurements. */
+#ifndef AGC_RAISE_ENABLED
+#define AGC_RAISE_ENABLED 0
+#endif
 #define AGC_INDEX_MIN        0
 #define AGC_INDEX_MAX        13
 #define AGC_RHO_CLEAN_Q16     1573   /* ~0.024 in Q16: the top of the clean rho range; below this
