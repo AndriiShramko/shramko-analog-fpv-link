@@ -12,6 +12,21 @@ FPV simulator. It is an independent, unofficial project — not made, endorsed o
 > **Use at your own risk.** Unofficial, not made or supported by DJI, no warranty, bench only. Read
 > [SAFETY.md](SAFETY.md) and [DISCLAIMER.md](DISCLAIMER.md) before you run anything.
 
+## Download
+
+**Windows, one click:** [download the zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/latest/download/Shramko-Analog-FPV-Link-oneclick-v0.3.1-alpha.zip)
+(alpha, bench only — sha256 `9198c795008b288470b5d296d4908bb473a560d2c83a6346d66b5bd1bd1200d9`), unzip it, double-click
+`START-HERE-WINDOWS.cmd`, answer its plain-words questions. A live run needs DJI Goggles 3 on USB; the dry run needs none.
+
+**Don't want to run a script?** Install [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link)
+and press its "Analog receiver" button — it runs this same package for you, from inside the app. That button ships with
+the app's next release ([PR #301](https://github.com/AndriiShramko/shramko-goggles-link/pull/301), not out yet).
+
+**Mac:** the dry run works today, in Terminal: `bash analog_start.sh --dry` (no goggles needed). A live run on a Mac
+isn't supported yet — see [#29](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/29) if you'd like to help.
+
+More detail, including what the one-click package actually does: [Try it and test it](#try-it-and-test-it) below.
+
 ## Start here, even if you can't code
 
 **[Watch it: 46 seconds](https://youtube.com/shorts/_gJpaeRv9Hs).** An ordinary analog drone, seen inside DJI
