@@ -1,0 +1,297 @@
+# launcher.ps1 - Shramko Analog FPV Link one-click launcher for Windows (PowerShell 5.1, text only: you can read it).
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# What it does, in this order: shows the risk notice and asks you to accept it; makes sure three helper programs
+# exist (adb from Google, Git Bash and Python, each downloaded from its official address and checked against a
+# SHA-256 written in tools.json); finds the Shramko Goggles Link installer; walks you through the set-up; then runs the
+# tested start script (_app/analog_start.sh, untouched) in a second window through oneclick_run.sh.
+# Switches for testers and agents: -Dry (no goggles needed), -AcceptRisk, -Minutes N, -Channel R1, -Offline,
+# -ProvisionOnly, -NoPause, -SkipUsbCheck, -GogglesLinkSetup <file>, -StopOnly, -ToolsDir <folder>, -RunsDir <folder>,
+# -PortableGit (do not use a Git for Windows that is already installed).
+[CmdletBinding()]
+param(
+  [switch]$Dry,
+  [switch]$AcceptRisk,
+  [int]$Minutes = 0,
+  [string]$Channel = '',
+  [string]$ToolsDir = '',
+  [string]$RunsDir = '',
+  [switch]$Offline,
+  [switch]$ProvisionOnly,
+  [switch]$NoPause,
+  [switch]$SkipUsbCheck,
+  [switch]$PortableGit,
+  [switch]$StopOnly,
+  [string]$GogglesLinkSetup = ''
+)
+$ErrorActionPreference = 'Stop'
+$Host.UI.RawUI.WindowTitle = 'Shramko Analog FPV Link'
+$Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = Split-Path -Parent $Here
+$Manifest = Get-Content -Raw -Path (Join-Path $Here 'tools.json') | ConvertFrom-Json
+$Version = 'v0.3.1-alpha'
+
+function Say([string]$t, [string]$color = '') {
+  if ($color) { Write-Host $t -ForegroundColor $color } else { Write-Host $t }
+}
+function Rule { Say ('-' * 72) 'DarkGray' }
+function Finish([int]$code) {
+  if (-not $NoPause) { Say ''; [void](Read-Host 'Press Enter to close this window') }
+  exit $code
+}
+function Fail([string]$t) {
+  Say ''; Say ('STOPPED: ' + $t) 'Red'; Say ''
+  Say 'Nothing was changed on your goggles. If you need help, say what this window showed in:'
+  Say $Manifest.report_issue
+  Finish 1
+}
+
+# ---- 0. the machine ----------------------------------------------------------------------------------------------
+if (-not [Environment]::Is64BitOperatingSystem) { Fail 'This needs 64-bit Windows 10 or 11.' }
+if ($PSVersionTable.PSVersion.Major -lt 5) { Fail 'This needs Windows PowerShell 5.1 (it comes with Windows 10 and 11).' }
+if ($Minutes -lt 0 -or $Minutes -gt 60) { Fail '-Minutes must be 0 (until you stop it) to 60.' }
+if ($Channel -ne '' -and $Channel -notmatch '^[A-Za-z][1-8]$') { Fail '-Channel must look like R1 (band letter and number).' }
+try { Get-ChildItem -Path $Root -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue } catch { }
+
+$Tools = $ToolsDir
+if (-not $Tools) { if ($env:ANALOG_HOME) { $Tools = Join-Path $env:ANALOG_HOME 'tools' } else { $Tools = Join-Path $env:LOCALAPPDATA 'ShramkoAnalogFPV\tools' } }
+$Runs = $RunsDir
+if (-not $Runs) { $Runs = Join-Path $env:USERPROFILE 'shramko-analog-runs' }
+New-Item -ItemType Directory -Force -Path $Tools, $Runs | Out-Null
+$Cache = Join-Path $Tools '_downloads'
+New-Item -ItemType Directory -Force -Path $Cache | Out-Null
+
+Rule
+Say ('SHRAMKO ANALOG FPV LINK ' + $Version + ' - one-click start') 'Cyan'
+Say 'The picture of an analog 5.8 GHz FPV camera, inside your DJI Goggles 3. For the bench, not for flying.'
+Rule
+
+# ---- 1. the risk notice ------------------------------------------------------------------------------------------
+if (-not $Dry -and -not $StopOnly -and -not $ProvisionOnly) {
+  Say ''
+  Say 'RISK NOTICE (short; the full texts are SAFETY.md and DISCLAIMER.md in this folder)' 'Yellow'
+  Say ' - This is an unofficial experiment, not made or supported by DJI.'
+  Say ' - While it runs it changes the memory of your goggles and their radio, and copies programs to the goggles.'
+  Say ' - I designed it so that switching the goggles off and on brings them back. I cannot promise it for yours.'
+  Say ' - No warranty. You use it at your own risk. As far as the law allows I am not liable for damage or loss.'
+  Say ' - It may affect your DJI warranty. Bench use only, never to fly.'
+  Say ' - Your transmitter and your local radio and drone rules are your responsibility.'
+  Say ''
+  if ($AcceptRisk) { Say 'Risk accepted with -AcceptRisk.' 'Yellow' }
+  else {
+    while ($true) {
+      $a = Read-Host 'Type R to read the full texts, YES to accept the risk and go on, anything else to quit'
+      if ($null -eq $a) { $a = '' } else { $a = $a.Trim() }
+      if ($a -ieq 'R') {
+        foreach ($f in 'SAFETY.md', 'DISCLAIMER.md') { $p = Join-Path $Root $f; if (Test-Path $p) { Start-Process notepad.exe -ArgumentList ('"' + $p + '"') } }
+        continue
+      }
+      if ($a -ceq 'YES') { break }
+      Say 'You did not accept. Nothing was done. Closing.'
+      Finish 0
+    }
+  }
+}
+
+# ---- 2. helper programs (adb, Git Bash, Python) -----------------------------------------------------------------
+function Get-Verified([string]$Key, [string]$Dest) {
+  $spec = $Manifest.$Key
+  if (Test-Path $Dest) {
+    if ((Get-FileHash -Path $Dest -Algorithm SHA256).Hash -ieq $spec.sha256) { return }
+    Remove-Item -Force $Dest
+  }
+  if ($Offline) { Fail ('A helper program is missing and -Offline is set: ' + $spec.what) }
+  Say ('  Downloading: ' + $spec.what)
+  Say ('  From: ' + $spec.url + ('  ({0:N0} MB, once; please wait)' -f ($spec.bytes / 1MB)))
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  $part = $Dest + '.part'
+  if (Test-Path $part) { Remove-Item -Force $part }
+  $old = $ProgressPreference; $ProgressPreference = 'SilentlyContinue'
+  try { Invoke-WebRequest -Uri $spec.url -OutFile $part -UseBasicParsing }
+  catch { if (Test-Path $part) { Remove-Item -Force $part }; Fail ('The download failed (' + $_.Exception.Message + '). Check your internet connection and try again.') }
+  finally { $ProgressPreference = $old }
+  $h = (Get-FileHash -Path $part -Algorithm SHA256).Hash
+  if ($h -ine $spec.sha256) {
+    Remove-Item -Force $part
+    Fail ('The downloaded file does not match the checksum this package expects (got ' + $h.Substring(0, 12) + ', want ' + $spec.sha256.Substring(0, 12) + '). It was thrown away and not used. Try again; if it repeats, a network filter may be changing the file.')
+  }
+  Move-Item -Force $part $Dest
+  Say '  Checksum OK.'
+}
+function Expand-Tool([string]$Zip, [string]$Name) {
+  $dst = Join-Path $Tools $Name; $tmp = $dst + '.tmp'
+  if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+  Expand-Archive -Path $Zip -DestinationPath $tmp -Force
+  if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+  Move-Item $tmp $dst
+}
+
+Say ''
+Say 'Step 1 of 4: helper programs'
+$adbExe = Join-Path $Tools 'adb\platform-tools\adb.exe'
+if (-not (Test-Path $adbExe)) { $z = Join-Path $Cache 'platform-tools-r37.0.3-win.zip'; Get-Verified 'adb_win' $z; Expand-Tool $z 'adb' }
+if (-not (Test-Path $adbExe)) { Fail 'adb was not found after unpacking.' }
+Say ('  adb: ' + (& $adbExe version | Select-Object -First 1))
+
+$pyExe = Join-Path $Tools 'python\python.exe'
+if (-not (Test-Path $pyExe)) {
+  $z = Join-Path $Cache 'python-3.12.10-embed-amd64.zip'; Get-Verified 'python_win' $z; Expand-Tool $z 'python'
+  Get-ChildItem -Path (Join-Path $Tools 'python') -Filter 'python*._pth' | Remove-Item -Force   # a normal search path, as the scripts expect
+}
+if (-not (Test-Path $pyExe)) { Fail 'Python was not found after unpacking.' }
+Say ('  python: ' + (& $pyExe --version))
+
+$bashExe = ''
+if (-not $PortableGit) {
+  foreach ($c in @((Join-Path $env:ProgramFiles 'Git\usr\bin\bash.exe'), (Join-Path ${env:ProgramFiles(x86)} 'Git\usr\bin\bash.exe'), (Join-Path $env:LOCALAPPDATA 'Programs\Git\usr\bin\bash.exe'))) {
+    if ($c -and (Test-Path $c)) { $bashExe = $c; break }
+  }
+}
+if (-not $bashExe) {
+  $bashExe = Join-Path $Tools 'git\usr\bin\bash.exe'
+  if (-not (Test-Path $bashExe)) {
+    $sfx = Join-Path $Cache 'PortableGit-2.56.1.2-64-bit.7z.exe'; Get-Verified 'git_win' $sfx
+    $dst = Join-Path $Tools 'git'; $tmp = $dst + '.tmp'
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Say '  Unpacking Git Bash (a minute or two)...'
+    $p = Start-Process -FilePath $sfx -ArgumentList @('-y', ('-o"' + $tmp + '"')) -Wait -PassThru -WindowStyle Hidden
+    if (-not (Test-Path (Join-Path $tmp 'usr\bin\bash.exe'))) { Fail ('Git Bash did not unpack (exit code ' + $p.ExitCode + ').') }
+    if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+    Move-Item $tmp $dst
+  }
+}
+if (-not (Test-Path $bashExe)) { Fail 'Git Bash was not found after unpacking.' }
+Say ('  bash: ' + $bashExe)
+if ($ProvisionOnly) { Say ''; Say 'Helper programs are ready.' 'Green'; Finish 0 }
+
+# ---- env for the supervisor --------------------------------------------------------------------------------------
+$env:MSYSTEM = 'MINGW64'; $env:CHERE_INVOKING = '1'
+$env:ANALOG_ADB = $adbExe -replace '\\', '/'
+$env:ANALOG_PYTHON = $pyExe -replace '\\', '/'
+$env:ANALOG_RUNS = $Runs -replace '\\', '/'
+$env:ANALOG_SUP = ($Here -replace '\\', '/') + '/oneclick_run.sh'
+$env:ANALOG_ONECLICK_CONSENT = 'yes'
+function Invoke-Supervisor([string]$Verb, [string]$Extra) {
+  $a = '--login -c "exec bash \"$ANALOG_SUP\" ' + $Verb + $Extra + '"'
+  $p = Start-Process -FilePath $bashExe -ArgumentList $a -PassThru -Wait
+  return $p.ExitCode
+}
+
+if ($StopOnly) {
+  Say ''; Say 'Putting the goggles back to normal in a second window...'
+  $dx = ''; if ($Dry) { $dx = ' --dry' }
+  $rc = Invoke-Supervisor 'stop' $dx
+  Say ('Done (exit code ' + $rc + '). Switching the goggles off and on also undoes everything.')
+  Finish 0
+}
+
+# ---- a run that did not end cleanly last time ---------------------------------------------------------------------
+$prev = Join-Path $Runs 'last_run.state'
+if (-not $Dry -and (Test-Path $prev) -and ((Get-Content -Raw $prev).Trim() -like 'started *')) {
+  Say ''
+  Say 'The last run did not end cleanly (its window was closed?). Putting the goggles back to normal first...' 'Yellow'
+  [void](Invoke-Supervisor 'stop' '')
+}
+
+# ---- 3. Shramko Goggles Link (it turns the goggles' service mode on) ---------------------------------------------
+$setup = ''
+if (-not $Dry) {
+  Say ''
+  Say 'Step 2 of 4: Shramko Goggles Link'
+  function Find-Setup {
+    if ($GogglesLinkSetup -and (Test-Path $GogglesLinkSetup)) { return (Resolve-Path $GogglesLinkSetup).Path }
+    if ($env:ANALOG_GGL_SETUP -and (Test-Path $env:ANALOG_GGL_SETUP)) { return (Resolve-Path $env:ANALOG_GGL_SETUP).Path }
+    $dirs = @((Join-Path $env:USERPROFILE 'Downloads'), $Root)
+    try { $d = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($d) { $dirs += $d } } catch { }
+    if ($env:ANALOG_DOWNLOADS) { $dirs = @($env:ANALOG_DOWNLOADS, $Root) }   # look only here (for testers)
+    $found = @()
+    foreach ($d in $dirs) { if (Test-Path $d) { $found += Get-ChildItem -Path $d -Filter 'ShramkoGogglesLink-Setup-*.exe' -File -ErrorAction SilentlyContinue } }
+    if (-not $found) { return '' }
+    $want = $found | Where-Object { $_.Name -like ('*' + $Manifest.tested_goggles_link + '*') } | Select-Object -First 1
+    if ($want) { return $want.FullName }
+    return ($found | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+  }
+  for ($i = 0; $i -lt 5; $i++) {
+    $setup = Find-Setup
+    if ($setup) { break }
+    Say '  The installer of Shramko Goggles Link is needed once: it switches the goggles to service mode.'
+    Say '  (It is free. The page asks for an e-mail address before the download; that is that project''s rule.)'
+    if ($NoPause) { Fail 'The Shramko Goggles Link installer was not found in Downloads.' }
+    Say ('  I open the download page now. Save ShramkoGogglesLink-Setup-<version>.exe in your Downloads folder.')
+    Say '  You do NOT have to install it: this package only runs it in a quiet check mode.'
+    try { Start-Process $Manifest.goggles_link_page } catch { Say ('  Page: ' + $Manifest.goggles_link_page) }
+    $r = Read-Host '  When the file is in Downloads press Enter (or type Q to quit)'
+    if ($r -ieq 'Q') { Say 'Closing.'; Finish 0 }
+  }
+  if (-not $setup) { Fail 'The Shramko Goggles Link installer was not found in Downloads.' }
+  $env:ANALOG_GGL_SETUP = $setup -replace '\\', '/'
+  $leaf = Split-Path -Leaf $setup
+  Say ('  Using: ' + $leaf)
+  if ($leaf -notlike ('*' + $Manifest.tested_goggles_link + '*')) {
+    Say ('  Note: this package was tested with Goggles Link ' + $Manifest.tested_goggles_link + '. A newer one should work; if the start is refused, tell us in the report.') 'Yellow'
+  }
+}
+
+# ---- 4. the goggles and the camera -------------------------------------------------------------------------------
+Say ''
+Say 'Step 3 of 4: set-up (a minute)'
+if (-not $Dry -and -not $SkipUsbCheck) {
+  while ($true) {
+    $seen = $null
+    if ($env:ANALOG_TEST_USB -eq 'none') { $seen = $false } elseif ($env:ANALOG_TEST_USB -eq 'present') { $seen = $true }
+    else { try { $seen = [bool](Get-PnpDevice -PresentOnly -ErrorAction Stop | Where-Object { $_.InstanceId -match 'VID_2CA3' }) } catch { $seen = $null } }
+    if ($seen -ne $false) { if ($seen) { Say '  DJI goggles seen on USB.' }; break }
+    Say '  I cannot see DJI goggles on USB.' 'Yellow'
+    Say '  Switch the goggles on, wait for the DJI picture, plug the USB-C cable into a USB port on the PC itself (not a hub).'
+    if ($NoPause) { Fail 'No DJI goggles were seen on USB.' }
+    $r = Read-Host '  Press Enter to look again, S to go on anyway, Q to quit'
+    if ($r -ieq 'Q') { Say 'Closing.'; Finish 0 }
+    if ($r -ieq 'S') { break }
+  }
+}
+if ($Dry) {
+  Say '  DRY RUN: no goggles are used. The whole start is walked through with recorded answers.' 'Yellow'
+} else {
+  Say '  Before you go on:'
+  Say '    1. DJI Goggles 3 are switched on, show the normal DJI picture, and are connected to this PC by USB-C.'
+  Say '    2. Your analog camera and its video transmitter are ON, set to NTSC and the lowest power,'
+  Say '       one to three metres from the goggles. Bench only: the drone stays on the table.'
+  Say '    3. Do not press the goggles'' buttons while it runs.'
+  Say ''
+  Say '  A second window ("status") opens. The picture status appears there, and that is where you press'
+  Say '  ENTER to stop. This window waits and will tell you what happened.'
+  if (-not $NoPause) { [void](Read-Host '  Press Enter to start') }
+}
+
+# ---- 5. run ------------------------------------------------------------------------------------------------------
+Say ''
+Say 'Step 4 of 4: running (second window)'
+$extra = ''
+if ($Dry) { $extra += ' --dry' }
+if ($Minutes -gt 0) { $extra += ' --minutes ' + $Minutes }
+if ($Channel) { $extra += ' --channel ' + $Channel.ToUpper() }
+if ($env:ANALOG_TEST_NO_RUN -eq '1') { Say 'TEST: everything is ready; stopping before the start.' 'Yellow'; Finish 0 }
+$rc = Invoke-Supervisor 'start' $extra
+Say ''
+Say ('The status window has closed (exit code ' + $rc + ').')
+
+# if that window was closed hard, nothing restored the goggles: do it now
+$statePath = Join-Path $Runs 'last_run.state'
+$state = ''
+if (Test-Path $statePath) { $state = (Get-Content -Raw $statePath).Trim() }
+if ($state -like 'started *') {
+  Say 'The status window was closed before the restore. Putting the goggles back to normal now (about a minute)...' 'Yellow'
+  $dx = ''; if ($Dry) { $dx = ' --dry' }
+  [void](Invoke-Supervisor 'stop' $dx)
+}
+
+$zip = Get-ChildItem -Path $Runs -Filter 'analog-report-*.zip' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+Rule
+if ($zip) {
+  Say ('Report for the testers: ' + $zip.FullName) 'Green'
+  Say ('Attach it to issue #57 and tell us your camera, transmitter and what you saw: ' + $Manifest.report_issue)
+  if (-not $NoPause) { try { Start-Process explorer.exe -ArgumentList ('/select,"' + $zip.FullName + '"') } catch { } }
+}
+Say 'Switch the goggles off and on before you use them with a DJI drone.'
+Rule
+Finish 0
