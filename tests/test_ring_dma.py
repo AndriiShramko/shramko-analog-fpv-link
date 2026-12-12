@@ -241,7 +241,7 @@ def run_stream(sim, pos, duration_ms, poll_jitter, usb_jitter, foreign_lo, forei
 
     # a lost lap: a ring-lap worth of samples the latest-wins skip jumped over and
     # the reader never delivered (the producer wrote them, the ring overwrote them)
-    lost_laps = pos.skipped / pos.steps
+    skipped_laps = pos.skipped / pos.steps
 
     return {
         "records": records,
@@ -252,7 +252,7 @@ def run_stream(sim, pos, duration_ms, poll_jitter, usb_jitter, foreign_lo, forei
         "foreign_sample_pct": 100.0 * foreign_samples / samples if samples else 0.0,
         "gaps": gaps,
         "overruns": overruns,
-        "lost_laps": lost_laps,
+        "skipped_laps": skipped_laps,
         "lag_p50_ms": _pct(lags_ms, 50),
         "lag_p99_ms": _pct(lags_ms, 99),
         "duration_ms": sim.clock_ms,
@@ -311,10 +311,10 @@ def test_clean_ring_has_no_foreign_records():
     assert m["foreign_records"] == 0, m["foreign_records"]
 
 
-def test_lost_laps_at_2x_under_jitter():
+def test_skipped_laps_at_2x_under_jitter():
     """Acceptance 2b: at the 2x bring-up rate the clean ring laps in 5.2 ms; under
-    the jitter model the reader loses laps. Reports the lost-lap rate at 1x and 2x
-    (the proposal's number) and shows 2x loses more than 1x."""
+    the jitter model the reader skips more (latest-wins skips, not overwritten data).
+    Reports the skipped-lap rate at 1x and 2x and shows 2x skips more than 1x."""
     rng = __import__("numpy").random.default_rng(352)
     dur = 4000.0
 
@@ -334,11 +334,11 @@ def test_lost_laps_at_2x_under_jitter():
 
     secs1 = m1["duration_ms"] / 1000.0
     secs2 = m2["duration_ms"] / 1000.0
-    rate1 = m1["lost_laps"] / secs1
-    rate2 = m2["lost_laps"] / secs2
-    print("\nclean ring lost laps: 1x %.1f/s (%d in %.1f s), 2x %.1f/s (%d in %.1f s)"
-          % (rate1, m1["lost_laps"], secs1, rate2, m2["lost_laps"], secs2))
+    rate1 = m1["skipped_laps"] / secs1
+    rate2 = m2["skipped_laps"] / secs2
+    print("\nclean ring skipped laps: 1x %.1f/s (%d in %.1f s), 2x %.1f/s (%d in %.1f s)"
+          % (rate1, m1["skipped_laps"], secs1, rate2, m2["skipped_laps"], secs2))
     print("  1x lag p50 %.2f ms p99 %.2f ms | 2x lag p50 %.2f ms p99 %.2f ms | 2x gaps %d"
           % (m1["lag_p50_ms"], m1["lag_p99_ms"], m2["lag_p50_ms"], m2["lag_p99_ms"], m2["gaps"]))
     # the ring laps faster at 2x, so the reader loses at least as many laps there
-    assert m2["lost_laps"] >= m1["lost_laps"], (m1["lost_laps"], m2["lost_laps"])
+    assert m2["skipped_laps"] >= m1["skipped_laps"], (m1["skipped_laps"], m2["skipped_laps"])

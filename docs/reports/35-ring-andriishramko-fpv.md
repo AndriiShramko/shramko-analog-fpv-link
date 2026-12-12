@@ -15,19 +15,29 @@ Simulator: `tests/test_ring_dma.py` (host only, no hardware; every number below 
   61504 / 245760 = 25.0 % of the ring, and a 15360-step record overlaps it at
   (61504 + 15360) / 245760 = 31.3 % of positions — the simulator lands inside both.
 - **On RING_C (159744 steps inside the clean memory) there are 0 foreign records**, as on the goggles.
-- **The catch is real and it is at 2x.** Under the jitter model the reader loses 31.5 ring-laps per
-  second at 1x and **127.7 per second at 2x** — a 4x jump, because the smaller ring laps in 5.2 ms at
-  2x and the latest-wins skip jumps over more of it. RING_C at 2x is not safe without a change.
-- **Proposal (§4):** keep RING_C at 1x (0 foreign, lag cost +0.75 ms p50 over the old ring), and make
-  2x safe with a **lap-guard reader rule** — track the producer's lap count and, when the reader is
-  within one lap of being overwritten, raise the gap flag and skip to the latest data *before* the
-  overwrite happens, so a lost lap is never a silent corruption. Its cost is the same latest-wins lag
-  the reader already pays (p50 ~1-2 ms); it does not add a new stall.
+- **At 2x the reader skips more.** Under the jitter model the reader skips 31.5 ring-laps per second
+  at 1x and **127.7 per second at 2x** (latest-wins skips, not overwritten data). The cause is the
+  kernel cost at 2x, not the ring size: see the review note.
+- **Proposal (§4):** keep RING_C at 1x (0 foreign, lag cost +0.75 ms p50 over the old ring), as shipped
+  in v0.3.0. 2x needs a cheaper kernel or the 1x rate (#36); the lap-guard idea is withdrawn (review note).
 - **`fmask` once the window is gone:** keep it, but only as a guard (§5). RING_C has no foreign writer,
   so `fmask` should never fire; leaving it on costs nothing and catches a future writer that strays into
   the clean memory.
 
 What is proven vs what is a model assumption is spelled out at the end.
+
+> **Review note (maintainer, 12 December).** Ring C already ships (v0.3.0, kept in v0.3.1), so this report is
+> the simulator and the reasoning behind it, not a new decision. Three corrections:
+> - **"Lost laps" are skipped samples, not overwritten data.** The count is what the reader deliberately jumps
+>   over with latest-wins. That skip fires at a backlog of 3 records (46080 steps), far inside one lap of 159744
+>   steps, so the ring could only overwrite unread data if the reader stalled for about 3.7 ms at 2x, which the
+>   model never does. The tables below now say "skipped laps".
+> - **The 2x loss is a compute limit, not a ring-size effect.** In the model a record costs 35 cycles x 15360
+>   steps = 0.86 ms, while at 2x a record's worth of air arrives every 0.5 ms; on the radio core 624 MHz /
+>   30.72 MS/s leaves 20.3 cycles per sample against the kernel's measured 31.9. A bigger ring or a reader rule
+>   cannot fix that: 2x needs a cheaper kernel or the 1x rate (#36).
+> - **The lap-guard in section 4 is withdrawn.** It repeats what `apk_plan`'s existing skip already does (skip
+>   and raise the gap flag well before any overwrite).
 
 ---
 
@@ -76,7 +86,7 @@ RING_C: 159744 steps (10.4 ms at 1x), inside the clean part of the same memory, 
 | metric | 1x | 2x |
 |---|---|---|
 | foreign records | **0** | 0 |
-| lost laps per second | 31.5 /s | **127.7 /s** |
+| skipped laps per second | 31.5 /s | **127.7 /s** |
 | radio-to-A55 lag, p50 | 2.0 ms | 1.0 ms |
 | radio-to-A55 lag, p99 | 3.0 ms | 1.5 ms |
 | gaps (latest-wins skips) | 754 | 1819 |
@@ -128,9 +138,8 @@ p50 ~1-2 ms (simulator) / +0.75 ms (goggles, RING_C vs old ring) measured above.
 **What this does not fix:** at 2x the reader still skips more (127.7 laps/s in the model). The lap-guard
 makes those skips *safe and visible*, not *absent*. If the bring-up lottery (#36) needs zero loss at 2x,
 the ring would have to be larger than the clean memory allows, or the 2x rate dropped — that is a
-maintainer call, not something the reader rule can conjure. The honest statement is: **RING_C + lap-guard
-makes 2x safe (no silent corruption), at the cost of flagged gaps; RING_C without 2x (the current v0.3.0
-behaviour) is the zero-risk fallback.**
+maintainer call, not something the reader rule can conjure. After review: **2x needs a cheaper kernel or the 1x rate (#36); RING_C at 1x (the current v0.3.0
+behaviour) stays.**
 
 ---
 
