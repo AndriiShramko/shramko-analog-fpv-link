@@ -38,6 +38,12 @@ Since v9.1 AnalG3N is GPL-3.0-or-later (yi5; files taken unmodified from OpenDJI
 re-implement ideas from AnalG3N v9.1 (commit `2365b05`, the copy we read) and v9.2.0 `sdr/fm_cvbs_demod.c`, with
 credit in the files. No AnalG3N file is copied; GPL-3.0 code may be combined with ours under AGPL-3.0 section 13.
 
+`colour-live/` (live colour candidate c1, 12 December 2026) **ports** the NTSC colour stage of AnalG3N v9.1
+(commit `2365b05`, `sdr/fm_cvbs_demod.c`, GPL-3.0-or-later) into `colour-live/source/daemon_c1/stream/cvbs_stream.c`:
+burst PLL with crystal-drift tracking, colour killer, ACC, chroma demodulation and BT.601. Their notice stands above
+every ported block; the licence text and notices are in `colour-live/LICENSES/` and `colour-live/NOTICE.md`. The
+combination is under AGPL-3.0-or-later by section 13.
+
 ## Prior art studied for the latency work (2026-12-08)
 
 The full survey and its licence table are in [docs/latency/PRIOR-ART.md](docs/latency/PRIOR-ART.md) §7. In short:
