@@ -1,0 +1,11 @@
+PHSTREAM ant=0x0000000c flags=0x140b4000 bw=0 ring=old
+records=14598 (+2 drained) payload=105575012 seq_gaps=0 idx_gaps=415 lost_steps=11563928 skipped_bytes=0
+flags: gap=415 overrun=0 lane_switch=0 lanes A/B/MRC=14600/0/0
+rate: 106029860 B in 15000.3 ms (6.74 MB/s) stream_steps=222713952 ping_reply=1 drained_bytes=12664
+lane B flags: foreign=4599 inline=0
+end: status=0x00000000 reason=1 mode=worker records=14600 gaps=415 overruns=0 foreign=4599 switches=0 sleeps=913 yields=633 max_run_recs=52 max_run_ticks=24 send_retries=0 lap_est=0 cps256=10400 rate_khz=15360 cmds_dropped=0 bw_written=4 meas_steps=30728 meas_cyc=624155 cyc/step=20.312 (40.6 = 15.36 MS/s, 20.3 = 30.72 MS/s at 624 MHz) bw_found: 0x00040a00 0x00000005 0x00040a00 0x00050856
+COVERAGE covered_pct=92.795 (payload_steps/(wall_ticks x rate_khz) = real time coverage) wall_ticks=14814 payload_steps=211150024 index_pct=94.807 INDEX_MISMATCH stream_steps=222713952 | secondary records/(records+gaps)_pct=97.236 yield0=on safe_ticks=20 
+time: wall_cyc=9243938132 kern_pct=82.373 write_pct=9.896 sleep_forced_pct=5.485 sleep_wait_pct=1.735 other_pct=0.508 accounted_pct=99.491 kern/rec=521544 write/rec=62661 write_max=2248119 write_calls=68777 yield0s=14600 sleep_max_cyc=1240074
+guards: tick_cyc=624000 trk_rejects=53 forced_min_cyc=614838 backlog_max_seen=111076 piece_writes=68777 write_calls/rec=4.710
+arm2: attempts=3 start_ticks=2 hold_cyc=1005831 base=0x50020000 ctl_found=0x0103ff00 ctl_last=0x000c0101 cnt_last=0x002a0000 wp_last=0x731ef3e0 nf_found=0x00050856 nf_last=0x00050856 probe_rej=11083/10813/10788 probe_reads=35053 BAD_STATE (last probe saw rejects: bring up again)
+m7_cycles p50=555236 p99=574091 max=629210 cyc/sample p50=72.402 p99=76.619

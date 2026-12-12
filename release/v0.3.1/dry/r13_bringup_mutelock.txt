@@ -1,0 +1,6 @@
+[*] s2_ap_hook_g3.bin: 24380 B -> 0x00051000 (copy 0x6000 B)
+[*] MUTELOCK words: 1a12ea4f ea4f1012 98261a10 faf1fbb2 d10fb00e state=STOCK
+[+] MUTELOCK applied 5/5: 0a02f04f f04f1012 98260a02 0a02f04f d10fa00e
+[*] Pre-sdrs_agent ping (rc=0): PONG tick=3219 dump_id=0xc4670000 dump_cfg=0x00130101 dump_dst=0x731d8000 rxdfetop=0xc4680000 rfc_id=0xc4680000 txpool=1342308352x0
+[*] Starting dji.sdrs_agent_service=1 (stock 5.8 GHz RFIC/RXDFE bringup)...
+[+++] POST-SDRS_AGENT USB 3.0 PING OK: PONG tick=6851 dump_id=0xc4670000 dump_cfg=0x00130101 dump_dst=0x731d8000 rxdfetop=0xc4680000 rfc_id=0xc4680000 txpool=1342308352x0

@@ -8,7 +8,112 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-09, evening)
+## Now (2026-12-11, afternoon): v0.3.1-alpha, a working solution with flaws; development paused
+
+- **Released:** [v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha) (alpha, bench) ([release README](../release/v0.3.1/README.md)).
+  Risk and safety first: [SAFETY.md](../SAFETY.md), [DISCLAIMER.md](../DISCLAIMER.md). Agent prompt:
+  [AGENT_PROMPT.md](AGENT_PROMPT.md).
+- **Flashing bars, much smaller** ([#45](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/45)). The radio's capture stalls while the drone transmits and did
+  not mark the holes; the decoder spliced across them. Now the hook marks them and the decoder resyncs. Replay on the
+  goggles: lost horizontal sync 468 to 0, vertical drops 377 to 0, unplaced lines 58036 to 127. Live: rows refreshed
+  82 % on average (about 66 % before), about 11800 lines per second, foreign 0 %.
+- **No black gap every two minutes.** Run on the goggles: one unbroken run of 7 minutes with no restart, started right after a power cycle,
+  restored cleanly (drone off in that run).
+- **Starts right after a power cycle.** v0.2.0 and v0.3.0 refused there (SELinux hid DJI's process from the check).
+- **A live start now asks for `--accept-risk`.**
+- **Open:** bands that lag on fast turns ([#58](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/58), [#46](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/46), [#47](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/47)); the
+  arm lottery ([#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)); latency not measured ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)); black-and-white
+  ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)); +5 ms by model from the whole-field writer ([#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44)).
+- **Next:** my own development is paused for a while. The tasks by level are in [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
+
+## Previous state (2026-12-11, midday): v0.3.0-alpha
+
+**What works, what does not and what we tried, on one page: [KNOWLEDGE.md](KNOWLEDGE.md).** Read it before you start.
+
+- **Released:** [v0.3.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.0-alpha) (alpha, bench) ([release README](../release/v0.3/README.md)).
+- **The rolling wave is gone.** Ring C (no foreign window) plus a writer that shows each field whole. Live with the
+  drone: 15 minutes, 7.7 minutes of signal at about 8970 lines per second, foreign 0.0 % in every second, `RESTORED`.
+  I looked at it twice on my stand and found it flyable ([journal](journal/2026-12-11-goggles3-clean-picture.md#v030-alpha-live-with-the-drone)).
+- **Its price:** about +5 ms by model, from the whole-field writer (`--fsync`). `analog_start.sh --writer front`
+  removes those ~5 ms and brings the tear back (not the big wave). Getting both is [#44](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/44).
+- **Open:** bars that flash now and then (Help wanted: [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).); the arm lottery ([#36](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/36)); the latency is
+  not measured on v0.3 ([#37](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/37)); black-and-white ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)); a fixed gain
+  ([#33](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/33)); about 9000 of 15734 lines per second ([#35](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/35)).
+- **Next:** my own development is paused for a while. The open problems are tasks by level in
+  [#28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28); pull requests are welcome.
+
+## Previous state (2026-12-11, night)
+
+**What works, what does not and what we tried, on one page: [KNOWLEDGE.md](KNOWLEDGE.md).** Read it before you start.
+**The plan, and how you can help: [PLAN.md](PLAN.md).** Task branches: [contribute/TASKS.md](contribute/TASKS.md).
+The night with numbers: [journal/2026-12-11](journal/2026-12-11-goggles3-clean-picture.md).
+
+- **Released:** [v0.2.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.2.0-alpha) (bench only): the first **clean** analog picture on DJI Goggles 3 through
+  its own radio, in the right eyepiece as worn ([release README](../release/v0.2/README.md)).
+- **The noise was receiver overload.** At DJI's gain the drone's signal collapsed onto one axis. At RX gain index 0:
+  0.4 % noisy lines with the drone 3-5 m away (16.7 % before), 0.8 % on the close stand with the test chart found in
+  7 of 7 frames (26.5 % and no chart before).
+- **Also new:** decoder r12 skips the part of the capture ring the radio's own DMA writes into, and smooths the
+  picture lightly.
+- **Seen by eye with the drone (11 December, about 01:15):** the picture is clean, but black-and-white, and when the
+  drone pans a wave of rows rolls from bottom to top. Not flyable yet. Start, the gain read-back and the picture
+  worked; 8700-9400 lines per second reached the screen. The run ended with `RESTORED`: every setting we changed read
+  back as DJI's and DJI's app kept running.
+- **Latency is not proven.** A response shows 35-55 ms after a flash (median about 48 ms) on 19 % of the flashes; the
+  test needs 25 %.
+- **Limits:** gain tested up to 5 m, about 9300 of NTSC's 15734 lines per second, NTSC only, one eyepiece, start from
+  a PC, firmware 01.00.1400 on one unit.
+
+## Next, as planned that night
+
+1. The wave on movement: the cause is found and the fix is shown on the goggles with a replayed signal. Next: the live
+   check with a drone, then a release with the fix ([journal](journal/2026-12-11-goggles3-clean-picture.md)). Then colour.
+2. An automatic receiver gain, so the picture holds at any distance.
+3. Fewer lost lines; the receiver spur texture; the arm state after a bring-up.
+4. The first proven glass-to-glass number (the probe misses about half of the flashes today), then less latency
+   release by release toward 20 ms.
+5. The controller on the goggles; a menu item and a power-on start only later, when the owner decides.
+
+## Previous state (2026-12-10, evening)
+
+**Priority:** a clean, flyable picture first, even at 30-50 ms of latency, steady with either antenna and at any
+distance. Then less latency with every release; the goal of at most 20 ms stays.
+
+- **Released:** [v0.1.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.1.0-alpha)
+  (bench only): analog video on DJI Goggles 3 with its own radio, in one eyepiece (the right one as worn, per our recordings; if you see nothing, look with the other eye). Release check with the drone: 3 min
+  on R1, 6956 lines/s on average (NTSC sends about 15734), listen 100 %, coverage 93.5 %, clean restore
+  ([release README](../release/v0.1/README.md), [journal](journal/2026-12-10-goggles3-night.md#first-release-v010-alpha-10-december-midday)).
+- **The picture is noisy** (coloured sparkle, torn lines). The cause is not established yet.
+- **Radio:** with the mute-lock the radio listens 100 % of the time and about 93 % of the air time arrives. After a
+  bring-up the capture is still good or bad by chance: v0.1 checks it with a 15 s row and brings up again; a newer
+  probe tells in about 1 s. In the bad state the radio dumps at 30.72 MS/s for part of each scan cycle.
+- **Latency is not measured.** The first loop number (47.5 ms median) was withdrawn: shifted schedules gave the same.
+  The daemon's "28 ms" was an artefact of its time model. Model estimate: mean about 25-31 ms, p95 about 45-70 ms.
+- **Built and tested on the PC, not yet on the goggles:** the two-rate tracker keyed on the radio state, stalls
+  counted into the time index, a steadier vertical lock, a loop analysis that refuses numbers without a response.
+- **Drone window 3 (19:14-19:17) was aborted at the scan.** Every probe got 0 lines and the script stopped with "NO
+  VTX". The cause was not the signal (R1 at -38 dBm, as in window 2): the probes ran in a bad arm state at about 10 %
+  ring coverage (10.1 / 8.8 / 9.4 / 8.3 / 11.6 %, then 85.6 % on the sixth probe). The pre-check had read GOOD
+  14 minutes earlier (its last capture already read 63.97 %, and nothing gated on it) and nothing checked again before the drone step. Exit and restore were clean. Window 3 ran the
+  daemon build r8, which needed 3 arm attempts on 5 of 5 starts with the drone on; the release build r11 needed 1 on
+  10 of 10 in window 2. Our reading, not proven: r8 fails the arm with a real signal.
+- **Tested without the drone:** 37 of 37 r8 stream starts (probes and arm starts) over noise armed on the first attempt (re-tunes, scans,
+  600 s idle, writer pattern: none flipped the state). The arm state is not fixed at bring-up: it changes after scans
+  and stream starts. A slot lock from AnalG3N is reversible but no cure (good 4 of 6 with and without). In the
+  10 % state the ring repeats every sample; 2x readers reach only about 43 %. One register reads like the stock
+  5200 MHz scan slot in that state; being tied down.
+- **Replay through the whole chain works without the drone:** the window-2 air capture, played on the goggles in real
+  time, reaches the right eyepiece through the decoder and writer for each build tried.
+- **Fixes:** a coverage gate on every probe and run (under 75 % = "arm BAD", re-arm and retry, never "no video"),
+  an arm check right before the drone step, and every decoder build tested by replay of a recorded drone signal on
+  the goggles before any drone window. The gate passes 80 checks on the PC; not yet run on the goggles.
+- **Launch architecture decided:** start from the PC only for now, with protection and rollback from the start. The
+  code is built around one controller on the goggles (`odji_ctl`: `start`, `stop`, `status`, `scan`, `selftest`, one
+  `restore_all`), so a menu item and a power-on start can call it later without rewrites. The power-on start is
+  designed (crash-loop guard, persistent "touched" flag, recovery on start, full rollback) and **not installed**.
+- Details: [journal, evening](journal/2026-12-10-goggles3-night.md#evening-window-3-aborted-and-what-we-changed).
+
+## Previous state (2026-12-09 and the night to 10 December)
 
 Full day log with numbers, problems and fixes:
 [journal/2026-12-09-goggles3-hardware-day.md](journal/2026-12-09-goggles3-hardware-day.md).
@@ -57,18 +162,38 @@ Full day log with numbers, problems and fixes:
 - **Recorded data for PC work:** five real I/Q recordings from our goggles in
   [`demod/data/`](../demod/data/README.md) (CC BY 4.0).
 
-## Next
-
-1. Radio core fast enough for 1000 records per second: ABS8 kernel, table in fast memory proven by write-readback,
-   a benchmark of whether the USB write blocks other tasks.
-2. Per-lane rms and overload detector in the records, for the antenna choice.
-3. The same chain (done from a recording) fed by the live radio-core stream.
-4. One drone session in one batch: streaming path end to end, then one glass-to-glass measurement through the
-   GoPro preview stream (its card cannot be read over USB). We will report glass-to-glass min / mean / p95 and what
-   the receiver itself adds.
-5. Genlock of the panel to the camera's 59.94 Hz fields, only if that session meets the 20 ms tier.
-
 ## Done
+
+### 2026-12-11 (and the night before)
+
+Details and numbers: [journal](journal/2026-12-11-goggles3-clean-picture.md).
+
+| Time | What |
+|---|---|
+| 10.12, 21:45-22:30 | Window 4 and replay: decoder r12 `fmask` cuts noisy lines by 71 % on the recording |
+| 10.12, 23:51 | Window 5: the raw I/Q samples collapse onto a line with the drone on: overload |
+| 00:23 | Window 6: **RX gain index 0 gives the first clean picture** (16.7 % -> 0.4 % noisy lines) |
+| 00:36 | Window 7: clean on the close stand too, chart 7 of 7; latency response visible, not proven |
+| 01:02 | v0.2 package: start and restore pass on the goggles without the drone |
+
+### 2026-12-10
+
+Details and numbers: [journal](journal/2026-12-10-goggles3-night.md).
+
+| Time | What |
+|---|---|
+| night | Mute-lock works with our capture: power in 100 % of records, the 0.5 s scan cycle gone |
+| 03:00-04:00 | Bad arm explained (30.72 MS/s on one radio state); `armdiag` detects it in about 1 s |
+| 09:05-09:25 | Two-rate tracker v1 on the goggles: removes rejects, does not restore coverage (dead end) |
+| 09:40-09:51 | Drone window 2: listen 100 %, coverage 92.8 %, 9377 lines/s; latency numbers withdrawn by their controls |
+| 12:11-12:17 | Release package checked with the drone: picture in the right eyepiece as worn, 6956 lines/s |
+| 12:30 | **First public prerelease v0.1.0-alpha** |
+| 15:xx | AnalG3N read in full and run on our unit (volatile, no drone): loads on 01.00.1400; our bring-up restores everything after it; not installed persistently |
+| 16:4x | Slot lock (AnalG3N): reversible, but no cure for the arm lottery (good 4 of 6 with and without) |
+| 19:14-19:17 | Drone window 3 aborted at the scan: probes in a bad arm state at about 10 % coverage, not a signal problem; clean exit |
+| 19:2x-19:5x | No-drone tests: 37 of 37 r8 starts over noise armed first time; no trigger found |
+| 20:04 | Replay of the window-2 air capture on the goggles through the whole chain to the eyepiece: works for every build tried |
+| evening | Coverage gate and arm check before the drone step (PC tests pass); decision: start from the PC only, one controller on the goggles, power-on start designed and not installed |
 
 ### 2026-12-09
 

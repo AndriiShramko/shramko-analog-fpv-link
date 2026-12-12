@@ -1,0 +1,31 @@
+[    0.000] sdr_plane_out: mode shm+front, 10 s, vops 0x1, 1440x1080, 1 bufs, margin 3000 us, pid 13292, core dumps off (RLIMIT_CORE 0/0)
+[    0.000] shm: /tmp/odji_rows.shm mapped rw, magic 31574f52 version 1 h 240 writer_pid 13287 lines 7117 fields 46
+[    0.000] panel: vop 0 active mode 100.079187 Hz -> period 9992 us (read from /proc/display/timing)
+[    0.001] blending at start: vop 0 plane 4 order 0 alpha 0 alg 0 pos 0-0 (read from /proc/display/plane)
+[    0.043] hal duss_hal_initialize(ion0, dji_display) -> 0
+[    0.043] hal device_open(/dev/ion0) -> 0
+[    0.043] hal device_start(ion0) -> 0
+[    0.044] hal device_open(/dev/dji_display) -> 0
+[    0.045] hal mem_alloc(buf 0, 2494464 bytes) -> 0
+[    0.046] hal mem_map(buf 0) -> 0
+[    0.047] buffers: 1 x NV12 1440x1080 stride 1536 (2494464 bytes each), desc valid sizes set
+[    0.048] hal display_open(vop 0) -> 0
+[    0.049] hal display_aquire_plane(vop 0, mode 6) plane=4 -> 0
+[    0.049] hal plane_blending_set(vop 0, plane 4, offset +240+0, order 2, alpha 255) -> 0
+[    0.049] hal register_frame_cycle_callback(vop 0, plane 4) -> 0
+[    1.059] gui-hide: no acknowledgement in 1 s (natartos overlay with fb_gui_hide not running?) -> GUI stays above VIDEO0
+[    1.059] ruler: columns 1376-1439, 20 bands of 54 rows (white first); picture in columns 0-1375
+[    1.065] first frame pushed to 1 VOP(s); desc fmt=2 1440x1080 stride=1536 uv_off=1658880 valid=1658880/829440
+[    1.065] front: buffer pushed once; drawing in place from now on
+[    3.061] front[2s]: rows written 15919 in 10157 passes (total), row age at write p50 0.038 p99 0.541 max 6.886 ms (n=4096)
+[    5.061] front[2s]: rows written 32396 in 21237 passes (total), row age at write p50 0.036 p99 0.385 max 2.470 ms (n=4096)
+[    7.063] front[2s]: rows written 48274 in 31837 passes (total), row age at write p50 0.031 p99 0.238 max 2.297 ms (n=4096)
+[    9.064] front[2s]: rows written 62952 in 41589 passes (total), row age at write p50 0.036 p99 0.441 max 2.662 ms (n=4096)
+[   10.000] watchdog: 10 s reached
+[   10.001] front[final]: rows written 71093 in 46932 passes (total), row age at write p50 0.035 p99 0.494 max 5.349 ms (n=4096)
+[   10.002] cleanup (normal exit): pushed 1 popped 0 reclaimed 0 stale 0 push_err 0 unknown_pops 0 rows_applied 71093 fields deferred 142 resync 140
+[   10.002] hal plane_blending_set restore(#0, plane 4, order 2 -> 0, alpha 255 -> 0, pos +0+0) -> 0
+[   10.010] hal display_release_plane(#0, plane 4) -> 0
+[   10.010] hal teardown: 1 plane(s) released; display_close / mem_free / device_close skipped, exit closes the handles
+[   10.010] exit 0
+rc=0

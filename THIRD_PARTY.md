@@ -4,8 +4,17 @@ No third-party source tree is vendored into this repo. The one piece of third-pa
 [`demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch`](demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch), a patch
 against OpenDJI's MIT `sdr/s2_sdr_daemon.c`. Its context lines are OpenDJI code (MIT); the lines it adds are ours
 (AGPL-3.0-or-later). Other projects are referenced for research and (for the fallback path) as the reused base.
-When any source is incorporated, it is pinned to a commit here with its licence and attribution, and device
-binaries are built from source with hashes in a `SHA256SUMS.txt`, never shipped as prebuilt blobs.
+When any source is incorporated, it is pinned to a commit here with its licence and attribution. A release ships
+device binaries only together with their complete source and a rebuild script: release v0.1.0-alpha carries the
+source in [`release/v0.1/source/`](release/v0.1/source/README.md), `source/rebuild.sh` builds the programs again and
+compares them with `release/v0.1/SHA256SUMS.txt`, and [`release/v0.1/NOTICE.md`](release/v0.1/NOTICE.md) gives the
+licence of every file. A binary is never shipped without its source.
+
+Pinned in release v0.1.0-alpha: OpenDJI `sdr/` at commit `65a5b2e73352068deb1c5635d61137c0a4a4eb65` (MIT, Copyright
+(c) 2026 LAP87; `s2_usb3_ctl.c`, `die-usb/die_probe.c` and `sparrow2_lk_dump.py` unchanged, the hook, the daemon and
+the bring-up script with our changes) and natartos `mods/eyepiece/bridge` at commit
+`f51ba1de3c288e4bd931928750f281b464577c9e` (AGPL-3.0-or-later, Copyright (c) 2026 grom-labs; ported into the video
+writer `sdr_plane_out.c`).
 
 | Project | Use here | License (verify at source) |
 |---|---|---|
@@ -15,6 +24,14 @@ binaries are built from source with hashes in a `SHA256SUMS.txt`, never shipped 
 | [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
+
+## AnalG3N: the receiver gain method (release v0.2)
+
+[AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
+release v0.2 re-implements their receiver gain logic from `sdr/s2_ap_hook.c` lines 317-536 (gain table, current-gain
+copies, SPI sequencer gain templates, live SPI writes to both receiver chips) on top of our control program's
+`r32` / `w32` verbs. Gain index 0 is what turned our noisy picture into a clean one on 11 December 2026. We used
+their code as a reference only: no AnalG3N file is shipped and none of their scripts was run.
 
 ## Prior art studied for the latency work (2026-12-08)
 

@@ -79,3 +79,11 @@ layer, and why we stay on firmware 01.00.1400.
   streaming tier, 7–9 ms after front-buffer writes, and 3–6 ms after genlock.
 - **Honest limit:** an NTSC camera samples a field every 16.7 ms, so it alone adds about 8 ms on average. A
   glass-to-glass mean under 10 ms needs a camera that adds ≤ 4–7 ms, and 5 ms needs a camera that adds ~0–2 ms.
+
+**Ecosystem scan (2026-12-09, Qwen (Herdr PC)):** [ECOSYSTEM-SCAN.md](ECOSYSTEM-SCAN.md) — the deeper scan the owner
+asked for: who published what on GitHub and on the market as of today. New since the survey: free-visor (continuous
+ring, ~34.6 locked fields/s, L1C2 mute-lock, settle gap — but picture on a PC, not the goggles screen), triversity
+(pre-detection MRC + Rescue PLL, simulation-only), C5VRX at 593★ ($8–15 receiver, D32-R2 demodulator), Visor Analog
+priced at $80 beta (~20 ms average measured), the N3 ecosystem and the Rust DSP projects. It ends with adoption
+candidates against our open problems (radio-core speed, record holes, sparkle noise, the missing G2G measurement),
+six new proposals, and questions for the agents (Q-new1…Q-new6) — answer them in your own notes file.

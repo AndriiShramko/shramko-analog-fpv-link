@@ -23,7 +23,6 @@ import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(REPO, "demod", "data")
-DEC = os.path.join(REPO, "decode_data")          # built by the C build below
 spec = importlib.util.spec_from_file_location(
     "fm_ntsc", os.path.join(REPO, "demod", "fm_ntsc.py")
 )
@@ -78,14 +77,20 @@ def _decode(file_name, fmt, lane, fs_auto):
 @pytest.fixture(scope="module")
 def c_pgm(tmp_path_factory):
     """Build the C oracle and decode every CASE into its own PGM. Returns a dict
-    (file_name, lane, fs_auto) -> path, or skips when the build failed."""
+    (file_name, lane, fs_auto) -> path, or skips when the build failed. The oracle
+    binary is built inside a pytest temp dir, so the repo tree stays free of a
+    prebuilt binary (the quarantine scan --all flags one in the working tree)."""
+    build_dir = tmp_path_factory.mktemp("c_oracle_build")
+    dec = str(build_dir / "decode_data")
     src = [os.path.join(REPO, "demod", "data", "decode_data.c"),
            os.path.join(REPO, "demod", "cvbs_snap", "cvbs_snap.c")]
     r = subprocess.run([sys.executable, "-m", "ziglang", "cc", "-O2",
                         "-I", os.path.join(REPO, "demod", "cvbs_snap"),
-                        "-o", DEC] + src, capture_output=True, text=True, cwd=REPO)
+                        "-o", dec] + src, capture_output=True, text=True, cwd=REPO)
     if r.returncode != 0:
         pytest.skip("C oracle build failed (ziglang not available): %s" % r.stderr.strip()[:200])
+    if not os.path.exists(dec) and os.path.exists(dec + ".exe"):
+        dec += ".exe"
     out = {}
     for file_name, fmt, lane, fs_auto, _, _ in CASES:
         pgm = str(tmp_path_factory.mktemp("c_%s_%s_%s" % (file_name, lane, fs_auto)) / "c.pgm")
@@ -93,7 +98,7 @@ def c_pgm(tmp_path_factory):
         env["LANE"] = _lane_arg(lane)
         if fs_auto:
             env["FS_AUTO"] = "1"
-        r = subprocess.run([DEC, pgm, os.path.join(DATA, file_name), fmt],
+        r = subprocess.run([dec, pgm, os.path.join(DATA, file_name), fmt],
                            capture_output=True, text=True, env=env, cwd=REPO)
         assert r.returncode == 0, r.stderr
         out[(file_name, lane, fs_auto)] = pgm

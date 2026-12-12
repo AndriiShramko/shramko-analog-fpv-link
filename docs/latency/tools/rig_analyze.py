@@ -261,16 +261,18 @@ def loop_parse(wtext, ptext):
     return sorted(flips, key=lambda f: f[1]), sorted(probes), sorted(holes), hold, int(m.group(1)) if m else None
 
 
-def loop_pair(flips, probes, holes, hold_us):
+def loop_pair(flips, probes, holes, hold_us, floor_us=0):
     """per flip: (T0, latency_ms or None for a timeout, hole_hit, cal, row, mirrored). The probe polarity is the flip
-    polarity times one sign for the whole run (the camera may see the eyepiece mirrored): majority of first events."""
+    polarity times one sign for the whole run (the camera may see the eyepiece mirrored): majority of first events.
+    floor_us (round 8): events earlier than T0 + floor are not a response (camera + receiver cannot be that fast)."""
     pt = [p[0] for p in probes]
     win = []
     for i, (_, t0, pol, _) in enumerate(flips):
         end = t0 + hold_us
         if i + 1 < len(flips):
             end = min(end, flips[i + 1][1])
-        win.append((t0, end, pol, probes[bisect.bisect_right(pt, t0):bisect.bisect_left(pt, end)]))
+        a = bisect.bisect_left(pt, t0 + floor_us) if floor_us > 0 else bisect.bisect_right(pt, t0)
+        win.append((t0, end, pol, probes[a:max(a, bisect.bisect_left(pt, end))]))
     votes = sum(c[0][1] * pol for _, _, pol, c in win if c)
     sgn = 1 if votes >= 0 else -1
     out = []
@@ -318,12 +320,136 @@ def phase_uniform(t_us, period_us, bins=10):
     return chi2, chi2 < 27.88
 
 
+def _sched(F, FP, ET, EP, hold, floor_us):
+    """one flip schedule (sorted times F, polarities FP) against the probe events (ET, EP): the first event in
+    [t0 + floor, min(t0 + hold, next flip)) of each flip. Returns (vote, n_vote, latencies ms of the first event of
+    the majority polarity)."""
+    nxt = np.append(F[1:], np.inf)
+    a = np.searchsorted(ET, F + floor_us, side="left")
+    b = np.maximum(a, np.searchsorted(ET, np.minimum(F + hold, nxt), side="left"))
+    has = b > a
+    vote = int(np.sum(EP[a[has]] * FP[has]))
+    sgn = 1 if vote >= 0 else -1
+    lat = []
+    for i in np.flatnonzero(has):
+        j = np.flatnonzero(EP[a[i]:b[i]] * FP[i] == sgn)
+        if len(j):
+            lat.append((ET[a[i] + j[0]] - F[i]) / 1e3)
+    return vote, int(has.sum()), np.array(lat)
+
+
+def _psth(F, FP, ET, EP, hold, nb, bin_us):
+    """events (any order) within min(hold, next flip) after each flip: counts per bin, row 0 = same polarity as the
+    flip, row 1 = opposite polarity"""
+    nxt = np.append(F[1:], np.inf)
+    a = np.searchsorted(ET, F, side="left")
+    b = np.maximum(a, np.searchsorted(ET, np.minimum(F + hold, nxt), side="left"))
+    idx = np.concatenate([np.arange(x, y) for x, y in zip(a, b)] or [np.zeros(0, int)]).astype(int)
+    fi = np.repeat(np.arange(len(F)), b - a)
+    rel, rp = ET[idx] - F[fi], EP[idx] * FP[fi]
+    H = np.zeros((2, nb))
+    for k, m in enumerate((rp > 0, rp < 0)):
+        H[k] = np.histogram(rel[m], bins=nb, range=(0, nb * bin_us))[0]
+    return H
+
+
+def loop_gate(flips, probes, hold, floor_ms=4.5, n_null=40, bin_ms=1.0, win_ms=20.0, epf=(0.6, 1.6), pol_sigma=3.0,
+              share=0.25, null_z=3.0, seed=11):
+    """causality gate (round 8, after window 2 where a pure-noise probe gave a 47.5 ms median). All must pass:
+    polarity: |vote of the first events after the floor| >= pol_sigma * sqrt(n);
+    events/flip: probe transitions between the first flip and the last flip + hold, per flip, within epf;
+    psth: the largest excess (either polarity, any win_ms window starting at or after the floor) over the mean of
+      n_null time-shifted schedules beats every shifted schedule's own largest excess (look-elsewhere: the null takes
+      the same max) and is >= share of the flips;
+    null: the real median latency is below every shifted schedule's median (rank p < 1 / (n_null + 1); z printed only:
+      the null medians scatter with the event rate, a z limit failed a true 27 ms response);
+    floor: no excess of same-sign events before the floor (z < 5 or < 10 % of the flips; a "response" faster than the
+      camera is an artefact). Shifted schedule = the flip times moved by U(0.3, 3 s) (+-), circular over the run, so
+      hold/dither statistics stay and any causal link breaks (needs dithered flips; a fixed 2 Hz schedule realigns)."""
+    g = dict(floor_ms=floor_ms, n_null=n_null)
+    if len(flips) < 10 or len(probes) < 5:
+        g.update(response=False, failed=["too few flips/events"], flips=len(flips), events=len(probes))
+        return g
+    F = np.array([f[1] for f in flips], float)
+    FP = np.array([f[2] for f in flips], float)
+    ET = np.array([p[0] for p in probes], float)
+    EP = np.array([p[1] for p in probes], float)
+    fl = floor_ms * 1e3
+    nb, bu, W = int(round(hold / (bin_ms * 1e3))), bin_ms * 1e3, int(round(win_ms / bin_ms))
+    f0 = int(np.ceil(floor_ms / bin_ms))
+    vote, nv, lat = _sched(F, FP, ET, EP, hold, fl)
+    H = _psth(F, FP, ET, EP, hold, nb, bu)
+    lo, hi = min(ET[0], F[0]), max(ET[-1], F[-1] + hold)
+    rng = np.random.default_rng(seed)
+    Hn, med_n = [], []
+    for k in range(n_null):
+        s = rng.uniform(0.3e6, 3e6) * (1 if k % 2 else -1)
+        Fk = lo + np.mod(F - lo + s, hi - lo)
+        o = np.argsort(Fk)
+        _, _, lk = _sched(Fk[o], FP[o], ET, EP, hold, fl)
+        med_n.append(np.median(lk) if len(lk) else np.nan)
+        Hn.append(_psth(Fk[o], FP[o], ET, EP, hold, nb, bu))
+    Hn = np.array(Hn)
+    M = Hn.mean(0)
+    cs = lambda h: np.array([[h[p, s:s + W].sum() for s in range(f0, nb - W + 1)] for p in (0, 1)])
+    Cm = cs(M)
+    ex = cs(H) - Cm
+    p_best, s_best = np.unravel_index(int(np.argmax(ex)), ex.shape)
+    e_real = float(ex[p_best, s_best])
+    e_null = np.array([float((cs(h) - Cm).max()) for h in Hn])
+    p_psth = (1 + int(np.sum(e_null >= e_real))) / (n_null + 1.0)
+    pre = float(H[p_best, :f0].sum()); pre_m = float(M[p_best, :f0].sum())
+    pre_z = (pre - pre_m) / np.sqrt(max(pre_m, 1.0))
+    n_ev = int(np.sum((ET >= F[0]) & (ET < F[-1] + hold)))
+    med_n = np.array([m for m in med_n if np.isfinite(m)])
+    med = float(np.median(lat)) if len(lat) else float("nan")
+    z = (float(med_n.mean()) - med) / max(float(med_n.std()), 0.5) if len(med_n) and len(lat) else float("nan")
+    g.update(flips=len(F), events=n_ev, events_per_flip=n_ev / len(F), epf_range=list(epf),
+             vote=vote, n_vote=nv, vote_limit=pol_sigma * np.sqrt(max(nv, 1)),
+             psth_excess=e_real, psth_share=e_real / len(F), psth_pol="same" if p_best == 0 else "opposite",
+             psth_ms=[(f0 + s_best) * bin_ms, (f0 + s_best + W) * bin_ms], psth_null_max=float(e_null.max()),
+             psth_p=p_psth, pre_floor=pre, pre_floor_null=pre_m, pre_floor_z=float(pre_z),
+             median=med, null_median_mean=float(med_n.mean()) if len(med_n) else float("nan"),
+             null_median_sd=float(med_n.std()) if len(med_n) else float("nan"), null_z=float(z),
+             null_median_min=float(med_n.min()) if len(med_n) else float("nan"))
+    ok = dict(polarity=abs(vote) >= g["vote_limit"],
+              events_per_flip=epf[0] <= g["events_per_flip"] <= epf[1],
+              psth=e_real > g["psth_null_max"] and g["psth_share"] >= share,
+              null=bool(len(med_n) and len(lat) and med < float(med_n.min())),
+              floor=not (pre_z >= 5 and pre - pre_m >= 0.1 * len(F)))
+    g["pass"] = ok
+    g["failed"] = [k for k, v in ok.items() if not v]
+    g["response"] = not g["failed"]
+    return g
+
+
+def print_gate(g):
+    if "vote" not in g:
+        print("gate: %s" % ", ".join(g["failed"]))
+        return
+    P = lambda k: "pass" if g["pass"][k] else "FAIL"
+    print("gate polarity: first-event vote %+d of %d windows, limit |vote| >= %.0f (3 sqrt n): %s" % (
+        g["vote"], g["n_vote"], g["vote_limit"], P("polarity")))
+    print("gate events/flip: %d events / %d flips = %.2f, range %.1f-%.1f: %s" % (
+        g["events"], g["flips"], g["events_per_flip"], g["epf_range"][0], g["epf_range"][1], P("events_per_flip")))
+    print("gate psth: best excess %.1f events (%.1f %% of flips) %s polarity %.0f-%.0f ms after the flip; %d shifted "
+          "schedules' best excess max %.1f (p %.3f), need > that and >= 25 %%: %s" % (
+              g["psth_excess"], 100 * g["psth_share"], g["psth_pol"], g["psth_ms"][0], g["psth_ms"][1], g["n_null"],
+              g["psth_null_max"], g["psth_p"], P("psth")))
+    print("gate null: median %.2f ms vs %d shifted schedules %.2f +- %.2f ms, min %.2f (z %.1f), need < min: %s" % (
+        g["median"], g["n_null"], g["null_median_mean"], g["null_median_sd"], g["null_median_min"], g["null_z"],
+        P("null")))
+    print("gate floor %.1f ms: %.0f events before the floor vs %.1f shifted (z %.1f): %s" % (
+        g["floor_ms"], g["pre_floor"], g["pre_floor_null"], g["pre_floor_z"], P("floor")))
+
+
 def analyze_loop(wtext, ptext, hold_ms=None, panel_us=None, field_us=20000.0, line_us=64.0, lines_field=312.5,
-                 copy_ms=0.05, quiet=False):
+                 copy_ms=0.05, quiet=False, floor_ms=4.5, n_null=40, epf=(0.6, 1.6), ungated=False):
     flips, probes, holes, hold, panel_log = loop_parse(wtext, ptext)
     hold = int(hold_ms * 1000) if hold_ms else hold
     P = float(panel_us or panel_log or 9992)
-    pr = loop_pair(flips, probes, holes, hold)
+    pr = loop_pair(flips, probes, holes, hold, floor_ms * 1e3)
+    gate = loop_gate(flips, probes, hold, floor_ms=floor_ms, n_null=n_null, epf=epf)
     ok = [x for x in pr if x[1] is not None and not x[3]]           # calibration (cal) flips are not averaged
     lat = np.array([x[1] for x in ok])
     clean = np.array([x[1] for x in ok if not x[2]])
@@ -342,8 +468,15 @@ def analyze_loop(wtext, ptext, hold_ms=None, panel_us=None, field_us=20000.0, li
               "logged, %d paired flips hole-hit (%.1f %%)%s" % (res["flips"], res["probes"], res["paired"], res["cal"],
               res["timeouts"], hold / 1e3, res["holes"], res["hole_hit"], 100.0 * res["hole_hit"] / max(1, len(ok)),
               ", probe polarity inverted (mirrored view)" if res["mirrored"] else ""))
+    res["gate"], res["response"] = gate, gate["response"]
+    if not quiet:
+        print_gate(gate)
+        print("loop RESULT: %s" % ("RESPONSE (causality gate passed)" if gate["response"] else
+                                   "NO RESPONSE (gate failed: %s); no latency is reported%s" % (
+                                       ", ".join(gate["failed"]), "; UNGATED noise statistics follow" if ungated
+                                       else " (--ungated prints the noise statistics)")))
     so = sys.stdout
-    if quiet:
+    if quiet or not (gate["response"] or ungated):
         import io
         sys.stdout = io.StringIO()
     try:
@@ -366,7 +499,29 @@ def analyze_loop(wtext, ptext, hold_ms=None, panel_us=None, field_us=20000.0, li
                                          best, means[best], clean.mean()))
     finally:
         sys.stdout = so
+    if not gate["response"]:                 # no latency keys a later step could read as a result
+        res["ungated"] = {k: res.pop(k) for k in ("all", "no_holes", "field_end", "genlock_bins", "genlock_best")
+                          if k in res}
     return res
+
+
+def loop_noise_logs(n=670, hold_ms=150, dither_ms=100, rate=4.0, seed=7):
+    """window-2-like logs without a response: probe events at random times (Poisson, rate per flip), random polarity,
+    in bursts (half of them 5-40 ms after another event)"""
+    rng = np.random.default_rng(seed)
+    w = ["flip: hold %d ms + U(0, %d ms), split" % (hold_ms, dither_ms),
+         "panel: vop 0 active mode 100.079187 Hz -> period 9992 us"]
+    t, pol, T = 1.0e6, 1, []
+    for i in range(n):
+        t += hold_ms * 1000 + rng.integers(0, dither_ms * 1000 + 1)
+        pol = -pol
+        w.append("[ 1.000] flip %d: mono %d us pol %+d written 70 us, late 40 us, panel phase - (no pop grid)" % (i, t, pol))
+    span = t + 200e3 - 0.5e6
+    ev = np.sort(0.5e6 + rng.uniform(0, span, int(n * rate / 2)))
+    ev = np.sort(np.concatenate([ev, ev + rng.uniform(5e3, 40e3, len(ev))]))
+    p = ["[ 1.000] probe %d: mono %d us rows 120-122 (seq 1 sync 1) pol %+d level 0.0 -> 15.0, row S 14.0" % (
+        k, int(x), rng.choice([-1, 1])) for k, x in enumerate(ev)]
+    return "\n".join(w) + "\n", "\n".join(p) + "\n"
 
 
 def loop_fake_logs(n=600, hold_ms=150, dither_ms=100, echo_ms=0.0, mirror=True, seed=5):
@@ -436,6 +591,28 @@ def loop_selftest():
     fails += not ok
     print("%s control: no dither (hold 200 ms = 10 fields) -> camera-field phase chi2 %.0f, uniform %s (must be False)" % (
         "ok  " if ok else "FAIL", r3["phase_field_chi2"], r3["phase_field_uniform"]))
+    g = r["gate"]                            # round 8 causality gate: a real response passes every part
+    ok = r["response"] and not g["failed"]
+    fails += not ok
+    print("%s gate on the synthetic response: response %s, vote %+d/%d, events/flip %.2f, psth excess %.0f %% (null max "
+          "%.0f), null z %.1f" % ("ok  " if ok else "FAIL", r["response"], g["vote"], g["n_vote"], g["events_per_flip"],
+                                  100 * g["psth_share"], g["psth_null_max"], g["null_z"]))
+    wt, pt = loop_noise_logs()
+    r4 = analyze_loop(wt, pt, quiet=True)
+    g = r4["gate"]
+    ok = not r4["response"] and "all" not in r4 and "all" in r4["ungated"] and \
+        {"polarity", "events_per_flip", "psth", "null"} <= set(g["failed"])
+    fails += not ok
+    print("%s control: noise-only probe (4 events/flip, random polarity) -> NO RESPONSE, failed %s, ungated median "
+          "%.1f ms not reported" % ("ok  " if ok else "FAIL", ",".join(g["failed"]), r4["ungated"]["all"]["median"]))
+    wt, pt, _, _, _ = loop_fake_logs(n=300)
+    pt = "\n".join(l.replace("pol -1", "pol +X").replace("pol +1", "pol -1").replace("pol +X", "pol +1")
+                   if "probe" in l and "seq 1 " not in l and i % 2 else l for i, l in enumerate(pt.splitlines()))
+    r5 = analyze_loop(wt, pt, quiet=True)
+    ok = not r5["response"] and "polarity" in r5["gate"]["failed"]
+    fails += not ok
+    print("%s control: half of the responses with the other polarity -> NO RESPONSE (vote %+d of %d, failed %s)" % (
+        "ok  " if ok else "FAIL", r5["gate"]["vote"], r5["gate"]["n_vote"], ",".join(r5["gate"]["failed"])))
     print("loop selftest: %s (%d failed)" % ("PASS" if not fails else "FAIL", fails))
     return fails
 
@@ -448,9 +625,12 @@ if __name__ == "__main__":
         kw = {}
         for opt, key, cast in (("--hold-ms", "hold_ms", float), ("--panel-us", "panel_us", float),
                                ("--field-us", "field_us", float), ("--copy-ms", "copy_ms", float),
-                               ("--lines-field", "lines_field", float), ("--line-us", "line_us", float)):
+                               ("--lines-field", "lines_field", float), ("--line-us", "line_us", float),
+                               ("--floor-ms", "floor_ms", float), ("--null", "n_null", int),
+                               ("--epf", "epf", lambda s: tuple(float(v) for v in s.split(",")))):
             if opt in a:
                 kw[key] = cast(a[a.index(opt) + 1])
+        kw["ungated"] = "--ungated" in a
         res = analyze_loop(open(a[1], encoding="utf-8", errors="replace").read(),
                            open(a[2], encoding="utf-8", errors="replace").read(), **kw)
         if "--json" in a:
