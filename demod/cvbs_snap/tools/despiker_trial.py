@@ -121,7 +121,7 @@ def main():
           f"peak |bb| = {float(np.max(np.abs(bb))):.3f}")
 
     # "No loss on clean": the despiker must leave the clean reference bit-identical.
-    gate = 1.45
+    gate = 1.7   # above the real recordings' largest legit 3-tap deviation (1.5512 on s8_6), below a true click's ~3.1 rad
     clean_despiked = despike_3tap_median(bb, gate)
     clean_loss = int(np.count_nonzero(clean_despiked != bb))
     print(f"clean-capture check: despiker(gate={gate}) modified {clean_loss} of {len(bb)} samples "
