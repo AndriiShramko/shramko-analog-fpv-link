@@ -15,12 +15,12 @@ timing below; `tests/test_chroma.py` reproduces every number as a pytest.
   coherence completely (R 0.994 → 0.289, circstd 6.5° → 90.3°): the crystal is
   free-running, exactly as `chroma.py`'s model says.
 - **The colour survives the wire format.** int8 at 127 codes == π (our `stream_ph.h` /
-  the FM-S8 contract) costs at most **1.2° hue error** and saturation 0.998 on synthetic
+  the FM-S8 contract) costs at most **1.1° hue error** and saturation 0.998 on synthetic
   bars. Quantisation is not the enemy.
 - **The two-sample average is what costs the colour.** `fmk_decim2` (the 7.68 MS/s 2:1
   decimation) drops saturation to **0.756**: the pair average attenuates the subcarrier to
   cos(π·fsc/fs) = 0.74 with a −42° shift and folds the image at fs−fsc exactly onto fsc.
-  The hue survives (< 1.5°). This is the published reason AnalG3N gates colour off in its
+  The hue survives (< 3.5°). This is the published reason AnalG3N gates colour off in its
   7.68 MS/s FAST_BW mode.
 - **A phase-reference sign bug was found and fixed.** The locked burst phase must carry
   the +ψ₀ convention the demodulator's local oscillator needs; a sign slip rotates every
@@ -68,9 +68,9 @@ per-bar hue error and saturation ratio over the middle third of the clean lines
 
 | Chain | Burst R | Hue error max / mean | Saturation ratio |
 |---|---|---|---|
-| (a) float phase | 0.998 | 1.5° / 1.0° | 0.998 |
-| (b) int8 @ 127 codes == π | 0.998 | **1.2° / 0.9°** | **0.998** |
-| (c) int8 + `fmk_decim2` (2-sample avg, 7.68 MS/s) | 0.990 | 1.4° / 0.8° | **0.756** |
+| (a) float phase | 0.998 | 1.4° / 1.0° | 1.003 |
+| (b) int8 @ 127 codes == π | 0.998 | **1.1° / 0.9°** | **0.998** |
+| (c) int8 + `fmk_decim2` (2-sample avg, 7.68 MS/s) | 0.990 | 3.2° / 1.6° | **0.756** |
 
 Read together: the int8 wire format is essentially lossless for colour (b ≈ a), and the
 **smoothing** the issue asks about — the two-sample average — is what costs the colour
@@ -123,6 +123,9 @@ saturation assumes the synthetic model's burst:chroma ratio (full-saturation chr
 1.5× the 40 IRE burst); the real VTX's ratio was not logged, so the PNGs' saturation
 could be off by up to ~2× — the hue and every relative claim are unaffected.
 
+Hue on real recordings is not verified: no known-colour target was recorded; the burst axis follows
+SMPTE 170M (burst at 180° on the B−Y axis, maintainer fix of 12 December).
+
 ## 5. Cost per field (issue question 4, the done-criteria's "cost per field")
 
 Host numpy timings on the research PC (this repo's usual host), one 163-line snapshot
@@ -147,6 +150,9 @@ plus a boxcar (≈ 2 ops/sample) plus the same resample the luma path already pa
 roughly +50 % of the decode. That is an **estimate, not a measurement** — the hardware
 number comes with the next tester round.
 
+Live colour needs 15.36 MS/s without `fmk_decim2` and `hlp`; against the 7.68 MS/s live decoder that
+is about 2× CPU before chroma.
+
 ## 6. What is proven vs what is a guess
 
 **Proven (scripts + pytest, reproducible):** every number in §1–§3 and §5's host column;
@@ -155,7 +161,7 @@ coherence loss (R 0.289 vs 0.994); the render sanity statistics in §4.
 
 **A guess / not yet shown:** the A55 ≈ 25 ms figure (estimate from the measured luma
 path, hardware verification pending); the absolute saturation scale of the PNGs (the
-real VTX's burst:chroma ratio is not logged); `t_a0c` colour (R = 0.411, not rendered);
+real VTX's burst:chroma ratio is not logged); the hue on real recordings (no known-colour target was recorded); `t_a0c` colour (R = 0.411, not rendered);
 field assembly from the two parities (the colour path renders snapshots, `decode_data`
 still owns the 240/240 field).
 

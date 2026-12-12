@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # -*- coding: utf-8 -*-
 """
 chroma.py -- offline NTSC/PAL colour prototype for issue #20 (shramko-analog-fpv-link).
@@ -179,13 +180,14 @@ def gen_colorbars(nsamp, fs=FS_NTSC, fh=FH_NTSC, fsc=FSC_NTSC, ppm=0.0, start_li
     # must not attenuate the chroma.  Continuous absolute phase psi = w*k + psi0
     # (free-running crystal at an arbitrary power-on phase psi0), the model confirmed
     # on the real recordings.
+    # SMPTE 170M: burst at 180 deg on the B-Y axis, V leads U; demod gives U = -Re P, V = -Im P.
     psi = w * k + psi0
-    chroma = chroma_rad * (u_bar[blk] * np.cos(psi) + v_bar[blk] * np.sin(psi))
+    chroma = chroma_rad * (u_bar[blk] * np.cos(psi) - v_bar[blk] * np.sin(psi))
     vf[act] += chroma[act]
     # Colour burst in the back porch (BURST_US), a fixed reference tone at the cos axis.
     b0, b1 = BURST_US
     burst = (uu >= b0) & (uu < b1)
-    vf[burst] += burst_rad * np.cos(psi[burst])
+    vf[burst] -= burst_rad * np.cos(psi[burst])
 
     info = {
         "L": L, "w": w, "fs": fs, "n_bars": n_bars, "bar_w_us": bar_w, "psi0": psi0,

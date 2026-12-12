@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # -*- coding: utf-8 -*-
 """Render the issue #20 colour figures and print the per-field cost.
 
@@ -110,7 +111,7 @@ def colour_from_P(P, luma, amp_med):
     good = np.isfinite(P).all(axis=1) & np.isfinite(luma).all(axis=1)
     s = 1.0 / (1.5 * amp_med)
     y = luma[good] / 255.0
-    U = P[good].real * s
+    U = -P[good].real * s   # SMPTE 170M: burst on -U
     V = -P[good].imag * s
     rgb = np.clip(C.yuv_to_rgb(y, U, V), 0.0, 1.0)
     return luma[good].astype(np.uint8), (rgb * 255).astype(np.uint8)
