@@ -152,5 +152,21 @@ def test_picture_psnr_against_the_c_oracle(file_name, fmt, lane, fs_auto, lines,
     assert p >= 30.0, (file_name, lane, fs_auto, p)
 
 
+def test_despike_flag_removes_the_fm_clicks():
+    """issue #72: despike=1 runs the AnalG3N 3-tap median despiker ahead of the clamp and removes
+    the FM clicks the clamp-only path leaves.  s4_3 (overloaded antenna) carries 26 clicks/1000 with
+    the clamp alone; the despiker takes it to 0.  With the flag off (default) the path is unchanged,
+    so this also pins the default-off behaviour."""
+    iq = fm._read_iq(os.path.join(DATA, "s4_3.iq"))
+    n = iq.size // 2
+    st_off = fm.SnapDecoder()
+    st_off.decode_i16(iq, n, 2, 0, 15360000)
+    st_on = fm.SnapDecoder()
+    st_on.despike = 1
+    st_on.decode_i16(iq, n, 2, 0, 15360000)
+    assert st_off.clicks_pm == 26, st_off.clicks_pm
+    assert st_on.clicks_pm == 0, st_on.clicks_pm
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
