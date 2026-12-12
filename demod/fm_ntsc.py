@@ -306,6 +306,7 @@ class SnapDecoder:
         self.blank = 0.0
         self.vref = 0
         self._g_c = None            # click flags of the last snapshot (uint8, length n)
+        self.despike = 0            # 1 = run the AnalG3N despiker ahead of the clamp (issue #72, default off)
 
     def decode_i16(self, iq, n_in, stride, lane, fs_hint):
         """Decode one time-contiguous snapshot of int16 I/Q, as cvbs_snap_decode_i16.
@@ -365,9 +366,11 @@ class SnapDecoder:
             d = _disc_mrc(iq, dc_i, dc_q, db_i, db_q, n)
         else:
             d = _disc_single(iq, li, stride, dc_i, dc_q, n)
-        # despiker (AnalG3N 3-tap median): drop single-sample FM clicks before the clamp;
-        # the hold-last-good clamp below still catches whatever outliers remain.
-        d = _despike_3tap_median(d, DESPIKE_GATE)
+        # despiker (AnalG3N 3-tap median), behind self.despike (issue #72, default off):
+        # drop single-sample FM clicks before the clamp; the hold-last-good clamp below
+        # still catches whatever outliers remain. With the flag off the path is unchanged.
+        if self.despike:
+            d = _despike_3tap_median(d, DESPIKE_GATE)
         click = np.abs(d) > np.float32(2.6)
         self.clicks_pm = (int(np.count_nonzero(click)) * 1000) // n
         self._g_c = click.astype(np.uint8)

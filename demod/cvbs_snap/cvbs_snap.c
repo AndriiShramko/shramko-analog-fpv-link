@@ -324,15 +324,18 @@ int cvbs_snap_decode_i16(cvbs_snap_t *st, const int16_t *iq, uint32_t n_in,
     else if (stride == 4u) disc_stride4(iq + li, n, dci, dcq);
     else if (stride == 2u) disc_stride2(iq + li, n, dci, dcq);
     else disc_generic(iq + li, n, stride, dci, dcq);
-    /* despiker (AnalG3N despike_bb_sample, reimplemented): replace a sample with the
-     * 3-tap median only when it deviates from that median by more than DESPIKE_GATE, so
-     * clean video is untouched and single-sample FM clicks are removed before the clamp. */
-    for (int k = 1; k < n - 1; k++) {
-        float s0 = g_d[k - 1], s1 = g_d[k], s2 = g_d[k + 1];
-        float lo = f_min(f_min(s0, s1), s2);
-        float hi = f_max(f_max(s0, s1), s2);
-        float med = s0 + s1 + s2 - lo - hi;
-        if (f_abs(s1 - med) > DESPIKE_GATE) g_d[k] = med;
+    /* despiker (AnalG3N despike_bb_sample, reimplemented), behind st->despike (issue #72,
+     * default off): replace a sample with the 3-tap median only when it deviates from that
+     * median by more than DESPIKE_GATE, so clean video is untouched and single-sample FM
+     * clicks are removed before the clamp. With the flag off the path is bit-identical. */
+    if (st->despike) {
+        for (int k = 1; k < n - 1; k++) {
+            float s0 = g_d[k - 1], s1 = g_d[k], s2 = g_d[k + 1];
+            float lo = f_min(f_min(s0, s1), s2);
+            float hi = f_max(f_max(s0, s1), s2);
+            float med = s0 + s1 + s2 - lo - hi;
+            if (f_abs(s1 - med) > DESPIKE_GATE) g_d[k] = med;
+        }
     }
     /* click clamp: |dphi| near pi is an FM click -> hold the previous value;
      * the flags feed the per-line quality gate in the render step */

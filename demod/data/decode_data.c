@@ -9,6 +9,7 @@
  * env (same meaning as in test_cvbs_snap.c):
  *   LANE=0|1|mrc|div   which lane of a pair file, or both combined (default 0)
  *   FS_AUTO=1          let the decoder detect the sample rate (default: hint 15.36 MS/s)
+ *   DESPIKE=1          run the AnalG3N 3-tap median despiker ahead of the click clamp (default off)
  * The printed line has the same fields as test_cvbs_snap, so results can be compared.
  *
  * build (from the repository root):
@@ -29,6 +30,7 @@ int main(int argc, char **argv)
     const char *ln = getenv("LANE");
     uint32_t lane = !ln ? 0u : (ln[0] == 'm' ? CVBS_SNAP_LANE_MRC : ln[0] == 'd' ? CVBS_SNAP_LANE_DIV : (uint32_t)atoi(ln));
     uint32_t fs_hint = getenv("FS_AUTO") ? 0u : 15360000u;
+    if (getenv("DESPIKE")) g_st.despike = 1;
     for (int a = 2; a + 1 < argc; a += 2) {
         uint32_t stride = strcmp(argv[a + 1], "pair") == 0 ? 4u : 2u;
         FILE *f = fopen(argv[a], "rb");
