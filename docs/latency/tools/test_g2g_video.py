@@ -10,11 +10,15 @@
    a stimulus below the 30-code visibility minimum -> NO STIMULUS. Neither prints a number.
 
 Usage: python -X utf8 -I test_g2g_video.py [fixture-dir]
-Without an argument the fixtures are generated into a temporary directory (about 40 s).
+Without an argument the fixtures are generated into a temporary directory (about 40 s) and that
+directory is removed when the run ends, on success and on failure alike.  A fixture directory
+passed as an argument belongs to the caller and is never removed.  Set G2G_KEEP_FIXTURES=1 to
+keep a generated directory for diagnosis; the path is printed when it is kept.
 Exit status 0 = all checks passed.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -34,15 +38,28 @@ def run_tool(video, stim, eye, json_path):
 
 
 def main(argv):
-    if argv:
-        d = argv[0]
-    else:
-        d = tempfile.mkdtemp(prefix="g2g_fix_")
-        g = subprocess.run([sys.executable, "-X", "utf8", GEN, d],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if g.returncode != 0:
-            print("FAIL generating fixtures:\n" + g.stdout + g.stderr)
-            return 1
+    # Only a directory this function created is ours to remove; an argument is the caller's.
+    d = tempfile.mkdtemp(prefix="g2g_fix_") if not argv else None
+    owns = d is not None
+    try:
+        if owns:
+            g = subprocess.run([sys.executable, "-X", "utf8", GEN, d],
+                               capture_output=True, text=True, encoding="utf-8",
+                               errors="replace")
+            if g.returncode != 0:
+                print("FAIL generating fixtures:\n" + g.stdout + g.stderr)
+                return 1
+        else:
+            d = argv[0]
+        return run_checks(d)
+    finally:
+        if owns and os.environ.get("G2G_KEEP_FIXTURES"):
+            print("keeping generated fixtures in %s (G2G_KEEP_FIXTURES set)" % d)
+        elif owns:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def run_checks(d):
     with open(os.path.join(d, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
 

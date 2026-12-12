@@ -6,8 +6,12 @@
 3. Optional: real logs given as arguments (writer log, probe log, expected RESPONSE|NO_RESPONSE), e.g. the window-2
    flip_ntsc.log / probe_ntsc.log -> NO_RESPONSE.
 Usage: python -X utf8 test_rig_gate.py [writer.log probe.log RESPONSE|NO_RESPONSE]
+The scratch directory this test creates for its logs is removed when the run ends, on success
+and on failure alike; a directory given as arguments is never touched.  Set G2G_KEEP_FIXTURES=1
+to keep the scratch directory for diagnosis; the path is printed when it is kept.
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -56,14 +60,20 @@ def main(a):
     import rig_analyze as R
     fails = 0
     d = tempfile.mkdtemp(prefix="rig_gate_")
-    for label, (wt, pt), want in (("noise-only probe", noise_logs(), "NO_RESPONSE"),
-                                  ("synthetic response", R.loop_fake_logs()[:2], "RESPONSE")):
-        wp, pp = os.path.join(d, "w.log"), os.path.join(d, "p.log")
-        open(wp, "w", encoding="utf-8").write(wt)
-        open(pp, "w", encoding="utf-8").write(pt)
-        fails += check(label, run(wp, pp), want)
-    if len(a) >= 3:
-        fails += check("real logs " + os.path.basename(a[0]), run(a[0], a[1]), a[2])
+    try:
+        for label, (wt, pt), want in (("noise-only probe", noise_logs(), "NO_RESPONSE"),
+                                      ("synthetic response", R.loop_fake_logs()[:2], "RESPONSE")):
+            wp, pp = os.path.join(d, "w.log"), os.path.join(d, "p.log")
+            open(wp, "w", encoding="utf-8").write(wt)
+            open(pp, "w", encoding="utf-8").write(pt)
+            fails += check(label, run(wp, pp), want)
+        if len(a) >= 3:
+            fails += check("real logs " + os.path.basename(a[0]), run(a[0], a[1]), a[2])
+    finally:
+        if os.environ.get("G2G_KEEP_FIXTURES"):
+            print("keeping scratch logs in %s (G2G_KEEP_FIXTURES set)" % d)
+        else:
+            shutil.rmtree(d, ignore_errors=True)
     print("rig gate test: %s (%d failed)" % ("PASS" if not fails else "FAIL", fails))
     return fails
 
