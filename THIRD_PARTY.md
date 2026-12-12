@@ -33,6 +33,11 @@ copies, SPI sequencer gain templates, live SPI writes to both receiver chips) on
 `r32` / `w32` verbs. Gain index 0 is what turned our noisy picture into a clean one on 11 December 2026. We used
 their code as a reference only: no AnalG3N file is shipped and none of their scripts was run.
 
+Since v9.1 AnalG3N is GPL-3.0-or-later (yi5; files taken unmodified from OpenDJI stay MIT, Copyright (c) 2026 LAP87).
+`demod/dsp/chroma/chroma.py` (`phase_ref_robust`, `acc_gain`) and `demod/cvbs_snap/tools/despiker_trial.py`
+re-implement ideas from AnalG3N v9.1 (commit `2365b05`, the copy we read) and v9.2.0 `sdr/fm_cvbs_demod.c`, with
+credit in the files. No AnalG3N file is copied; GPL-3.0 code may be combined with ours under AGPL-3.0 section 13.
+
 ## Prior art studied for the latency work (2026-12-08)
 
 The full survey and its licence table are in [docs/latency/PRIOR-ART.md](docs/latency/PRIOR-ART.md) §7. In short:
