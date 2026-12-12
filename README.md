@@ -82,6 +82,11 @@ How we got there: [10-11 December](docs/journal/2026-12-11-goggles3-clean-pictur
 
 ## Try it and test it
 
+**Easiest, on Windows: the [double-click package](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha-oneclick).** Unzip it, double-click
+`START-HERE-WINDOWS.cmd` and answer its questions in plain words. It downloads the helper programs once and checks each
+by SHA-256, restores the goggles at the end and makes a report zip for [#57](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57),
+with your user name and serial numbers masked. Inside is the same v0.3.1-alpha. On a Mac it does a dry run only.
+
 **Not a programmer?** Paste [this prompt](docs/AGENT_PROMPT.md) into your own AI agent: it checks your setup, installs,
 asks you before every risky step and writes the report.
 
@@ -218,7 +223,7 @@ contributor. Day-to-day work happens on the branch
   goggles at all: analog into the existing Goggles Link bridge through a small USB receiver.
 
 This is not a jailbreak kit: every change we make on the goggles is volatile or has a tested undo. If you came here
-for a one-click install, this is not that yet. If you came here to build good, honest, open FPV software and to find
+for a one-click install: Windows has a [double-click package](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha-oneclick) now, but it is still an alpha for the bench. If you came here to build good, honest, open FPV software and to find
 out together how low the latency can go without breaking anyone's goggles, welcome.
 
 ## Why this was hard (one paragraph)
