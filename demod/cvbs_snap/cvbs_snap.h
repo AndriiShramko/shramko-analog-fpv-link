@@ -35,6 +35,8 @@ typedef struct {
     int      is_pal;
     int      despike;        /* 1 = run the AnalG3N 3-tap median despiker ahead of the click clamp
                                 (issue #72, default 0 = off, decode path bit-identical to before) */
+    int      noclamp;        /* 1 = skip the click clamp (hold-last-good); the despiker then runs alone.
+                                Used by the issue #72 step-1 three-way analysis (clamp / despiker / both). */
     uint32_t seq;            /* snapshots processed */
     uint32_t last_good_seq;  /* last snapshot that wrote >= 1 line */
     /* last snapshot diagnostics */

@@ -307,6 +307,7 @@ class SnapDecoder:
         self.vref = 0
         self._g_c = None            # click flags of the last snapshot (uint8, length n)
         self.despike = 0            # 1 = run the AnalG3N despiker ahead of the clamp (issue #72, default off)
+        self.noclamp = 0            # 1 = skip the hold-last-good clamp; despiker runs alone (issue #72 step-1)
 
     def decode_i16(self, iq, n_in, stride, lane, fs_hint):
         """Decode one time-contiguous snapshot of int16 I/Q, as cvbs_snap_decode_i16.
@@ -376,9 +377,12 @@ class SnapDecoder:
         self._g_c = click.astype(np.uint8)
         # The clamp holds the last good value; the C's last_good starts at 0.0, so a
         # click before any good sample yields 0.0. Vectorised as a carry-forward.
-        valid_idx = np.where(click, -1, np.arange(n, dtype=np.int64))
-        last_valid = np.maximum.accumulate(valid_idx)
-        d = np.where(last_valid >= 0, d[np.maximum(last_valid, 0)], np.float32(0.0)).astype(np.float32)
+        # With self.noclamp the hold-last-good is skipped (clicks still counted above),
+        # so the despiker can be measured in isolation (issue #72 step-1 three-way analysis).
+        if not self.noclamp:
+            valid_idx = np.where(click, -1, np.arange(n, dtype=np.int64))
+            last_valid = np.maximum.accumulate(valid_idx)
+            d = np.where(last_valid >= 0, d[np.maximum(last_valid, 0)], np.float32(0.0)).astype(np.float32)
         if self.clicks_pm > 250:
             return 0          # whole snapshot unusable: keep the previous rows
 
