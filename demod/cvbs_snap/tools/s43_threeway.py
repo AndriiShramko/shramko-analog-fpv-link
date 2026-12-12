@@ -33,7 +33,7 @@ from despiker_trial import (  # noqa: E402
     _disc_single_stack,
 )
 
-GATE = 1.45          # despiker outlier gate (rad), same as fm_ntsc.DESPIKE_GATE / cvbs_snap.c
+GATE = 1.7           # despiker outlier gate (rad), same as fm_ntsc.DESPIKE_GATE / cvbs_snap.c
 CLAMP = 2.6          # click clamp threshold (rad), same as fm_ntsc.py / cvbs_snap.c
 LINE_LEN = 976       # samples per line at 15.36 MSPS / 15734.2657 Hz (the C oracle's L for s4_3)
 IMG_W = 640          # picture width, matches CVBS_SNAP_W

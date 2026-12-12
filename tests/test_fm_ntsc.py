@@ -168,5 +168,19 @@ def test_despike_flag_removes_the_fm_clicks():
     assert st_on.clicks_pm == 0, st_on.clicks_pm
 
 
+def test_despike_gate_leaves_clean_recordings_bit_identical():
+    """issue #72: the gate must sit above the largest legitimate deviation of the clean
+    recordings (0.8195 rad on s8_1, 1.5512 rad on s8_6), so the despiker never touches a
+    clean sample: its output is bit-identical to the raw discriminator output."""
+    for file_name in ("s8_1.iq", "s8_6.iq"):
+        iq = fm._read_iq(os.path.join(DATA, file_name))
+        n_in = iq.size // 2
+        n = n_in - 1
+        dc_i = np.float32(int(iq[0::2][:n_in].sum(dtype=np.int64))) / np.float32(n_in)
+        dc_q = np.float32(int(iq[1::2][:n_in].sum(dtype=np.int64))) / np.float32(n_in)
+        d = fm._disc_single(iq, 0, 2, dc_i, dc_q, n)
+        assert np.array_equal(fm._despike_3tap_median(d, fm.DESPIKE_GATE), d), file_name
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

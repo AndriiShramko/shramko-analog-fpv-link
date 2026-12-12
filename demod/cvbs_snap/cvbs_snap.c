@@ -16,7 +16,7 @@
 #define HIST_BINS  2048
 #define LINE_CLICKS_MAX 3   /* more FM clicks than this in one line: drop the line */
 #define DIV_RATIO 3.0f       /* DIV: lane quality ratio above which the better antenna is taken alone */
-#define DESPIKE_GATE 1.45f   /* despiker outlier gate (rad): dev from 3-tap median above this -> median */
+#define DESPIKE_GATE 1.7f   /* despiker outlier gate (rad): dev from 3-tap median above this -> median. 1.7 is above the largest legitimate deviation on the real recordings (1.5512 rad on s8_6; 1.45 clipped 4 of its samples) so clean video stays bit-identical, and below an FM click's ~3.1 rad; what stays under it on overloaded s4_3 is the clamp's job. */
 
 static float g_d[CVBS_SNAP_MAX_N];   /* FM discriminator, rad/sample, clicks clamped */
 static float g_s[CVBS_SNAP_MAX_N];   /* ~1 us boxcar for sync slicing (centered) */
