@@ -5,8 +5,8 @@
     python -X utf8 collect_report.py <run folder> [<second run folder>]
 
 Prints the path of the zip (next to the run folder, named analog-report-<run>.zip). Only text logs go in. Before
-they do, personal details are masked: the user's folder name in paths, the user name, adb serial numbers, MAC
-addresses. The masking is done with plain regular expressions on this machine; nothing is sent anywhere.
+they do, personal details are masked: the user's folder name in paths, the user name, the computer name, adb serial
+numbers and other serials, MAC addresses, e-mail addresses and tokens. The masking is done with plain regular expressions on this machine; nothing is sent anywhere.
 Looks at the zip before you attach it: it is a normal zip, every file is plain text.
 """
 import getpass
@@ -29,15 +29,22 @@ def masks():
         pass
     rules = [
         (re.compile(r"([A-Za-z]:)[/\\]Users[/\\][^/\\\s\"'<>|:*?]+"), r"\1/Users/<user>"),
-        (re.compile(r"/Users/[^/\s\"']+"), "/Users/<user>"),
-        (re.compile(r"/home/[^/\s\"']+"), "/home/<user>"),
+        (re.compile(r"/Users/[^/\\\s\"'<]+"), "/Users/<user>"),
+        (re.compile(r"/home/[^/\\\s\"'<]+"), "/home/<user>"),
         (re.compile(r"(?im)^([ \t]*)[0-9A-Za-z]{8,40}([ \t]+(?:device|offline|unauthorized|recovery)\b)"), r"\1XXXXXXXXXXXX\2"),
         (re.compile(r"(?i)(serial[a-z_ .]*[:=][ \t]*)[0-9A-Za-z._-]{4,}"), r"\1XXXXXXXX"),
-        (re.compile(r"(?i)(ro\.serialno[:=\] \t\[]*)[0-9A-Za-z]{4,}"), r"\1XXXXXXXX"),
+        (re.compile(r"(?i)(ro\.(?:boot\.)?serialno[:=\] \t\[]*)[0-9A-Za-z]{4,}"), r"\1XXXXXXXX"),
+        (re.compile(r"(?i)(\b(?:sn|s/n)[ \t]*[:=][ \t]*)[0-9A-Za-z]{6,}"), r"\1XXXXXXXX"),
+        (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), "<e-mail>"),
+        (re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,})"), "<token>"),
+        (re.compile(r"(?i)\b((?:token|api[_-]?key|secret|password|passwd|authorization)[\"']?[ \t]*[:=][ \t]*)(?:bearer[ \t]+)?[^\s\"',;]{6,}"), r"\1<hidden>"),
         (re.compile(r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b"), "XX:XX:XX:XX:XX:XX"),
     ]
     if len(user) >= 4:   # the bare name only as a whole word: a short name would hit ordinary words
         rules.append((re.compile(r"(?<![A-Za-z0-9])" + re.escape(user) + r"(?![A-Za-z0-9])", re.I), "<user>"))
+    pc = os.environ.get("COMPUTERNAME", "") or platform.node().split(".")[0]
+    if len(pc) >= 4 and pc.lower() != user.lower():
+        rules.append((re.compile(r"(?<![A-Za-z0-9])" + re.escape(pc) + r"(?![A-Za-z0-9])", re.I), "<pc>"))
     return rules
 
 

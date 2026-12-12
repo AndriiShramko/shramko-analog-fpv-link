@@ -134,14 +134,14 @@ check "no video: the state file points at that run" has "finished 2 " "$W/runs7/
 
 echo "== report masking"
 R="$W/maskrun"; mkdir -p "$R"
-printf 'C:/Users/bob_the_tester/shramko-analog-runs/x\nC:\\Users\\bob_the_tester\\Downloads\nABCDEF1234567\tdevice\nserial: 5K1234ABCD\nmac aa:bb:cc:dd:ee:ff end\nplain line stays\n' > "$R/summary.txt"
+printf 'C:/Users/bob_the_tester/shramko-analog-runs/x\nC:\\Users\\bob_the_tester\\Downloads\nABCDEF1234567\tdevice\nserial: 5K1234ABCD\nmac aa:bb:cc:dd:ee:ff end\n[ro.boot.serialno]: [7ZQX4K2M9P]\nmail tester.bob@example.org here\ntoken=not-a-real-value-123456\nplain line stays\n' > "$R/summary.txt"
 "$PY" -X utf8 "$(winp "$P/_oneclick/collect_report.py")" "$(winp "$R")" > "$W/rep.txt" 2>&1
 RZ=$(head -1 "$W/rep.txt"); check "collector prints a zip path" test -f "$RZ"
 "$PY" -X utf8 -c "
 import zipfile,sys
 t=zipfile.ZipFile(sys.argv[1]).read('maskrun/summary.txt').decode()
-bad=[w for w in ('bob_the_tester','ABCDEF1234567','5K1234ABCD','aa:bb:cc:dd:ee:ff') if w in t]
-sys.exit(1 if bad or 'plain line stays' not in t else 0)" "$RZ"; check "collector masks user, serial, MAC and keeps other text" test $? -eq 0
+bad=[w for w in ('bob_the_tester','ABCDEF1234567','5K1234ABCD','aa:bb:cc:dd:ee:ff','7ZQX4K2M9P','tester.bob@example.org','not-a-real-value') if w in t]
+sys.exit(1 if bad or 'plain line stays' not in t else 0)" "$RZ"; check "collector masks user, serial, MAC, e-mail, token and keeps other text" test $? -eq 0
 
 echo
 echo "passed $PASS, failed $FAIL"
