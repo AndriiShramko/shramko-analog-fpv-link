@@ -369,45 +369,67 @@ def analyze_loop(wtext, ptext, hold_ms=None, panel_us=None, field_us=20000.0, li
     return res
 
 
-def loop_fake_logs(n=600, hold_ms=150, dither_ms=100, echo_ms=0.0, mirror=True, seed=5):
+def loop_fake_logs(n=600, hold_ms=150, dither_ms=100, echo_ms=0.0, mirror=True, seed=5,
+                   field_us=20000.0, line_us=64.0, rows_lo=100, rows_hi=188, panel_us=9992.0,
+                   jitter_us=0, double_events=False, drop_flip=-1, orphan_probe=False,
+                   long_tail_frac=0.0, long_tail_ms=(20.0, 50.0), hole_frac=0.05):
     """synthetic writer + probe logs with known latencies. Display wait U(0, P), then the camera: the flip shows in the
-    first ROI row (rows 100-187 of a PAL field, 64 us apart) exposed after it, + 8 ms transport and decode (+ echo_ms).
-    Injected: 3 % timeouts, a wrong-polarity probe event 1 ms after 5 % of the flips, holes before 5 % of the
-    detections, the first event marked cal. Returns (writer text, probe text, true latencies of the paired flips in ms
-    without the cal flip, number of injected timeouts, number of injected holes)."""
+    first ROI row (rows_lo..rows_hi of a camera field, line_us apart) exposed after it, + 8 ms transport and decode
+    (+ echo_ms). Injected: 3 % timeouts, a wrong-polarity probe event 1 ms after 5 % of the flips, holes before 5 % of
+    the detections, the first event marked cal. Returns (writer text, probe text, true latencies of the paired flips in ms
+    without the cal flip, number of injected timeouts, number of injected holes).
+
+    Extra knobs (issue #22), all defaulting to the behaviour above: field_us / line_us / rows_lo / rows_hi / panel_us
+    move the camera and the panel to other timings (NTSC 16683 us, 63.56 us a line, a 59.912 Hz panel, a probe band
+    at the bottom of the field); jitter_us adds +-jitter_us of timestamp noise to both logs (the truth stays clean);
+    double_events logs a second same-polarity probe 2 ms after each detection (the first one wins); drop_flip removes
+    one writer line (its probes stay in the log, unpaired); orphan_probe starts the probe log mid-event (a truncated
+    line plus one probe before the first flip); long_tail_frac / long_tail_ms add a heavy tail to the latencies;
+    hole_frac moves the hole rate."""
     rng = np.random.default_rng(seed)
-    P, F, f0 = 9992.0, 20000.0, 3170.0
+    P, F, f0 = float(panel_us), float(field_us), 3170.0
     w, p, truth = ["flip: hold %d ms + U(0, %d ms), split" % (hold_ms, dither_ms),
-                   "panel: vop 0 active mode 100.079187 Hz -> period 9992 us"], [], []
+                   "panel: vop 0 active mode %.6f Hz -> period %d us" % (1e6 / P, int(P))], [], []
+    if orphan_probe:
+        p.append("probe 9000: mono 12345")   # a truncated line: the log starts in the middle of an event
+        p.append("[ 1.000] probe 9001: mono 500000 us rows 120-122 (seq 9 sync 9) pol +1 level 50.0 -> -50.0, row S -40.0")
     t, pol, k, tos, nh = 1.0e6, 1, 0, 0, 0
     for i in range(n):
         t += hold_ms * 1000 + (rng.integers(0, dither_ms * 1000 + 1) if dither_ms else 0)
         pol = -pol
         T0 = int(t)
-        w.append("[ 1.000] flip %d: mono %d us pol %+d written 270 us, late 40 us, panel phase - (no pop grid)" % (i, T0, pol))
+        T0_log = T0 + int(rng.uniform(-jitter_us, jitter_us)) if jitter_us else T0
+        if i != drop_flip:
+            w.append("[ 1.000] flip %d: mono %d us pol %+d written 270 us, late 40 us, panel phase - (no pop grid)" % (i, T0_log, pol))
         if rng.random() < 0.03:
             tos += 1
             continue
         a = T0 + rng.uniform(0, P) + 8000 + echo_ms * 1000
+        if long_tail_frac and rng.random() < long_tail_frac:
+            a += rng.uniform(long_tail_ms[0], long_tail_ms[1]) * 1000
         nf = np.floor((a - f0) / F)
         for _ in range(3):                                   # the first ROI row at or after a
             fs = f0 + nf * F
-            r = int(np.ceil((a - fs) / 64.0)) if a > fs else 0
-            r = max(r, 100)
-            if r < 188:
+            r = int(np.ceil((a - fs) / line_us)) if a > fs else 0
+            r = max(r, rows_lo)
+            if r < rows_hi:
                 break
             nf += 1
-        T1 = int(round(fs + r * 64.0))
+        T1 = int(round(fs + r * line_us))
+        T1_log = T1 + int(rng.uniform(-jitter_us, jitter_us)) if jitter_us else T1
         if rng.random() < 0.05:
             p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 1 sync 1) pol %+d level 0.0 -> 1.0, row S 1.0" % (
-                k, T0 + 1000, 120, 122, pol * (1 if mirror else -1)))
+                k, T0_log + 1000, 120, 122, pol * (1 if mirror else -1)))
             k += 1
-        if rng.random() < 0.05:
-            p.append("[ 1.000] probe hole: mono %d us to %d us (%d us without ROI rows)" % (T1 - 30000, T1 - 2000, 28000))
+        if rng.random() < hole_frac:
+            p.append("[ 1.000] probe hole: mono %d us to %d us (%d us without ROI rows)" % (T1_log - 30000, T1_log - 2000, 28000))
             nh += 1
         p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 9 sync 9) pol %+d level 50.0 -> -50.0, row S -40.0%s" % (
-            k, T1, r, r + 2, -pol if mirror else pol, " cal" if k == 0 else ""))
-        if k > 0:
+            k, T1_log, r, r + 2, -pol if mirror else pol, " cal" if k == 0 else ""))
+        if double_events:
+            p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 9 sync 9) pol %+d level 50.0 -> -50.0, row S -40.0" % (
+                k, T1_log + 2000, r, r + 2, -pol if mirror else pol))
+        if k > 0 and i != drop_flip:
             truth.append((T1 - T0) / 1e3)
         k += 1
     return "\n".join(w) + "\n", "\n".join(p) + "\n", np.array(truth), tos, nh
