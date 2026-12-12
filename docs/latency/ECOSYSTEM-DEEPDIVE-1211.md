@@ -4,7 +4,8 @@ The 09.12 verdict ([ECOSYSTEM-VERDICT.md](ECOSYSTEM-VERDICT.md)) scanned the nei
 This one reads code. Andrei's question: open source now ships a good **colour** picture — study what was
 released, compare it with our decoder, say what is good in each, and merge the best of both.
 
-Projects studied at source level: **AnalG3N v9.2.0** (`sdr/fm_cvbs_demod.c` 6385 lines, `sdr/s2_cp_hook.c`,
+Projects studied at source level: **AnalG3N v9.2.0** (line numbers from upstream v9.2.0; our pinned local copy is v9.1, `2365b05`;
+`sdr/fm_cvbs_demod.c` 6385 lines, `sdr/s2_cp_hook.c`,
 `sdr/s2_cp_offload.h`, `sdr/fm_s8_ap.h`, `sdr/fm_cvbs_demod.h`), **free-visor v2.6** (its
 `decoder/colour-fix.patch`, its AnalG3N whole-stack A/B note of 12-10, README), **djAI** (AnalG3N fork).
 Licences: AnalG3N v9.1+ and free-visor are GPL-3.0-or-later, OpenDJI is MIT, this repo is AGPL-3.0-or-later —
@@ -18,7 +19,7 @@ the MRC chain), we port.
 |---|---|---|
 | **AnalG3N v9.2.0** (yi5, codeberg.org/yi5/AnalG3N) | GPL-3.0-or-later (older files MIT) | The full product on Goggles 3 **and N3**: real-camera full colour (Mobula8 capture in its README), claimed 56–60 fps on good signal, dual-antenna coherent MRC (+3…+6 dB), 4-mode deinterlace, native 640x480/576 SHM3, SD DVR, USB-C mirror, 88-channel scan, O4↔analog switch. This is the "good colour picture, open source" that is circulating. |
 | **free-visor v2.6** (mojavemesa-lgtm/fuck-visor) | GPL-3.0-or-later | OpenDJI-based decoder line (fixes 1–14 in `colour-fix.patch`) plus an ESP32-S3 colour-bar test transmitter; live PC view over USB serial (raw YUV, ~52 pics/s, 14.9 MB/s, 0 bad records); runs the AnalG3N stack with its own colour/saturation patches: 58.1 pics/s, bar-end stability 99.9 % (was 57–59 %), daemon 1.20 cores. |
-| **djAI** (SkinyShark/djAI, AnalG3N fork) | GPL | Tkinter GUI installer, live view via FIFO, DVR playback controls; accepts fw 01.00.1600. |
+| **djAI** (SkinyShark/djAI, AnalG3N fork) | MIT (GitHub licence field) | Tkinter GUI installer, live view via FIFO, DVR playback controls; accepts fw 01.00.1600. |
 | **dji-goggles-n3-pc-stream** (ArmasF31) | — | N3 → Windows over USB RNDIS, 1080p60; built on OpenDJI **and our shramko-goggles-link**. |
 | **GogglesRoot-OpenDJI** (instant-picture) | — | One-click root + analog for fw v01.00.1400. |
 | **OpenDJI** (LAP87) | MIT | The base framework: Sparrow2 SDR access, ADB root, RAW I/Q stream command. |
@@ -156,7 +157,7 @@ causal loops are what runs at 60 fps. Neither replaces the other — M1/M2 below
 | FM discriminator | exact phase core, 31.4 cycles/step on the radio | exact cross-product, full 15.36 MSPS on the idle CP core | OpenDJI line, ~103 cycles/sample |
 | Wire contract | `stream_ph.h`, int8, 127 codes = π | `fm_s8_ap.h`, int8, 127 codes = π — **same** | OpenDJI FM |
 | Capture | continuous 1 ms records, 86.7–90.5 % coverage, GAP/OVERRUN/FOREIGN flags | segmented, 6 ms DMA stall killed by one-word L1C2 patch, segments split at pauses | continuous ring add-on, 10.6 ms windows ~37 % |
-| Colour | issue #20 in flight: NTSC chroma proven on recordings (burst +14.6 dB, R = 0.994, int8 hue err ≤ 1.2°, decim2 saturation 0.756); PAL not yet | full NTSC+PAL on-device, real camera, ACC, hysteresis killer, outlier rejection, 280-line lock | colour bars only; noise-adaptive killer; V-sign undo |
+| Colour | issue #20 in flight: NTSC burst proven on recordings, hue on a real camera not yet verified (burst +14.6 dB, R = 0.994, int8 hue err ≤ 1.1°, decim2 saturation 0.756); PAL not yet | full NTSC+PAL on-device, real camera, ACC, hysteresis killer, outlier rejection, 280-line lock | colour bars only; noise-adaptive killer; V-sign undo |
 | MRC | post-detection combining; pre-detection attempt was worse (no DC/IF chain) | pre-detection coherent dual-ant, +3…+6 dB, ANT2+ANT3 verified | built, off by default (radio too slow live) |
 | Rate | 5592 lines/s PAL (0.28–0.36 s usable air per second) | 55.7 measured (v9.1), 56–60 claimed (v9.2.0) | 34.6 own line; 58.1 on the AnalG3N stack |
 | Latency design | streaming lines, latest-wins, no frame store, one A55 clock | full-frame buffer + 3-slot SHM3 | full-frame |
@@ -205,8 +206,8 @@ causal loops are what runs at 60 fps. Neither replaces the other — M1/M2 below
    reported a ~−85° hue rotation for the decimated chain; that was a phase-reference sign bug in our own
    prototype, fixed and pinned by `tests/test_chroma.py` — see the issue #20 report §3.) AnalG3N gates
    colour off in FAST_BW but publishes no reason; free-visor hit the same wall from the other side. Our
-   numbers are the citation they are missing — and the reason our int8 wire contract is provably lossless
-   for colour.
+   numbers are the citation they are missing — and the reason colour needs the full-rate 15.36 MS/s int8 stream
+   without the pair average (live v0.3.1 is 7.68 MS/s with hlp=1).
 5. **The adaptive chroma low-pass** (`lp_taps_null`: boxcar whose first null sits on the residual luma tone)
    versus their fixed 7-tap boxcar. Ours is principled and adapts to the measured residual; theirs is
    cheaper. For the on-device path theirs wins on cost; for the reference ours is correct.
@@ -226,7 +227,7 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
   GAP/OVERRUN/FOREIGN flags, pad gaps with the flywheel value) into their decoder as a host build, and the
   reverse: their int8 output into `fm_ntsc.py`. **Test:** on s8_1/s8_6, hue error between the two decoders
   < 2° on the same burst window; luma PSNR reported. Two open decoders become mutual validators — and any
-  future divergence is a bug in one of them, locallyatable. New issue, `demod/xval/`.
+  future divergence is a bug in one of them, locatable. New issue, `demod/xval/`.
 - **M2 — issue #20 absorbs three pieces of their colour machinery** (branch `task/colour`, shipped in its
   PR): (a) `phase_ref_robust` — outlier rejection, drop burst lines > 60° off the circular mean (the
   AnalG3N/HaloG3N idea, adapted: one coherent mean rather than parity groups, since the offline NTSC
@@ -243,7 +244,8 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
   know why.** The 09.12 verdict's "pre-detection was worse (2.18 vs 0.22 clicks/1000)" was measured without
   DC removal and the `[1,1]/2` IF pre-filter, so the proposal was to rerun with their exact chain
   (DC-remove → IF pre-filter → coherent dual-ant sum → cross-product FM) on the pair captures
-  (`t_a0c`, `b5_0c` — the 11.12 dumps are single-tap, they belong to #32). Result on the research PC:
+  (`t_a0c`, `b5_0c` — the 11.12 dumps are single-tap, they belong to #32). Result on the research PC
+  (script not committed yet; numbers not reproducible from the repo):
   clicks/1000 — `t_a0c`: pre-detection 7 (9 without the IF pre-filter) vs our product-domain MRC **0**
   (lane 0 alone 37, lane 1 alone 4); `b5_0c`: pre-detection 5 vs product-domain **0** (lane 0 4, lane 1 0).
   The pre-detection sum never reaches the 0.22/1000 bar, so the verdict line stays WE_ARE_BETTER.
@@ -283,8 +285,8 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
 
 ## 8. Verdict deltas from 09.12
 
-- **"Colour burst / killer: WATCH — our core can't carry PAL chroma yet"** → NTSC chroma is proven on real
-  recordings (issue #20, in flight); the killer machinery is now specified well enough to port (M2/M5);
+- **"Colour burst / killer: WATCH — our core can't carry PAL chroma yet"** → the NTSC burst is proven on real
+  recordings (issue #20; the hue needs a capture of a known colour target); the killer machinery is now specified well enough to port (M2/M5);
   PAL is M6.
 - **"Two-antenna combining: WE_ARE_BETTER — pre-detection was worse"** → reopened by M3, then **confirmed
   with a sharper reason**. Rerun with their exact chain (DC + IF pre-filter + coherent sum) on the pair
@@ -300,8 +302,7 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
   `fm_s8_ap.h`. Cross-validation (M1) is the cheapest integration win available and turns two open decoders
   into mutual validators.
 - **New finding:** our issue #20 numbers are the published reason why their FAST_BW mode gates colour off —
-  we can offer that citation upstream (a docs-only PR to AnalG3N, no code) as our first outbound
-  contribution, per the loop rule "we publish and credit here".
+  we credit it here and do not send anything upstream for now.
 
 ## 9. What we do NOT take
 
@@ -321,7 +322,7 @@ idea is three lines we re-implement and cite; where it is machinery (the killer,
   README). GPL-3.0-or-later.
 - free-visor v2.6: <https://github.com/mojavemesa-lgtm/fuck-visor> (README, `decoder/colour-fix.patch`,
   `notes/research/analg3n-whole-live-1210.md`). GPL-3.0-or-later.
-- djAI: <https://github.com/SkinyShark/djAI> (README). GPL.
+- djAI: <https://github.com/SkinyShark/djAI> (README). MIT.
 - OpenDJI: <https://github.com/LAP87/OpenDJI>. MIT.
 - Our side: `demod/stream/stream_ph.h`, `demod/fm_ntsc.py`, `demod/dsp/chroma/chroma.py` (issue #20 branch),
   `demod/dsp/antsel/` (issue #19), `docs/latency/ECOSYSTEM-VERDICT.md` (09.12),
