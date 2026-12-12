@@ -10,7 +10,7 @@
 Analysis of live status data from the FPV transmission shows that approximately **18% of rows are occasionally missing**, manifesting as horizontal bands during fast pans. The data reveals three distinct patterns:
 
 1. **Initialization drops** (~51% rows at stream start) - expected, not actionable
-2. **Transient antenna-switch drops** (~5-8% drops) - normal switching behavior
+2. **Transient drops** (4-9 points) - possibly switch-related (see Observation 2)
 3. **Problematic sustained drops** (up to 32% in one interval) - potential optimization targets
 
 ## Data Analysis
@@ -51,23 +51,21 @@ The most significant finding is the **-32% drop** from 86.2% to 54.2% rows in on
 
 - **Cause investigation needed**: This aligns with the issue's mention of "radio capture stalls" (issue #46)
 - **Coverage remained high** (89.1%) despite low row count
-- **Listen dropped to 65.1%** - key indicator of packet loss
-- **Antenna was A** - suggests the problem may be antenna-specific
+- **Listen dropped to 65.1%** in the same second
+- Antenna A was in use; one event cannot tell whether the drop is antenna-specific
 
-### 2. Antenna Switch Correlation
+### 2. Antenna switches
 
-Analysis of 27 antenna switches showed that **low rows periods consistently occur on Antenna A**:
+Antennas A and B are similar: 81.6 % against 82.7 % average rows; rows under 80 % in 5 of 37 seconds on A and
+9 of 46 on B. Across 26 antenna switches, seconds in which the antenna changed average 81.1 % rows against
+83.3 %, and 7 of the 13 drops of more than 4 points fall on such seconds: a switch may cost about 2 points.
+This needs more data.
 
-- 2 of 3 low-row periods (51.4%, 74.7%, 54.2%) all on Antenna A
-- Antenna B has cleaner baseline performance
+### 3. Listen
 
-### 3. Listen Percentage as Early Indicator
-
-`listen` (percentage of expected packets received) precedes `rows` drops:
-
-- When listen is 100%, rows typically stay >80%
-- When listen drops below 100%, rows can cascade down
-- The 11:22:07 event shows listen at 65.1% - this is the critical threshold
+Listen fell far below 100 % only twice: 70.2 % at 11:20:43 (stream start) and 65.1 % at 11:22:07 (the -32 point
+drop). Three more seconds sit at 98.7-98.9 % with normal rows. All other drops of 4-9 points happen with listen at
+99-100 %, so listen does not explain them (n = 2).
 
 ## Recommendations (Medium Task Path)
 
@@ -75,7 +73,7 @@ Based on this analysis, the following approach could yield improvements:
 
 ### Approach 1: Fill Missing Rows from Neighbors (#47)
 
-**Scope:** When a field has missing rows, interpolate from the same rows in adjacent fields.
+**Scope:** When a field has missing rows, fill them from the same field's neighbouring rows.
 
 **Implementation location:** `source/writer` (per issue description)
 
@@ -101,24 +99,29 @@ Based on this analysis, the following approach could yield improvements:
 
 ## Verification Plan
 
-To reproduce these findings with the provided test data:
+Every number above comes from `docs/data/2026-12-11-bars-fix-live-status.txt` (83 one-second lines). To reproduce
+the antenna, listen and switch counts:
 
-```bash
-cd demod/data
-# Verify file integrity
-sha256sum -c SHA256SUMS.txt
-
-# Run decoder on test files
-./decode_data s.pgm s8_1.iq single
-./decode_data t.pgm t_a0c.iq pair LANE=mrc
+```python
+import re, sys
+rows = []
+for line in open(sys.argv[1], encoding="utf-8"):
+    m = re.search(r"rows ([\d.]+) % \| listen ([\d.]+) %.*antenna (\w)", line)
+    if m:
+        rows.append((line[:8], float(m.group(1)), float(m.group(2)), m.group(3)))
+for ant in "AB":
+    r = [x[1] for x in rows if x[3] == ant]
+    print(ant, len(r), "avg %.1f" % (sum(r) / len(r)), "rows<80:", sum(v < 80 for v in r))
+print("listen<99:", [(t, l, rw) for t, rw, l, a in rows if l < 99])
+print("antenna switches:", sum(rows[i][3] != rows[i - 1][3] for i in range(1, len(rows))))
 ```
+
+Run it as `python -X utf8 verify.py docs/data/2026-12-11-bars-fix-live-status.txt`.
 
 ## Conclusion
 
-The data confirms that missing rows occur in three patterns, with the most actionable being the sustained drops during radio stalls (11:22:07 being a prime example). The consistent presence of low rows on Antenna A suggests either:
-
-1. Antenna A has weaker signal reception
-2. Antenna A switching introduces timing artifacts
-3. The writer has antenna-specific vulnerabilities
+The data shows missing rows in three patterns. The most actionable is the sustained drop during a radio stall
+(11:22:07, with listen at 65.1 %, see #46). Antennas A and B perform alike; an antenna switch may cost about
+2 points of rows, which needs more data to confirm.
 
 A medium-level task should focus on implementing and testing one of the row-filling approaches (#47, motion-adaptive, or stall mitigation) against the recorded I/Q data.
