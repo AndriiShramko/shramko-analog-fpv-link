@@ -880,6 +880,14 @@ static inline uint8_t cvs_u8(float v)
     return (uint8_t)(iv < 0 ? 0 : (iv > 255 ? 255 : iv));
 }
 
+#ifndef CVS_HALF_CHROMA
+#define CVS_HALF_CHROMA 1      /* issue #92 option 3: demod the chroma on every other luma pixel -- the writer uses
+                                  320 Cb,Cr pairs -- and zero-order-hold it onto the pixel grid, so the boxcar below
+                                  averages [1,4,4,4,1]/14 over the pairs (same DC gain, symmetric LPF, same first
+                                  null). Halves the comb + synchronous-demod cost, the bulk of the colour stage.
+                                  0 = the original full-rate demod. */
+#endif
+
 /* Per delivered row: comb (c_diff = raw - avg at +-half a subcarrier cycle), synchronous demod against the drift-
  * corrected LO referenced to the burst PLL, 7-tap boxcar on I/Q, BT.601, 320 Cb,Cr pairs on the luma pixel grid. */
 static void colour_render(cvbs_stream_t *st, double e)
@@ -920,6 +928,26 @@ static void colour_render(cvbs_stream_t *st, double e)
     float *const u_raw = st->cu + 3, *const v_raw = st->cv + 3;
     const float half = (float)st->half, step = (float)st->step;
     float fpos = (float)fp0;
+#if CVS_HALF_CHROMA
+    /* Half-rate demod (issue #92 option 3): walk every other luma pixel and advance the LO by two subcarrier
+       steps (osc^2), holding each result onto the next pixel (zero-order hold). The boxcar below then averages
+       [1,4,4,4,1]/14 over the 320 pairs -- same DC gain and first null as the full-rate 8-tap window, at half
+       the comb + synchronous-demod cost. The chroma baseband (~1.3 MHz) is well under the half-rate Nyquist. */
+    const float osc2_dc = osc_dc * osc_dc - osc_ds * osc_ds;
+    const float osc2_ds = 2.0f * osc_dc * osc_ds;
+    for (int x = 0; x < CVBS_STREAM_W; x += 2, fpos += 2.0f * step) {
+        float raw = cvs_lerp(xr, fpos);
+        float avg_pn = 0.5f * (cvs_lerp(xr, fpos - half) + cvs_lerp(xr, fpos + half));
+        float c_diff = raw - avg_pn;
+        float du = c_diff * lo_re;
+        float dv = c_diff * lo_im;
+        u_raw[x] = du; u_raw[x + 1] = du;
+        v_raw[x] = dv; v_raw[x + 1] = dv;
+        float next_re = lo_re * osc2_dc + lo_im * osc2_ds;
+        lo_im         = lo_im * osc2_dc - lo_re * osc2_ds;
+        lo_re         = next_re;
+    }
+#else
     for (int x = 0; x < CVBS_STREAM_W; x++, fpos += step) {
         float raw = cvs_lerp(xr, fpos);
         float avg_pn = 0.5f * (cvs_lerp(xr, fpos - half) + cvs_lerp(xr, fpos + half));
@@ -930,6 +958,7 @@ static void colour_render(cvbs_stream_t *st, double e)
         lo_im         = lo_im * osc_dc - lo_re * osc_ds;
         lo_re         = next_re;
     }
+#endif
     /* O(1) zero-phase symmetric 7-tap running boxcar chroma LPF */
     float *const u_pad = st->cu, *const v_pad = st->cv;
     u_pad[0] = u_pad[1] = u_pad[2] = u_raw[0];
