@@ -11,6 +11,8 @@ no drone: a PC and recorded or synthetic signals are enough. Many come with a re
 assistant. The list, by level, is pinned in issue
 [#28 "Start here"](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28).
 All open problems of 11 December on one page, with "start here" picks for AI agents, and the task branches: [TASKS.md](TASKS.md).
+**By background:** [OpenIPC and digital FPV developers](for-openipc-digital-fpv.md), [SDR and DSP people](for-sdr-dsp.md):
+a few tasks that fit your skills, the first about an hour, each with "Done when" and a prompt for your AI agent.
 
 **Never written code?** Copy the box from [Start here, even if you can't code](../../README.md#start-here-even-if-you-cant-code)
 into your AI and answer its questions. It finds you a task and walks you through it.
