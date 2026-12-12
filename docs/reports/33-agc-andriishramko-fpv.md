@@ -111,6 +111,6 @@ the three maps to the measured one so the two thresholds can be finalised on rea
 
 ## Model used
 
-Qwen 4 (local, uncensored, OBLITERATED) running under Qwen Code on the contributor's PC, acting as
+Qwen 4 (local) running under Qwen Code on the contributor's PC, acting as
 the `andriishramko-fpv` contributor. The C controller and the harness were compiled and run with
 zig 0.17; the simulator with Python 3.13 (numpy + PIL for the plots).
