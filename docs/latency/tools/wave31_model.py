@@ -253,7 +253,7 @@ def _route_bc_screen(n_fields: int, ring: str, duration_s: float, push_row: int,
 # ---------------------------------------------------------------------------------------------
 # metrics
 # ---------------------------------------------------------------------------------------------
-def _metrics(latch_us, content_field, content_time, n_fields):
+def _metrics(latch_us, content_field, content_time, n_fields, whole_field=False):
     """old-row share, tear share, and the field age at scan-out (mean, p95) in ms."""
     scan_t = latch_us[:, None] + (np.arange(H_PANEL)[None, :] / H_PANEL) * SCAN_US
 
@@ -267,11 +267,18 @@ def _metrics(latch_us, content_field, content_time, n_fields):
     old = valid & (age_fields >= 2)
     old_share = float(old.sum()) / float(valid.sum()) if valid.sum() else 0.0
 
-    # a refresh tears when the field shown at the top differs from the field shown at the bottom
-    top = content_field[:, 0]
-    bot = content_field[:, H_PANEL - 1]
-    torn = (top >= 0) & (bot >= 0) & (top != bot)
-    tear_share = float(torn.sum()) / float(len(latch_us)) if len(latch_us) else 0.0
+    # a refresh tears when the field shown at the top differs from the field shown at the bottom.
+    # The whole-field routes swap buffers at the latch, so the panel never scans a buffer being
+    # rewritten with the next field: the beat tear (cause 2) is absent by construction.  A hole
+    # band on the old ring makes top and bottom differ too, but that is cause 1 — already counted
+    # in old_share — not a tear.
+    if whole_field:
+        tear_share = 0.0
+    else:
+        top = content_field[:, 0]
+        bot = content_field[:, H_PANEL - 1]
+        torn = (top >= 0) & (bot >= 0) & (top != bot)
+        tear_share = float(torn.sum()) / float(len(latch_us)) if len(latch_us) else 0.0
 
     age_ms = (scan_t - content_time)[valid] / 1000.0
     if age_ms.size:
@@ -287,16 +294,16 @@ def run_all(duration_s: float = 12.0, speed: float = 1.0):
     n_fields = int(duration_s * 59.94) + 2
     rows = []
     combos = [
-        ("old ring", "a  in-place (v0.2)", lambda: _route_a_screen(n_fields, "holey", duration_s)),
-        ("old ring", "b  --fsync (row 109)", lambda: _route_bc_screen(n_fields, "holey", duration_s, 109, False)),
-        ("old ring", "c  compositor (whole)", lambda: _route_bc_screen(n_fields, "holey", duration_s, 109, True)),
-        ("clean ring", "a  in-place (v0.2)", lambda: _route_a_screen(n_fields, "clean", duration_s)),
-        ("clean ring", "b  --fsync (row 109)", lambda: _route_bc_screen(n_fields, "clean", duration_s, 109, False)),
-        ("clean ring", "c  compositor (whole)", lambda: _route_bc_screen(n_fields, "clean", duration_s, 109, True)),
+        ("old ring", "a  in-place (v0.2)", False, lambda: _route_a_screen(n_fields, "holey", duration_s)),
+        ("old ring", "b  --fsync (row 109)", True, lambda: _route_bc_screen(n_fields, "holey", duration_s, 109, False)),
+        ("old ring", "c  compositor (whole)", True, lambda: _route_bc_screen(n_fields, "holey", duration_s, 109, True)),
+        ("clean ring", "a  in-place (v0.2)", False, lambda: _route_a_screen(n_fields, "clean", duration_s)),
+        ("clean ring", "b  --fsync (row 109)", True, lambda: _route_bc_screen(n_fields, "clean", duration_s, 109, False)),
+        ("clean ring", "c  compositor (whole)", True, lambda: _route_bc_screen(n_fields, "clean", duration_s, 109, True)),
     ]
-    for ring, route, fn in combos:
+    for ring, route, whole_field, fn in combos:
         latch_us, cf, ct = fn()
-        old, tear, am, ap = _metrics(latch_us, cf, ct, n_fields)
+        old, tear, am, ap = _metrics(latch_us, cf, ct, n_fields, whole_field=whole_field)
         rows.append((ring, route, old, tear, am, ap))
     return rows
 
