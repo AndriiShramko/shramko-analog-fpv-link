@@ -99,3 +99,12 @@ _app/        release/v0.3.1 unchanged
 
 The zip and its `.sha256` are attached to the release. The release notes say what is signed (nothing) and what is not
 verified (the list above).
+
+### Automated tag release (#94)
+
+```bash
+python -X utf8 -I release/oneclick/release_oneclick.py --tag v0.3.1-alpha-oneclick --out dist
+python -X utf8 -I release/oneclick/test_release_workflow.py
+```
+
+On tag `v*-oneclick` (or manual `workflow_dispatch`), `.github/workflows/release-oneclick.yml` checks that the tagged commit sits on `main`, runs `security/scan_contribution.py --all`, `test_oneclick.sh`, and `test_release_workflow.py`, builds the zip, verifies its `.sha256`, writes `.provenance.txt`, and publishes a prerelease.
