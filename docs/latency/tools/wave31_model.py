@@ -308,6 +308,64 @@ def run_all(duration_s: float = 12.0, speed: float = 1.0):
     return rows
 
 
+# ---------------------------------------------------------------------------------------------
+# PNG strips: what the eye sees
+# ---------------------------------------------------------------------------------------------
+_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+
+
+def _strip_combos(n_fields: int, duration_s: float):
+    return [
+        ("old", "a-inplace", lambda: _route_a_screen(n_fields, "holey", duration_s)),
+        ("old", "b-fsync", lambda: _route_bc_screen(n_fields, "holey", duration_s, 109, False)),
+        ("old", "c-compositor", lambda: _route_bc_screen(n_fields, "holey", duration_s, 109, True)),
+        ("clean", "a-inplace", lambda: _route_a_screen(n_fields, "clean", duration_s)),
+        ("clean", "b-fsync", lambda: _route_bc_screen(n_fields, "clean", duration_s, 109, False)),
+        ("clean", "c-compositor", lambda: _route_bc_screen(n_fields, "clean", duration_s, 109, True)),
+    ]
+
+
+def write_strips(duration_s: float = 12.0, speed: float = 1.0,
+                 out_dir: str | None = None, n_frames: int = 6) -> list:
+    """Render, for every (ring, route), a strip of consecutive panel refreshes — what the eye sees
+    over one field.  The stimulus is the moving vertical bar: it is straight when every row of a
+    refresh shows the same field, and it breaks (the tear) or skews and lags (the wave) when rows
+    come from different fields.  Each strip is ``n_frames`` consecutive latches side by side.
+
+    Writes ``docs/reports/31-vsync-route/wave31-<ring>-<route>.png`` and returns the paths.
+    """
+    from PIL import Image
+
+    if out_dir is None:
+        out_dir = os.path.join(_ROOT, "docs", "reports", "31-vsync-route")
+    os.makedirs(out_dir, exist_ok=True)
+    n_fields = int(duration_s * 59.94) + 2
+    frame_w, frame_h = 192, 540          # the 1920x1080 frame, downscaled 10x / 2x
+    bar_px = max(2, int(BAR_W * frame_w / PAN_WIDTH))
+    start = int(3.0 * PANEL_FPS)         # skip the warm-up, show a steady-state moment
+    paths = []
+    for ring, route, fn in _strip_combos(n_fields, duration_s):
+        _, cf, ct = fn()
+        strip = Image.new("L", (frame_w * n_frames + n_frames - 1, frame_h), 0)
+        for i in range(n_frames):
+            k = start + i
+            img = Image.new("L", (frame_w, frame_h), 24)
+            px = img.load()
+            for y in range(H_PANEL):
+                t = ct[k, y]
+                if t < 0:
+                    continue
+                bx = int(bar_x(np.float64(t), speed) * frame_w / PAN_WIDTH)
+                iy = y * frame_h // H_PANEL
+                for dx in range(bx, min(bx + bar_px, frame_w)):
+                    px[dx, iy] = 235
+            strip.paste(img, (i * (frame_w + 1), 0))
+        path = os.path.join(out_dir, f"wave31-{ring}-{route}.png")
+        strip.save(path)
+        paths.append(path)
+    return paths
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--strips", action="store_true", help="write PNG strips of what the eye sees")
@@ -328,6 +386,12 @@ def main() -> int:
         print(f"{ring:11} {route:24} {old*100:8.1f}% {tear*100:6.1f}% {am:8.2f} ms {ap95:7.2f} ms")
     print("\nissue #31's own numbers: old ring + (a) = 23% old rows, 29.7% torn; "
           "clean ring + (b) = 0.3% old, no tear, +4.8 ms.")
+
+    if args.strips:
+        paths = write_strips(args.duration, args.speed)
+        print("\nstrips — what the eye sees, 6 consecutive refreshes per combination:")
+        for p in paths:
+            print(" ", os.path.relpath(p, _ROOT).replace("\\", "/"))
     return 0
 
 
