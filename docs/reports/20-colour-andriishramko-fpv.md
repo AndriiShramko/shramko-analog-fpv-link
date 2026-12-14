@@ -119,9 +119,20 @@ The rendered chroma is numerically sane without needing eyes on it: U/V mean ≈
 shape (p50 0.12, p99 0.36, max 0.67 — not flat noise, not uniform), the chroma planes
 are spatially smooth (mean |dU/dx| 0.028 vs 0.081 after per-row shuffling, ratio 2.9;
 s8_6 ratio 3.6), and the luma panels span the full 0–255 range. The rendered absolute
-saturation assumes the synthetic model's burst:chroma ratio (full-saturation chroma ≈
-1.5× the 40 IRE burst); the real VTX's ratio was not logged, so the PNGs' saturation
-could be off by up to ~2× — the hue and every relative claim are unaffected.
+saturation is burst-referenced at the SMPTE 170M levels (`chroma.uv_from_phasor`: burst
+20 IRE, NTSC U/V weights 0.492/0.877 converted per axis to BT.601, 7.5 IRE setup) with the
+burst amplitude read on its flat top (`BURST_AMP_US`, 5.9–7.6 µs).  Correction (14 Dec):
+the first renderer used one scale, 1/(1.5 × burst), taken from the synthetic model, and
+read the burst over its rising edge (0.237 instead of 0.279 rad on s8_1); together that
+over-amplified real chroma ×3.2 on U and ×4.5 on V and turned a small camera cast into a
+strong green/teal tint of every mid-grey (V −24…−29 on s8_1, −38…−40 on s8_6, in 8-bit
+Cr units).  Fixed, the mid-grey V is −5…−6 (s8_1) and −7…−10 (s8_6); OSD white, which the
+OSD chip inserts without chroma, decodes neutral either way, and a synthetic grey ramp
+with burst decodes to U = V = 0.00, so the remaining small cast is in the transmitted
+signal, not made by the decoder (camera white balance or the RF path: not determined;
+it has the same sign on both line parities, so it is subcarrier-locked chroma, not
+cross-colour).  The renderer passes setup = 0 because its luma maps 100 IRE above
+blanking to 255.  The PNGs were re-rendered with the fix.
 
 Hue on real recordings is not verified: no known-colour target was recorded; the burst axis follows
 SMPTE 170M (burst at 180° on the B−Y axis, maintainer fix of 12 December).

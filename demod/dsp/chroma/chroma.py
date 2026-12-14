@@ -63,6 +63,11 @@ FSC_PAL = 4433618.75
 # Burst window after the H-sync edge, in microseconds.  Measured on s8_1/s8_6 the
 # burst energy sits at +5.5..+7.8 us (peak ~ +6.5 us); the owner quotes 5.3..7.8.
 BURST_US = (5.4, 7.8)
+# Burst AMPLITUDE window: the flat top only.  Measured on s8_1/s8_6 (|LO-locked mean|,
+# 0.2 us steps) the envelope rises 5.4..5.8 us, is flat ~0.26 rad over 5.8..7.8 us and
+# falls by 8.2 us; a Goertzel over BURST_US includes the rising edge and reads ~10 %
+# low (0.237 vs 0.26 rad), which inflates every burst-referenced saturation by ~11 %.
+BURST_AMP_US = (5.9, 7.6)
 # Active video start (us after the H-sync edge) and duration, NTSC.
 ACT_US = (9.5, 52.6)
 
@@ -130,7 +135,8 @@ BAR_NAMES = ["white", "yellow", "cyan", "green", "magenta", "red", "blue", "blac
 
 
 def gen_colorbars(nsamp, fs=FS_NTSC, fh=FH_NTSC, fsc=FSC_NTSC, ppm=0.0, start_line=0.0,
-                  chroma_rad=0.45, burst_rad=0.30, n_bars=8, seed=0, psi0=0.0):
+                  chroma_rad=0.45, burst_rad=0.30, n_bars=8, seed=0, psi0=0.0,
+                  ntsc_levels=False):
     """Synthetic NTSC/PAL colour-bar composite video as FM phase increments (rad/sample).
 
     Returns (v, info) where v is float64 phase increments and info carries the ground
@@ -142,6 +148,10 @@ def gen_colorbars(nsamp, fs=FS_NTSC, fh=FH_NTSC, fsc=FSC_NTSC, ppm=0.0, start_li
     limit, then the colour subcarrier and burst are added on the active line.  The colour
     subcarrier phase is continuous in absolute sample time (psi[k] = w*k), the free-running
     crystal model confirmed on the real recordings.
+
+    ntsc_levels=True replaces chroma_rad/burst_rad by the SMPTE 170M levels relative to
+    the luma span: burst 20 IRE, U_ntsc = 0.925*0.492*(B-Y), V_ntsc = 0.925*0.877*(R-Y)
+    with 100 IRE = WHITE - BLANK.  That is the signal uv_from_phasor() is scaled for.
     """
     L = fs / (fh * (1.0 + ppm * 1e-6))          # samples per line
     w = 2.0 * np.pi * fsc / fs                  # subcarrier advance, rad/sample
@@ -182,7 +192,14 @@ def gen_colorbars(nsamp, fs=FS_NTSC, fh=FH_NTSC, fsc=FSC_NTSC, ppm=0.0, start_li
     # on the real recordings.
     # SMPTE 170M: burst at 180 deg on the B-Y axis, V leads U; demod gives U = -Re P, V = -Im P.
     psi = w * k + psi0
-    chroma = chroma_rad * (u_bar[blk] * np.cos(psi) - v_bar[blk] * np.sin(psi))
+    if ntsc_levels:
+        ire100 = WHITE - BLANK
+        burst_rad = ire100 * NTSC_BURST_IRE / 100.0
+        cu = ire100 * (1.0 - NTSC_SETUP) * _NTSC_KU / _KU      # BT.601 U -> NTSC U, in rad
+        cv = ire100 * (1.0 - NTSC_SETUP) * _NTSC_KV / _KV
+        chroma = cu * u_bar[blk] * np.cos(psi) - cv * v_bar[blk] * np.sin(psi)
+    else:
+        chroma = chroma_rad * (u_bar[blk] * np.cos(psi) - v_bar[blk] * np.sin(psi))
     vf[act] += chroma[act]
     # Colour burst in the back porch (BURST_US), a fixed reference tone at the cos axis.
     b0, b1 = BURST_US
@@ -304,13 +321,16 @@ def measure_burst(d, h_pos, w, fs):
     i1 = int(BURST_US[1] * us)
     kk = np.arange(i1 - i0, dtype=np.float64)
     cs, sn = np.cos(w * kk), np.sin(w * kk)
+    j0 = int(BURST_AMP_US[0] * us)
+    j1 = int(BURST_AMP_US[1] * us)
     amp, phi, pos = [], [], []
     for p in h_pos:
         pi = int(p)
         if pi + i1 + 2 >= n:
             break
         x = d[pi + i0: pi + i1]
-        a, ph = _goertzel(x, w)
+        _, ph = _goertzel(x, w)
+        a, _ = _goertzel(d[pi + j0: pi + j1], w)    # amplitude from the flat top only
         amp.append(a)
         # lock to the continuous subcarrier: -(raw phase + w*absolute position) = +psi0
         phi.append(-(ph + w * (pi + i0)))
@@ -366,6 +386,36 @@ def acc_gain(measured_amp, nominal=0.15, lo=0.85, hi=2.40):
     if not np.isfinite(measured_amp) or measured_amp <= 0.0:
         return 1.0
     return float(np.clip(nominal / measured_amp, lo, hi))
+
+
+# SMPTE 170M (NTSC-M) levels for the burst-referenced chroma scale.  In units of
+# 100 IRE (blanking to reference white) the burst is 20 IRE peak (40 IRE p-p) on the
+# -(B-Y) axis and the chroma is U_ntsc = 0.925*0.492*(B-Y), V_ntsc = 0.925*0.877*(R-Y)
+# (0.925: the 7.5 IRE setup, which the VTX levels show: black sits 0.10 rad, ~6.4 %,
+# above blanking).  BT.601 wants U = 0.564*(B-Y), V = 0.713*(R-Y), so U and V need
+# DIFFERENT gains from the NTSC phasor: 0.564/0.492 = 1.146 and 0.713/0.877 = 0.813.
+NTSC_BURST_IRE = 20.0
+NTSC_SETUP = 0.075
+_NTSC_KU, _NTSC_KV = 0.492, 0.877
+
+
+def uv_from_phasor(P, burst_amp, setup=NTSC_SETUP):
+    """BT.601 (U, V) from demod_chroma's phasor P, scaled by the measured burst.
+
+    The burst amplitude (rad) fixes the chroma scale: rad per 100 IRE = burst_amp *
+    100 / NTSC_BURST_IRE, and one unit of Y (black..white) is (1 - setup) of that.
+    The NTSC phasor carries U and V with the 0.492 / 0.877 weights, so each axis is
+    converted to the BT.601 0.564 / 0.713 weights separately.  Burst on -U (SMPTE
+    170M): U = -Re P, V = -Im P before scaling.
+
+    An earlier renderer divided both axes by 1.5 * burst_amp -- the ratio of the
+    synthetic model gen_colorbars(chroma_rad=0.45, burst_rad=0.30) with BT.601 weights,
+    not of a real NTSC signal -- which over-amplified U by 2.7x and V by 3.8x on real
+    recordings and turned a small camera colour cast into a strong green/teal one."""
+    span = burst_amp * (100.0 / NTSC_BURST_IRE) * (1.0 - setup)   # rad per unit of Y
+    U = -np.real(P) / span * (_KU / _NTSC_KU)
+    V = -np.imag(P) / span * (_KV / _NTSC_KV)
+    return U, V
 
 
 def lp_taps_null(w, target=30):

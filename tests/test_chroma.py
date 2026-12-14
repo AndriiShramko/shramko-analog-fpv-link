@@ -214,3 +214,27 @@ def test_acc_gain_clamps():
     assert C.acc_gain(0.0) == 1.0
     assert C.acc_gain(-1.0) == 1.0
     assert C.acc_gain(float("nan")) == 1.0
+
+
+# --------------------------------------------------------------------------- #
+# The absolute chroma scale on a signal at the SMPTE 170M levels.
+# --------------------------------------------------------------------------- #
+def test_uv_from_phasor_ntsc_levels():
+    # A real NTSC encoder puts U and V on the 0.492 / 0.877 weights at a 20 IRE
+    # burst.  Burst-referenced, each axis must come out at BT.601 nominal (the old
+    # single 1/(1.5*burst) scale gave U x2.7 and V x3.8 on such a signal), and the
+    # white and black bars must stay neutral.
+    v, info = C.gen_colorbars(NSAMP, fs=FS, fh=C.FH_NTSC, fsc=C.FSC_NTSC, ppm=0.0,
+                              psi0=0.7, ntsc_levels=True)
+    h, _, _ = C.detect_h(v, FS)
+    w, _ = C.fit_subcarrier(v, h, FS, C.FSC_NTSC, ppm_span=80.0)
+    amp, phi, R = C.measure_burst(v, h, w, FS)
+    P = C.demod_chroma(v, h, w, C.phase_ref(phi), FS)
+    rows = np.where(np.isfinite(P).all(axis=1))[0]
+    rows = rows[len(rows) // 3: 2 * len(rows) // 3]
+    yuv = info["yuv"]
+    for b in range(info["n_bars"]):
+        px = int(info["bar_px"][b] * P.shape[1])
+        U, V = C.uv_from_phasor(np.median(P[rows, px]), float(np.median(amp)))
+        assert abs(U - yuv[b, 1]) < 0.03 + 0.06 * abs(yuv[b, 1])
+        assert abs(V - yuv[b, 2]) < 0.03 + 0.06 * abs(yuv[b, 2])
