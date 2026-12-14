@@ -24,6 +24,20 @@
  * Freestanding: no libc, no libm, no malloc.
  */
 #include "cvbs_stream.h"
+/* issue #92 option 2: CVS_NEON 1 = NEON path of colour_render (gather, comb + demod, boxcar). Off by default: with 0
+   the decoder is byte for byte the one of PR #93. Measured offline (colour-live/tools/colour_bench/): -53 % A55
+   cycles per row in a Cortex-A55 pipeline model of the executed instructions, and closer to a double-precision
+   recomputation of the same filter than the scalar loop (0.15 % of the Cb,Cr bytes off by 1, against 16 % off by
+   up to 2: the scalar loop's running float pixel position drifts up to 0.005 samples, 0.4 deg of subcarrier). */
+#ifndef CVS_NEON
+#define CVS_NEON 0
+#endif
+#if CVS_NEON && defined(__aarch64__)
+#include <arm_neon.h>
+#define CVS_USE_NEON 1
+#else
+#define CVS_USE_NEON 0
+#endif
 
 #ifndef CVS_JUMP
 #define CVS_JUMP 0           /* click jump rule: 0 off, 1 hold + count as click, 2 hold only */
@@ -869,6 +883,7 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
     }
 }
 
+#if !CVS_USE_NEON
 static inline float cvs_lerp(const float *x, float p)
 {
     int i = (int)p;
@@ -879,6 +894,7 @@ static inline uint8_t cvs_u8(float v)
     int iv = (int)(v + 0.5f);
     return (uint8_t)(iv < 0 ? 0 : (iv > 255 ? 255 : iv));
 }
+#endif
 
 /* Per delivered row: comb (c_diff = raw - avg at +-half a subcarrier cycle), synchronous demod against the drift-
  * corrected LO referenced to the burst PLL, 7-tap boxcar on I/Q, BT.601, 320 Cb,Cr pairs on the luma pixel grid. */
@@ -889,6 +905,18 @@ static void colour_render(cvbs_stream_t *st, double e)
     const int64_t i0 = ifl0 - 1;
     const int32_t n = st->span + 1;                              /* last sample read = render's last (no new data) */
     float *xr = st->cx;
+#if CVS_USE_NEON
+    const uint32_t r_g = (uint32_t)(uint64_t)(i0 - 1) & CVS_MASK;
+    if (r_g + (uint32_t)n + 1u <= CVS_RING) {          /* span does not wrap the ring: contiguous NEON pass */
+        const uint32_t *p_g = st->pre + r_g;
+        int32_t j = 0;
+        for (; j + 4 <= n; j += 4) {
+            uint32x4_t d = vsubq_u32(vld1q_u32(p_g + j + 1), vld1q_u32(p_g + j));
+            vst1q_f32(xr + j, vcvtq_f32_s32(vreinterpretq_s32_u32(d)));
+        }
+        for (; j < n; j++) xr[j] = (float)(int32_t)(p_g[j + 1] - p_g[j]);
+    } else
+#endif
     for (int32_t j = 0; j < n; j++) {
         uint64_t k = (uint64_t)(i0 + j);
         xr[j] = (float)(int32_t)(PRE(st, k) - PRE(st, k - 1u));
@@ -919,6 +947,45 @@ static void colour_render(cvbs_stream_t *st, double e)
     float lo_im = -(s0 * st->ref_c + c0 * st->ref_s) * c_scale;
     float *const u_raw = st->cu + 3, *const v_raw = st->cv + 3;
     const float half = (float)st->half, step = (float)st->step;
+#if CVS_USE_NEON
+    /* comb + demod, 4 pixels per step: pixel x at fp0 + x * step (no running sum), each two-tap interpolation reads
+       xr[i], xr[i+1] with one LD2 lane load, LO in 4 lanes advanced by conj(z)^4. */
+    {
+        float lr[4], li[4];
+        lr[0] = lo_re; li[0] = lo_im;
+        for (int l = 1; l < 4; l++) {
+            lr[l] = lr[l - 1] * osc_dc + li[l - 1] * osc_ds;
+            li[l] = li[l - 1] * osc_dc - lr[l - 1] * osc_ds;
+        }
+        float32x4_t vr = vld1q_f32(lr), vi = vld1q_f32(li);
+        const float32x4_t c4 = vdupq_n_f32((float)cvs_cos_d(4.0 * dph_px)), s4 = vdupq_n_f32((float)cvs_sin_d(4.0 * dph_px));
+        const float32x4_t vstep = vdupq_n_f32(step), vhf = vdupq_n_f32(half), vfp0 = vdupq_n_f32((float)fp0);
+        const float32x4_t four = vdupq_n_f32(4.0f), halfv = vdupq_n_f32(0.5f);
+        static const float lane0[4] = {0.0f, 1.0f, 2.0f, 3.0f};
+        float32x4_t vx = vld1q_f32(lane0);
+#define CVS_LD2(q, iv, l) q = vld2q_lane_f32(xr + vgetq_lane_s32(iv, l), q, l)
+        for (int x = 0; x < CVBS_STREAM_W; x += 4, vx = vaddq_f32(vx, four)) {
+            const float32x4_t p = vaddq_f32(vfp0, vmulq_f32(vx, vstep));
+            const float32x4_t pm = vsubq_f32(p, vhf), pp = vaddq_f32(p, vhf);
+            const int32x4_t i = vcvtq_s32_f32(p), im = vcvtq_s32_f32(pm), ip = vcvtq_s32_f32(pp);
+            const float32x4_t z = vdupq_n_f32(0.0f);
+            float32x4x2_t q0 = {{z, z}}, qm = q0, qp = q0;
+            CVS_LD2(q0, i, 0);  CVS_LD2(q0, i, 1);  CVS_LD2(q0, i, 2);  CVS_LD2(q0, i, 3);
+            CVS_LD2(qm, im, 0); CVS_LD2(qm, im, 1); CVS_LD2(qm, im, 2); CVS_LD2(qm, im, 3);
+            CVS_LD2(qp, ip, 0); CVS_LD2(qp, ip, 1); CVS_LD2(qp, ip, 2); CVS_LD2(qp, ip, 3);
+            const float32x4_t raw = vfmaq_f32(q0.val[0], vsubq_f32(p, vcvtq_f32_s32(i)), vsubq_f32(q0.val[1], q0.val[0]));
+            const float32x4_t a = vfmaq_f32(qm.val[0], vsubq_f32(pm, vcvtq_f32_s32(im)), vsubq_f32(qm.val[1], qm.val[0]));
+            const float32x4_t b = vfmaq_f32(qp.val[0], vsubq_f32(pp, vcvtq_f32_s32(ip)), vsubq_f32(qp.val[1], qp.val[0]));
+            const float32x4_t c = vfmsq_f32(raw, halfv, vaddq_f32(a, b));
+            vst1q_f32(u_raw + x, vmulq_f32(c, vr));
+            vst1q_f32(v_raw + x, vmulq_f32(c, vi));
+            const float32x4_t nr = vfmaq_f32(vmulq_f32(vr, c4), vi, s4);
+            vi = vfmsq_f32(vmulq_f32(vi, c4), vr, s4);
+            vr = nr;
+        }
+#undef CVS_LD2
+    }
+#else
     float fpos = (float)fp0;
     for (int x = 0; x < CVBS_STREAM_W; x++, fpos += step) {
         float raw = cvs_lerp(xr, fpos);
@@ -930,6 +997,7 @@ static void colour_render(cvbs_stream_t *st, double e)
         lo_im         = lo_im * osc_dc - lo_re * osc_ds;
         lo_re         = next_re;
     }
+#endif
     /* O(1) zero-phase symmetric 7-tap running boxcar chroma LPF */
     float *const u_pad = st->cu, *const v_pad = st->cv;
     u_pad[0] = u_pad[1] = u_pad[2] = u_raw[0];
@@ -943,6 +1011,29 @@ static void colour_render(cvbs_stream_t *st, double e)
        of the boxcar and the pair average are folded in. */
     const float ku = 255.0f * 1.14673f * CVS_UV_GAIN / 14.0f, kv = 255.0f * 0.81312f * CVS_UV_GAIN / 14.0f;
     uint8_t *uv = st->uv;
+#if CVS_USE_NEON
+    /* 8 pairs per step: with E[j] = pad[2j], O[j] = pad[2j+1] (LD2), the pair at x = 2j sums
+       E[j] + 2 (O[j] + E[j+1] + O[j+1] + E[j+2] + O[j+2] + E[j+3]) + O[j+3]; cvs_u8 as +0.5, truncate, saturate. */
+    (void)usum; (void)vsum;
+    {
+        const float32x4_t vku = vdupq_n_f32(ku), vkv = vdupq_n_f32(kv), c128 = vdupq_n_f32(128.0f);
+        const float32x4_t h = vdupq_n_f32(0.5f), two = vdupq_n_f32(2.0f);
+#define CVS_BOX(pad, j) ({ float32x4x2_t a0 = vld2q_f32((pad) + 2 * (j)), a1 = vld2q_f32((pad) + 2 * (j) + 2), \
+                                a2 = vld2q_f32((pad) + 2 * (j) + 4), a3 = vld2q_f32((pad) + 2 * (j) + 6); \
+            float32x4_t in_ = vaddq_f32(vaddq_f32(vaddq_f32(a0.val[1], a1.val[0]), vaddq_f32(a1.val[1], a2.val[0])), \
+                                        vaddq_f32(a2.val[1], a3.val[0])); \
+            vfmaq_f32(vaddq_f32(a0.val[0], a3.val[1]), two, in_); })
+#define CVS_Q(k, sum) vqmovun_s32(vcvtq_s32_f32(vaddq_f32(vaddq_f32(c128, vmulq_f32(k, sum)), h)))
+        for (int j = 0; j < CVBS_STREAM_W / 2; j += 8) {
+            uint8x8x2_t w;
+            w.val[0] = vqmovn_u16(vcombine_u16(CVS_Q(vku, CVS_BOX(u_pad, j)), CVS_Q(vku, CVS_BOX(u_pad, j + 4))));
+            w.val[1] = vqmovn_u16(vcombine_u16(CVS_Q(vkv, CVS_BOX(v_pad, j)), CVS_Q(vkv, CVS_BOX(v_pad, j + 4))));
+            vst2_u8(uv + 2 * j, w);
+        }
+#undef CVS_BOX
+#undef CVS_Q
+    }
+#else
     for (int x = 0; x < CVBS_STREAM_W; x += 2) {
         float u2 = usum, v2 = vsum;
         usum += u_pad[x + 7] - u_pad[x];
@@ -952,6 +1043,7 @@ static void colour_render(cvbs_stream_t *st, double e)
         uv[x] = cvs_u8(128.0f + ku * u2);
         uv[x + 1] = cvs_u8(128.0f + kv * v2);
     }
+#endif
     st->uv_on = 1;
     st->s_colour_rows++;
 }
