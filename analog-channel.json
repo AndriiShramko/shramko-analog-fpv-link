@@ -10,6 +10,51 @@
      "colour": true,
      "entry": {
       "kind": "python",
+      "path": "analog-v0.5.3-alpha/v0.5.3/analog_cli.py",
+      "protocol": "menu-cli/1"
+     },
+     "features": [
+      "ours",
+      "session",
+      "pause",
+      "resume"
+     ],
+     "headline": "ANALOG in the goggles' own Select Aircraft menu, with Pause and Resume",
+     "limits": [
+      "Alpha: for the bench and for testing, never fly with it. Only DJI Goggles 3 on firmware 01.00.1600.",
+      "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
+      "While it runs, SELinux on the goggles is permissive: Temporary until power-off, Permanent at every power-on.",
+      "A Permanent started again with Resume ends when adb restarts on the goggles or their USB layout changes; the next power-on starts it again.",
+      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card.",
+      "Latency is not measured yet. Tested on one pair of goggles so far."
+     ],
+     "min_ggl_version": "1.7.1",
+     "modes": [
+      "temporary",
+      "permanent"
+     ],
+     "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.5.3-alpha",
+     "status": "recommended",
+     "status_text": "Alpha. Temporary: ANALOG is in Select Aircraft until you switch the goggles off. Permanent: it is there after every power-on; Pause gives DJI's screen and O4 back until Resume or the next power-on, and Remove takes it off.",
+     "version": "v0.5.3-alpha",
+     "writes": [
+      "/cache/upgrade_test/",
+      "/data/local/tmp/natartos_watchdog.state",
+      "/data/shramko-analog/",
+      "/data/tinkerglass/",
+      "/data/vendor/tinkerglass/",
+      "/mnt/media_rw/sdcard0/DCIM/",
+      "/vendor/tinkerglass/"
+     ],
+     "zip_sha256": "353f5c73f99653db5be635d791ed8f4f549773292365f5a72927bea47f419ecc",
+     "zip_size": 1739079,
+     "zip_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.5.3-alpha/analog-v0.5.3-alpha.zip"
+    },
+    {
+     "adb_version": "37.0.3-16887417",
+     "colour": true,
+     "entry": {
+      "kind": "python",
       "path": "analog-v0.5.2-alpha/v0.5.2/analog_cli.py",
       "protocol": "menu-cli/1"
      },
@@ -34,8 +79,8 @@
       "permanent"
      ],
      "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.5.2-alpha",
-     "status": "recommended",
-     "status_text": "Alpha. Temporary: ANALOG is in Select Aircraft until you switch the goggles off. Permanent: it is there after every power-on; Pause gives DJI's screen and O4 back until Resume or the next power-on, and Remove takes it off.",
+     "status": "old",
+     "status_text": "v0.5.3 replaces it: in Shramko Goggles Link, Clean up and Remove after a Temporary failed here once the goggles had been switched off. Keep this one only if v0.5.3 does not work for you.",
      "version": "v0.5.2-alpha",
      "writes": [
       "/cache/upgrade_test/",
@@ -158,7 +203,7 @@
    ]
   }
  ],
- "published": "2026-12-13T18:38:37Z",
- "serial": 2,
+ "published": "2026-12-14T12:14:03Z",
+ "serial": 3,
  "type": "shramko-analog-channel"
 }
