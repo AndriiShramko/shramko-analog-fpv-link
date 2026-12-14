@@ -893,6 +893,9 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
             st->inst_amp = amp;
             st->fsc_dphi = 0.0f;
             st->c_init = 1;
+#if CVS_AAMP
+            st->acc_amp = amp;
+#endif
         } else {
             st->inst_amp = 0.80f * st->inst_amp + 0.20f * amp;
             /* Advance PLL phasor by tracked crystal drift (rad/line) */
@@ -907,6 +910,18 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
                 st->pll_c = 0.45f * rot_c + 0.55f * u_re;
                 st->pll_s = 0.45f * rot_s + 0.55f * u_im;
             } else {
+#if CVS_AAMP
+                {   /* ACC amplitude: this burst projected on the predicted PLL direction (noise adds no bias). Only
+                       on gated lines near the PLL phase: in the V interval a few lines pass the amplitude test with
+                       sync-pulse energy in the window (gate 0, phase anywhere); ungated, clean bars read 1.02 at the
+                       top of the field. */
+                    const float r2 = rot_c * rot_c + rot_s * rot_s;
+                    if (gate && st->misses <= 2 && abs_err < 1.0f && r2 > 1e-12f) {
+                        const float pa = (u_re * rot_c + u_im * rot_s) / cvs_sqrtf(r2);
+                        st->acc_amp += CVS_AAMP_G * (pa - st->acc_amp);
+                    }
+                }
+#endif
                 if (abs_err < 1.0f) {
                     st->fsc_dphi += 0.08f * err;
                     if (st->fsc_dphi >  0.25f) st->fsc_dphi =  0.25f;
@@ -1000,6 +1015,9 @@ static void colour_render(cvbs_stream_t *st, double e)
     float shp = st->c_shp_d > 1e-9f ? st->c_shp_n / st->c_shp_d : 1.0f;
     if (shp < 0.8f) shp = 0.8f;
     if (shp > 1.6f) shp = 1.6f;
+#if CVS_AAMP
+    if (st->r7 & CVS_R7_AAMP) pll_amp_now = st->acc_amp;   /* CVS_AAMP: the projected burst amplitude (whole window) */
+#endif
     acc_mul = (pll_amp_now > 0.025f) ? (0.15f / (pll_amp_now * shp)) : 1.0f;
     /* colour lane 12.12: floor 0.85 -> CVS_ACC_MIN. Our burst on a standard 20 IRE synthetic signal reads 0.188 here,
        so AnalG3N's floor left ACC pinned and the saturation followed the VTX deviation; with the floor lowered the

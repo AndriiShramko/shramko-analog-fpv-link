@@ -18,6 +18,21 @@
 #define CVS_RESTART_FRAMES 2         /* a forward sample_index jump longer than this many frames is a full restart */
 #define CVS_HAS_BASE  1              /* internal indexes are relative to st->base (round 2) */
 
+/* CVS_AAMP (2026-12-14, DSP review chroma F3): ACC normalises the chroma by a separate burst amplitude instead of
+ * |pll|. Each valid burst line (one the PLL integrates, not a phase-jump line; gated, at most 2 misses, within 1 rad
+ * of the PLL) is projected on the PLL's predicted unit direction, and an IIR of gain CVS_AAMP_G (0.1) of that is the
+ * amplitude. Noise adds no bias to the projection, and it is not decayed on coasted lines (|pll| loses 7 % per coasted
+ * line through the V interval: clean bars read 1.035-1.042 in field row 0, 1.00 with this). The killer keeps |pll|.
+ * Gain 0.1, not 0.02: on s8_1 / s8_6 the burst amplitude follows the blank level (carrier offset; r 0.81 / 0.97) and
+ * moves 21-28 % within 11 ms; 0.02 lags it by 10.4 / 6.9 % rms, 0.1 by 3.4 / 1.9 %. Built only with -DCVS_AAMP=1
+ * (DAEMON_CFLAGS), so the default build is unchanged; then dec7 bit 512 (CVS_R7_AAMP) makes ACC
+ * use it. Not yet checked on a drone. */
+#ifndef CVS_AAMP
+#define CVS_AAMP 0
+#endif
+#ifndef CVS_AAMP_G
+#define CVS_AAMP_G 0.1f
+#endif
 struct cvbs_stream {
     /* configuration */
     cvbs_line_fn cb;
@@ -141,6 +156,9 @@ struct cvbs_stream {
     float    pll_c, pll_s, inst_amp, fsc_dphi;   /* burst PLL phasor (-U axis), |c| mean, crystal drift rad/line */
     float    c_sat, ref_c, ref_s, c_inv_span, click_rate;
     int32_t  uv_on;
+#if CVS_AAMP
+    float    acc_amp;                /* CVS_AAMP: burst amplitude for ACC (projection on the PLL direction, IIR) */
+#endif
     uint64_t s_colour_rows;          /* rows delivered with uv_on = 1 */
     uint8_t  uv[CVBS_STREAM_W];
     float    cx[CVS_SPAN_MAX + 8];   /* raw samples of the active span */
@@ -195,6 +213,7 @@ extern uint32_t cvbs_stream_colour;
 #define CVS_OWNLVL 0
 #endif
 #define CVS_R7_OWNLVL  0x80u
+#define CVS_R7_AAMP    0x200u        /* CVS_AAMP builds: ACC from the projected burst amplitude (see above) */
 #ifndef CVS_OWN_K
 #define CVS_OWN_K 0.5f
 #endif
