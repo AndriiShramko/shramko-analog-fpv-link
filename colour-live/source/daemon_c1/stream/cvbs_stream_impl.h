@@ -180,6 +180,22 @@ extern uint32_t cvbs_stream_colour;
  *                  is known only to some us (the hook's time model AP_PH_FLAG_TM measures a DMA writer stall from
  *                  pointer readings) then costs no H loss and no V drop (replay numbers: research/bars-2026-12-11). */
 #define CVS_R7_GAPW    0x40u
+/* round 10 (sync review, 2026-12-14):
+ *   CVS_R7_OWNLVL: own-level slicer. On a clean line (sync height in range, no clicks, H edge within 2 samples of the
+ *                  prediction) the slicer level moves CVS_OWN_K (0.5) of the way to this line's own porch minus half the
+ *                  median sync height, instead of 1/n (n up to 64). The 1/64 follower lags a carrier/level wander
+ *                  (s8_1: ~0.15 rad p-p near 90 Hz) and each falling edge then moves by the level error / edge slope.
+ *                  Synthetic NTSC, 0.1 s, seeds 1-2, with FLY, line-start rms in samples: wander 14.5 dB 1.47 -> 0.14,
+ *                  wander 7 dB 1.52 -> 0.34; flat 7 dB 0.21 -> 0.26 (the cost), flat 4-5 dB unchanged. Ungated it
+ *                  hurts at 4 dB, so the gate stays. Built only with -DCVS_OWNLVL=1 (DAEMON_CFLAGS), so the default
+ *                  build stays byte-equal to SHA256SUMS.txt; then dec7 bit 128 turns it on. Not yet checked on a drone. */
+#ifndef CVS_OWNLVL
+#define CVS_OWNLVL 0
+#endif
+#define CVS_R7_OWNLVL  0x80u
+#ifndef CVS_OWN_K
+#define CVS_OWN_K 0.5f
+#endif
 #ifndef CVS_FLY_N
 #define CVS_FLY_N 4
 #endif

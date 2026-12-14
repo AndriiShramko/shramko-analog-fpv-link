@@ -1158,6 +1158,12 @@ static void do_line(cvbs_stream_t *st)
            samples, so a per-line threshold shows up as horizontal jitter. Jump once, then follow slowly. */
         float t = lb_m - 0.5f * sh_m;
         if (st->thr_jump) { st->thr = t; st->thr_jump = 0; st->thr_n = 1; }
+#if CVS_OWNLVL
+        else if ((st->r7 & CVS_R7_OWNLVL) && gate && clicks == 0 && st->edge_small) {
+            /* r10 OWNLVL: a clean line pulls the level toward its own porch (see cvbs_stream_impl.h) */
+            st->thr += CVS_OWN_K * ((por - 0.5f * sh_m) - st->thr);
+        }
+#endif
         else { if (st->thr_n < 64) st->thr_n++; st->thr += (t - st->thr) / (float)st->thr_n; }
         st->thrS = iround((double)st->thr * (double)st->W);
 #if CVS_CLICK & 2
