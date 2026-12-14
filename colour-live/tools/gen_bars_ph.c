@@ -18,12 +18,17 @@
  *
  * usage: gen_bars_ph out.ph [--secs 6] [--pan 30] [--stall none|hidden|tm] [--stall-rate 17.5] [--stall-min-ms 1]
  *        [--stall-max-ms 14] [--tm-err-us 16] [--cgaps 11] [--seed N] [--img scene.pgm] [--full] [--cbars]
+ *        [--burst-at 5.3] [--burst-rise 0]
  * Colour lane (2026-12-12): --full writes 15.36 MS/s records (no D2 pair average, flags without 0x80), as the hook
  * does without D2; --cbars draws 75 % colour bars (white, yellow, cyan, green, magenta, red, blue, black) over the
  * whole active line (no truth code), a grey ramp in field lines 190-262 (must stay grey), and the NTSC colour burst
  * (40 IRE p-p at 180 deg, 5.3-7.8 us after the sync edge) on every line outside the V interval. Chroma uses the
  * standard U = 0.492 (B-Y), V = 0.877 (R-Y), fsc = 315/88 MHz on the same clock as H (227.5 cycles per line) and is
  * added after the 4-sample luma smoothing. Scale: blank 0, white 0.7 (1 IRE = 0.007: setup 0.05, burst amplitude 0.14 = 20 IRE, chroma 0.65 x U, V as luma).
+ * --burst-at T moves the burst to T .. T + 2.5 us (50 % points); --burst-rise R gives it raised-cosine edges R us long
+ * (0-100 %, 10-90 % = 0.59 R). The default (5.3, 0) is the hard gate above, byte for byte. A real camera through the
+ * VTX (demod/data s8_1, s8_6, in cvbs_stream.c's coordinates) looks like --burst-at 5.6 --burst-rise 0.5: rise
+ * 5.45-5.8 us, flat 5.85-7.8, fall 7.85-8.3.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,7 +51,8 @@ static uint64_t g_rng = 88172645463325252ull;
 static double urand(void) { g_rng ^= g_rng << 13; g_rng ^= g_rng >> 7; g_rng ^= g_rng << 17; return (double)(g_rng >> 11) / 9007199254740992.0; }
 static uint8_t *g_img; static int g_iw, g_ih;
 static int g_cbars, g_full;
-static double g_cu, g_cv; static int g_bu;   /* --cbars: this sample's U, V (level units) and burst flag, set by level() */
+static double g_cu, g_cv, g_bu;   /* --cbars: this sample's U, V (level units) and burst envelope 0..1, set by level() */
+static double g_b0 = 5.3, g_br;   /* --burst-at: burst start (50 %, us after the sync edge), --burst-rise: edge length */
 
 static int htype(int h)   /* NTSC half-line type: 0 normal, 1 equalising, 2 broad */
 {
@@ -68,7 +74,12 @@ static double level(double t_us)
     double x = u + ((h & 1) ? 0.5 * g_tl : 0.0);
     int n = h / 2 + 1;                                                  /* frame line 1..525 */
     if (!(h & 1) && x < 4.7) return -0.3;
-    if (g_cbars && x >= 5.3 && x < 7.8) { g_bu = 1; return 0.0; }
+    if (g_cbars && g_br <= 0.0 && x >= g_b0 && x < g_b0 + 2.5) { g_bu = 1.0; return 0.0; }
+    if (g_cbars && g_br > 0.0 && x >= g_b0 - 0.5 * g_br && x < g_b0 + 2.5 + 0.5 * g_br) {   /* raised-cosine edges */
+        double a = (x - (g_b0 - 0.5 * g_br)) / g_br, b = (g_b0 + 2.5 + 0.5 * g_br - x) / g_br, m = a < b ? a : b;
+        g_bu = m >= 1.0 ? 1.0 : 0.5 - 0.5 * cos(3.141592653589793 * m);
+        return 0.0;
+    }
     if (n < 20 || (n > 262 && n < 283) || x < 10.5 || x >= 62.0) return 0.0;
     int64_t fh = hi - (hi % (HLF / 2) + HLF / 2) % (HLF / 2);           /* half-line index of the field start */
     int64_t fno = fh / (HLF / 2);                                       /* field number from the stream start */
@@ -112,12 +123,12 @@ static double level(double t_us)
 static double g_sm[4];
 static double video(double t_us, uint64_t s)
 {
-    g_cu = g_cv = 0.0; g_bu = 0;
+    g_cu = g_cv = 0.0; g_bu = 0.0;
     g_sm[s & 3] = level(t_us);
     double y = 0.25 * (g_sm[0] + g_sm[1] + g_sm[2] + g_sm[3]);
     if (g_cbars) {                     /* chroma after the luma smoothing; burst on the -U axis */
         double w = 6.283185307179586 * (315.0 / 88.0) * t_us;
-        y += g_bu ? -0.14 * sin(w) : g_cu * sin(w) + g_cv * cos(w);
+        y += g_bu > 0.0 ? -0.14 * g_bu * sin(w) : g_cu * sin(w) + g_cv * cos(w);
     }
     return y;
 }
@@ -150,6 +161,8 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--seed") && v) { g_rng ^= (uint64_t)atoll(v) * 0x9E3779B97F4A7C15ull; i++; }
         else if (!strcmp(a, "--full")) g_full = 1;
         else if (!strcmp(a, "--cbars")) g_cbars = 1;
+        else if (!strcmp(a, "--burst-at") && v) { g_b0 = atof(v); i++; }
+        else if (!strcmp(a, "--burst-rise") && v) { g_br = atof(v); i++; }
         else if (!strcmp(a, "--img") && v) { g_img = read_pgm(v, &g_iw, &g_ih); if (!g_img) { fprintf(stderr, "bad pgm %s\n", v); return 2; } i++; }
         else if (a[0] == '-' && a[1] == '-') { fprintf(stderr, "unknown or incomplete option %s\n", a); return 2; }
         else out = a;

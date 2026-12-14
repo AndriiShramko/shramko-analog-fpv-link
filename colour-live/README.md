@@ -32,10 +32,14 @@ From AnalG3N v9.1 `sdr/fm_cvbs_demod.c` (commit `2365b05`):
 NTSC only. Their notice stands above every ported block in `source/daemon_c1/stream/cvbs_stream.c`. I did not take
 v9.2.0's 280-line segment lock.
 
-My two changes, both measured on standard bars:
+My changes, all measured on standard bars (the last one also on recordings):
 - **ACC floor** 0.85 -> 0.25 (`CVS_ACC_MIN`). Our burst level sits above AnalG3N's nominal, so with their floor the
   saturation followed the VTX deviation instead of the colour-to-burst ratio.
-- **Gain** `CVS_UV_GAIN` 1.285. With it, 75 % bars with a 20 IRE burst decode at BT.601 nominal.
+- **Gain** `CVS_UV_GAIN` 1.272 (was 1.285). With it, 75 % bars with a 20 IRE burst decode at BT.601 nominal.
+- **ACC from the burst's flat top** (14 December 2026). On s8_1 / s8_6 the burst sits 5.55-8.05 us after the
+  decoder's sync edge (50 % points, 0.3 us edges), so the 5.3-7.8 us window read it 12-14 % low and ACC made real
+  colour 14-16 % too saturated. ACC now scales by the flat top (5.8-7.6 us) through a coherent ratio that is 1 on
+  noise; the burst PLL, its phase, the colour killer and `c_sat` still use 5.3-7.8 us and behave as before.
 
 | Part | File (diff against `release/v0.3.1/source/`) |
 |---|---|
@@ -50,13 +54,14 @@ My two changes, both measured on standard bars:
 
 | Check | Result |
 |---|---|
-| 75 % bars (`tools/gen_bars_ph --full --cbars`, `tools/bars_check.py`) | median hue error 0.5 deg, saturation 1.00; grey ramp stays grey (max 3 codes) |
-| Recorded s8_1 / s8_6 against `demod/dsp/chroma/chroma.py` (`tools/compare_chroma.py`) | hue +0.3 / -0.3 deg |
+| 75 % bars (`tools/gen_bars_ph --full --cbars`, `tools/bars_check.py`) | median hue error 0.6 deg, saturation 1.00; grey ramp stays grey (max 3 codes) |
+| The same with the burst of a real camera (`--burst-at 5.6 --burst-rise 0.5`) | median hue error 0.2 deg, saturation 1.00 (1.13 before the flat-top fix) |
+| Recorded s8_1 / s8_6 against `demod/dsp/chroma/chroma.py` (`tools/compare_chroma.py`) | hue +0.3 / +0.4 deg (`--dec7 26 --repeat 4 --period 167936`) |
 | Switch off | output identical to v0.3.1 on four drone captures; the decoder suite passes 53 of 53 |
 | Writer | `test_plane_host` passes; `tools/uv_frame_check.c` builds an aligned NV12 frame from a shm pulled off the goggles |
 
-On the s8 recordings chroma.py gives 3.7x our saturation. That is its scale: it maps 1.5 x burst to full scale
-(128 +- 255).
+On the s8 recordings chroma.py gives about 4.3x our saturation (3.7x before the flat-top ACC). That is its scale: it
+maps 1.5 x burst to full scale (128 +- 255).
 
 **On Goggles 3** (replay, `--realtime`, writer `--fsync`, 20 s per variant):
 

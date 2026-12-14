@@ -135,6 +135,8 @@ struct cvbs_stream {
     uint64_t sc_p, sc_q;             /* subcarrier advance per sample = 2 pi sc_p / sc_q (exact, integer modulo) */
     double   w_sc;                   /* 2 pi sc_p / sc_q */
     int32_t  cb0, cb1;               /* burst window from floor(edge), samples (5.3 .. 7.8 us) */
+    int32_t  ca0, ca1;               /* its flat top, the burst amplitude window for ACC, samples (5.8 .. 7.625 us) */
+    float    c_shp_n, c_shp_d;       /* flat-top / whole-window burst ratio for ACC: IIR of Re(f c*) and of |c|^2 */
     int32_t  c_init, c_active, c_use;   /* burst PLL acquired; killer open; this line gets colour */
     float    pll_c, pll_s, inst_amp, fsc_dphi;   /* burst PLL phasor (-U axis), |c| mean, crystal drift rad/line */
     float    c_sat, ref_c, ref_s, c_inv_span, click_rate;

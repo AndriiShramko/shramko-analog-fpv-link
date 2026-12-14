@@ -731,8 +731,11 @@ static void render(cvbs_stream_t *st, double e, float lb, float sh)
 #define CVS_HALF_PI_F 1.57079632679489661923f
 #define CVS_TWO_PI_D  6.283185307179586476925286766559
 #ifndef CVS_UV_GAIN
-#define CVS_UV_GAIN 1.285f   /* extra chroma gain on top of AnalG3N's: 75 % NTSC colour bars with a 20 IRE burst
-                                (gen_bars_ph --full --cbars) decode at BT.601 nominal saturation (bars_check.py) */
+#define CVS_UV_GAIN 1.272f   /* extra chroma gain on top of AnalG3N's: 75 % NTSC colour bars with a 20 IRE burst
+                                (gen_bars_ph --full --cbars) decode at BT.601 nominal saturation (bars_check.py).
+                                2026-12-14: 1.285 -> 1.272 with the flat-top burst amplitude (colour_init): the old
+                                38-sample window read the hard-gated synthetic burst 1.0 % high (2 fsc image), the
+                                28-sample one does not; the same 1.00 with --burst-rise 0.5 and --burst-at 5.6 */
 #endif
 #ifndef CVS_ACC_MIN
 #define CVS_ACC_MIN 0.25f    /* ACC floor (AnalG3N: 0.85), see the ACC block */
@@ -822,6 +825,16 @@ static void colour_init(cvbs_stream_t *st)
     st->w_sc = CVS_TWO_PI_D * (double)st->sc_p / (double)st->sc_q;
     st->cb0 = (int32_t)(5.3 * st->us);
     st->cb1 = (int32_t)(7.8 * st->us);
+    /* 2026-12-14: ACC takes the burst amplitude of its flat top. On s8_1 / s8_6 (demod/data) the burst, in this
+       decoder's own coordinates (from floor(edge)), has its 50 % points at 5.55 and 8.05 us with 0.3 us edges (10-90),
+       so the 5.3 .. 7.8 window read it 12-14 % low and ACC (0.15 / pll_amp) over-saturated real colour by 14-16 %.
+       gen_bars_ph's hard 5.3 .. 7.8 gate hid it. ca0 .. ca1 = 89 .. 117 at 15.36 MS/s lies inside the flat top of both
+       the measured burst and a nominal 5.3 .. 7.8 one with 0.3 us edges; 28 samples = 13.05 half subcarrier cycles
+       (the 2 fsc image of the correlation nearly cancels). Only ACC uses it, through the coherent ratio c_shp (see
+       colour_burst): the PLL phase, its amplitude, the killer and c_sat keep the whole window as before, so cb_mid
+       in colour_render is unchanged and the killer behaves the same on noise. */
+    st->ca0 = (int32_t)(5.8 * st->us);
+    st->ca1 = (int32_t)(7.625 * st->us);
     uv_grey(st);
 }
 
@@ -839,20 +852,28 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
     st->c_inv_span = inv_video_span;
     /* Ported from AnalG3N v9.1 sdr/fm_cvbs_demod.c (c) AnalG3N contributors (yi5), GPL-3.0-or-later */
     const double w_sc_d = st->w_sc;
+    /* three runs of one loop: cb0 .. ca0, the flat top ca0 .. ca1 (its own sums, for ACC), ca1 .. cb1 */
     const uint64_t k0 = fe + (uint64_t)st->cb0, k1 = fe + (uint64_t)st->cb1;
-    float acc_c = 0.0f, acc_s = 0.0f;
+    const uint64_t kb[4] = { k0, fe + (uint64_t)st->ca0, fe + (uint64_t)st->ca1, k1 };
+    float acc_c = 0.0f, acc_s = 0.0f, fa_c = 0.0f, fa_s = 0.0f;
     int cn = 0;
     double ph0 = sc_phase(st, st->base + k0);
     float c_osc = (float)cvs_cos_d(ph0), s_osc = (float)cvs_sin_d(ph0);
     float c_stp = (float)cvs_cos_d(w_sc_d), s_stp = (float)cvs_sin_d(w_sc_d);
-    for (uint64_t k = k0; k < k1; k++) {
-        float v = ((float)(int32_t)(PRE(st, k) - PRE(st, k - 1u)) - blank) * inv_video_span;
-        acc_c += v * c_osc;
-        acc_s += v * s_osc;
-        float nc_ = c_osc * c_stp - s_osc * s_stp;
-        s_osc = c_osc * s_stp + s_osc * c_stp;
-        c_osc = nc_;
-        cn++;
+    for (int r = 0; r < 3; r++) {
+        float r_c = 0.0f, r_s = 0.0f;
+        for (uint64_t k = kb[r]; k < kb[r + 1]; k++) {
+            float v = ((float)(int32_t)(PRE(st, k) - PRE(st, k - 1u)) - blank) * inv_video_span;
+            r_c += v * c_osc;
+            r_s += v * s_osc;
+            float nc_ = c_osc * c_stp - s_osc * s_stp;
+            s_osc = c_osc * s_stp + s_osc * c_stp;
+            c_osc = nc_;
+            cn++;
+        }
+        if (r == 1) { fa_c = r_c; fa_s = r_s; }
+        acc_c += r_c;
+        acc_s += r_s;
     }
     if (cn <= 8) return;
     /* 2 * mean(v * exp(-j * ph)) = (c_re, c_im) */
@@ -860,6 +881,12 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
     float c_im = (-2.0f * acc_s) / (float)cn;
     float amp = cvs_sqrtf(c_re * c_re + c_im * c_im);
     if (amp > 0.022f && amp < 0.65f) {
+        /* flat-top / whole-window ratio for ACC only, coherent: E[Re(f c*)] / E[|c|^2]. On a real burst it is the
+           envelope loss of the whole window (s8_1 / s8_6: 1.14); on noise alone it is 1 (f is part of c), so the PLL,
+           the killer and c_sat keep AnalG3N's whole-window amplitude and behave exactly as before. */
+        const float na = (float)(st->ca1 - st->ca0), f_re = (2.0f * fa_c) / na, f_im = (-2.0f * fa_s) / na;
+        st->c_shp_n += 0.03125f * ((f_re * c_re + f_im * c_im) - st->c_shp_n);
+        st->c_shp_d += 0.03125f * ((c_re * c_re + c_im * c_im) - st->c_shp_d);
         if (!st->c_init) {
             st->pll_c = c_re;
             st->pll_s = c_im;
@@ -969,7 +996,11 @@ static void colour_render(cvbs_stream_t *st, double e)
     float acc_mul = 1.0f;
 #if CVS_ACC_NTSC
     /* Automatic Color Control (ACC): normalize chroma gain by measured burst amplitude (nominal 0.15 of 100-IRE span) */
-    acc_mul = (pll_amp_now > 0.025f) ? (0.15f / pll_amp_now) : 1.0f;
+    /* 2026-12-14: the burst amplitude of the flat top (colour_burst's c_shp ratio, 1 on noise, clamped 0.8 .. 1.6) */
+    float shp = st->c_shp_d > 1e-9f ? st->c_shp_n / st->c_shp_d : 1.0f;
+    if (shp < 0.8f) shp = 0.8f;
+    if (shp > 1.6f) shp = 1.6f;
+    acc_mul = (pll_amp_now > 0.025f) ? (0.15f / (pll_amp_now * shp)) : 1.0f;
     /* colour lane 12.12: floor 0.85 -> CVS_ACC_MIN. Our burst on a standard 20 IRE synthetic signal reads 0.188 here,
        so AnalG3N's floor left ACC pinned and the saturation followed the VTX deviation; with the floor lowered the
        chroma is normalised by the burst, so saturation = chroma / burst ratio (research/colour-live-2026-12-12). */
