@@ -1,0 +1,3 @@
+# Keep every file byte for byte (LF): Git for Windows with core.autocrlf=true would give the bash scripts CRLF,
+# which bash cannot run, and SHA256SUMS.txt names with a trailing CR.
+* -text
