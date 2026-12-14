@@ -80,6 +80,15 @@
 #else
 #define CVS_X_HOT 0
 #endif
+#ifndef CVS_LUMA_FIR_NEON
+#define CVS_LUMA_FIR_NEON 1  /* r10 luma FIR: 1 = NEON taps loop on aarch64 (same bytes as the scalar loop), 0 = scalar */
+#endif
+#if (CVS_LUMA_FIR + 0) && (CVS_LUMA_FIR_NEON + 0) && defined(__aarch64__)
+#include <arm_neon.h>
+#define CVS_LU_NEON 1
+#else
+#define CVS_LU_NEON 0
+#endif
 #ifndef CVS_DESPIKE_RAD
 #define CVS_DESPIKE_RAD 1.45 /* 59 codes at 127 per pi (49 / 73 = 1.2 / 1.8 rad) */
 #endif
@@ -147,6 +156,14 @@ static float median_small(float *a, int n)
     return a[n / 2];
 }
 
+#if (CVS_LUMA_FIR + 0)
+/* r10 luma FIR (CVS_R7_LUMAFIR): on only at 15.36 MS/s, the one rate its taps were designed for. At any other rate
+   (D2 7.68 MS/s, 30.72) render() keeps the old 8 MHz boxcar + half-subcarrier comb. */
+static inline int lu_on(const cvbs_stream_t *st) { return (st->r7 & CVS_R7_LUMAFIR) && st->fs_hz == 15360000u; }
+/* filtered samples per line: pixel 639 sits below 3 + 639 * step from the first, and reads one sample after it */
+static inline int32_t lu_n(const cvbs_stream_t *st) { return (int32_t)(639.0 * st->step) + 6; }
+#endif
+
 static void set_std(cvbs_stream_t *st, int pal)
 {
     const double us = st->us, fs = (double)st->fs_hz;
@@ -185,6 +202,15 @@ static void set_line_offsets(cvbs_stream_t *st)
     /* last sample index (relative to floor(edge)) that the line event reads, +1 */
     int32_t r_render = (int32_t)(st->act0 - st->half) + st->span + (st->vlen - st->vh - 1) + 1;
     int32_t t = r_render;
+#if (CVS_LUMA_FIR + 0)
+    if (st->fs_hz == 15360000u) {   /* render_fir's last sample is i0 + n - 1 + K with i0 <= floor(e) + (int)act0 - 1.
+                                       At 15.36 MS/s r_fir is 1 (NTSC) / 0 (PAL) below r_render, so t does not change
+                                       (no line delay, and the same with the bit off); kept as a guard. Not r7-gated:
+                                       base_init calls this before it reads cvbs_stream_r7. */
+        int32_t r_fir = (int32_t)st->act0 + lu_n(st) + CVS_LU_K - 1;
+        if (r_fir > t) t = r_fir;
+    }
+#endif
     if (st->ce > t) t = st->ce;
     if (st->vb1 > t) t = st->vb1;
     if (st->o_por1 > t) t = st->o_por1;
@@ -691,8 +717,89 @@ static void v_half(cvbs_stream_t *st, int64_t half_abs, int broad)
     if (st->vrun == V_RUN) v_event(st, st->vrun_start, 0);
 }
 
+#if (CVS_LUMA_FIR + 0)
+/* r10 luma FIR, 13 taps, symmetric, Q15, the outer taps pre-doubled: h[0] centre, h[t] = 2 * tap(+-t), so that
+   y = h0 * x + sum_t h[t] * (x(-t) + x(+t)) / 2. Noise-weighted design S_K6_fp1.4 (DSP review 2026-12-14), DC gain
+   (7596 + 13311 + 8748 + 3865 + 559 - 714 - 597) / 32768 = 1 exactly. */
+static const int16_t lu_h[CVS_LU_K + 1] = { 7596, 13311, 8748, 3865, 559, -714, -597 };
+#if !CVS_LU_NEON
+/* round(a * b / 2^15) as AArch64 SQRDMULH computes it; |a| <= 127 * 64 here, so it never saturates */
+static inline int32_t lu_mul(int32_t a, int32_t b) { return (2 * a * b + 0x8000) >> 16; }
+#endif
+
+/* Luma of one line through the 13-tap FIR. Fixed point: x = clamped code * 64 (int16), y = FIR(x) (int16, codes * 64),
+   pixel = lerp(y) at the same pixel grid as render(). Bounds: |x| <= 8128, sum |h| / 32768 < 1.1, so y and the
+   accumulation fit int16 with no saturation; the pair (x(-t) + x(+t)) / 2 is exact (x is a multiple of 64). The NEON
+   loop (SQRDMULH, SHADD, ADD) therefore gives the same bytes as the scalar one. The filter is zero-phase: pixel x is
+   the luma at e + act0 + x * step, where colour_render samples its chroma. The old boxcar averaged codes k-1 and k, so
+   its luma sat half a sample (0.4 px) later; the FIR picture is 0.4 px left of the old one. Last sample read:
+   i0 + n + 5, which set_line_offsets covers (no added line delay). */
+static void render_fir(cvbs_stream_t *st, double e, float lb, float sh)
+{
+    const int K = CVS_LU_K;
+    const int64_t i0 = ifl(e + st->act0) - 2;            /* lu_y[j] = filtered sample at i0 + j */
+    const int32_t n = lu_n(st);
+    const int32_t n8 = (n + 7) & ~7;                      /* NEON blocks of 8; lu_x is zero past the last real sample */
+    int16_t *xb = st->lu_x;                               /* xb[m] = code(i0 - K + m) * 64 */
+    const int32_t nx = n + 2 * K;
+    int32_t m = 0;
+#if CVS_LU_NEON
+    const uint32_t r0 = (uint32_t)(uint64_t)(i0 - K - 1) & CVS_MASK;
+    if (r0 + (uint32_t)nx + 1u <= CVS_RING) {            /* no ring wrap: 8 codes per step from the prefix sums */
+        const uint32_t *p = st->pre + r0;
+        for (; m + 8 <= nx; m += 8) {
+            const uint32x4_t a = vsubq_u32(vld1q_u32(p + m + 1), vld1q_u32(p + m));
+            const uint32x4_t b = vsubq_u32(vld1q_u32(p + m + 5), vld1q_u32(p + m + 4));
+            /* low 16 bits << 6 == (int16_t)(code * 64), as the scalar loop below */
+            vst1q_s16(xb + m, vshlq_n_s16(vreinterpretq_s16_u16(vcombine_u16(vmovn_u32(a), vmovn_u32(b))), 6));
+        }
+    }
+#endif
+    uint32_t pp = PRE(st, (uint64_t)(i0 - K - 1 + m));
+    for (; m < nx; m++) {
+        const uint32_t pc = PRE(st, (uint64_t)(i0 - K + m));
+        xb[m] = (int16_t)((int32_t)(pc - pp) * 64);
+        pp = pc;
+    }
+    for (m = nx; m < n8 + 2 * K; m++) xb[m] = 0;
+    const int16_t *x = xb + K;
+    int16_t *y = st->lu_y;
+#if CVS_LU_NEON
+    for (int32_t j = 0; j < n8; j += 8) {
+        int16x8_t acc = vqrdmulhq_n_s16(vld1q_s16(x + j), lu_h[0]);
+        for (int t = 1; t <= K; t++)
+            acc = vaddq_s16(acc, vqrdmulhq_n_s16(vhaddq_s16(vld1q_s16(x + j - t), vld1q_s16(x + j + t)), lu_h[t]));
+        vst1q_s16(y + j, acc);
+    }
+#else
+    for (int32_t j = 0; j < n; j++) {
+        int32_t acc = lu_mul(x[j], lu_h[0]);
+        for (int t = 1; t <= K; t++) acc += lu_mul((x[j - t] + x[j + t]) >> 1, lu_h[t]);
+        y[j] = (int16_t)acc;
+    }
+#endif
+    /* pixel = (y / 64 - lb) * 102 / sh, rounded, clamped: c in codes * 2^22, G = gain * 2^16 */
+    const double gain = 102.0 / (double)sh;
+    const int64_t G = (int64_t)(gain * 65536.0 + 0.5);
+    const int64_t LB = (int64_t)((double)lb * 64.0 * 65536.0 + ((double)lb >= 0 ? 0.5 : -0.5));
+    const int32_t Sq = st->step_q;
+    int32_t pq = (int32_t)((e + st->act0 - (double)i0) * 65536.0 + 0.5);
+    uint8_t *dst = st->line;
+    for (int xx = 0; xx < CVBS_STREAM_W; xx++, pq += Sq) {
+        const int32_t i = pq >> 16, f = pq & 0xffff;
+        const int32_t c = y[i] * 65536 + f * (y[i + 1] - y[i]);   /* |y| < 2^14: fits int32 */
+        int64_t v = (((int64_t)c - LB) * G + ((int64_t)1 << 37)) >> 38;
+        v = v < 0 ? 0 : (v > 255 ? 255 : v);
+        dst[xx] = (uint8_t)v;
+    }
+}
+#endif
+
 static void render(cvbs_stream_t *st, double e, float lb, float sh)
 {
+#if (CVS_LUMA_FIR + 0)
+    if (lu_on(st)) { render_fir(st, e, lb, sh); return; }
+#endif
     const int64_t i0 = ifl(e + st->act0 - st->half) - 1;
     const int32_t span = st->span;
     const uint64_t o_hi = (uint64_t)(st->vlen - st->vh - 1), o_lo = (uint64_t)st->vh + 1u;

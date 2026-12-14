@@ -17,6 +17,10 @@
 #define CVS_SPAN_MAX  2048           /* render span (samples) of one active line */
 #define CVS_RESTART_FRAMES 2         /* a forward sample_index jump longer than this many frames is a full restart */
 #define CVS_HAS_BASE  1              /* internal indexes are relative to st->base (round 2) */
+#ifndef CVS_LUMA_FIR
+#define CVS_LUMA_FIR  0              /* r10: 13-tap luma FIR at 15.36 MS/s, see CVS_R7_LUMAFIR below */
+#endif
+#define CVS_LU_K      6              /* luma FIR half length (13 taps) */
 
 /* CVS_AAMP (2026-12-14, DSP review chroma F3): ACC normalises the chroma by a separate burst amplitude instead of
  * |pll|. Each valid burst line (one the PLL integrates, not a phase-jump line; gated, at most 2 misses, within 1 rad
@@ -174,6 +178,11 @@ struct cvbs_stream {
     uint8_t  uv[CVBS_STREAM_W];
     float    cx[CVS_SPAN_MAX + 8];   /* raw samples of the active span */
     float    cu[CVBS_STREAM_W + 6], cv[CVBS_STREAM_W + 6];
+#if (CVS_LUMA_FIR + 0)
+    /* round 10 luma FIR (CVS_R7_LUMAFIR; appended, only in -DCVS_LUMA_FIR=1 builds) */
+    int16_t  lu_x[CVS_SPAN_MAX + 2 * CVS_LU_K + 8];   /* input: clamped codes * 64, CVS_LU_K samples of margin each side */
+    int16_t  lu_y[CVS_SPAN_MAX + 8];                  /* output, codes * 64 */
+#endif
 };
 /* colour switch (2026-12-12): 1 = NTSC chroma stage (uv[] above); 0 = off, the decoder of round 9 byte for byte */
 extern uint32_t cvbs_stream_colour;
@@ -228,6 +237,22 @@ extern uint32_t cvbs_stream_colour;
 #ifndef CVS_OWN_K
 #define CVS_OWN_K 0.5f
 #endif
+/* round 10 (DSP review 2026-12-14, luma filter: latency F1 + fm F2 + robust F4):
+ *   CVS_R7_LUMAFIR: render() filters the luma with a 13-tap symmetric FIR at the sample rate and takes one linear
+ *                  interpolation per pixel, instead of the 2-sample (8 MHz) boxcar plus the half-subcarrier comb (three
+ *                  interpolations per pixel). The old filter's -3 dB point is ~1.2 MHz and its 4-6 MHz sidelobe passes
+ *                  the strongest part of the FM noise (it rises with frequency); the FIR (noise-weighted design
+ *                  S_K6_fp1.4, DC gain 1) is equal or slightly higher up to 2 MHz and rejects 4-6 MHz to ~0.006.
+ *                  Synthetic NTSC gray (gen_iq seed 7, 0.1 s, dec7 26 vs 282), flat-field rms against each filter's own
+ *                  C/N 40 decode: 8 dB 10.81 -> 8.77 codes, 10 dB 8.33 -> 6.79, 12 dB 6.53 -> 5.37, 14.5 dB 4.87 -> 4.02;
+ *                  pixels > 20 codes off: 8 dB 5.67 % -> 2.01 %, 10 dB 1.47 % -> 0.21 %. Edges (same 1546, C/N 40):
+ *                  10-90 % rise 324 -> 307 ns, overshoot 1.0 -> 1.6 % mean. The FIR is zero-phase, so the luma moves
+ *                  0.4 px left (to where the chroma is sampled). Same rows, sample indexes and line-event time; the
+ *                  chroma (uv) is byte-identical (colour_render reads the prefix sums itself).
+ *                  Taps exist for 15.36 MS/s only: at any other rate (D2 7.68 MS/s included) the bit does nothing and
+ *                  the old filter runs. Built only with -DCVS_LUMA_FIR=1 (DAEMON_CFLAGS), so the default build stays
+ *                  byte-equal to SHA256SUMS.txt; then dec7 bit 256 turns it on. Not yet checked on a drone. */
+#define CVS_R7_LUMAFIR 0x100u
 #ifndef CVS_FLY_N
 #define CVS_FLY_N 4
 #endif
