@@ -49,6 +49,8 @@ CORES0=$(A shell "ls /blackbox/system/coredump/ 2>/dev/null | wc -l" | tr -d '\r
 fr=$(A shell "df /data | tail -1" | tr -d '\r' | awk '{ print $4 }')
 [ "${fr:-0}" -gt 60000 ] 2>/dev/null || { say "STOP: /data free ${fr:-?} KB < 60000 KB"; exit 3; }
 A shell "pidof nb_daemon_scalar nb_daemon_neon" | tr -d '\r' | grep -q . && { say "STOP: an nb_daemon is already running"; exit 3; }
+w=$(A shell "touch $SHM && rm -f $SHM && echo ok" | tr -d '\r')
+[ "$w" = ok ] || { say "STOP: cannot create $SHM on the goggles (adb shell without root?): $w"; exit 3; }
 
 cleanup() { local rc=$?; trap - EXIT INT TERM
   # pidof matches the program name only (pkill -f would also match this very shell's command line)
