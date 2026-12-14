@@ -169,6 +169,57 @@ def test_decim2_loses_saturation(bars_decode):
     assert 0.70 < np.nanmean(srat[1:7]) < 0.82  # report: 0.756
 
 
+def _decode_P(sig, fs):
+    """Same chain as _decode but returns the raw phasor array P and burst R, so a
+    test can post-scale P (e.g. apply the D2 cos-droop gain) before scoring."""
+    h, _, _ = C.detect_h(sig, fs)
+    w, _ = C.fit_subcarrier(sig, h, fs, C.FSC_NTSC, ppm_span=80.0)
+    _, phi, R = C.measure_burst(sig, h, w, fs)
+    return C.demod_chroma(sig, h, w, C.phase_ref(phi), fs), R
+
+
+# The cos droop the 2-sample average (fmk_decim2) puts on the subcarrier, and the
+# single scalar that undoes it.  The average acts on the FULL-rate stream
+# (FS = 15.36 MS/s), so the attenuation is cos(pi*fsc/FS) = 0.7438 (a -42 deg
+# linear-phase delay the burst lock absorbs), NOT cos(pi*fsc/(FS/2)).
+D2_COS_DROOP = float(np.cos(np.pi * C.FSC_NTSC / FS))          # 0.7438
+D2_SAT_GAIN = 1.0 / D2_COS_DROOP                              # 1.3445
+
+
+@pytest.mark.parametrize("ppm,psi0", [(0.0, 0.0), (20.0, 0.0), (0.0, 0.7)])
+def test_decim2_saturation_recovers_with_cos_droop_gain(ppm, psi0):
+    # Feasibility of live colour at the 7.68 MS/s pair-averaged (D2) rate.  The
+    # whole 0.756 -> 1.0 saturation loss is the FIXED cos(pi*fsc/FS) = 0.7438 droop
+    # of the 2-sample average, NOT the image fold (the fold is a few-percent,
+    # non-destructive quadrature term the burst-locked reference largely cancels --
+    # which is exactly why the hue survives, decim2 test above).  So one scalar,
+    # 1/0.7438 = 1.3445, restores saturation to ~1.0, and it is HUE-PRESERVING: a
+    # pure magnitude scale leaves every arctan2 hue untouched.  It holds under a
+    # +20 ppm crystal offset and a 0.7 rad burst-phase slip because the burst sees
+    # the same droop.  Any future live D2-colour path (a C daemon opt-in) must
+    # reproduce exactly this; a real anti-image FIR cannot (|H(fsc)| == |H(fs-fsc)|
+    # for any real-tap filter: the image mirrors fsc about Nyquist -> 0 dB
+    # rejection), and inverting the pair-average as a filter blows up near Nyquist.
+    assert D2_SAT_GAIN == pytest.approx(1.3445, abs=1e-4)
+    v, _ = C.gen_colorbars(NSAMP, fs=FS, fh=C.FH_NTSC, fsc=C.FSC_NTSC, ppm=ppm,
+                           chroma_rad=A_C, burst_rad=0.30, psi0=psi0)
+    decim = C.dequantise_int8(C.fmk_decim2(C.quantise_int8(v)))
+    P, R = _decode_P(decim, FS / 2.0)
+    assert R > 0.95
+    herr0, srat0, _ = _score_bars(P, R)                       # plain decim2
+    herrg, sratg, _ = _score_bars(D2_SAT_GAIN * P, R)         # + cos-droop gain
+    assert np.abs(herr0[1:7]).max() < 4.0                     # hue bounded (near-Nyquist ~3.2)
+    assert 0.70 < np.nanmean(srat0[1:7]) < 0.82               # the ~0.76 D2 floor
+    # the scalar lifts saturation to ~1.0 in all three conditions ...
+    assert 0.95 < np.nanmean(sratg[1:7]) < 1.07
+    # ... purely by scaling: the hue is unchanged, the saturation scales by the gain
+    assert np.allclose(herrg[1:7], herr0[1:7])
+    assert np.allclose(sratg[1:7], D2_SAT_GAIN * srat0[1:7])
+    # Honest shortfall (not asserted per-bar): the gain does NOT cure the pre-existing
+    # near-Nyquist hue -- the CLEAN blue bar sits ~3.2 deg off from the fold quadrature.
+    # Strict hue < 2 deg for every bar needs the chroma NOT decimated (full-rate path).
+
+
 # --------------------------------------------------------------------------- #
 # The reference-phase traps and the robust/ACC helpers.
 # --------------------------------------------------------------------------- #
