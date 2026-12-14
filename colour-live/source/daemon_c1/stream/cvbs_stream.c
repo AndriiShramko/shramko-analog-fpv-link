@@ -69,6 +69,17 @@
 #ifndef CVS_CLICK
 #define CVS_CLICK 0
 #endif
+#ifndef CVS_HOT_NEON
+#define CVS_HOT_NEON 0       /* r10: NEON 16-sample prefix-sum block in hot() (aarch64 only; byte-equal output) */
+#endif
+#if (CVS_HOT_NEON + 0) && defined(__aarch64__) && !(CVS_CLICK) && !(CVS_JUMP)
+#if !CVS_USE_NEON
+#include <arm_neon.h>
+#endif
+#define CVS_X_HOT 1
+#else
+#define CVS_X_HOT 0
+#endif
 #ifndef CVS_DESPIKE_RAD
 #define CVS_DESPIKE_RAD 1.45 /* 59 codes at 127 per pi (49 / 73 = 1.2 / 1.8 rad) */
 #endif
@@ -326,6 +337,38 @@ static void hot(cvbs_stream_t *st, const int8_t *ph, uint32_t n)
     uint32_t nv = st->ds_n;
 #endif
     for (uint32_t i = 0; i < n; i++) {
+#if CVS_X_HOT
+        /* r10 HOT_NEON (sync/latency review, 2026-12-14): 16 samples at a time when the ring index is 16-aligned and
+           none of the 16 is a click. The prefix sum is an exact int16 scan (16 codes of |c| <= 127, at most 2032),
+           widened to int32 and added to P (mod 2^32, like the scalar adds); C does not change inside such a block.
+           |c| > ct on vqabs matches the scalar (c > ct) | (c < -ct): ct <= 126 (click_set), and vqabs(-128) = 127.
+           A block with any click goes through the scalar body. Output is byte-equal to the scalar loop. */
+        if ((r & 15u) == 0u && i + 16u <= n) {
+            const int8x16_t c16 = vld1q_s8(ph + i);
+            const uint8x16_t clk = vcgtq_s8(vqabsq_s8(c16), vdupq_n_s8((int8_t)ct));
+            if (vmaxvq_u8(clk) == 0u) {
+                const int16x8_t z = vdupq_n_s16(0);
+                int16x8_t lo = vmovl_s8(vget_low_s8(c16)), hi = vmovl_high_s8(c16);
+                lo = vaddq_s16(lo, vextq_s16(z, lo, 7)); hi = vaddq_s16(hi, vextq_s16(z, hi, 7));
+                lo = vaddq_s16(lo, vextq_s16(z, lo, 6)); hi = vaddq_s16(hi, vextq_s16(z, hi, 6));
+                lo = vaddq_s16(lo, vextq_s16(z, lo, 4)); hi = vaddq_s16(hi, vextq_s16(z, hi, 4));
+                hi = vaddq_s16(hi, vdupq_laneq_s16(lo, 7));
+                const int32x4_t Pv = vdupq_n_s32((int32_t)P);
+                vst1q_s32((int32_t *)pre + r, vaddw_s16(Pv, vget_low_s16(lo)));
+                vst1q_s32((int32_t *)pre + r + 4, vaddw_high_s16(Pv, lo));
+                vst1q_s32((int32_t *)pre + r + 8, vaddw_s16(Pv, vget_low_s16(hi)));
+                vst1q_s32((int32_t *)pre + r + 12, vaddw_high_s16(Pv, hi));
+                const uint16x8_t Cv = vdupq_n_u16((uint16_t)C);
+                vst1q_u16(cpre + r, Cv);
+                vst1q_u16(cpre + r + 8, Cv);
+                P += (uint32_t)(int32_t)vgetq_lane_s16(hi, 7);
+                last = vgetq_lane_s8(c16, 15);
+                r = (r + 16u) & CVS_MASK;
+                i += 15u;
+                continue;
+            }
+        }
+#endif
         int32_t c = ph[i];
 #if CVS_CLICK & 2
         int32_t cl = (c > whi) | (c < wlo);
