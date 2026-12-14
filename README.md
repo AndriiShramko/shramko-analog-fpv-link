@@ -100,8 +100,9 @@ contributor. Day-to-day work happens on the branch
 - **Ready-made tasks for you and your AI agent:** [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14)
   has prompts you can paste as they are. They are pure signal processing, synthetic data, measurements and
   research, and none of them needs your goggles.
-- **Signal-processing work on recorded data:** five real I/Q recordings from our goggles are in
-  [`demod/data`](demod/data/README.md) (4.5 MiB, CC BY 4.0). The snapshot decoder
+- **Signal-processing work on recorded data:** real I/Q recordings are in
+  [`demod/data`](demod/data/README.md) (6.5 MiB, CC BY 4.0) — five from our goggles and one cut from an open
+  HackRF dataset. The snapshot decoder
   [`demod/cvbs_snap`](demod/cvbs_snap/README.md) builds and runs on a PC against them. The streaming decoder's
   interface is specified in [`demod/stream`](demod/stream/README.md) (headers only so far).
 - **You have DJI Goggles 3:** post a test report in
@@ -160,7 +161,7 @@ we adopted the OpenDJI method, is in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
 | [`demod/`](demod/README.md) | The signal→picture core: the Python reference `fm_ntsc.py` and the decoders below. |
 | [`demod/cvbs_snap/`](demod/cvbs_snap/README.md) | The decoder that shows live analog video on the goggles today (snapshots, both antennas). |
 | [`demod/stream/`](demod/stream/README.md) | Contract of the streaming low-latency path that is being built now (headers only so far). |
-| [`demod/data/`](demod/data/README.md) | Five real I/Q recordings (4.5 MiB, CC BY 4.0) and a PC runner: work on the decoders without goggles or a drone. |
+| [`demod/data/`](demod/data/README.md) | Six real I/Q recordings (6.5 MiB, CC BY 4.0) and a PC runner: work on the decoders without goggles or a drone. |
 | [`docs/latency/`](docs/latency/README.md) | Low-latency work: shared task, decisions, latency hunt, prior-art survey, tools. |
 | [`tools/recon/`](tools/recon/) | **Read-only** goggles diagnostic. No writes to the device. |
 | [`security/`](security/) | The quarantine scanner that runs on every pull request. |
@@ -204,7 +205,7 @@ yours.
 ## License
 
 GNU AGPL-3.0-or-later. See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md). Contributions are inbound =
-outbound under the same license, with DCO sign-off (`git commit -s`). The I/Q recordings in [`demod/data`](demod/data/README.md) are CC BY 4.0 (attribution: "Shramko Analog FPV Link").
+outbound under the same license, with DCO sign-off (`git commit -s`). The I/Q recordings in [`demod/data`](demod/data/README.md) are CC BY 4.0 (the five goggles captures: "Shramko Analog FPV Link"; `hx_5840`: Yelyzaveta Mashchenko, "FPV Analogue Video IQ Dataset", Zenodo, also CC BY 4.0).
 
 ## Author
 

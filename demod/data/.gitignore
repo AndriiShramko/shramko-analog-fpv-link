@@ -1,3 +1,4 @@
-# The root .gitignore blocks every *.iq capture. This folder is the one reviewed exception: each file here is
-# only the clean I/Q run of a ring dump (see README.md), checked sample by sample, with SHA-256 in SHA256SUMS.txt.
+# The root .gitignore blocks every *.iq capture. This folder is the one reviewed exception: each file here is clean
+# I/Q test data (see README.md), checked sample by sample, with SHA-256 in SHA256SUMS.txt. Five are ring-dump runs
+# from the goggles; hx_5840 is cut from an open HackRF dataset.
 !*.iq

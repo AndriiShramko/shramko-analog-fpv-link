@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""fm_ntsc.py must decode the five real recordings like the C oracle cvbs_snap.c.
+"""fm_ntsc.py must decode the five goggles recordings like the C oracle cvbs_snap.c.
 
 The C decoder (demod/cvbs_snap/cvbs_snap.c) is the reference: demod/data/README.md
 lists its expected numbers per file and lane. These tests run the numpy port
