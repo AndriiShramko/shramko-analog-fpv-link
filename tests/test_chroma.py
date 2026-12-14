@@ -196,10 +196,13 @@ def test_decim2_saturation_recovers_with_cos_droop_gain(ppm, psi0):
     # 1/0.7438 = 1.3445, restores saturation to ~1.0, and it is HUE-PRESERVING: a
     # pure magnitude scale leaves every arctan2 hue untouched.  It holds under a
     # +20 ppm crystal offset and a 0.7 rad burst-phase slip because the burst sees
-    # the same droop.  Any future live D2-colour path (a C daemon opt-in) must
-    # reproduce exactly this; a real anti-image FIR cannot (|H(fsc)| == |H(fs-fsc)|
-    # for any real-tap filter: the image mirrors fsc about Nyquist -> 0 dB
-    # rejection), and inverting the pair-average as a filter blows up near Nyquist.
+    # the same droop.  This is the REFERENCE demod (mix + boxcar); the live C daemon's
+    # comb + 7-tap boxcar adds a further near-Nyquist loss at 7.68 MS/s, so its D2 path
+    # needs a larger total chroma gain (measured 1.77x, CVS_D2_CHROMA_GAIN, see
+    # docs/reports/20-colour/d2-live-feasibility.md) of which this cos droop is the lower
+    # bound.  A real anti-image FIR cannot help (|H(fsc)| == |H(fs-fsc)| for any real-tap
+    # filter: the image mirrors fsc about Nyquist -> 0 dB rejection), and inverting the
+    # pair-average as a filter blows up near Nyquist.
     assert D2_SAT_GAIN == pytest.approx(1.3445, abs=1e-4)
     v, _ = C.gen_colorbars(NSAMP, fs=FS, fh=C.FH_NTSC, fsc=C.FSC_NTSC, ppm=ppm,
                            chroma_rad=A_C, burst_rad=0.30, psi0=psi0)

@@ -853,6 +853,22 @@ static void render(cvbs_stream_t *st, double e, float lb, float sh)
 #ifndef CVS_ACC_NTSC
 #define CVS_ACC_NTSC 1       /* ACC (0.15 / pll_amp) on NTSC too (AnalG3N applies it to PAL only) */
 #endif
+#ifndef CVS_D2_COLOUR
+#define CVS_D2_COLOUR 0      /* 1 = allow the chroma stage at the 7.68 MS/s pair-averaged (D2) live rate (colour_init's
+                                gate becomes >= 7, not >= 10 MS/s) and apply the D2 chroma gain below. Default 0 keeps the
+                                >= 10 MS/s gate and the daemon build byte-identical.
+                                At D2 the burst-amplitude ACC (acc_mul = 0.15 / pll_amp) DOES undo the burst's own
+                                cos(pi*fsc/fs_full)=0.744 droop (acc_mul rises x1.384, unclamped), but it CANNOT see the
+                                extra near-Nyquist loss the comb (+-1/2 subcarrier) and 7-tap boxcar put on the active
+                                chroma at fsc=0.93x Nyquist. Measured end-to-end (qemu replay of 75% bars, 3 ways):
+                                D2 saturation is 0.565x the 15.36 full-rate reference -- hue correct, no false chroma,
+                                just ~44% too low. So an explicit rate-conditional gain is required; gate-only alone
+                                ships washed-out colour. Feasibility + measurement: docs/reports/20-colour/d2-live-feasibility.md */
+#endif
+#ifndef CVS_D2_CHROMA_GAIN
+#define CVS_D2_CHROMA_GAIN 1.77f  /* = 1 / 0.565, the measured D2 (<10 MS/s) chroma deficit vs the 15.36 full rate; brings
+                                     the D2 saturation back to the full-rate reference. Empirical, like CVS_UV_GAIN. */
+#endif
 static inline float cvs_sqrtf(float x)
 {
     if (x <= 0.0f) return 0.0f;
@@ -927,7 +943,11 @@ static void uv_grey(cvbs_stream_t *st)
 
 static void colour_init(cvbs_stream_t *st)
 {
+#if (CVS_D2_COLOUR + 0)
+    st->colour = (cvbs_stream_colour != 0u && st->fs_hz >= 7000000u) ? 1u : 0u;
+#else
     st->colour = (cvbs_stream_colour != 0u && st->fs_hz >= 10000000u) ? 1u : 0u;
+#endif
     uint64_t a = 315000000ull, b = 88ull * (uint64_t)st->fs_hz, x = a, y = b;   /* NTSC fsc = 315 / 88 MHz */
     while (y) { uint64_t t = x % y; x = y; y = t; }
     st->sc_p = a / x;
@@ -1147,7 +1167,13 @@ static void colour_render(cvbs_stream_t *st, double e)
     if (acc_mul < CVS_ACC_MIN) acc_mul = CVS_ACC_MIN;
     if (acc_mul > 2.40f) acc_mul = 2.40f;
 #endif
+#if (CVS_D2_COLOUR + 0)
+    /* D2 (<10 MS/s) only: multiply in the measured near-Nyquist chroma deficit (the comb+boxcar loss the ACC cannot
+       see). At the full rate (>=10 MS/s) the factor is 1.0, so that path is numerically unchanged. */
+    const float c_gain = 2.35f * st->c_sat * acc_mul * (st->fs_hz < 10000000u ? CVS_D2_CHROMA_GAIN : 1.0f);
+#else
     const float c_gain = 2.35f * st->c_sat * acc_mul;
+#endif
     const double w_sc = st->w_sc, w_sc_eff = w_sc + (double)st->fsc_dphi / st->Ln_ntsc;
     const double cb_mid = 6.55 * st->us;                         /* from floor(edge), as the burst window */
     const double fp0 = e - (double)i0 + st->act0;                /* pixel 0 in xr[] coordinates */
