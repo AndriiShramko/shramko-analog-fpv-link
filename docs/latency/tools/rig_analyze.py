@@ -354,7 +354,7 @@ def analyze_loop(wtext, ptext, hold_ms=None, panel_us=None, field_us=20000.0, li
         print("phase uniformity: camera field %.0f us chi2 %.1f %s, panel %.0f us chi2 %.1f %s (10 bins, limit 27.9)" % (
             field_us, res["phase_field_chi2"], "uniform" if res["phase_field_uniform"] else "NOT uniform", P,
             res["phase_panel_chi2"], "uniform" if res["phase_panel_uniform"] else "NOT uniform"))
-        if np.isfinite(res["beat_s"]) and len(ok) >= 16:
+        if np.isfinite(res["beat_s"]) and len(ok) >= 16 and len(clean) > 0:   # clean empty -> all-NaN bins, no genlock
             ph = (np.array([x[0] for x in ok if not x[2]], float) / 1e6 / res["beat_s"]) % 1.0
             bins = [clean[(ph >= b / 8) & (ph < (b + 1) / 8)] for b in range(8)]
             means = [float(b.mean()) if len(b) else float("nan") for b in bins]
@@ -369,48 +369,109 @@ def analyze_loop(wtext, ptext, hold_ms=None, panel_us=None, field_us=20000.0, li
     return res
 
 
-def loop_fake_logs(n=600, hold_ms=150, dither_ms=100, echo_ms=0.0, mirror=True, seed=5):
+def loop_fake_logs(n=600, hold_ms=150, dither_ms=100, echo_ms=0.0, mirror=True, seed=5,
+                   P_us=9992.0, F_us=20000.0, line_us=64.0, band=(100, 188),
+                   jitter_us=0.0, dup_p=0.0, drop_flip_p=0.0, hole_p=0.05,
+                   tail=None, cut=None, return_meta=False):
     """synthetic writer + probe logs with known latencies. Display wait U(0, P), then the camera: the flip shows in the
-    first ROI row (rows 100-187 of a PAL field, 64 us apart) exposed after it, + 8 ms transport and decode (+ echo_ms).
-    Injected: 3 % timeouts, a wrong-polarity probe event 1 ms after 5 % of the flips, holes before 5 % of the
-    detections, the first event marked cal. Returns (writer text, probe text, true latencies of the paired flips in ms
-    without the cal flip, number of injected timeouts, number of injected holes)."""
+    first ROI row (`band`) exposed after it, + 8 ms transport and decode (+ echo_ms). Injected: 3 % timeouts, a
+    wrong-polarity probe event 1 ms after 5 % of the flips, holes before `hole_p` of the detections, the first event
+    marked cal. Returns (writer text, probe text, true latencies of the paired flips in ms without the cal flip,
+    number of injected timeouts, number of injected holes).
+
+    Stress knobs, all default to the plain case above and drawn from a second generator (seed + 1000) so the plain
+    log stays byte-identical: P_us/F_us/line_us/band set the panel and camera timing (an NTSC camera is F_us=16683,
+    line_us=63.56); jitter_us adds U(-j, +j) to both recorded timestamps; dup_p adds a second same-polarity probe
+    event after each detection; drop_flip_p omits a flip line (its probe stays, the flip leaves the truth);
+    tail=(median_ms, sigma) adds a lognormal delay so the latency is long-tailed (a delay past the hold becomes a
+    timeout); cut=(w, p) drops the first w/p characters of the writer/probe logs so a log can start mid-event;
+    return_meta adds a dict with the per-flip truth and the paired/timeouts/hole-hit counts the analysis must report."""
     rng = np.random.default_rng(seed)
-    P, F, f0 = 9992.0, 20000.0, 3170.0
-    w, p, truth = ["flip: hold %d ms + U(0, %d ms), split" % (hold_ms, dither_ms),
-                   "panel: vop 0 active mode 100.079187 Hz -> period 9992 us"], [], []
+    r2 = np.random.default_rng(seed + 1000)
+    P, f0 = int(round(P_us)), 3170.0
+    r0, r1 = int(band[0]), int(band[1])
+    w = ["flip: hold %d ms + U(0, %d ms), split" % (hold_ms, dither_ms),
+         "panel: vop 0 active mode %.6f Hz -> period %d us" % (1e6 / P, P)]
+    p, truth = [], []
+    T0s, T1s, lats, cals, drops, tms, hol, hiv = [], [], [], [], [], [], [], []
     t, pol, k, tos, nh = 1.0e6, 1, 0, 0, 0
     for i in range(n):
         t += hold_ms * 1000 + (rng.integers(0, dither_ms * 1000 + 1) if dither_ms else 0)
         pol = -pol
         T0 = int(t)
-        w.append("[ 1.000] flip %d: mono %d us pol %+d written 270 us, late 40 us, panel phase - (no pop grid)" % (i, T0, pol))
+        drop = drop_flip_p > 0 and r2.random() < drop_flip_p
+        if jitter_us > 0:
+            T0 = int(round(T0 + r2.uniform(-jitter_us, jitter_us)))
+        if not drop:
+            w.append("[ 1.000] flip %d: mono %d us pol %+d written 270 us, late 40 us, panel phase - (no pop grid)" % (i, T0, pol))
         if rng.random() < 0.03:
             tos += 1
+            T0s.append(T0); T1s.append(None); lats.append(None); cals.append(False)
+            drops.append(drop); tms.append(True); hol.append(False); hiv.append(None)
             continue
         a = T0 + rng.uniform(0, P) + 8000 + echo_ms * 1000
-        nf = np.floor((a - f0) / F)
+        if tail:
+            a += r2.lognormal(np.log(tail[0]), tail[1]) * 1000
+        nf = np.floor((a - f0) / F_us)
         for _ in range(3):                                   # the first ROI row at or after a
-            fs = f0 + nf * F
-            r = int(np.ceil((a - fs) / 64.0)) if a > fs else 0
-            r = max(r, 100)
-            if r < 188:
+            fs = f0 + nf * F_us
+            r = int(np.ceil((a - fs) / line_us)) if a > fs else 0
+            r = max(r, r0)
+            if r < r1:
                 break
             nf += 1
-        T1 = int(round(fs + r * 64.0))
+        T1 = int(round(fs + r * line_us))
+        if jitter_us > 0:
+            T1 = int(round(T1 + r2.uniform(-jitter_us, jitter_us)))
+        dup = dup_p > 0 and r2.random() < dup_p
+        dup_t1 = int(round(T1 + r2.uniform(60, 25000))) if dup else None
+        hole = rng.random() < hole_p
         if rng.random() < 0.05:
             p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 1 sync 1) pol %+d level 0.0 -> 1.0, row S 1.0" % (
                 k, T0 + 1000, 120, 122, pol * (1 if mirror else -1)))
             k += 1
-        if rng.random() < 0.05:
+        cal = k == 0
+        if hole:
             p.append("[ 1.000] probe hole: mono %d us to %d us (%d us without ROI rows)" % (T1 - 30000, T1 - 2000, 28000))
             nh += 1
+        hiv.append((T1 - 30000, T1 - 2000) if hole else None)
         p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 9 sync 9) pol %+d level 50.0 -> -50.0, row S -40.0%s" % (
-            k, T1, r, r + 2, -pol if mirror else pol, " cal" if k == 0 else ""))
+            k, T1, r, r + 2, -pol if mirror else pol, " cal" if cal else ""))
+        if dup_t1 is not None:
+            p.append("[ 1.000] probe %d: mono %d us rows %d-%d (seq 9 sync 9) pol %+d level 60.0 -> -60.0, row S -50.0" % (
+                k, dup_t1, r, r + 2, -pol if mirror else pol))
         if k > 0:
             truth.append((T1 - T0) / 1e3)
+        T0s.append(T0); T1s.append(T1); lats.append((T1 - T0) / 1e3); cals.append(cal)
+        drops.append(drop); tms.append(False); hol.append(hole)
         k += 1
-    return "\n".join(w) + "\n", "\n".join(p) + "\n", np.array(truth), tos, nh
+    wt, pt = "\n".join(w) + "\n", "\n".join(p) + "\n"
+    if cut:
+        wt, pt = wt[cut[0]:], pt[cut[1]:]
+    # what the analysis must report, mirroring loop_pair's window logic over the flip lines that survive the cut
+    hold_us = int(hold_ms * 1000)
+    idx = [i for i in range(1 if cut else 0, n) if not drops[i]]
+    holes = [h for h in hiv if h]
+    exp_paired = exp_to = exp_hh = 0
+    truth_list = []
+    for pos, i in enumerate(idx):
+        end = T0s[i] + hold_us
+        if pos + 1 < len(idx):
+            end = min(end, T0s[idx[pos + 1]])
+        if tms[i] or T1s[i] is None or T1s[i] >= end:
+            exp_to += 1
+            continue
+        if cals[i]:
+            continue                                          # the cal flip is paired but never averaged
+        exp_paired += 1
+        truth_list.append(lats[i])
+        if any(a < T1s[i] and b > T0s[i] for a, b in holes):  # loop_pair tests the hole against [T0, T1)
+            exp_hh += 1
+    meta = dict(truth=np.array(truth_list), paired=exp_paired, timeouts=exp_to, hole_hit=exp_hh,
+                mu=float(np.mean(truth_list)) if truth_list else float("nan"))
+    if return_meta:
+        return wt, pt, np.array(truth), tos, nh, meta
+    return wt, pt, np.array(truth), tos, nh
 
 
 def loop_selftest():
