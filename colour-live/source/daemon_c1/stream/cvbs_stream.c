@@ -32,7 +32,7 @@
 #ifndef CVS_NEON
 #define CVS_NEON 0
 #endif
-#if CVS_NEON && defined(__aarch64__)
+#if (CVS_NEON + 0) && defined(__aarch64__)   /* "+ 0": an empty -DCVS_NEON= means off, not a syntax error */
 #include <arm_neon.h>
 #define CVS_USE_NEON 1
 #else
@@ -1004,8 +1004,10 @@ static void colour_render(cvbs_stream_t *st, double e)
     v_pad[0] = v_pad[1] = v_pad[2] = v_raw[0];
     u_raw[CVBS_STREAM_W] = u_raw[CVBS_STREAM_W + 1] = u_raw[CVBS_STREAM_W + 2] = u_raw[CVBS_STREAM_W - 1];
     v_raw[CVBS_STREAM_W] = v_raw[CVBS_STREAM_W + 1] = v_raw[CVBS_STREAM_W + 2] = v_raw[CVBS_STREAM_W - 1];
+#if !CVS_USE_NEON
     float usum = u_pad[0] + u_pad[1] + u_pad[2] + u_pad[3] + u_pad[4] + u_pad[5] + u_pad[6];
     float vsum = v_pad[0] + v_pad[1] + v_pad[2] + v_pad[3] + v_pad[4] + v_pad[5] + v_pad[6];
+#endif
     /* BT.601: AnalG3N's uf / vf are NTSC U = 0.492 (B-Y), V = 0.877 (R-Y) (b = y + 2.032 u, r = y + 1.140 v); full-range
        Cb = 128 + 255 * 0.564 (B-Y) = 128 + 255 * 1.1467 u, Cr = 128 + 255 * 0.713 (R-Y) = 128 + 255 * 0.8131 v. The 1/7
        of the boxcar and the pair average are folded in. */
@@ -1014,7 +1016,6 @@ static void colour_render(cvbs_stream_t *st, double e)
 #if CVS_USE_NEON
     /* 8 pairs per step: with E[j] = pad[2j], O[j] = pad[2j+1] (LD2), the pair at x = 2j sums
        E[j] + 2 (O[j] + E[j+1] + O[j+1] + E[j+2] + O[j+2] + E[j+3]) + O[j+3]; cvs_u8 as +0.5, truncate, saturate. */
-    (void)usum; (void)vsum;
     {
         const float32x4_t vku = vdupq_n_f32(ku), vkv = vdupq_n_f32(kv), c128 = vdupq_n_f32(128.0f);
         const float32x4_t h = vdupq_n_f32(0.5f), two = vdupq_n_f32(2.0f);

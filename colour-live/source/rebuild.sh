@@ -7,6 +7,8 @@
 # folder to the one it was built in.
 #
 #   bash colour-live/source/rebuild.sh [output folder]
+#   DAEMON_CFLAGS="-DCVS_NEON=1" bash colour-live/source/rebuild.sh [output folder]   (extra daemon flags; then the
+#   daemon is expected to print DIFF, since SHA256SUMS.txt holds the builds without them)
 #
 # Prints EQUAL or DIFF per program and exits 1 on any DIFF.
 set -euo pipefail
@@ -35,7 +37,8 @@ A53=(-target aarch64-linux-none -mcpu=cortex_a53 -O3 -ffreestanding -fno-builtin
      -fno-stack-protector -Wall -Wextra)
 
 # receiver daemon with the colour stage (stream/daemon_build.sh final)
-(cd "$HERE/daemon_c1" && ZCC "${A53[@]}" -s -o "$OUT/daemon_s2_sdr_daemon_c1" \
+read -r -a XF <<< "${DAEMON_CFLAGS:-}"     # empty by default: the same command as before
+(cd "$HERE/daemon_c1" && ZCC "${A53[@]}" ${XF[@]+"${XF[@]}"} -s -o "$OUT/daemon_s2_sdr_daemon_c1" \
     s2_sdr_daemon.c fm_cvbs_demod.c analog_routes.c cvbs_snap.c stream/cvbs_stream.c)
 check "$OUT/daemon_s2_sdr_daemon_c1" daemon_s2_sdr_daemon_c1
 
