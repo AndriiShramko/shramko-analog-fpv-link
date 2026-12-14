@@ -30,6 +30,15 @@
 #ifndef CVS_AAMP
 #define CVS_AAMP 0
 #endif
+#ifndef CVS_AAMP_SEED
+#define CVS_AAMP_SEED 10                 /* the first 10 gated lines: running mean (seed); then the IIR */
+#endif
+#ifndef CVS_AAMP_SEED_ERR
+#define CVS_AAMP_SEED_ERR 0.2f            /* rad: PLL phase error allowed on a seed line */
+#endif
+#ifndef CVS_AAMP_GAP
+#define CVS_AAMP_GAP 64                  /* lines without a gated burst before acc_amp is seeded again */
+#endif
 #ifndef CVS_AAMP_G
 #define CVS_AAMP_G 0.1f
 #endif
@@ -158,6 +167,8 @@ struct cvbs_stream {
     int32_t  uv_on;
 #if CVS_AAMP
     float    acc_amp;                /* CVS_AAMP: burst amplitude for ACC (projection on the PLL direction, IIR) */
+    int      acc_n;                  /* CVS_AAMP: gated lines in acc_amp, up to CVS_AAMP_SEED (0 = not seeded) */
+    int      acc_gap;                /* CVS_AAMP: lines since the last gated burst, up to CVS_AAMP_GAP */
 #endif
     uint64_t s_colour_rows;          /* rows delivered with uv_on = 1 */
     uint8_t  uv[CVBS_STREAM_W];

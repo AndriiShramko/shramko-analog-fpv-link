@@ -592,6 +592,9 @@ static void do_edge(cvbs_stream_t *st)
         if (st->misses == MISS_UNLOCK) {      /* H lost (with COAST: decoding stops here, see do_line) */
             st->s_hlost++;
             if (st->miss_gap) st->s_hlost_gap++;
+#if CVS_AAMP
+            st->acc_n = 0;                    /* H lost: the burst level after re-lock is seeded again */
+#endif
             st->have_unlock = 1;
             st->unlock_e = E;
         }
@@ -894,7 +897,7 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
             st->fsc_dphi = 0.0f;
             st->c_init = 1;
 #if CVS_AAMP
-            st->acc_amp = amp;
+            st->acc_n = 0;                    /* seeded by the first gated line below, not by this ungated one */
 #endif
         } else {
             st->inst_amp = 0.80f * st->inst_amp + 0.20f * amp;
@@ -916,9 +919,16 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
                        sync-pulse energy in the window (gate 0, phase anywhere); ungated, clean bars read 1.02 at the
                        top of the field. */
                     const float r2 = rot_c * rot_c + rot_s * rot_s;
-                    if (gate && st->misses <= 2 && abs_err < 1.0f && r2 > 1e-12f) {
+                    /* seeding (acc_n < CVS_AAMP_SEED) only once the PLL phase has settled: at re-lock the first
+                       lines project on a still-wrong direction and read low (58 % on the first line after H loss) */
+                    if (gate && st->misses <= 2 && abs_err < (st->acc_n < CVS_AAMP_SEED ? CVS_AAMP_SEED_ERR : 1.0f)
+                        && r2 > 1e-12f) {
                         const float pa = (u_re * rot_c + u_im * rot_s) / cvs_sqrtf(r2);
-                        st->acc_amp += CVS_AAMP_G * (pa - st->acc_amp);
+                        /* running mean over the first gated lines (seed and re-seed), then the IIR */
+                        const float g = st->acc_n < CVS_AAMP_SEED ? 1.0f / (float)(st->acc_n + 1) : CVS_AAMP_G;
+                        st->acc_amp += g * (pa - st->acc_amp);
+                        if (st->acc_n < CVS_AAMP_SEED) st->acc_n++;
+                        st->acc_gap = 0;
                     }
                 }
 #endif
@@ -940,6 +950,11 @@ static void colour_burst(cvbs_stream_t *st, uint64_t fe, float blank, float sh, 
         st->pll_c = 0.93f * rot_c;
         st->pll_s = 0.93f * rot_s;
     }
+#if CVS_AAMP
+    /* no gated burst for CVS_AAMP_GAP lines (longer than a V interval): the level may have changed (camera or VTX
+       power cycle, another VTX), so the next gated lines seed it again instead of a slow IIR re-lock */
+    if (st->acc_gap < CVS_AAMP_GAP) { if (++st->acc_gap == CVS_AAMP_GAP) st->acc_n = 0; }
+#endif
     if (!st->c_init) return;
     float pll_amp = cvs_sqrtf(st->pll_c * st->pll_c + st->pll_s * st->pll_s);
     /* Phase coherence |E[c]| / E[|c|]: real burst >0.55, white noise ~0.25-0.38. */
@@ -1016,7 +1031,7 @@ static void colour_render(cvbs_stream_t *st, double e)
     if (shp < 0.8f) shp = 0.8f;
     if (shp > 1.6f) shp = 1.6f;
 #if CVS_AAMP
-    if (st->r7 & CVS_R7_AAMP) pll_amp_now = st->acc_amp;   /* CVS_AAMP: the projected burst amplitude (whole window) */
+    if ((st->r7 & CVS_R7_AAMP) && st->acc_n > 0) pll_amp_now = st->acc_amp;   /* CVS_AAMP: the projected burst amplitude; not seeded yet: the PLL's */
 #endif
     acc_mul = (pll_amp_now > 0.025f) ? (0.15f / (pll_amp_now * shp)) : 1.0f;
     /* colour lane 12.12: floor 0.85 -> CVS_ACC_MIN. Our burst on a standard 20 IRE synthetic signal reads 0.188 here,
