@@ -41,7 +41,7 @@ dsha() { A shell "sha256sum $1 2>/dev/null" | tr -d '\r' | cut -c1-64; }
 n=$(A devices | tr -d '\r' | awk 'NR > 1 && $2 == "device"' | wc -l)
 [ "$n" = 1 ] || { say "STOP: $n adb devices in state 'device' (need exactly one: the goggles)"; exit 3; }
 prod=$(A shell getprop ro.product.device | tr -d '\r')
-case "$prod" in *zv902*) ;; *) say "STOP: the adb device is '$prod', not DJI Goggles 3 (e3t_zv902)"; exit 3;; esac
+[ "$prod" = e3t_zv902 ] || { say "STOP: the adb device is '$prod', not exactly e3t_zv902 (DJI Goggles 3)"; exit 3; }
 GP0=$(A shell pidof dji_glasses | tr -d '\r')
 [ -n "$GP0" ] || { say "STOP: dji_glasses is not running"; exit 3; }
 FW=$(A shell getprop ro.build.version.incremental 2>/dev/null | tr -d '\r')
