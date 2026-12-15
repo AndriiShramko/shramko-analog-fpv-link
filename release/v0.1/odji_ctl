@@ -277,24 +277,13 @@ _lk_close() {
   return 0
 }
 
-verb_start() {
-  # 0. The target product and its adb transport (spec 5.2 step 1; detect_goggles_transport).
-  _odji_prod=${ODJI_PRODUCT:-e3t_zv902}
-  _odji_tid=""
-  while IFS= read -r _odji_line; do
-    case "$_odji_line" in
-      *product:"$_odji_prod"*)
-        _odji_rest=${_odji_line#*transport_id:}
-        [ "$_odji_rest" != "$_odji_line" ] && _odji_tid=${_odji_rest%%[!0-9]*}
-        ;;
-    esac
-  done <<EOF
-$(adb devices -l 2>/dev/null)
-EOF
-  if [ -z "$_odji_tid" ]; then
-    msg "start: no $_odji_prod goggles on adb (see: adb devices -l); nothing touched"
-    return 1
-  fi
+# _odji_bringup <transport_id> [verb_label]: the radio bring-up (spec 5.2), shared by verb_start
+# and verb_stop (migration step 3). The caller detects the adb transport; this function is the
+# radio sequence only, so both verbs record an identical bring-up trace. The e3t_zv902 profile
+# constants (_odji_*) are the data tables defined above.
+_odji_bringup() {
+  _odji_tid=$1
+  _odji_label=${2:-start}
 
   # The installed files this bring-up pushes (spec 5.2). ODJI_FILES points at the folder that
   # holds them; the host dry test points it at a scratch copy so no build artifact is left behind.
@@ -307,7 +296,7 @@ EOF
   # copy_sz = the hook rounded up to a 4 KiB page, exactly as s2_ap_bringup.py computes it.
   # tr -dc keeps only the digits, so wc padding or a stray CR never reaches the arithmetic.
   _odji_hook_sz=$(wc -c < "$_odji_hook" 2>/dev/null | tr -dc '0-9')
-  [ -n "$_odji_hook_sz" ] || { msg "start: hook $_odji_hook not readable; run the build first"; return 1; }
+  [ -n "$_odji_hook_sz" ] || { msg "$_odji_label: hook $_odji_hook not readable; run the build first"; return 1; }
   _odji_copy_sz=$(( ((_odji_hook_sz + 4095) / 4096) * 4096 ))
 
   # 1. Push the hook and the USB3 control, make it executable (spec 5.2 step 1).
@@ -333,7 +322,7 @@ EOF
   _lk_out=$CTL/.lk_out.$$
   rm -f "$_lk_in" "$_lk_out"
   mkfifo "$_lk_in" "$_lk_out" || {
-    msg "start: mkfifo failed"
+    msg "$_odji_label: mkfifo failed"
     rm -f "$_lk_in" "$_lk_out"
     adb -t "$_odji_tid" shell setprop dji.sdrs_agent_service 1 >/dev/null 2>&1
     return 1
@@ -360,7 +349,7 @@ EOF
   _odji_pre=$(_lk_cmd "dw 0x894 8")
   case "$_odji_pre" in
     *0000a625*) ;;
-    *) msg "start: unexpected omc word at 0x898 (want 0000a625): $_odji_pre"
+    *) msg "$_odji_label: unexpected omc word at 0x898 (want 0000a625): $_odji_pre"
        _lk_close
        adb -t "$_odji_tid" shell setprop dji.sdrs_agent_service 1 >/dev/null 2>&1
        return 1;;
@@ -436,7 +425,29 @@ EOF
   #     bring-up exit ends with the agent back on (spec 5.2).
   adb -t "$_odji_tid" shell setprop dji.sdrs_agent_service 1 >/dev/null 2>&1
   adb -t "$_odji_tid" shell /data/local/tmp/s2_usb3_ctl ping >/dev/null 2>&1
+  return 0
+}
 
+verb_start() {
+  # 0. The target product and its adb transport (spec 5.2 step 1; detect_goggles_transport).
+  _odji_prod=${ODJI_PRODUCT:-e3t_zv902}
+  _odji_tid=""
+  while IFS= read -r _odji_line; do
+    case "$_odji_line" in
+      *product:"$_odji_prod"*)
+        _odji_rest=${_odji_line#*transport_id:}
+        [ "$_odji_rest" != "$_odji_line" ] && _odji_tid=${_odji_rest%%[!0-9]*}
+        ;;
+    esac
+  done <<EOF
+$(adb devices -l 2>/dev/null)
+EOF
+  if [ -z "$_odji_tid" ]; then
+    msg "start: no $_odji_prod goggles on adb (see: adb devices -l); nothing touched"
+    return 1
+  fi
+
+  _odji_bringup "$_odji_tid" start || return 1
   write_state DIGITAL_HOOKED start
   msg "start: bring-up done, hooked AP is up (state DIGITAL_HOOKED)"
   return 0
