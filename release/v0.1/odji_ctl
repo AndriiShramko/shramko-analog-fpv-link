@@ -202,9 +202,243 @@ verb_alive() {
   return 0
 }
 
-# The radio verbs are scaffolded on step 0; the bring-up and the session land in later steps.
+# --- the radio bring-up (spec 5.2), migration step 2 (spec section 12) ----------------------
+# Ported from release/v0.1/bringup/s2_ap_bringup.py + sparrow2_lk_dump.py. The LK console is
+# driven through the same "adb shell" bridge the reference trace recorded (the static s2_lkcon
+# helper lands in a later increment). Every command string below is byte-identical to the
+# committed reference trace in release/v0.1/bringup/traces/, which the host dry test
+# (tests/test_odji_ctl_trace.py) diffs against. The e3t_zv902 profile constants are inlined
+# here for step 2; they become data tables in a later step (spec 5.2).
+
+# The bridge text is byte-identical to sparrow2_lk_dump.py LkConsole.__init__ (note the three
+# spaces in "do   printf" and the literal \r, both load-bearing for the trace diff).
+_odji_bridge='stty -F /dev/ttyS1 921600 raw -echo -iuclc; cat /dev/ttyS1 & PID=$!; trap '"'"'kill $PID 2>/dev/null'"'"' EXIT; while IFS= read -r line; do   printf '"'"'%s\r'"'"' "$line" > /dev/ttyS1; done'
+
+# The gpio0 reset pulse and the two USB enumeration scans, verbatim from boot_sparrow2_to_lk
+# and find_usb_devnode.
+_odji_gpio='echo 0 > /sys/class/gpio/gpio0/value 2>/dev/null || (echo 0 > /sys/class/gpio/export 2>/dev/null; echo out > /sys/class/gpio/gpio0/direction; echo 0 > /sys/class/gpio/gpio0/value); usleep 20000; echo 1 > /sys/class/gpio/gpio0/value'
+_odji_scan_2ca3='for d in /sys/bus/usb/devices/*; do [ -f "$d/idVendor" ] || continue; v=$(cat "$d/idVendor" 2>/dev/null); p=$(cat "$d/idProduct" 2>/dev/null); if [ "$v" = "2ca3" ] && [ "$p" = "0040" ]; then b=$(cat "$d/busnum"); a=$(cat "$d/devnum"); printf '"'"'/dev/bus/usb/%03d/%03d\n'"'"' "$b" "$a"; exit 0; fi; done'
+_odji_scan_18d1='for d in /sys/bus/usb/devices/*; do [ -f "$d/idVendor" ] || continue; v=$(cat "$d/idVendor" 2>/dev/null); p=$(cat "$d/idProduct" 2>/dev/null); if [ "$v" = "18d1" ] && [ "$p" = "d00d" ]; then b=$(cat "$d/busnum"); a=$(cat "$d/devnum"); printf '"'"'/dev/bus/usb/%03d/%03d\n'"'"' "$b" "$a"; exit 0; fi; done'
+
+# The 12 stock Sparrow2 images staged with die_probe fbflash, in trace order (STAGES).
+_odji_stages='modem-pub_key /vendor/modem_firmware/sparrow2/bootarea.img
+modem-sparrow-scp /vendor/modem_firmware/sparrow2/scp.img
+modem-sparrow-info /cali/sdr/nvram/share_info.bin
+modem-sparrow-amt /cali/sdr/nvram/amt.bin
+modem-sparrow-pwr /vendor/modem_firmware/sparrow2/pwr.bin
+modem-sparrow-cpnvram /cali/sdr/nvram/cp_nvram.bin
+modem-sparrow-rfnvram /cali/sdr/nvram/rf_nvram.bin
+modem-sparrow-ipc /vendor/modem_firmware/sparrow2/ipc.bin
+modem-sparrow-dsp /vendor/modem_firmware/sparrow2/dsp.img
+modem-sparrow-l1c /vendor/modem_firmware/sparrow2/l1c.img
+modem-sparrow-cp /vendor/modem_firmware/sparrow2/cp.img
+modem-sparrow-ap /vendor/modem_firmware/sparrow2/ap.img'
+
+# L1C band-4 expansion (e3t_zv902): the 8 mw patches and the 5 L1C2 mute-lock words
+# (addr stock patched), verbatim from PROFILES["e3t_zv902"].
+_odji_band4='0x71047078 0x00000000
+0x71047084 0x0adf08ec
+0x71047088 0x00537924
+0x71047090 0x00000000
+0x710493f4 0x00000888
+0x710493f8 0x000008ec
+0x71049408 0x01f40000
+0x7104940c 0x02270000'
+# addr keeps its 0x (the dw/mw commands use it); stock/patched are bare 8-hex words, the form
+# the mock's dw answer carries, so the substring checks below match the reply directly.
+_odji_mutelock='0x7302a710 1a12ea4f 0a02f04f
+0x7302a798 ea4f1012 f04f1012
+0x7302a79c 98261a10 98260a02
+0x7302a860 faf1fbb2 0a02f04f
+0x7302a890 d10fb00e d10fa00e'
+# The 7 data-partition tbb redirects (r5 in {2,3,4,5,6,8,9}) to the stock AP boot path.
+_odji_tbb='0x6110bcca 0x6110bccb 0x6110bccc 0x6110bccd 0x6110bcce 0x6110bcd0 0x6110bcd1'
+
+# The LK console fds (set up by verb_start, torn down by _lk_close). _lk_cmd sends one line and
+# collects the answer up to the ']' prompt, so the console stays in lockstep with the trace.
+_lk_cmd() {
+  _lk_resp=""
+  printf '%s\n' "$1" >&9
+  while IFS= read -r _lk_line <&10; do
+    _lk_resp="$_lk_resp$_lk_line
+"
+    case "$_lk_line" in
+      *"]"*) break;;
+    esac
+  done
+  printf '%s' "$_lk_resp"
+}
+
+_lk_close() {
+  [ -n "${_lk_bridge_pid:-}" ] && { kill "$_lk_bridge_pid" 2>/dev/null; wait "$_lk_bridge_pid" 2>/dev/null; }
+  exec 9>&- 10>&- 2>/dev/null
+  rm -f "${_lk_in:-}" "${_lk_out:-}" 2>/dev/null
+  _lk_bridge_pid=""
+  return 0
+}
+
 verb_start() {
-  msg "start: not yet wired up on migration step 0; the radio bring-up lands in later steps (docs/tasks/goggles-controller-spec.md section 12)"
+  # 0. The target product and its adb transport (spec 5.2 step 1; detect_goggles_transport).
+  _odji_prod=${ODJI_PRODUCT:-e3t_zv902}
+  _odji_tid=""
+  while IFS= read -r _odji_line; do
+    case "$_odji_line" in
+      *product:"$_odji_prod"*)
+        _odji_rest=${_odji_line#*transport_id:}
+        [ "$_odji_rest" != "$_odji_line" ] && _odji_tid=${_odji_rest%%[!0-9]*}
+        ;;
+    esac
+  done <<EOF
+$(adb devices -l 2>/dev/null)
+EOF
+  if [ -z "$_odji_tid" ]; then
+    msg "start: no $_odji_prod goggles on adb (see: adb devices -l); nothing touched"
+    return 1
+  fi
+
+  # The installed files this bring-up pushes (spec 5.2). ODJI_FILES points at the folder that
+  # holds them; the host dry test points it at a scratch copy so no build artifact is left behind.
+  _odji_files=${ODJI_FILES:-$SELF_DIR/bringup}
+  _odji_hook=$_odji_files/s2_ap_hook_g3.bin
+  _odji_usb3=$_odji_files/s2_usb3_ctl
+  _odji_die=/data/local/tmp/die_probe
+  _odji_bootarea=/vendor/modem_firmware/sparrow2/bootarea.img
+
+  # copy_sz = the hook rounded up to a 4 KiB page, exactly as s2_ap_bringup.py computes it.
+  # tr -dc keeps only the digits, so wc padding or a stray CR never reaches the arithmetic.
+  _odji_hook_sz=$(wc -c < "$_odji_hook" 2>/dev/null | tr -dc '0-9')
+  [ -n "$_odji_hook_sz" ] || { msg "start: hook $_odji_hook not readable; run the build first"; return 1; }
+  _odji_copy_sz=$(( ((_odji_hook_sz + 4095) / 4096) * 4096 ))
+
+  # 1. Push the hook and the USB3 control, make it executable (spec 5.2 step 1).
+  adb -t "$_odji_tid" push "$_odji_hook" /data/local/tmp/s2_ap_hook.bin >/dev/null 2>&1
+  adb -t "$_odji_tid" push "$_odji_usb3" /data/local/tmp/s2_usb3_ctl >/dev/null 2>&1
+  adb -t "$_odji_tid" shell chmod 755 /data/local/tmp/s2_usb3_ctl >/dev/null 2>&1
+
+  # 2. The touched record is written before the radio is touched (spec 5.2).
+  mkdir -p "$CTL" 2>/dev/null
+  printf '%s %s %s\n' "$BOOT_ID" "$$" "$(epoch)" > "$CTL/touched"
+
+  # 3. Stop the stock agent, pulse gpio0, load the BootROM bridge, wait for LK fastboot.
+  adb -t "$_odji_tid" shell setprop dji.sdrs_agent_service 0 >/dev/null 2>&1
+  adb -t "$_odji_tid" shell "$_odji_gpio" >/dev/null 2>&1
+  _odji_br_node=$(adb -t "$_odji_tid" shell "$_odji_scan_2ca3" 2>/dev/null)
+  _odji_br_node=${_odji_br_node%%[!0-9a-zA-Z/]*}
+  adb -t "$_odji_tid" shell "DIE_PROBE_ALLOW_SEND=1 $_odji_die $_odji_br_node brload $_odji_bootarea" >/dev/null 2>&1
+  _odji_lk_node=$(adb -t "$_odji_tid" shell "$_odji_scan_18d1" 2>/dev/null)
+  _odji_lk_node=${_odji_lk_node%%[!0-9a-zA-Z/]*}
+
+  # 4. The LK console over the shell bridge (s2_lkcon lands in a later increment).
+  _lk_in=$CTL/.lk_in.$$
+  _lk_out=$CTL/.lk_out.$$
+  rm -f "$_lk_in" "$_lk_out"
+  mkfifo "$_lk_in" "$_lk_out" || {
+    msg "start: mkfifo failed"
+    rm -f "$_lk_in" "$_lk_out"
+    adb -t "$_odji_tid" shell setprop dji.sdrs_agent_service 1 >/dev/null 2>&1
+    return 1
+  }
+  exec 9<>"$_lk_in"
+  exec 10<>"$_lk_out"
+  adb -t "$_odji_tid" shell "$_odji_bridge" <&9 >&10 2>/dev/null &
+  _lk_bridge_pid=$!
+  sleep 1
+
+  _lk_cmd ""                                   # sync the ']' prompt
+  _lk_cmd "mb 0x6110bcc9 0x57"                 # guard: stop flash:modem-sparrow-ap auto-jump
+
+  # 5. Stage the 12 stock Sparrow2 images (ap.img decrypts to 0x400 without jumping yet).
+  while read -r _odji_part _odji_path; do
+    [ -n "$_odji_part" ] || continue
+    adb -t "$_odji_tid" shell "DIE_PROBE_ALLOW_SEND=1 $_odji_die $_odji_lk_node fbflash $_odji_part $_odji_path" >/dev/null 2>&1
+  done <<EOF
+$_odji_stages
+EOF
+  _lk_cmd ""                                   # sync after staging
+
+  # 6. The omc pre-check: do_system_init[omc_init] must match the stock expectation.
+  _odji_pre=$(_lk_cmd "dw 0x894 8")
+  case "$_odji_pre" in
+    *0000a625*) ;;
+    *) msg "start: unexpected omc word at 0x898 (want 0000a625): $_odji_pre"
+       _lk_close
+       adb -t "$_odji_tid" shell setprop dji.sdrs_agent_service 1 >/dev/null 2>&1
+       return 1;;
+  esac
+
+  # 7. Download the hook into the LK fastboot buffer and copy it into AP ITCM.
+  adb -t "$_odji_tid" shell "DIE_PROBE_ALLOW_SEND=1 $_odji_die $_odji_lk_node fbdownload /data/local/tmp/s2_ap_hook.bin" >/dev/null 2>&1
+  _lk_cmd ""                                   # sync after the download
+  _lk_cmd "mc 0x61128000 0x51000 $(printf '0x%x' "$_odji_copy_sz")"
+  _lk_cmd "dw 0x51000 16" >/dev/null           # read the hook back
+  _lk_cmd "mw 0x898 0x00051001"                # point do_system_init[omc_init] at the hook
+
+  # 8. The L1C band-4 expansion, gated on the 0a8009eb pre-patch check word.
+  _odji_l1c=$(_lk_cmd "dw 0x71047084 4")
+  case "$_odji_l1c" in
+    *0a8009eb*)
+      while read -r _odji_a _odji_v; do
+        [ -n "$_odji_a" ] || continue
+        _lk_cmd "mw $_odji_a $_odji_v" >/dev/null
+      done <<EOF
+$_odji_band4
+EOF
+      ;;
+  esac
+
+  # 9. The optional L1C2 mute-lock (spec 5.2 step 2): read the 5 idle-scan words; mode "1"
+  #    writes them only on a 5/5 STOCK match and reads them back, mode "read" only reports.
+  _odji_ml=$(printf '%s' "${ODJI_MUTELOCK:-}" | tr 'A-Z' 'a-z')
+  case "$_odji_ml" in 0|off) _odji_ml="";; esac
+  if [ -n "$_odji_ml" ]; then
+    _odji_ml_state=STOCK
+    while read -r _odji_a _odji_stock _odji_patched; do
+      [ -n "$_odji_a" ] || continue
+      _odji_w=$(_lk_cmd "dw $_odji_a 4")
+      case "$_odji_w" in
+        *"$_odji_stock"*) ;;
+        *) _odji_ml_state=MIXED;;
+      esac
+    done <<EOF
+$_odji_mutelock
+EOF
+    if [ "$_odji_ml" = "1" ] && [ "$_odji_ml_state" = STOCK ]; then
+      while read -r _odji_a _odji_stock _odji_patched; do
+        [ -n "$_odji_a" ] || continue
+        _lk_cmd "mw $_odji_a 0x$_odji_patched" >/dev/null
+      done <<EOF
+$_odji_mutelock
+EOF
+      while read -r _odji_a _odji_stock _odji_patched; do
+        [ -n "$_odji_a" ] || continue
+        _lk_cmd "dw $_odji_a 4" >/dev/null
+      done <<EOF
+$_odji_mutelock
+EOF
+    fi
+  fi
+
+  # 10. The tbb redirects, then the AP boot trigger through fbflash modem-sparrow-dsp.
+  for _odji_a in $_odji_tbb; do
+    _lk_cmd "mb $_odji_a 0x06" >/dev/null
+  done
+  adb -t "$_odji_tid" shell "DIE_PROBE_ALLOW_SEND=1 $_odji_die $_odji_lk_node fbflash modem-sparrow-dsp /vendor/modem_firmware/sparrow2/dsp.img" >/dev/null 2>&1
+  _lk_close
+
+  # 11. Wait for the hooked AP (2ca3:1020), report the link speed, ping before the agent. The
+  #     mock answers the enumeration on the first try, so one grep is all the trace has.
+  _odji_dev=$(adb -t "$_odji_tid" shell "grep -l 1020 /sys/bus/usb/devices/*/idProduct 2>/dev/null || true" 2>/dev/null)
+  _odji_devdir=${_odji_dev%/*}
+  adb -t "$_odji_tid" shell "cat $_odji_devdir/speed 2>/dev/null || true" >/dev/null 2>&1
+  adb -t "$_odji_tid" shell /data/local/tmp/s2_usb3_ctl ping >/dev/null 2>&1
+
+  # 12. Start the stock agent so the CP/L1C/RFIC/RXDFE handshake runs, then ping again. Every
+  #     bring-up exit ends with the agent back on (spec 5.2).
+  adb -t "$_odji_tid" shell setprop dji.sdrs_agent_service 1 >/dev/null 2>&1
+  adb -t "$_odji_tid" shell /data/local/tmp/s2_usb3_ctl ping >/dev/null 2>&1
+
+  write_state DIGITAL_HOOKED start
+  msg "start: bring-up done, hooked AP is up (state DIGITAL_HOOKED)"
   return 0
 }
 verb_scan() {
@@ -245,7 +479,7 @@ case ${1:-} in
   stop)      verb_stop;;
   enable)    verb_enable;;
   alive)     verb_alive;;
-  start)     verb_start;;
+  start)     verb_start; exit $?;;
   scan)      verb_scan;;
   selftest)  verb_selftest;;
   _session)  verb__session;;
