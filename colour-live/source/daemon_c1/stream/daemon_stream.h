@@ -324,6 +324,10 @@ struct dstr {
     uint8_t fw_dead[245760u / 32u];  /* DSTR_FW_NC */
     /* 2026-12-12 colour: uv of each row as delivered (published with its luma), the mapped UV extension (0 = none) */
     sdr_rows_ext_uv_t *uvx;
+    /* 2026-12-15 issue #92 option 1: chroma_async=1 -> the chroma worker thread (a second core) publishes uv[row] and
+     * bumps uvseq->uv_seq[row]; the decoder thread no longer stages or copies uv (uv_async), so d->uvs stays unused. */
+    sdr_rows_ext_uvseq_t *uvseq;         /* 0 = no uv_seq extension mapped (chroma_async off) */
+    uint32_t uv_async;                   /* 1 = the worker publishes uv, the decoder skips it */
     uint8_t uvs[SDR_ROWS_H_MAX][SDR_ROWS_W];
 };
 
@@ -443,6 +447,18 @@ static inline void dstr_shm_uv(dstr_t *d, sdr_rows_ext_uv_t *u)
     else if (d->shm->ext_flags & SDR_ROWS_EXT_UV) d->shm->ext_flags &= ~SDR_ROWS_EXT_UV;
 }
 
+/* 2026-12-15 issue #92 option 1: the uv_seq extension (sdr_rows_ext_uvseq_t at SDR_ROWS_FILE_BYTES_UV). The caller
+ * maps SDR_ROWS_FILE_BYTES_UVSEQ and passes it only when colour=1 AND chroma_async=1; otherwise uv == 0 and the bit
+ * is cleared (a file left by an async run reads as a plain colour file). The chroma worker bumps uv_seq[row] after it
+ * stores uv[row]; the decoder thread skips uv entirely while d->uv_async is set. */
+static inline void dstr_shm_uvseq(dstr_t *d, sdr_rows_ext_uvseq_t *u)
+{
+    d->uvseq = (d->shm && d->uv_async) ? u : 0;
+    if (!d->shm) return;
+    if (d->uvseq) d->shm->ext_flags |= SDR_ROWS_EXT_UVSEQ;
+    else if (d->shm->ext_flags & SDR_ROWS_EXT_UVSEQ) d->shm->ext_flags &= ~SDR_ROWS_EXT_UVSEQ;
+}
+
 /* r8-arm task (2026-12-10): the tune steps of a --stream start, each = SET_BW 4 + TUNE_5G to out[i] MHz. Default
  * (pretune 0) = one step to freq, the r11/r8 sequence unchanged. pretune = an empty far channel tuned first (the only
  * 1x arm of the window-3 drone phase came on 5200; a start on an empty channel clears the 2x writer state after a
@@ -476,7 +492,9 @@ static void dstr_pub_row(dstr_t *d, int row, int field, const uint8_t *luma, uin
     s->row_t_ns[row] = t;
     s->row_sync_index[row] = sync_index;
     if (d->ext) d->ext->row_hold_ns[row] = hold;
-    if (d->uvx) { uint8_t *u = d->uvx->uv[row]; const uint8_t *v = d->uvs[row]; for (uint32_t x = 0; x < SDR_ROWS_W; x++) u[x] = v[x]; }
+    /* issue #92 option 1: with uv_async the chroma worker publishes uv[row] (and bumps uv_seq[row]); the decoder
+     * thread does not copy the stale d->uvs[row] here. */
+    if (d->uvx && !d->uv_async) { uint8_t *u = d->uvx->uv[row]; const uint8_t *v = d->uvs[row]; for (uint32_t x = 0; x < SDR_ROWS_W; x++) u[x] = v[x]; }
     uint32_t q = ++d->wseq;
     __atomic_store_n(&s->row_seq[row], q, __ATOMIC_RELEASE);
     s->field = (uint32_t)field;
@@ -655,9 +673,12 @@ static void dstr_on_line(void *ctx, int row, int field, const uint8_t *luma, uin
     uint64_t hold = dstr_hold_ns(d, sync_index, t);
     if (hold) dstr_hist_add2(d, DSTR_H_HOLD, hold); else d->hold_unknown++;
     if (d->colour) {                                     /* 2026-12-12: stage this row's uv (published with its luma) */
-        uint8_t *u = d->uvs[row];
-        const uint8_t *v = d->dec->uv;
-        for (uint32_t x = 0; x < SDR_ROWS_W; x++) u[x] = v[x];
+        /* issue #92 option 1: with uv_async the decoder's uv is stale (the worker computes it); skip the staging. */
+        if (!d->uv_async) {
+            uint8_t *u = d->uvs[row];
+            const uint8_t *v = d->dec->uv;
+            for (uint32_t x = 0; x < SDR_ROWS_W; x++) u[x] = v[x];
+        }
         if (d->dec->uv_on) d->colour_rows++;
     }
     sdr_rows_shm_t *s = d->shm;

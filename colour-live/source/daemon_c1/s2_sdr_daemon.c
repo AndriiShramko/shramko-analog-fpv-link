@@ -1437,6 +1437,8 @@ static void fast_clock_rebase(void) { if (g_fc_on) { g_fc_cnt0 = rd_cntvct(); g_
 #pragma weak cvbs_stream_get_stats
 #pragma weak cvbs_stream_r7
 #pragma weak cvbs_stream_colour
+#pragma weak cvbs_stream_chroma_async   /* 2026-12-15 issue #92 option 1: chroma on a second core */
+#pragma weak cvbs_stream_chroma_drain
 #include "stream/cvbs_stream.h"
 void cvbs_stream_set_codes_per_pi(cvbs_stream_t *st, uint32_t codes_per_pi);   /* lane A round 3 (cvbs_stream_impl.h) */
 #pragma weak cvbs_stream_set_codes_per_pi
@@ -1499,6 +1501,9 @@ typedef struct {
     u32 pretune, pretune_ms;            /* r8-arm task: far tune before the target (0 = off), settle after it (0 = 50) */
     dstr_clean_t cl;                    /* round 8: clean=1 preset and its single options (dstr_clean_kv) */
     u32 colour;                         /* 2026-12-12: colour=1 / --colour 1: decoder chroma stage + shm UV extension */
+    u32 chroma_async;                   /* 2026-12-15 issue #92 option 1: chroma_async=1: chroma demod on a second-core
+                                         * worker thread (cvbs_stream_chroma_async), UV published by the worker with
+                                         * per-row uv_seq; requires colour=1. Default 0 = the decoder does it inline. */
 } laned_opt_t;
 
 #define LANED_MAX_URBS 64u
@@ -1568,9 +1573,11 @@ static sdr_rows_shm_t *laned_shm_open(const laned_opt_t *o)
             err_str("WARN: rows shm is not on tmpfs (--allow-non-tmpfs): writeback faults can stall the decoder thread\n");
         }
     }
-    /* round 7: + sdr_rows_ext_t (hold stamps); 2026-12-12 colour=1: + sdr_rows_ext_uv_t. The file only grows: a reader
-       that mapped the UV extension of an earlier colour run must not fault on a shrunk file (the bit is cleared). */
-    u64 need = o->colour ? (u64)SDR_ROWS_FILE_BYTES_UV : (u64)SDR_ROWS_FILE_BYTES;
+    /* round 7: + sdr_rows_ext_t (hold stamps); 2026-12-12 colour=1: + sdr_rows_ext_uv_t; 2026-12-15 issue #92 option 1
+       colour=1 + chroma_async=1: + sdr_rows_ext_uvseq_t (per-row uv_seq, the chroma worker bumps it). The file only
+       grows: a reader that mapped a smaller extension of an earlier run must not fault on a shrunk file. */
+    u64 need = (o->colour && o->chroma_async) ? (u64)SDR_ROWS_FILE_BYTES_UVSEQ
+              : o->colour ? (u64)SDR_ROWS_FILE_BYTES_UV : (u64)SDR_ROWS_FILE_BYTES;
     s64 cur = sc6(62 /* SYS_lseek */, (u64)fd, 0, 2 /* SEEK_END */, 0, 0, 0);
     if (cur < 0 || (u64)cur < need) sc6(SYS_ftruncate, (u64)fd, need, 0, 0, 0, 0);
     s64 a = sc6(SYS_mmap, 0, need, 3 /* PROT_READ|PROT_WRITE */, 1 /* MAP_SHARED */, (u64)fd, 0);
@@ -1947,6 +1954,72 @@ static void laned_status_final(const laned_opt_t *o, u64 t0)
     sys_write(1, buf, (size_t)(p - buf));
 }
 
+/* ---- issue #92 option 1 (2026-12-15): the chroma worker thread ----
+ * With colour=1 + chroma_async=1 the decoder thread defers each finished line's per-pixel chroma to a small ring and
+ * moves on; this SCHED_OTHER thread, pinned off the decoder CPUs (like the status thread), runs the pending jobs and
+ * publishes each row's UV into the shm UV extension, bumping uv_seq[row] so a reader can tell fresh uv from stale.
+ * The decoder thread no longer copies uv with its luma (d->uv_async). Started only when the stream decoder is linked
+ * and colour+chroma_async are on; stopped (and the ring drained) at the end of the run. */
+static volatile u32 g_cw_quit, g_cw_done;
+static s64 g_cw_rc[3] = { 1, 1, 1 };   /* chroma worker: clone, affinity, sched return codes; 1 = not tried */
+static u8 g_cw_stack[65536] __attribute__((aligned(16)));
+static const laned_opt_t *g_cw_opt;
+
+/* the drain callback: copy one finished row's UV into the shm extension, then bump uv_seq[row] (store-release, so a
+ * reader that sees the new uv_seq also sees the uv bytes). The worker is the only writer of uv_seq[row]. */
+static void laned_chroma_on_uv(void *ctx, int32_t row, const uint8_t *uv)
+{
+    (void)ctx;
+    if (row < 0 || row >= (int32_t)SDR_ROWS_H_MAX) return;
+    sdr_rows_ext_uv_t *uvx = g_ds.uvx;
+    if (uvx) {
+        uint8_t *dst = uvx->uv[row];
+        for (uint32_t x = 0; x < SDR_ROWS_W; x++) dst[x] = uv[x];
+    }
+    sdr_rows_ext_uvseq_t *uvseq = g_ds.uvseq;
+    if (uvseq) {
+        uint32_t next = __atomic_load_n(&uvseq->uv_seq[row], __ATOMIC_RELAXED) + 1u;
+        __atomic_store_n(&uvseq->uv_seq[row], next, __ATOMIC_RELEASE);
+    }
+}
+
+static int laned_chroma_main(void *arg)
+{
+    (void)arg;
+    const laned_opt_t *o = g_cw_opt;
+    u64 mask = (~(u64)o->cpus) & 0xffffu;            /* stay off the decoder CPUs, like the status thread */
+    if (!o->rt || !mask) mask = 0x3u;
+    g_cw_rc[1] = sc6(SYS_sched_setaffinity, 0, sizeof(mask), (u64)&mask, 0, 0, 0);
+    s32 prm = 0;
+    g_cw_rc[2] = sc6(SYS_sched_setscheduler, 0, 0 /* SCHED_OTHER */, (u64)&prm, 0, 0, 0);
+    /* The ring is filled once per line (~64 us); the worker is faster than the decoder per line, so it is idle most
+     * of the time. Poll: drain everything pending, and when the ring is empty nap 20 us (well under one line) so the
+     * UV never lags more than one nap behind the decoder. A futex wake would cut the nap, but the ring in
+     * cvbs_stream.c has no futex word and the UV is not latency-critical the way the luma is. */
+    while (!g_cw_quit) {
+        if (!cvbs_stream_chroma_drain(laned_chroma_on_uv, 0)) laned_sleep_ns(20000ULL);
+    }
+    __atomic_store_n(&g_cw_done, 1u, __ATOMIC_RELEASE);
+    return 0;
+}
+
+static void laned_chroma_start(const laned_opt_t *o)
+{
+    g_cw_opt = o; g_cw_quit = 0u; g_cw_done = 0u;
+    g_cw_rc[0] = laned_clone(0x50f00ULL, g_cw_stack + sizeof(g_cw_stack), laned_chroma_main, 0);
+    if (g_cw_rc[0] < 0) err_str("WARN: no chroma worker thread; UV stays grey with chroma_async=1\n");
+}
+
+/* decoder thread, after the stream stopped: stop the worker, then drain any line it had not picked up so the last
+ * frame's UV is published before the shm goes away. */
+static void laned_chroma_final(void)
+{
+    g_cw_quit = 1u;
+    if (g_cw_rc[0] > 0)
+        for (u32 k = 0; k < 3000u && !__atomic_load_n(&g_cw_done, __ATOMIC_ACQUIRE); k++) laned_sleep_ns(1000000ULL);
+    cvbs_stream_chroma_drain(laned_chroma_on_uv, 0);
+}
+
 static void laned_pgm(const char *path, const sdr_rows_shm_t *s)
 {
     if (!path || !s) return;
@@ -2021,6 +2094,8 @@ static void laned_r7_setup_pre(const laned_opt_t *o)
 {
     if (&cvbs_stream_r7) cvbs_stream_r7 = dstr_clean_dec7(&o->cl, o->dec7);   /* round 8: clean=1 adds VPAT FLY CLAMP */
     if (&cvbs_stream_colour) cvbs_stream_colour = o->colour ? 1u : 0u;          /* 2026-12-12: chroma stage */
+    /* 2026-12-15 issue #92 option 1: chroma_async=1 (with colour) defers the per-pixel chroma to the worker thread. */
+    if (&cvbs_stream_chroma_async) cvbs_stream_chroma_async = (o->colour && o->chroma_async) ? 1u : 0u;
     dstr_bzero(&g_clk, sizeof(g_clk));
     laned_clk_sample(0);
 }
@@ -2030,6 +2105,9 @@ static void laned_r7_setup_post(const laned_opt_t *o, sdr_rows_shm_t *shm)
     if (shm) dstr_shm_ext(&g_ds, (sdr_rows_ext_t *)(void *)(shm + 1));
     g_ds.colour = (o->colour && &cvbs_stream_colour) ? 1u : 0u;                  /* 2026-12-12 colour */
     if (shm) dstr_shm_uv(&g_ds, g_ds.colour ? (sdr_rows_ext_uv_t *)(void *)((u8 *)shm + SDR_ROWS_FILE_BYTES) : 0);
+    /* 2026-12-15 issue #92 option 1: chroma_async -> the worker thread publishes uv + uv_seq; the decoder skips uv. */
+    g_ds.uv_async = (g_ds.colour && o->chroma_async && &cvbs_stream_chroma_async) ? 1u : 0u;
+    if (shm) dstr_shm_uvseq(&g_ds, g_ds.uv_async ? (sdr_rows_ext_uvseq_t *)(void *)((u8 *)shm + SDR_ROWS_FILE_BYTES_UV) : 0);
     dstr_clean_apply(&g_ds, &o->cl);                 /* round 8: publish policies (all 0 = the round-7 path) */
 }
 
@@ -2050,6 +2128,7 @@ static int laned_replay(laned_opt_t *o)
     laned_signals();
     u64 t0 = now_ns(), span = 0;
     laned_status_start(o, t0);          /* before laned_rt(): the status thread never runs SCHED_FIFO */
+    if (g_ds.uv_async) laned_chroma_start(o);   /* issue #92 option 1: chroma worker, also before laned_rt() */
     laned_rt(o);
     u8 *rd = g_iq_buf;                  /* the snapshot buffer is free in this mode */
     u32 seqs = 0;
@@ -2071,6 +2150,7 @@ static int laned_replay(laned_opt_t *o)
         if (lp == 0) { span = g_ds.next_index - g_ds.first_index; seqs = g_ds.last_seq - g_ds.first_seq + 1u; }
     }
     sys_close((int)fd);
+    if (g_ds.uv_async) laned_chroma_final();   /* issue #92 option 1: stop the worker, drain the last UV before shm goes */
     laned_status_final(o, t0);
     laned_pgm(o->pgm, shm);
     return g_ds.records ? 0 : 1;
@@ -2148,6 +2228,7 @@ static int laned_stream(int fd, laned_opt_t *o)
     laned_signals();
     u64 t0 = now_ns();
     laned_status_start(o, t0);          /* before laned_rt(): the status thread never runs SCHED_FIFO */
+    if (g_ds.uv_async) laned_chroma_start(o);   /* issue #92 option 1: chroma worker, also before laned_rt() */
     laned_rt(o);
 
     /* 2 buffers per slot: nu in flight + up to nu held by one reap pass. Default: plain memory, the kernel copies each
@@ -2226,6 +2307,7 @@ static int laned_stream(int fd, laned_opt_t *o)
     if (!ponged) err_str(drained ? "WARN: no PING reply, data still arriving after the drain (M7 may still be streaming)\n"
                                  : "WARN: no PING reply after the stream\n");
     if (g_urb_mmap && !g_q.inflight) sc6(SYS_munmap, (u64)pool, (u64)nbuf * sz, 0, 0, 0, 0);
+    if (g_ds.uv_async) laned_chroma_final();   /* issue #92 option 1: stop the worker, drain the last UV before shm goes */
     laned_status_final(o, t0);
     {
         char m[160], *mp = m;
@@ -2339,6 +2421,8 @@ int c_main(int argc, char **argv)
             lo.dec7 = (u32)parse_dec(argv[++i]);
         } else if (streq(argv[i], "--colour") && i + 1 < argc) {
             lo.colour = (u32)parse_dec(argv[++i]);
+        } else if (streq(argv[i], "--chroma-async") && i + 1 < argc) {
+            lo.chroma_async = (u32)parse_dec(argv[++i]);   /* 2026-12-15 issue #92 option 1: chroma on a second core */
         } else if (streq(argv[i], "--offwin-ms") && i + 1 < argc) {
             lo.offwin_ms = (u32)parse_dec(argv[++i]);
         } else if (argv[i][0] == '-' && argv[i][1] == '-' && i + 1 < argc && dstr_clean_kv(&lo.cl, argv[i] + 2, argv[i + 1])) {
@@ -2355,6 +2439,9 @@ int c_main(int argc, char **argv)
                     "                [offwin_ms=100 (clock-model min window; replay: --offwin-ms N)]\n"
                     "                [colour=0|1 (NTSC chroma at 15.36 MS/s, no D2: UV into the rows shm extension;\n"
                     "                 status colour colour_rows; replay: --colour N)]\n"
+                    "                [chroma_async=0|1 (issue #92 option 1: with colour=1 the per-pixel chroma runs on a\n"
+                    "                 second-core worker thread off --cpus, UV published by it with per-row uv_seq;\n"
+                    "                 replay: --chroma-async N; default 0 = the decoder does it inline, byte for byte)]\n"
                     "                [pretune=0 (MHz: SET_BW 4 + TUNE there first, an empty far channel, then the target)\n"
                     "                 pretune_ms=50 (settle after it); with pretune a \"pretune:\" line has the TUNE replies]\n"
                     "                [clean=0|1 (round-8 preset: dec7 |= 26 = VPAT FLY CLAMP, drop10=1 hold=2 hlp=1 vlp=1 score=1)]\n"

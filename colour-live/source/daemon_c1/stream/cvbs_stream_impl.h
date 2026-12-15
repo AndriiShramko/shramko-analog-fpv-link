@@ -146,6 +146,10 @@ struct cvbs_stream {
 };
 /* colour switch (2026-12-12): 1 = NTSC chroma stage (uv[] above); 0 = off, the decoder of round 9 byte for byte */
 extern uint32_t cvbs_stream_colour;
+/* chroma on a second core (2026-12-15, issue #92 option 1): 1 = the per-pixel chroma demodulation is deferred to a
+ * worker thread through a small ring (the luma path is untouched); 0 (the default) = it runs inline in the decoder
+ * thread byte for byte. See cvbs_stream_chroma_drain in cvbs_stream.h. */
+extern uint32_t cvbs_stream_chroma_async;
 #define CVS_HAS_COLOUR 1
 
 /* Round 7 robustness bits (cvbs_stream_r7, read at init and at every restart; 0 = the round-6 decoder):

@@ -85,4 +85,20 @@ typedef struct {
 } sdr_rows_ext_uv_t;
 #define SDR_ROWS_FILE_BYTES_UV (SDR_ROWS_FILE_BYTES + sizeof(sdr_rows_ext_uv_t))
 
+/* 2026-12-15 (issue #92 option 1): third extension right after the UV extension, at offset SDR_ROWS_FILE_BYTES_UV.
+ * Written only by a daemon run with colour=1 AND chroma_async=1, where the chroma worker thread (a second core, off
+ * --cpus) publishes the UV rows; the decoder thread then no longer copies uv with its luma. sizeof(sdr_rows_shm_t),
+ * sdr_rows_ext_t and sdr_rows_ext_uv_t and every offset above are unchanged, so readers built before this keep working
+ * (they read uv[row] keyed by row_seq[row] exactly as before; a uv row they catch before the worker has written it is
+ * simply the previous frame's, latest wins). A reader uses uv_seq only when ext_flags has SDR_ROWS_EXT_UVSEQ AND the
+ * file is at least SDR_ROWS_FILE_BYTES_UVSEQ long.
+ *   uv_seq[row]: bumped (store-release) by the worker after it has stored uv[row] for that row, once per published
+ *   row, monotonic per row. A reader that knows this extension can tell a fresh uv[row] (uv_seq[row] advanced with the
+ *   row_seq[row] it just saw) from a stale one and fall back to grey or the previous frame otherwise. */
+#define SDR_ROWS_EXT_UVSEQ 0x4u
+typedef struct {
+    volatile uint32_t uv_seq[SDR_ROWS_H_MAX];
+} sdr_rows_ext_uvseq_t;
+#define SDR_ROWS_FILE_BYTES_UVSEQ (SDR_ROWS_FILE_BYTES_UV + sizeof(sdr_rows_ext_uvseq_t))
+
 #endif

@@ -90,4 +90,13 @@ typedef struct {
 #define CVBS_STATS_HAS_LOCKED_FIELDS 1   /* daemon_stream.h prints dec_locked_fields from stats.locked_fields */
 void cvbs_stream_get_stats(const cvbs_stream_t *st, cvbs_stream_stats_t *out);
 
+/* Chroma on a second core (2026-12-15, issue #92 option 1). With cvbs_stream_chroma_async != 0 the per-pixel chroma
+ * demodulation is deferred: the decoder thread copies each finished line's raw samples and LO/rotation state into a
+ * small lock-free single-producer/single-consumer ring and moves on (the luma path and the line callback are not
+ * touched). The worker thread — the daemon runs it on a core outside --cpus — calls this to run the pending jobs and
+ * hand each finished row's UV to on_uv (uv = CVBS_STREAM_W bytes, valid only during the call). Returns how many jobs
+ * ran; on_uv == NULL runs and discards (a stall check). With the flag 0 (the default) the demodulation runs inline in
+ * the decoder thread byte for byte and this function has nothing to do. */
+uint32_t cvbs_stream_chroma_drain(void (*on_uv)(void *ctx, int32_t row, const uint8_t *uv), void *ctx);
+
 #endif

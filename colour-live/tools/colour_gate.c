@@ -33,10 +33,19 @@ static uint64_t g_off;                 /* sample_index offset of the copy being 
 static int64_t g_row_off[SDR_ROWS_H_MAX];
 static LARGE_INTEGER g_qf;
 static int64_t qpc(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart; }
+static uint32_t g_async;               /* --chroma-async 1: the decoder defers chroma to the worker ring */
+
+/* the worker's per-row UV sink: the demodulated row goes straight into the shm UV extension */
+static void gate_on_uv(void *ctx, int32_t row, const uint8_t *uv)
+{
+    (void)ctx;
+    if (g_uvx && row >= 0 && row < (int32_t)SDR_ROWS_H_MAX) memcpy(g_uvx->uv[row], uv, W);
+}
 
 static void my_cb(void *ctx, int row, int field, const uint8_t *luma, uint64_t si, uint32_t flags)
 {
     dstr_on_line(ctx, row, field, luma, si, flags);
+    if (g_async) cvbs_stream_chroma_drain(gate_on_uv, 0);   /* run this line's deferred chroma before the UV is hashed */
     if (g_shm->write_seq != g_wseq_seen) {             /* one row published: hash it (luma as clean_gate, UV apart) */
         g_wseq_seen = g_shm->write_seq;
         for (int r = 0; r < (int)SDR_ROWS_H_MAX; r++) if (g_shm->row_seq[r] == g_wseq_seen) {
@@ -66,6 +75,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) pre = argv[++i];
         else if (!strcmp(argv[i], "--dec7") && i + 1 < argc) dec7 = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--colour") && i + 1 < argc) colour = (uint32_t)atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--chroma-async") && i + 1 < argc) g_async = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--repeat") && i + 1 < argc) repeat = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--period") && i + 1 < argc) period = (uint64_t)_strtoui64(argv[++i], 0, 10);
         else if (argv[i][0] == '-') { fprintf(stderr, "unknown option %s\n", argv[i]); return 2; }
@@ -82,6 +92,7 @@ int main(int argc, char **argv)
     g_shm = (sdr_rows_shm_t *)file;
     cvbs_stream_r7 = dec7;
     cvbs_stream_colour = colour;
+    cvbs_stream_chroma_async = g_async;
     dstr_init(&g_d, 15360000u, &g_dec, g_shm);
     dstr_shm_init(g_shm, 1u);
     dstr_shm_ext(&g_d, (sdr_rows_ext_t *)(void *)(g_shm + 1));

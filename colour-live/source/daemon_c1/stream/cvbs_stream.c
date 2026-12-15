@@ -880,9 +880,125 @@ static inline uint8_t cvs_u8(float v)
     return (uint8_t)(iv < 0 ? 0 : (iv > 255 ? 255 : iv));
 }
 
+/* ---------------- colour on a second core (2026-12-15, issue #92 option 1) ----------------
+ * The per-pixel chroma demodulation (comb, synchronous demod against the LO, 7-tap boxcar, BT.601) used to run
+ * inline in the decoder thread (colour_render below), right before the row callback. On the A55 that is ~17 ns per
+ * sample on top of the luma path and pushed the one decoder core from ~62 % to ~89 %, so the daemon dropped 26.6 %
+ * of the records on the bars (colour-live/README.md). Option 1 moves it to a second core: the decoder thread copies
+ * the line's raw samples (xr[]) and the small LO/rotation state into a lock-free single-producer/single-consumer
+ * ring and moves on (the luma path is untouched); a worker thread — the daemon runs it on a core outside --cpus —
+ * drains the ring and does the demodulation. With cvbs_stream_chroma_async = 0 (the default) the demodulation runs
+ * inline exactly as before, byte for byte. */
+#ifndef CVS_CHROMA_RING
+#define CVS_CHROMA_RING 8u          /* power of two; the worker needs ~12 us per 63.5 us line, so it stays ahead */
+#endif
+
+typedef struct {
+    int32_t row;                    /* the frame row this job's UV is for (the callback's row) */
+    uint32_t n;                     /* xr[] samples in this job */
+    float xr[CVS_SPAN_MAX + 8];     /* the line's raw samples: prefix-sum differences over the active span */
+    float lo_re, lo_im;             /* the synchronous-demod LO at the line's first pixel */
+    float osc_dc, osc_ds;           /* the per-pixel LO rotation (cos, sin of the drift-corrected subcarrier step) */
+    float fp0;                      /* pixel 0 in xr[] coordinates */
+    float half, step;               /* the comb half-period and the pixel step, in samples */
+} cvbs_chroma_job_t;
+
+/* The ring: one producer (the decoder thread, chroma_job_push), one consumer (the worker thread,
+ * cvbs_stream_chroma_drain). head/tail are the only shared state; each side owns the index it writes. A push onto a
+ * full ring drops the job (the worker is behind: losing one old line's UV is better than stalling the decoder). */
+static cvbs_chroma_job_t g_cjob[CVS_CHROMA_RING];
+static volatile uint32_t g_cjob_head;   /* written by the decoder thread */
+static volatile uint32_t g_cjob_tail;   /* written by the worker thread */
+
+/* The per-pixel chroma demodulation, self-contained: it reads only the job's xr[] and LO/rotation state and writes
+ * only uv[] (cu/cv are the caller's 7-tap boxcar scratch, CVBS_STREAM_W + 6 floats). The very same code runs inline
+ * (the synchronous path) and on the worker thread (the asynchronous path), so the UV output is byte-identical. */
+static inline __attribute__((always_inline)) void chroma_demod(const float *restrict xr, float lo_re, float lo_im,
+                         float osc_dc, float osc_ds, float fp0, float half, float step, uint8_t *restrict uv,
+                         float *restrict cu, float *restrict cv)
+{
+    float *const u_raw = cu + 3, *const v_raw = cv + 3;
+    float fpos = fp0;
+    for (int x = 0; x < CVBS_STREAM_W; x++, fpos += step) {
+        float raw = cvs_lerp(xr, fpos);
+        float avg_pn = 0.5f * (cvs_lerp(xr, fpos - half) + cvs_lerp(xr, fpos + half));
+        float c_diff = raw - avg_pn;
+        u_raw[x] = c_diff * lo_re;
+        v_raw[x] = c_diff * lo_im;
+        float next_re = lo_re * osc_dc + lo_im * osc_ds;
+        lo_im         = lo_im * osc_dc - lo_re * osc_ds;
+        lo_re         = next_re;
+    }
+    /* O(1) zero-phase symmetric 7-tap running boxcar chroma LPF */
+    float *const u_pad = cu, *const v_pad = cv;
+    u_pad[0] = u_pad[1] = u_pad[2] = u_raw[0];
+    v_pad[0] = v_pad[1] = v_pad[2] = v_raw[0];
+    u_raw[CVBS_STREAM_W] = u_raw[CVBS_STREAM_W + 1] = u_raw[CVBS_STREAM_W + 2] = u_raw[CVBS_STREAM_W - 1];
+    v_raw[CVBS_STREAM_W] = v_raw[CVBS_STREAM_W + 1] = v_raw[CVBS_STREAM_W + 2] = v_raw[CVBS_STREAM_W - 1];
+    float usum = u_pad[0] + u_pad[1] + u_pad[2] + u_pad[3] + u_pad[4] + u_pad[5] + u_pad[6];
+    float vsum = v_pad[0] + v_pad[1] + v_pad[2] + v_pad[3] + v_pad[4] + v_pad[5] + v_pad[6];
+    /* BT.601: AnalG3N's uf / vf are NTSC U = 0.492 (B-Y), V = 0.877 (R-Y) (b = y + 2.032 u, r = y + 1.140 v); full-range
+       Cb = 128 + 255 * 0.564 (B-Y) = 128 + 255 * 1.1467 u, Cr = 128 + 255 * 0.713 (R-Y) = 128 + 255 * 0.8131 v. The 1/7
+       of the boxcar and the pair average are folded in. */
+    const float ku = 255.0f * 1.14673f * CVS_UV_GAIN / 14.0f, kv = 255.0f * 0.81312f * CVS_UV_GAIN / 14.0f;
+    for (int x = 0; x < CVBS_STREAM_W; x += 2) {
+        float u2 = usum, v2 = vsum;
+        usum += u_pad[x + 7] - u_pad[x];
+        vsum += v_pad[x + 7] - v_pad[x];
+        u2 += usum; v2 += vsum;
+        if (x + 8 < CVBS_STREAM_W + 6) { usum += u_pad[x + 8] - u_pad[x + 1]; vsum += v_pad[x + 8] - v_pad[x + 1]; }
+        uv[x] = cvs_u8(128.0f + ku * u2);
+        uv[x + 1] = cvs_u8(128.0f + kv * v2);
+    }
+}
+
+/* The decoder thread: hand one finished line's chroma to the worker. The raw samples and the LO/rotation state are
+ * copied into the ring (the sample ring st->pre wraps and must not be read later); the decoder thread then moves on.
+ * Called only with cvbs_stream_chroma_async != 0. */
+static void chroma_job_push(int32_t row, uint32_t n, const float *xr, float lo_re, float lo_im,
+                            float osc_dc, float osc_ds, float fp0, float half, float step)
+{
+    const uint32_t head = __atomic_load_n(&g_cjob_head, __ATOMIC_RELAXED);
+    const uint32_t tail = __atomic_load_n(&g_cjob_tail, __ATOMIC_ACQUIRE);
+    if (head - tail >= CVS_CHROMA_RING) return;          /* the worker is behind: drop this line's UV, never stall */
+    cvbs_chroma_job_t *job = &g_cjob[head & (CVS_CHROMA_RING - 1u)];
+    job->row = row; job->n = n;
+    for (uint32_t j = 0; j < n; j++) job->xr[j] = xr[j];
+    job->lo_re = lo_re; job->lo_im = lo_im;
+    job->osc_dc = osc_dc; job->osc_ds = osc_ds;
+    job->fp0 = fp0; job->half = half; job->step = step;
+    __atomic_store_n(&g_cjob_head, head + 1u, __ATOMIC_RELEASE);
+}
+
+/* The worker thread (or, in the PC gate, the test itself): run every pending chroma job and hand each finished row's
+ * UV to on_uv (row, uv). Returns how many jobs ran. on_uv == NULL runs and discards (a stall check). The boxcar
+ * scratch is the worker's own, so it never touches the decoder thread's st->cu / st->cv. */
+uint32_t cvbs_stream_chroma_drain(void (*on_uv)(void *ctx, int32_t row, const uint8_t *uv), void *ctx)
+{
+    static float cu[CVBS_STREAM_W + 6], cv[CVBS_STREAM_W + 6];
+    uint8_t uv[CVBS_STREAM_W];
+    uint32_t ran = 0;
+    for (;;) {
+        const uint32_t tail = __atomic_load_n(&g_cjob_tail, __ATOMIC_RELAXED);
+        const uint32_t head = __atomic_load_n(&g_cjob_head, __ATOMIC_ACQUIRE);
+        if (tail == head) break;
+        const cvbs_chroma_job_t *job = &g_cjob[tail & (CVS_CHROMA_RING - 1u)];
+        chroma_demod(job->xr, job->lo_re, job->lo_im, job->osc_dc, job->osc_ds,
+                     job->fp0, job->half, job->step, uv, cu, cv);
+        if (on_uv) on_uv(ctx, job->row, uv);
+        __atomic_store_n(&g_cjob_tail, tail + 1u, __ATOMIC_RELEASE);
+        ran++;
+    }
+    return ran;
+}
+
+/* 1 = the per-pixel chroma demodulation is deferred to a worker thread (issue #92 option 1); 0 (the default) = it
+ * runs inline in the decoder thread exactly as before. Read at every render, like cvbs_stream_colour. */
+uint32_t cvbs_stream_chroma_async = 0;
+
 /* Per delivered row: comb (c_diff = raw - avg at +-half a subcarrier cycle), synchronous demod against the drift-
  * corrected LO referenced to the burst PLL, 7-tap boxcar on I/Q, BT.601, 320 Cb,Cr pairs on the luma pixel grid. */
-static void colour_render(cvbs_stream_t *st, double e)
+static void colour_render(cvbs_stream_t *st, double e, int32_t row)
 {
     if (!st->c_use) { uv_grey(st); return; }
     const int64_t ifl0 = ifl(e + st->act0 - st->half) - 1;    /* render's first sample */
@@ -917,6 +1033,14 @@ static void colour_render(cvbs_stream_t *st, double e)
     const float c_scale = 0.5f * c_gain * st->c_inv_span;
     float lo_re =  (c0 * st->ref_c - s0 * st->ref_s) * c_scale;
     float lo_im = -(s0 * st->ref_c + c0 * st->ref_s) * c_scale;
+    if (cvbs_stream_chroma_async) {
+        /* issue #92 option 1: defer the per-pixel demodulation to the worker thread on the second core. */
+        chroma_job_push(row, (uint32_t)n, xr, lo_re, lo_im, osc_dc, osc_ds, (float)fp0,
+                        (float)st->half, (float)st->step);
+        st->uv_on = 1;
+        st->s_colour_rows++;
+        return;
+    }
     float *const u_raw = st->cu + 3, *const v_raw = st->cv + 3;
     const float half = (float)st->half, step = (float)st->step;
     float fpos = (float)fp0;
@@ -1129,7 +1253,7 @@ static void do_line(cvbs_stream_t *st)
             if (st->after_gap > 0) flags |= CVBS_LF_AFTER_GAP;
             if (clicks > LINE_CLICKS_MAX || !gate || !st->edge_found) flags |= CVBS_LF_NOISY;
             render(st, e, lb_r, sh_m);
-            if (st->colour) colour_render(st, e);
+            if (st->colour) colour_render(st, e, row);
             int64_t lag = (int64_t)st->pos - (int64_t)ifl(e + st->L);
             st->last_lag = lag;
             if (lag < st->lag_min) st->lag_min = lag;
