@@ -81,16 +81,20 @@ LK_MEM = _load_lk_mem()
 
 
 def _lk_reply(cmd):
-    """Answer one LK console command line; every answer ends with the ']' prompt."""
+    """Answer one LK console command line; every answer ends with the ']' prompt followed by a
+    newline, so the controller's POSIX-sh line reader sees the prompt as a complete line. The real
+    LK prompt has no trailing newline (on the device s2_lkcon owns the framing); the mock only has
+    to be line-readable for the host dry run, and the trace records the stdin commands, not these
+    answers, so the newline does not touch any reference trace."""
     parts = cmd.split()
     if parts and parts[0] == "dw" and len(parts) >= 2:
         addr = int(parts[1], 16)
         n = int(parts[2]) if len(parts) > 2 else 1
         words = " ".join("%08x" % LK_MEM.get(addr + 4 * i, 0) for i in range(n))
-        return "0x%08x: %s\n] " % (addr, words)
+        return "0x%08x: %s\n] \n" % (addr, words)
     if parts and parts[0] == "mw" and len(parts) >= 3:
         LK_MEM[int(parts[1], 16)] = int(parts[2], 16)
-    return "] "  # mb, mc, the empty sync line and anything else: prompt only
+    return "] \n"  # mb, mc, the empty sync line and anything else: prompt only
 
 
 def _lk_console():
