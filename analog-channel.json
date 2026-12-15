@@ -21,12 +21,11 @@
      ],
      "headline": "ANALOG in the goggles' own Select Aircraft menu, with Pause and Resume",
      "limits": [
-      "Alpha: for the bench and for testing, never fly with it. Only DJI Goggles 3 on firmware 01.00.1600.",
+      "Only DJI Goggles 3 on firmware 01.00.1600.",
       "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
       "While it runs, SELinux on the goggles is permissive: Temporary until power-off, Permanent at every power-on.",
       "A Permanent started again with Resume ends when adb restarts on the goggles or their USB layout changes; the next power-on starts it again.",
-      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card.",
-      "Latency is not measured yet. Tested on one pair of goggles so far."
+      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card."
      ],
      "min_ggl_version": "1.7.1",
      "modes": [
@@ -35,7 +34,7 @@
      ],
      "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.5.4-alpha",
      "status": "recommended",
-     "status_text": "Alpha. Temporary: ANALOG is in Select Aircraft until you switch the goggles off. Permanent: it is there after every power-on; Pause gives DJI's screen and O4 back until Resume or the next power-on, and Remove takes it off.",
+     "status_text": "Temporary: ANALOG is in Select Aircraft until you switch the goggles off. Permanent: it is there after every power-on; Pause gives DJI's screen and O4 back until Resume or the next power-on, and Remove takes it off.",
      "version": "v0.5.4-alpha",
      "writes": [
       "/cache/upgrade_test/",
@@ -66,12 +65,11 @@
      ],
      "headline": "ANALOG in the goggles' own Select Aircraft menu, with Pause and Resume",
      "limits": [
-      "Alpha: for the bench and for testing, never fly with it. Only DJI Goggles 3 on firmware 01.00.1600.",
+      "Only DJI Goggles 3 on firmware 01.00.1600.",
       "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
       "While it runs, SELinux on the goggles is permissive: Temporary until power-off, Permanent at every power-on.",
       "A Permanent started again with Resume ends when adb restarts on the goggles or their USB layout changes; the next power-on starts it again.",
-      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card.",
-      "Latency is not measured yet. Tested on one pair of goggles so far."
+      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card."
      ],
      "min_ggl_version": "1.7.1",
      "modes": [
@@ -111,12 +109,11 @@
      ],
      "headline": "ANALOG in the goggles' own Select Aircraft menu, with Pause and Resume",
      "limits": [
-      "Alpha: for the bench and for testing, never fly with it. Only DJI Goggles 3 on firmware 01.00.1600.",
+      "Only DJI Goggles 3 on firmware 01.00.1600.",
       "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
       "While it runs, SELinux on the goggles is permissive: Temporary until power-off, Permanent at every power-on.",
       "A Permanent started again with Resume ends when adb restarts on the goggles or their USB layout changes; the next power-on starts it again.",
-      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card.",
-      "Latency is not measured yet. Tested on one pair of goggles so far."
+      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card."
      ],
      "min_ggl_version": "1.7.1",
      "modes": [
@@ -150,12 +147,11 @@
      },
      "headline": "ANALOG in the goggles' own Select Aircraft menu",
      "limits": [
-      "Alpha: for the bench and for testing, never fly with it. Only DJI Goggles 3 on firmware 01.00.1600.",
+      "Only DJI Goggles 3 on firmware 01.00.1600.",
       "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
       "While it runs, SELinux on the goggles is permissive: Temporary until power-off, Permanent at every power-on.",
       "Videos you record in analog mode get their timing fixed in place on the goggles' SD card.",
-      "After Shramko Goggles Link 1.7.0's PC screen mode, switch the goggles off and on to get ANALOG fully back.",
-      "Latency is not measured yet. Tested on one pair of goggles so far."
+      "After Shramko Goggles Link 1.7.0's PC screen mode, switch the goggles off and on to get ANALOG fully back."
      ],
      "min_ggl_version": "1.7.1",
      "modes": [
@@ -194,11 +190,9 @@
      },
      "headline": "Colour analog picture, started from this PC",
      "limits": [
-      "Alpha: for the bench and for testing, never fly with it.",
       "Only DJI Goggles 3 on firmware 01.00.1400.",
       "This package itself has not been run on goggles yet; the goggles programs in it have.",
-      "It opens its own status window and downloads adb, Git Bash and Python once, each checked by SHA-256.",
-      "Latency is not measured yet."
+      "It opens its own status window and downloads adb, Git Bash and Python once, each checked by SHA-256."
      ],
      "min_ggl_version": "1.7.1",
      "modes": [
@@ -206,7 +200,7 @@
      ],
      "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.4.2-alpha",
      "status": "recommended",
-     "status_text": "Alpha. A session from this PC for 1 to 60 minutes; when it ends, or when you switch the goggles off, they are as before. Colour was confirmed with a drone on 13 December 2026 with the same goggles programs.",
+     "status_text": "A session from this PC for 1 to 60 minutes; when it ends, or when you switch the goggles off, they are as before. Colour was confirmed with a drone on 13 December 2026 with the same goggles programs.",
      "version": "v0.4.2-alpha",
      "writes": [
       "/data/local/tmp/shramko-v04/"
@@ -225,7 +219,6 @@
      },
      "headline": "Black-and-white analog picture, started from this PC (older)",
      "limits": [
-      "Alpha: for the bench and for testing, never fly with it.",
       "Only DJI Goggles 3 on firmware 01.00.1400.",
       "Black and white."
      ],
@@ -248,7 +241,7 @@
    ]
   }
  ],
- "published": "2026-12-14T19:20:41Z",
- "serial": 4,
+ "published": "2026-12-15T08:04:37Z",
+ "serial": 5,
  "type": "shramko-analog-channel"
 }
