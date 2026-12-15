@@ -1,0 +1,256 @@
+#!/bin/sh
+# odji_ctl - Shramko Analog FPV Link: the goggles controller.
+# SPDX-License-Identifier: AGPL-3.0-or-later. Bench and research use only, never in flight.
+#
+# One POSIX sh script that owns the analog lifecycle on the goggles. The reviewed design is
+# docs/tasks/goggles-controller-spec.md (branch task/goggles-controller). This file is migration
+# step 0 (spec section 12): the protective state machine, the records keyed by boot_id, the lock
+# with stale reclaim, and the boot verb. There is NO radio code in this step: the boot verb never
+# touches the radio, and start/scan/selftest are scaffolded stubs until the later steps port the
+# bring-up (spec section 12, steps 1-7).
+#
+# Run on the goggles:   sh /data/local/tmp/odji/odji_ctl <verb>
+# Verbs:                start stop status scan selftest boot alive enable
+# Internal (started by the controller only): _session _watchdog
+#
+# Host-test seams (unset on the goggles, so the defaults apply there):
+#   ODJI_ROOT  the folder that holds ctl/   (default: the folder this script lives in)
+#   ODJI_PROC  the proc filesystem root     (default: /proc). The host tests point this at a fake
+#              proc tree, so the boot_id and each pid's starttime are deterministic off a real
+#              Linux /proc, which Windows and macOS do not have.
+
+# --- where things live ----------------------------------------------------------
+SELF_DIR=$(dirname "$0")
+ROOT=${ODJI_ROOT:-$SELF_DIR}
+CTL=$ROOT/ctl
+PROC=${ODJI_PROC:-/proc}
+
+# --- the boot_id of this power-on; every record carries it (spec 6.1) -----------
+BOOT_ID=$(cat "$PROC/sys/kernel/random/boot_id" 2>/dev/null)
+
+# --- helpers --------------------------------------------------------------------
+msg() { printf '%s\n' "$*"; }
+
+epoch() { date '+%s' 2>/dev/null || echo 0; }
+
+# starttime_of <pid>: field 22 of <pid>/stat, parsed after the last ')' because the name may hold
+# spaces. Pure POSIX sh, no awk. Prints nothing when the pid has no readable stat.
+starttime_of() {
+  _so_line=$(cat "$PROC/$1/stat" 2>/dev/null)
+  [ -n "$_so_line" ] || return 1
+  _so_rest=${_so_line##*)}
+  set -- $_so_rest
+  printf '%s\n' "${20}"
+}
+
+# owner_alive <pid> <starttime> <boot_id>: the lock owner is live only if all three match this
+# power-on: the same boot_id, the pid exists, and its starttime is the recorded one. A pid from an
+# earlier boot can be reused by an unrelated process, so kill -0 alone is not enough (spec 6.1).
+owner_alive() {
+  [ -n "$BOOT_ID" ] || return 1
+  [ "$3" = "$BOOT_ID" ] || return 1
+  [ -d "$PROC/$1" ] || return 1
+  [ "$(starttime_of "$1")" = "$2" ]
+}
+
+# reclaim_lock: drop a stale lock. The rename is atomic, so only one reclaimer wins (spec 6.1).
+reclaim_lock() {
+  mv "$CTL/lock" "$CTL/lock.stale.$$" 2>/dev/null && rm -rf "$CTL/lock.stale.$$"
+  return 0
+}
+
+# write_state <STATE> <caller>: one line, written atomically (tmp + mv). The session states add
+# owner/start/policy/freq/reason in the later migration steps; step 0 records the resting state.
+write_state() {
+  mkdir -p "$CTL" 2>/dev/null
+  _ws_tmp=$CTL/.state.tmp.$$
+  printf '%s boot_id=%s t=%s owner=%s start=%s caller=%s\n' \
+    "$1" "$BOOT_ID" "$(epoch)" "$$" "$(starttime_of "$$")" "${2:-boot}" > "$_ws_tmp" \
+    && mv -f "$_ws_tmp" "$CTL/state"
+  return 0
+}
+
+# state_boot_id: the boot_id the state record was written with (it keeps it as boot_id=<id>).
+state_boot_id() {
+  _sb_line=$(cat "$CTL/state" 2>/dev/null)
+  case "$_sb_line" in *boot_id=*) ;; *) return 1;; esac
+  _sb_rest=${_sb_line#*boot_id=}
+  printf '%s\n' "${_sb_rest%% *}"
+}
+
+# clear_stale_records: drop the records of earlier power-ons and reclaim a lock whose owner is not
+# live. The power cycle already reset the radio, so this is pure file cleanup, no radio action
+# (spec 4.2, 8.3 step 4).
+clear_stale_records() {
+  if [ -f "$CTL/state" ]; then
+    _csr_sbid=$(state_boot_id)
+    [ "$_csr_sbid" = "$BOOT_ID" ] || rm -f "$CTL/state"
+  fi
+  if [ -f "$CTL/touched" ]; then
+    read -r _csr_bid _csr_rest < "$CTL/touched" 2>/dev/null
+    [ "$_csr_bid" = "$BOOT_ID" ] || rm -f "$CTL/touched"
+  fi
+  if [ -f "$CTL/stop.req" ]; then
+    read -r _csr_bid _csr_rest < "$CTL/stop.req" 2>/dev/null
+    [ "$_csr_bid" = "$BOOT_ID" ] || rm -f "$CTL/stop.req"
+  fi
+  if [ -d "$CTL/lock" ]; then
+    if [ -f "$CTL/lock/owner" ]; then
+      read -r _csr_pid _csr_start _csr_boot _csr_verb _csr_caller < "$CTL/lock/owner" 2>/dev/null
+      owner_alive "$_csr_pid" "$_csr_start" "$_csr_boot" || reclaim_lock
+    else
+      reclaim_lock
+    fi
+  fi
+  return 0
+}
+
+# in_charger_mode: true when the goggles booted into charger mode, where the power-on hook is
+# skipped. The real detection is a later step; on step 0 it is always false.
+in_charger_mode() {
+  return 1
+}
+
+# --- verbs ----------------------------------------------------------------------
+
+# verb_boot: the power-on entry (spec 8.3), built in migration step 0. It is the only thing any
+# power-on hook may call, and it never touches the radio (spec rule 2). Steps 5-6 (the idle
+# supervisor that marks the boot clean) land in a later step.
+verb_boot() {
+  # 1. Once per power-on: a record for this boot_id is already here, so there is nothing to do.
+  if [ -f "$CTL/.boot_id" ]; then
+    [ "$(cat "$CTL/.boot_id" 2>/dev/null)" = "$BOOT_ID" ] && {
+      msg "boot: already run for this power-on"; return 0; }
+  fi
+  mkdir -p "$CTL" 2>/dev/null
+  printf '%s\n' "$BOOT_ID" > "$CTL/.boot_id"
+
+  # 2. The counter first: three unclean power-ons in a row disable the feature (spec rule 3). The
+  #    count belongs to the current power-on series and has no time window, so one crash per boot
+  #    still trips it.
+  _vb_bc=$(cat "$CTL/boot_count" 2>/dev/null)
+  case "$_vb_bc" in ''|*[!0-9]*) _vb_bc=0;; esac
+  _vb_bc=$((_vb_bc + 1))
+  printf '%s\n' "$_vb_bc" > "$CTL/boot_count"
+  if [ "$_vb_bc" -ge 3 ]; then
+    printf 'disabled by boot_count=%s\n' "$_vb_bc" > "$CTL/DISABLED"
+    msg "odji_ctl: disabled after $_vb_bc unclean power-ons; run 'odji_ctl enable' to re-enable"
+    return 0
+  fi
+
+  # 3. The kill switch, and the charger-mode skip.
+  [ -f "$CTL/DISABLED" ] && {
+    msg "odji_ctl: disabled (kill switch); run 'odji_ctl enable' to re-enable"; return 0; }
+  if in_charger_mode; then
+    msg "odji_ctl: charger boot, skipping the power-on hook"; return 0
+  fi
+
+  # 4. Clear the records of earlier power-ons; the radio is stock at power-on (spec 8.3 step 4).
+  clear_stale_records
+
+  # 5. The idle supervisor for the menu is a later migration step. Nothing is started here and the
+  #    radio is never touched; the resting state of this power-on is DIGITAL_STOCK.
+  write_state DIGITAL_STOCK boot
+  msg "odji_ctl: boot ok, radio untouched (state DIGITAL_STOCK)"
+  return 0
+}
+
+# verb_status: prints the state. Never changes it (spec 3).
+verb_status() {
+  _vs_st=""
+  if [ -f "$CTL/state" ]; then
+    _vs_bid=$(state_boot_id)
+    if [ "$_vs_bid" = "$BOOT_ID" ]; then
+      _vs_st=$(read -r _vs_first _vs_rest < "$CTL/state" 2>/dev/null; printf '%s\n' "$_vs_first")
+    fi
+  fi
+  [ -n "$_vs_st" ] || _vs_st=DIGITAL_STOCK
+  printf 'state=%s boot_id=%s\n' "$_vs_st" "$BOOT_ID"
+  [ -f "$CTL/verdict" ] && printf 'verdict=%s\n' "$(cat "$CTL/verdict" 2>/dev/null)"
+  if [ -f "$CTL/DISABLED" ]; then printf 'disabled=yes\n'; else printf 'disabled=no\n'; fi
+  return 0
+}
+
+# verb_stop: ends any session and brings the radio back to digital. A no-op on a radio this boot
+# never touched (spec 3, 6.2). The restore itself (restore_all) lands in a later migration step.
+verb_stop() {
+  _vp_bid=""
+  [ -f "$CTL/touched" ] && read -r _vp_bid _vp_rest < "$CTL/touched" 2>/dev/null
+  if [ "$_vp_bid" != "$BOOT_ID" ]; then
+    msg "stop: nothing was touched this power-on; the radio is stock, no action"
+    return 0
+  fi
+  # Touched by this boot: restore_all lands in a later migration step (spec 12, steps 2-3). On step
+  # 0 there is no radio code, so the radio is left for the power cycle.
+  msg "stop: radio was touched this boot; restore_all lands in a later migration step, leaving the radio for the power cycle"
+  return 0
+}
+
+# verb_enable: the inverse of the kill switch (spec 3, 8.3): drop DISABLED and reset the counter.
+verb_enable() {
+  mkdir -p "$CTL" 2>/dev/null
+  rm -f "$CTL/DISABLED"
+  rm -f "$CTL/boot_count"
+  msg "odji_ctl: re-enabled (kill switch removed, boot counter reset)"
+  return 0
+}
+
+# verb_alive: the PC heartbeat for the dead-man watchdog; touches ctl/alive, mtime only (spec 3).
+verb_alive() {
+  mkdir -p "$CTL" 2>/dev/null
+  touch "$CTL/alive" 2>/dev/null || : > "$CTL/alive"
+  return 0
+}
+
+# The radio verbs are scaffolded on step 0; the bring-up and the session land in later steps.
+verb_start() {
+  msg "start: not yet wired up on migration step 0; the radio bring-up lands in later steps (docs/tasks/goggles-controller-spec.md section 12)"
+  return 0
+}
+verb_scan() {
+  msg "scan: not yet wired up on migration step 0 (docs/tasks/goggles-controller-spec.md section 12)"
+  return 0
+}
+verb_selftest() {
+  msg "selftest: not yet wired up on migration step 0 (docs/tasks/goggles-controller-spec.md section 12)"
+  return 0
+}
+verb__session() {
+  msg "_session: the detached session lands in a later migration step"
+  return 0
+}
+verb__watchdog() {
+  msg "_watchdog: the dead-man watchdog lands in a later migration step"
+  return 0
+}
+
+usage() {
+  printf '%s\n' \
+    "odji_ctl - the Shramko Analog FPV Link goggles controller (migration step 0 scaffold)." \
+    "Usage: sh odji_ctl <verb>" \
+    "  boot     power-on entry: counter, kill switch, clears records of earlier boots; never touches the radio" \
+    "  status   print the state; never changes it" \
+    "  stop     end any session; a no-op on a radio this boot never touched" \
+    "  enable   remove the kill switch and reset the boot counter" \
+    "  alive    the PC heartbeat for the dead-man watchdog" \
+    "  start    start a detached analog session (a later migration step)" \
+    "  scan     scan once and print candidates (a later migration step)" \
+    "  selftest the gates plus a dry self-check (a later migration step)"
+}
+
+# --- dispatch -------------------------------------------------------------------
+case ${1:-} in
+  boot)      verb_boot;;
+  status)    verb_status;;
+  stop)      verb_stop;;
+  enable)    verb_enable;;
+  alive)     verb_alive;;
+  start)     verb_start;;
+  scan)      verb_scan;;
+  selftest)  verb_selftest;;
+  _session)  verb__session;;
+  _watchdog) verb__watchdog;;
+  ""|-h|--help) usage;;
+  *) msg "odji_ctl: unknown verb '$1' (see: sh odji_ctl --help)"; exit 64;;
+esac
+exit 0
