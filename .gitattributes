@@ -1,0 +1,3 @@
+# The reference bring-up traces are compared byte-for-byte by tests/test_mock_adb.py,
+# so they must stay LF on every platform regardless of core.autocrlf.
+release/v0.1/bringup/traces/*.trace text eol=lf

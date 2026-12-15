@@ -1,0 +1,70 @@
+# odji mock-adb reference trace: mute-lock bring-up
+# tool: mock_adb.py + s2_ap_bringup.py (ODJI_PRODUCT=e3t_zv902)
+adb devices -l
+adb -t 1 push s2_ap_hook_g3.bin /data/local/tmp/s2_ap_hook.bin
+adb -t 1 push s2_usb3_ctl /data/local/tmp/s2_usb3_ctl
+adb -t 1 shell chmod 755 /data/local/tmp/s2_usb3_ctl
+adb -t 1 shell setprop dji.sdrs_agent_service 0
+adb -t 1 shell echo 0 > /sys/class/gpio/gpio0/value 2>/dev/null || (echo 0 > /sys/class/gpio/export 2>/dev/null; echo out > /sys/class/gpio/gpio0/direction; echo 0 > /sys/class/gpio/gpio0/value); usleep 20000; echo 1 > /sys/class/gpio/gpio0/value
+adb -t 1 shell for d in /sys/bus/usb/devices/*; do [ -f "$d/idVendor" ] || continue; v=$(cat "$d/idVendor" 2>/dev/null); p=$(cat "$d/idProduct" 2>/dev/null); if [ "$v" = "2ca3" ] && [ "$p" = "0040" ]; then b=$(cat "$d/busnum"); a=$(cat "$d/devnum"); printf '/dev/bus/usb/%03d/%03d\n' "$b" "$a"; exit 0; fi; done
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/002 brload /vendor/modem_firmware/sparrow2/bootarea.img
+adb -t 1 shell for d in /sys/bus/usb/devices/*; do [ -f "$d/idVendor" ] || continue; v=$(cat "$d/idVendor" 2>/dev/null); p=$(cat "$d/idProduct" 2>/dev/null); if [ "$v" = "18d1" ] && [ "$p" = "d00d" ]; then b=$(cat "$d/busnum"); a=$(cat "$d/devnum"); printf '/dev/bus/usb/%03d/%03d\n' "$b" "$a"; exit 0; fi; done
+adb -t 1 shell stty -F /dev/ttyS1 921600 raw -echo -iuclc; cat /dev/ttyS1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; while IFS= read -r line; do   printf '%s\r' "$line" > /dev/ttyS1; done
+lk> 
+lk> mb 0x6110bcc9 0x57
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-pub_key /vendor/modem_firmware/sparrow2/bootarea.img
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-scp /vendor/modem_firmware/sparrow2/scp.img
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-info /cali/sdr/nvram/share_info.bin
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-amt /cali/sdr/nvram/amt.bin
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-pwr /vendor/modem_firmware/sparrow2/pwr.bin
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-cpnvram /cali/sdr/nvram/cp_nvram.bin
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-rfnvram /cali/sdr/nvram/rf_nvram.bin
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-ipc /vendor/modem_firmware/sparrow2/ipc.bin
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-dsp /vendor/modem_firmware/sparrow2/dsp.img
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-l1c /vendor/modem_firmware/sparrow2/l1c.img
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-cp /vendor/modem_firmware/sparrow2/cp.img
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-ap /vendor/modem_firmware/sparrow2/ap.img
+lk> 
+lk> dw 0x894 8
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbdownload /data/local/tmp/s2_ap_hook.bin
+lk> 
+lk> mc 0x61128000 0x51000 0x6000
+lk> dw 0x51000 16
+lk> mw 0x898 0x00051001
+lk> dw 0x71047084 4
+lk> mw 0x71047078 0x00000000
+lk> mw 0x71047084 0x0adf08ec
+lk> mw 0x71047088 0x00537924
+lk> mw 0x71047090 0x00000000
+lk> mw 0x710493f4 0x00000888
+lk> mw 0x710493f8 0x000008ec
+lk> mw 0x71049408 0x01f40000
+lk> mw 0x7104940c 0x02270000
+lk> dw 0x7302a710 4
+lk> dw 0x7302a798 4
+lk> dw 0x7302a79c 4
+lk> dw 0x7302a860 4
+lk> dw 0x7302a890 4
+lk> mw 0x7302a710 0x0a02f04f
+lk> mw 0x7302a798 0xf04f1012
+lk> mw 0x7302a79c 0x98260a02
+lk> mw 0x7302a860 0x0a02f04f
+lk> mw 0x7302a890 0xd10fa00e
+lk> dw 0x7302a710 4
+lk> dw 0x7302a798 4
+lk> dw 0x7302a79c 4
+lk> dw 0x7302a860 4
+lk> dw 0x7302a890 4
+lk> mb 0x6110bcca 0x06
+lk> mb 0x6110bccb 0x06
+lk> mb 0x6110bccc 0x06
+lk> mb 0x6110bccd 0x06
+lk> mb 0x6110bcce 0x06
+lk> mb 0x6110bcd0 0x06
+lk> mb 0x6110bcd1 0x06
+adb -t 1 shell DIE_PROBE_ALLOW_SEND=1 /data/local/tmp/die_probe /dev/bus/usb/001/003 fbflash modem-sparrow-dsp /vendor/modem_firmware/sparrow2/dsp.img
+adb -t 1 shell grep -l 1020 /sys/bus/usb/devices/*/idProduct 2>/dev/null || true
+adb -t 1 shell cat /sys/bus/usb/devices/1-1/speed 2>/dev/null || true
+adb -t 1 shell /data/local/tmp/s2_usb3_ctl ping
+adb -t 1 shell setprop dji.sdrs_agent_service 1
+adb -t 1 shell /data/local/tmp/s2_usb3_ctl ping
