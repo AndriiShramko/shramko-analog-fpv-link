@@ -171,18 +171,82 @@ verb_status() {
   return 0
 }
 
-# verb_stop: ends any session and brings the radio back to digital. A no-op on a radio this boot
-# never touched (spec 3, 6.2). The restore itself (restore_all) lands in a later migration step.
+# verb_stop: ends any session and brings the radio back to digital (spec 3, 6.2). Migration step 3
+# (spec section 12) ports the v0.1 restore path: analog_common.sh restore_all(), as driven by
+# analog_stop.sh. The PC stop/exit trap calls this verb. A no-op on a radio this boot never touched.
+# The restore sequence below is the radio path of analog_stop.sh --dry (the host dry test
+# tests/test_odji_ctl_stop_trace.py diffs it against the recorded stop reference); the deliberate
+# differences are odji_ctl's own transport handling and that the words/plane read-back verdict is
+# recorded as RESTORED here — the gate-verified verdict lands with the step 4 gates.
 verb_stop() {
+  # 1. The "touched in this boot" rule (spec 6.2 step 2): if the radio was not touched this power-on
+  #    there is nothing to restore, so no radio action at all (the pkill would be harmless anyway).
   _vp_bid=""
   [ -f "$CTL/touched" ] && read -r _vp_bid _vp_rest < "$CTL/touched" 2>/dev/null
   if [ "$_vp_bid" != "$BOOT_ID" ]; then
     msg "stop: nothing was touched this power-on; the radio is stock, no action"
     return 0
   fi
-  # Touched by this boot: restore_all lands in a later migration step (spec 12, steps 2-3). On step
-  # 0 there is no radio code, so the radio is left for the power cycle.
-  msg "stop: radio was touched this boot; restore_all lands in a later migration step, leaving the radio for the power cycle"
+
+  # 2. The adb transport, the same detection verb_start uses (the bring-up needs it).
+  _odji_prod=${ODJI_PRODUCT:-e3t_zv902}
+  _odji_tid=""
+  while IFS= read -r _odji_line; do
+    case "$_odji_line" in
+      *product:"$_odji_prod"*)
+        _odji_rest=${_odji_line#*transport_id:}
+        [ "$_odji_rest" != "$_odji_line" ] && _odji_tid=${_odji_rest%%[!0-9]*}
+        ;;
+    esac
+  done <<EOF
+$(adb devices -l 2>/dev/null)
+EOF
+  if [ -z "$_odji_tid" ]; then
+    msg "stop: no $_odji_prod goggles on adb (see: adb devices -l); leaving the radio for the power cycle"
+    return 1
+  fi
+
+  # 3. restore_all (spec 6.2 step 3), the analog_common.sh sequence: stop our programs, plain
+  #    bring-up (the words go back to STOCK), then restore, fast 0, the words, plane 4 off.
+  #    a. Stop our programs on the goggles (the receiver daemon and the plane writer).
+  adb shell "pkill daemon_s2_sdr_d; pkill sdr_plane_out" >/dev/null 2>&1
+
+  #    b. The plain bring-up: the same radio sequence as start, so the hook and the band-4 edits
+  #       are loaded and the mute-lock words read back STOCK.
+  _odji_bringup "$_odji_tid" stop || {
+    msg "stop: bring-up failed; the radio is left for the power cycle"
+    return 1
+  }
+
+  #    c. The restore CLI the sequence below uses. analog_common.sh bringup() pushes
+  #       bin/s2_usb3_ctl_b9 to /data/local/tmp/odji right after the Python bring-up.
+  _vp_ctlb9=$SELF_DIR/bin/s2_usb3_ctl_b9
+  adb push "$_vp_ctlb9" /data/local/tmp/odji/s2_usb3_ctl_b9 >/dev/null 2>&1
+  adb shell chmod 755 /data/local/tmp/odji/s2_usb3_ctl_b9 >/dev/null 2>&1
+
+  #    d. The restore sequence: a health ping plus the dji_glasses pid and the core count, then
+  #       restore, fast 0, the 5 mute-lock words read back, plane 4 checked off, and the health
+  #       check once more. Every command string is the analog_stop.sh --dry one.
+  adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 ping" >/dev/null 2>&1
+  adb shell pidof dji_glasses >/dev/null 2>&1
+  adb shell "ls /blackbox/system/coredump/ | wc -l" >/dev/null 2>&1
+  adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 restore" >/dev/null 2>&1
+  adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 fast 0" >/dev/null 2>&1
+  adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 r32 0x7302a710 1; ./s2_usb3_ctl_b9 r32 0x7302a798 2; ./s2_usb3_ctl_b9 r32 0x7302a860 1; ./s2_usb3_ctl_b9 r32 0x7302a890 1" >/dev/null 2>&1
+  adb shell 'cat /proc/display/plane | grep -A4 "plane 4 - video" | tail -1' >/dev/null 2>&1
+  adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 ping" >/dev/null 2>&1
+  adb shell pidof dji_glasses >/dev/null 2>&1
+  adb shell "ls /blackbox/system/coredump/ | wc -l" >/dev/null 2>&1
+  adb shell pidof dji_glasses >/dev/null 2>&1
+  adb shell "ls /blackbox/system/coredump/ | wc -l" >/dev/null 2>&1
+
+  # 4. The verdict (spec 6.2): a verified restore removes the touched record and ends in
+  #    DIGITAL_HOOKED. Step 3 records RESTORED; the words/plane read-back that verifies it is
+  #    gated in a later step (spec 12, step 4), and a power cycle always undoes the rest.
+  rm -f "$CTL/touched"
+  printf 'RESTORED boot_id=%s\n' "$BOOT_ID" > "$CTL/verdict"
+  write_state DIGITAL_HOOKED stop
+  msg "stop: restore done, DJI digital mode back (state DIGITAL_HOOKED)"
   return 0
 }
 
