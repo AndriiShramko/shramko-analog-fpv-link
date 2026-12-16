@@ -850,6 +850,64 @@ _odji_arm_lottery() {
   return 0
 }
 
+# _odji_scan <transport_id>: the channel scan of spec 5.3 (§12 step 6), ported from
+# analog_start.sh scan(): the daemon runs --scan-once all and writes scan-results.txt, which is
+# read back; the channels above the $ODJI_DBM estimate (default -55 dBm, analog_common.sh DBM)
+# are the candidates, the three strongest. The reference retries until a candidate shows or 90 s
+# pass; ODJI_SCAN_RETRIES bounds the attempts for the host tests (0 = the reference budget).
+# Sets _odji_cands for _odji_tune; returns 1 with "NO TRANSMITTER" when nothing is above the
+# estimate. Pure POSIX sh: the sort/awk pipeline is the reference one.
+_odji_scan() {
+  _odji_tid=$1
+  _odji_dbm=${ODJI_DBM:--55}
+  _odji_scan_retries=${ODJI_SCAN_RETRIES:-0}
+  _odji_scan_t0=$(epoch)
+  _odji_scan_k=0
+  while :; do
+    _odji_scan_k=$((_odji_scan_k + 1))
+    _odji_scan_out=$(adb -t "$_odji_tid" shell "ulimit -c 0; cd /data/local/tmp/odji && rm -f scan-results.txt; timeout 60 ./daemon_s2_sdr_daemon_r11 --scan-once all > /dev/null 2>&1; cat scan-results.txt" 2>/dev/null | tr -d '\r')
+    _odji_cands=$(printf '%s\n' "$_odji_scan_out" | grep -E '^[A-Z] [0-9] ' | sort -k6 -n -r | awk -v t="$_odji_dbm" '$6 > t' | head -3)
+    if [ -n "$_odji_cands" ]; then
+      msg "scan: $(printf '%s\n' "$_odji_scan_out" | grep -cE '^[A-Z] [0-9] ') channels; the strongest above $_odji_dbm dBm are the candidates"
+      return 0
+    fi
+    if [ "$_odji_scan_retries" -gt 0 ] && [ "$_odji_scan_k" -ge "$_odji_scan_retries" ]; then
+      msg "scan: NO TRANSMITTER: no channel above $_odji_dbm dBm"
+      return 1
+    fi
+    if [ $(( $(epoch) - _odji_scan_t0 )) -ge 90 ]; then
+      msg "scan: NO TRANSMITTER: no channel above $_odji_dbm dBm in 90 s"
+      return 1
+    fi
+    msg "scan: no channel above $_odji_dbm dBm yet: is the video transmitter on? scanning again"
+    sleep 2
+  done
+}
+
+# _odji_tune <transport_id> <candidates>: the tune of spec 5.3 (§12 step 6), ported from
+# analog_start.sh vtx_probe() + the tune loop: each candidate is probed with a 3 s daemon
+# --stream (which also tunes the radio to it), and the first one decoding more than 2000 video
+# lines wins. Sets _odji_freq and _odji_ch; returns 1 with "NO VIDEO" when no candidate has a
+# picture. The probe command is the reference vtx_probe one (flags=336281601, --seconds 3).
+_odji_tune() {
+  _odji_tid=$1
+  while read -r _odji_b _odji_n _odji_fq _odji_rest; do
+    [ -n "$_odji_fq" ] || continue
+    _odji_tune_out=$(adb -t "$_odji_tid" shell "ulimit -c 0; cd /data/local/tmp/odji && timeout 20 ./daemon_s2_sdr_daemon_r11 --stream ant=0xc flags=336281601 freq=$_odji_fq --seconds 3; echo rc=\$?" 2>/dev/null)
+    _odji_lines=$(printf '%s\n' "$_odji_tune_out" | grep -oE '^lines=[0-9]+' | head -1 | cut -d= -f2)
+    msg "tune $_odji_b$_odji_n $_odji_fq MHz: ${_odji_lines:-0} video lines in 3 s"
+    if [ "${_odji_lines:-0}" -gt 2000 ] 2>/dev/null; then
+      _odji_freq=$_odji_fq
+      _odji_ch=$_odji_b$_odji_n
+      return 0
+    fi
+  done <<EOF
+$2
+EOF
+  msg "tune: NO VIDEO on the strongest channels (lines <= 2000 in 3 s): is the camera an analog PAL/NTSC one?"
+  return 1
+}
+
 verb_start() {
   # The arguments (spec 8.1): --caller <pc|menu>, --on-fail <digital|hold>, --pieces <N>,
   # --sel-verified <SEL@boot_id> and a positional frequency. The env var is the fallback seam
@@ -936,10 +994,9 @@ EOF
     esac
     [ "$_odji_pieces" -gt 0 ] || { msg "start: --pieces must be greater than 0"; return 64; }
   fi
-  [ -n "$_odji_freq" ] || {
-    msg "start: a frequency is required with --caller (scan and tune land in a later step)"
-    return 64
-  }
+  # The frequency is optional (spec 8.1 `[freq]`): when it is absent the session scans the
+  # channels and tunes to the strongest one before the live run (§12 step 6); when it is given,
+  # the scan and the tune are skipped and the live run starts on it directly.
 
   mkdir -p "$CTL" 2>/dev/null
   _odji_rotate_log
@@ -1112,6 +1169,17 @@ EOF
       msg "_session: ARM STUCK BAD"
     fi
     _lv_reason="arm $_odji_arm after $_odji_nb bring-up(s)"
+  elif [ -z "$_ss_freq" ]; then
+    # Scan + tune (spec 5.3, §12 step 6): no frequency was given, so the session scans the
+    # channels and tunes to the strongest one before the live run.
+    if ! _odji_scan "$_ss_tid"; then
+      _lv_reason="NO TRANSMITTER"
+    elif ! _odji_tune "$_ss_tid" "$_odji_cands"; then
+      _lv_reason="NO VIDEO on the strongest channels"
+    else
+      _ss_freq=$_odji_freq
+      msg "_session: tuned to $_ss_freq MHz (channel $_odji_ch); the live run starts on it"
+    fi
   fi
   if [ -n "$_lv_reason" ]; then
     _odji_state STOPPING "$_lv_reason"

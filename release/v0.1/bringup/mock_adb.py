@@ -250,8 +250,17 @@ def _live_sleep(cmd):
 def _live_daemon(cmd):
     # spec 5.3 (migration step 6): the receiver daemon's live stream. The recorded reply is
     # dry/daemon_live.txt, which ends with its own rc=0 line (spec 13.1: nothing is invented).
+    # The 3 s tune probe of the scan+tune step is answered from dry/daemon_tune.txt.
     _live_sleep(cmd)
-    with open(os.path.join(DRY, "daemon_live.txt"), encoding="utf-8") as fh:
+    name = "daemon_tune.txt" if "--seconds 3;" in cmd else "daemon_live.txt"
+    with open(os.path.join(DRY, name), encoding="utf-8") as fh:
+        _out(fh.read().rstrip("\n"))
+
+
+def _live_scan():
+    # spec 5.3 scan (migration step 6 scan+tune): the channel scan. The recorded reply is
+    # dry/scan.txt, the scan-results.txt the daemon writes (spec 13.1: nothing is invented).
+    with open(os.path.join(DRY, "scan.txt"), encoding="utf-8") as fh:
         _out(fh.read().rstrip("\n"))
 
 
@@ -419,6 +428,8 @@ def _shell(cmd):
     #     the writer draws; both stand in for long-running children (the mock sleeps their
     #     --seconds, capped by ODJI_MOCK_SLEEP). The pkill, the sha256sum and the exec-bit lines
     #     never reach here (they are answered above).
+    if "--scan-once" in cmd:
+        return _live_scan()
     if "--stream" in cmd:
         return _live_daemon(cmd)
     if "sdr_plane_out --shm" in cmd:
