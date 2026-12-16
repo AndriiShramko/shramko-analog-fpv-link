@@ -514,6 +514,53 @@ EOF
   return 0
 }
 
+# --- fast mode and the arm check (spec 5.2 steps 3-4), migration step 5 (spec section 12) -----
+# Ported from analog_common.sh's fast() and arm_check(): after the bring-up the start runs
+# fast 57000 and a 15 s phstream health capture, classified GOOD / BADARM / NOSTART exactly as
+# arm_check() does, and the whole cycle repeats up to 3 bring-ups until the arm is GOOD.
+
+# _odji_fast <transport_id>: fast mode 57000 (spec 5.2 step 3); success is status=0x00000000.
+_odji_fast() {
+  _odji_tid=$1
+  _odji_fast_out=$(adb -t "$_odji_tid" shell /data/local/tmp/s2_usb3_ctl fast 57000 2>/dev/null)
+  case "$_odji_fast_out" in
+    *status=0x00000000*) return 0;;
+  esac
+  msg "start: fast 57000 failed"
+  return 1
+}
+
+# _odji_arm_check <transport_id> <label>: the 15 s health capture (spec 5.2 step 4). Sets
+# _odji_arm to GOOD / BADARM / NOSTART, classified exactly as analog_common.sh arm_check():
+# NOSTART when the capture never starts (no records), GOOD when covered_pct >= 88 and
+# trk_rejects < 100, BADARM otherwise. BADARM is the "bad arm state" of the spec, never
+# "no transmitter". Pure POSIX sh: the >= 88 test uses the integer part of covered_pct, which
+# is equivalent because covered_pct is non-negative.
+_odji_arm_check() {
+  _odji_tid=$1
+  _odji_arm_label=$2
+  _odji_arm_out=$(adb -t "$_odji_tid" shell "ulimit -c 0; /data/local/tmp/s2_usb3_ctl phstream 0 0x0c 0x140b4000 - secs=15" 2>/dev/null)
+  _odji_rec=$(printf '%s\n' "$_odji_arm_out" | grep -E '^end:' | tail -1 | grep -oE 'records=[0-9]+' | cut -d= -f2)
+  _odji_cov=$(printf '%s\n' "$_odji_arm_out" | grep -oE 'covered_pct=[0-9.]+' | tail -1 | cut -d= -f2)
+  _odji_rej=$(printf '%s\n' "$_odji_arm_out" | grep -oE 'trk_rejects=[0-9]+' | tail -1 | cut -d= -f2)
+  _odji_cov_int=${_odji_cov:-0}
+  _odji_cov_int=${_odji_cov_int%%.*}
+  _odji_rej_int=${_odji_rej:-999999}
+  if [ -z "$_odji_rec" ] || [ "$_odji_rec" = 0 ]; then
+    _odji_arm=NOSTART
+  elif [ "$_odji_cov_int" -ge 88 ] && [ "$_odji_rej_int" -lt 100 ]; then
+    _odji_arm=GOOD
+  else
+    _odji_arm=BADARM
+  fi
+  case "$_odji_arm" in
+    GOOD)    msg "arm check $_odji_arm_label: GOOD (records ${_odji_rec:-none}, covered ${_odji_cov:-?}, trk_rejects ${_odji_rej:-?})";;
+    BADARM)  msg "arm check $_odji_arm_label: bad arm state (records ${_odji_rec:-none}, covered ${_odji_cov:-?}, trk_rejects ${_odji_rej:-?})";;
+    NOSTART) msg "arm check $_odji_arm_label: capture doesn't start (NOSTART)";;
+  esac
+  return 0
+}
+
 # --- the preflight gates (spec 5.1), migration step 4 (spec section 12) -----------------------
 # Ported from analog_start.sh's preflight (service_mode, selinux_step, fw_gate, gate_dev and the
 # free-space check) into the start path, keeping today's order. Every gate refuses BEFORE any radio
@@ -732,10 +779,33 @@ EOF
   # The preflight gates (spec 5.1), in today's order; each refuses before any radio write.
   _odji_preflight "$_odji_tid" || return 1
 
-  _odji_bringup "$_odji_tid" start || return 1
-  write_state DIGITAL_HOOKED start
-  msg "start: bring-up done, hooked AP is up (state DIGITAL_HOOKED)"
-  return 0
+  # spec 5.2 steps 3-4 (migration step 5): fast mode + the arm check with its retry, the arm
+  # lottery. Every bring-up is followed by fast 57000 and a 15 s phstream health capture,
+  # classified GOOD / BADARM / NOSTART; the cycle repeats up to 3 bring-ups until the arm is
+  # GOOD. BADARM is the "bad arm state" (never "no transmitter"); after the last retry the start
+  # stops with "ARM STUCK BAD"; a capture that never starts is NOSTART.
+  _odji_nb=0
+  _odji_arm=""
+  while [ "$_odji_nb" -lt 3 ]; do
+    _odji_nb=$((_odji_nb + 1))
+    _odji_bringup "$_odji_tid" start || return 1
+    _odji_fast "$_odji_tid" || return 1
+    _odji_arm_check "$_odji_tid" "b$_odji_nb"
+    [ "$_odji_arm" = GOOD ] && break
+    msg "start: arm $_odji_arm after bring-up $_odji_nb (max 3)"
+  done
+
+  if [ "$_odji_arm" = GOOD ]; then
+    write_state DIGITAL_HOOKED start
+    msg "start: bring-up done, arm GOOD after $_odji_nb bring-up(s), hooked AP is up (state DIGITAL_HOOKED)"
+    return 0
+  fi
+  if [ "$_odji_arm" = NOSTART ]; then
+    msg "start: STOP: capture doesn't start (arm NOSTART after $_odji_nb bring-ups)"
+    return 1
+  fi
+  msg "start: ARM STUCK BAD"
+  return 1
 }
 verb_scan() {
   msg "scan: not yet wired up on migration step 0 (docs/tasks/goggles-controller-spec.md section 12)"

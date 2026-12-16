@@ -82,3 +82,5 @@ adb -t 1 shell cat /sys/bus/usb/devices/1-1/speed 2>/dev/null || true
 adb -t 1 shell /data/local/tmp/s2_usb3_ctl ping
 adb -t 1 shell setprop dji.sdrs_agent_service 1
 adb -t 1 shell /data/local/tmp/s2_usb3_ctl ping
+adb -t 1 shell /data/local/tmp/s2_usb3_ctl fast 57000
+adb -t 1 shell ulimit -c 0; /data/local/tmp/s2_usb3_ctl phstream 0 0x0c 0x140b4000 - secs=15

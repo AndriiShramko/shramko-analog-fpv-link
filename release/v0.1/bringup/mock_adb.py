@@ -210,6 +210,25 @@ def _ping():
     return 0
 
 
+def _fast_57000():
+    # spec 5.2 step 3 (migration step 5): fast 57000; the recorded reply carries status=0x00000000.
+    with open(os.path.join(DRY, "fast_57000.txt"), encoding="utf-8") as fh:
+        _out(fh.read().rstrip("\n"))
+
+
+def _arm_stream():
+    # spec 5.2 step 4 (migration step 5): the 15 s phstream health capture. ODJI_ARM picks the
+    # recorded reply: "good" (the default) -> arm_good.txt (GOOD), "bad" -> arm_bad.txt (BADARM),
+    # "nostart" -> empty output, so the capture never starts and the arm is NOSTART. Per spec 13.1
+    # a failure is injected as empty output; nothing is invented.
+    mode = _env("ODJI_ARM", "good").strip().lower()
+    if mode == "nostart":
+        return 0
+    name = "arm_bad.txt" if mode == "bad" else "arm_good.txt"
+    with open(os.path.join(DRY, name), encoding="utf-8") as fh:
+        _out(fh.read().rstrip("\n"))
+
+
 def _find_usb_devnode(cmd):
     m = re.search(r'= "([0-9a-fA-F]{4})" \] && \[ "\$p" = "([0-9a-fA-F]{4})" \]', cmd)
     key = (m.group(1).lower(), m.group(2).lower()) if m else ("", "")
@@ -351,6 +370,11 @@ def _shell(cmd):
         return _die_probe(cmd)
     if "s2_usb3_ctl ping" in cmd:
         return _ping()
+    # --- migration step 5 (spec 5.2 steps 3-4): fast mode and the arm health capture.
+    if "phstream" in cmd:
+        return _arm_stream()
+    if " fast 57000" in cmd:
+        return _fast_57000()
     if "r32" in cmd:
         return _gate_words()
     if "plane 4 - video" in cmd or "/proc/display/plane" in cmd:
