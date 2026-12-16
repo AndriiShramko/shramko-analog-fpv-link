@@ -28,6 +28,7 @@ to this script; $MOCK_ADB_TRACE names the trace file, $ODJI_MUTELOCK picks the p
 import os
 import re
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DRY = os.path.join(HERE, "..", "dry")
@@ -229,6 +230,45 @@ def _arm_stream():
         _out(fh.read().rstrip("\n"))
 
 
+def _live_sleep(cmd):
+    # spec 5.3 (migration step 6): the daemon and the writer are long-running children. The mock
+    # stands in for them by sleeping the command's --seconds, capped by ODJI_MOCK_SLEEP so a host
+    # test stays fast. The controller kills the child on stop; the cap bounds the sleep even if
+    # the kill does not land (MSYS kill of a native python).
+    cap = os.environ.get("ODJI_MOCK_SLEEP")
+    m = re.search(r'--seconds\s+(\d+)', cmd)
+    secs = int(m.group(1)) if m else 0
+    if cap is not None:
+        try:
+            secs = min(secs, int(cap))
+        except ValueError:
+            pass
+    if secs > 0:
+        time.sleep(secs)
+
+
+def _live_daemon(cmd):
+    # spec 5.3 (migration step 6): the receiver daemon's live stream. The recorded reply is
+    # dry/daemon_live.txt, which ends with its own rc=0 line (spec 13.1: nothing is invented).
+    _live_sleep(cmd)
+    with open(os.path.join(DRY, "daemon_live.txt"), encoding="utf-8") as fh:
+        _out(fh.read().rstrip("\n"))
+
+
+def _live_writer(cmd):
+    # spec 5.3 (migration step 6): the plane writer. The recorded reply is dry/writer.txt; the
+    # ODJI_WRITER_RC knob rewrites its final rc= line so a host test can inject a failed writer
+    # (spec 13.1: the failure is injected, nothing is invented).
+    _live_sleep(cmd)
+    with open(os.path.join(DRY, "writer.txt"), encoding="utf-8") as fh:
+        text = fh.read().rstrip("\n")
+    lines = text.splitlines()
+    if lines and re.match(r"^rc=", lines[-1]):
+        lines[-1] = "rc=%s" % _env("ODJI_WRITER_RC", "0").strip()
+        text = "\n".join(lines)
+    _out(text)
+
+
 def _find_usb_devnode(cmd):
     m = re.search(r'= "([0-9a-fA-F]{4})" \] && \[ "\$p" = "([0-9a-fA-F]{4})" \]', cmd)
     key = (m.group(1).lower(), m.group(2).lower()) if m else ("", "")
@@ -375,6 +415,14 @@ def _shell(cmd):
         return _arm_stream()
     if " fast 57000" in cmd:
         return _fast_57000()
+    # --- migration step 6 (spec 5.3): the live supervisor's children. The daemon streams and
+    #     the writer draws; both stand in for long-running children (the mock sleeps their
+    #     --seconds, capped by ODJI_MOCK_SLEEP). The pkill, the sha256sum and the exec-bit lines
+    #     never reach here (they are answered above).
+    if "--stream" in cmd:
+        return _live_daemon(cmd)
+    if "sdr_plane_out --shm" in cmd:
+        return _live_writer(cmd)
     if "r32" in cmd:
         return _gate_words()
     if "plane 4 - video" in cmd or "/proc/display/plane" in cmd:

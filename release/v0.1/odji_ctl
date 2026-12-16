@@ -5,9 +5,11 @@
 # One POSIX sh script that owns the analog lifecycle on the goggles. The reviewed design is
 # docs/tasks/goggles-controller-spec.md (branch task/goggles-controller). This file is migration
 # step 0 (spec section 12): the protective state machine, the records keyed by boot_id, the lock
-# with stale reclaim, and the boot verb. There is NO radio code in this step: the boot verb never
-# touches the radio, and start/scan/selftest are scaffolded stubs until the later steps port the
-# bring-up (spec section 12, steps 1-7).
+# with stale reclaim, and the boot verb. The bring-up, the preflight gates, the arm check and the
+# restore landed in steps 2-5; migration step 6 (spec sections 5.3, 7) adds the detached _session
+# (spec 7.1), the live supervisor with its continuous and pieces shapes and the --on-fail exit
+# policies, the dead-man _watchdog (spec 7.4) and the PC heartbeat. Scan and tune stay stubs
+# until a later step (spec section 12).
 #
 # Run on the goggles:   sh /data/local/tmp/odji/odji_ctl <verb>
 # Verbs:                start stop status scan selftest boot alive enable
@@ -18,6 +20,16 @@
 #   ODJI_PROC  the proc filesystem root     (default: /proc). The host tests point this at a fake
 #              proc tree, so the boot_id and each pid's starttime are deterministic off a real
 #              Linux /proc, which Windows and macOS do not have.
+#   ODJI_FOREGROUND  1 runs the _session inline in the caller (the host tests need the session
+#              synchronous); unset detaches it with setsid/nohup per spec 7.1.
+#   ODJI_MOCK  1 marks a bench run, where --on-fail hold is accepted; on hardware hold is refused
+#              until the menu stage (spec 5.3).
+#   ODJI_CHUNK  the seconds of one piece in the pieces mode (default 120, analog_common.sh CHUNK).
+#   ODJI_LIVE_SECS  the continuous mode's child --seconds watchdog, 1..3600 (default 3600).
+#   ODJI_ALIVE_STALE / ODJI_START_GRACE / ODJI_WD_INTERVAL  the dead-man heartbeat and the
+#              watchdog cadence (defaults 45 s / 90 s / 2 s, spec 4.3, 7.4).
+#   ODJI_RESTORE  1 marks the stop the session runs for its own restore (spec 6.2); it skips the
+#              stop takeover of spec 7.3 so the session never waits on itself.
 
 # --- where things live ----------------------------------------------------------
 SELF_DIR=$(dirname "$0")
@@ -34,10 +46,11 @@ msg() { printf '%s\n' "$*"; }
 epoch() { date '+%s' 2>/dev/null || echo 0; }
 
 # starttime_of <pid>: field 22 of <pid>/stat, parsed after the last ')' because the name may hold
-# spaces. Pure POSIX sh, no awk. Prints nothing when the pid has no readable stat.
+# spaces. Pure POSIX sh, no awk. Prints 0 (and fails) when the pid has no readable stat, which is
+# the host tests' fake proc: the records then carry 0 and owner_alive falls back to the boot_id.
 starttime_of() {
   _so_line=$(cat "$PROC/$1/stat" 2>/dev/null)
-  [ -n "$_so_line" ] || return 1
+  [ -n "$_so_line" ] || { printf '0\n'; return 1; }
   _so_rest=${_so_line##*)}
   set -- $_so_rest
   printf '%s\n' "${20}"
@@ -46,9 +59,12 @@ starttime_of() {
 # owner_alive <pid> <starttime> <boot_id>: the lock owner is live only if all three match this
 # power-on: the same boot_id, the pid exists, and its starttime is the recorded one. A pid from an
 # earlier boot can be reused by an unrelated process, so kill -0 alone is not enough (spec 6.1).
+# A recorded starttime of 0 or empty means no readable /proc starttime (the host tests' fake proc),
+# so the boot_id match is all the liveness there is and the pid checks are skipped.
 owner_alive() {
   [ -n "$BOOT_ID" ] || return 1
   [ "$3" = "$BOOT_ID" ] || return 1
+  { [ -n "$2" ] && [ "$2" != 0 ]; } || return 0
   [ -d "$PROC/$1" ] || return 1
   [ "$(starttime_of "$1")" = "$2" ]
 }
@@ -109,6 +125,35 @@ clear_stale_records() {
 # skipped. The real detection is a later step; on step 0 it is always false.
 in_charger_mode() {
   return 1
+}
+
+# _odji_state <STATE> <reason>: the session's state line (spec 6.1), written atomically like
+# write_state but carrying the session fields: caller, onfail, freq and reason. The session sets
+# _ss_caller / _ss_onfail / _ss_freq before the first call; the resting verbs keep using
+# write_state, whose line the status verb reads by its first field.
+_odji_state() {
+  mkdir -p "$CTL" 2>/dev/null
+  _os_tmp=$CTL/.state.tmp.$$
+  printf '%s boot_id=%s t=%s owner=%s start=%s caller=%s onfail=%s freq=%s reason=%s\n' \
+    "$1" "$BOOT_ID" "$(epoch)" "$$" "$(starttime_of "$$")" \
+    "${_ss_caller:-boot}" "${_ss_onfail:-digital}" "${_ss_freq:--}" "${2:--}" > "$_os_tmp" \
+    && mv -f "$_os_tmp" "$CTL/state"
+  return 0
+}
+
+# _odji_rotate_log: the session.log rotation of spec 6.1, run by start before the session is
+# launched: keep 5 (session.log.1..4), each capped at 2 MB by cutting the head, so /data never
+# fills (the cap is not verified on the device).
+_odji_rotate_log() {
+  [ -f "$CTL/session.log" ] || return 0
+  rm -f "$CTL/session.log.4"
+  _orl=3
+  while [ "$_orl" -ge 1 ]; do
+    [ -f "$CTL/session.log.$_orl" ] && mv -f "$CTL/session.log.$_orl" "$CTL/session.log.$((_orl + 1))"
+    _orl=$((_orl - 1))
+  done
+  mv -f "$CTL/session.log" "$CTL/session.log.1"
+  return 0
 }
 
 # --- verbs ----------------------------------------------------------------------
@@ -180,6 +225,41 @@ verb_status() {
 # words/plane read-back into the gate-verified verdict of spec 6.2: RESTORED only on words STOCK and
 # plane 4 off, otherwise NEEDS_POWER_CYCLE with the touched record kept.
 verb_stop() {
+  # 0. The takeover (spec 7.3): a live session owns the lifecycle, so the stop is a request to it,
+  #    not a second restore beside it. The session's own restore runs with ODJI_RESTORE=1 and
+  #    skips this block, so it never waits on itself. A stale owner only reclaims the lock.
+  if [ -d "$CTL/lock" ] && [ -f "$CTL/lock/owner" ]; then
+    read -r _vp0_pid _vp0_st _vp0_bid _vp0_v _vp0_c < "$CTL/lock/owner" 2>/dev/null
+    if owner_alive "$_vp0_pid" "$_vp0_st" "$_vp0_bid" && [ "${ODJI_RESTORE:-0}" != 1 ]; then
+      printf '%s %s %s\n' "$BOOT_ID" "$(epoch)" "$$" > "$CTL/stop.req"
+      kill -TERM "$_vp0_pid" 2>/dev/null
+      # Wait until the state leaves the session states. The budget is the rest of a bring-up in
+      # progress (up to 300 s) plus the STOPPING budget (420 s), spec 7.3.
+      _vp0_w=0
+      while [ "$_vp0_w" -lt 720 ]; do
+        _vp0_w=$((_vp0_w + 2))
+        sleep 2
+        _vp0_st2=""
+        if [ -f "$CTL/state" ] && [ "$(state_boot_id)" = "$BOOT_ID" ]; then
+          read -r _vp0_st2 _ < "$CTL/state" 2>/dev/null
+        fi
+        case "$_vp0_st2" in
+          DIGITAL_STOCK|DIGITAL_HOOKED|NEEDS_POWER_CYCLE)
+            msg "stop: the session ended by itself (state $_vp0_st2)"
+            return 0;;
+        esac
+      done
+      # Budget over: KILL the owner, set the agent back on every kill path (spec 4.3), reclaim the
+      # lock and run the restore once below.
+      kill -KILL "$_vp0_pid" 2>/dev/null
+      adb shell setprop dji.sdrs_agent_service 1 >/dev/null 2>&1
+      reclaim_lock
+      msg "stop: the takeover budget is over; the owner was killed, restoring"
+    elif [ -f "$CTL/lock/owner" ]; then
+      reclaim_lock
+    fi
+  fi
+
   # 1. The "touched in this boot" rule (spec 6.2 step 2): if the radio was not touched this power-on
   #    there is nothing to restore, so no radio action at all (the pkill would be harmless anyway).
   _vp_bid=""
@@ -748,42 +828,15 @@ _odji_preflight() {
   return 0
 }
 
-verb_start() {
-  # The PC's Goggles Link report for this power-on (spec 5.1 4b): --sel-verified 0x17B6648@<boot_id>.
-  # The env var is the fallback seam the host tests use; the CLI argument wins when given.
-  _odji_sel_verified=${ODJI_SEL_VERIFIED:-}
-  _odji_prev=""
-  for _odji_arg in "$@"; do
-    [ "$_odji_prev" = "--sel-verified" ] && _odji_sel_verified="$_odji_arg"
-    _odji_prev="$_odji_arg"
-  done
-
-  # 0. The target product and its adb transport (spec 5.2 step 1; detect_goggles_transport).
-  _odji_prod=${ODJI_PRODUCT:-e3t_zv902}
-  _odji_tid=""
-  while IFS= read -r _odji_line; do
-    case "$_odji_line" in
-      *product:"$_odji_prod"*)
-        _odji_rest=${_odji_line#*transport_id:}
-        [ "$_odji_rest" != "$_odji_line" ] && _odji_tid=${_odji_rest%%[!0-9]*}
-        ;;
-    esac
-  done <<EOF
-$(adb devices -l 2>/dev/null)
-EOF
-  if [ -z "$_odji_tid" ]; then
-    msg "start: no $_odji_prod goggles on adb (see: adb devices -l); nothing touched"
-    return 1
-  fi
-
-  # The preflight gates (spec 5.1), in today's order; each refuses before any radio write.
-  _odji_preflight "$_odji_tid" || return 1
-
-  # spec 5.2 steps 3-4 (migration step 5): fast mode + the arm check with its retry, the arm
-  # lottery. Every bring-up is followed by fast 57000 and a 15 s phstream health capture,
-  # classified GOOD / BADARM / NOSTART; the cycle repeats up to 3 bring-ups until the arm is
-  # GOOD. BADARM is the "bad arm state" (never "no transmitter"); after the last retry the start
-  # stops with "ARM STUCK BAD"; a capture that never starts is NOSTART.
+# _odji_arm_lottery <transport_id>: the arm lottery of spec 5.2 steps 3-4 (migration step 5):
+# every bring-up is followed by fast 57000 and a 15 s phstream health capture, classified
+# GOOD / BADARM / NOSTART; the cycle repeats up to 3 bring-ups until the arm is GOOD. BADARM is
+# the "bad arm state" (never "no transmitter"); a capture that never starts is NOSTART. The loop
+# body is the one migration step 5 ran inside verb_start, moved verbatim so the bare start and
+# the spec 7.1 session run the identical logic. Sets _odji_arm and _odji_nb for the caller's
+# final classification; returns 1 only when a bring-up itself fails.
+_odji_arm_lottery() {
+  _odji_tid=$1
   _odji_nb=0
   _odji_arm=""
   while [ "$_odji_nb" -lt 3 ]; do
@@ -794,19 +847,505 @@ EOF
     [ "$_odji_arm" = GOOD ] && break
     msg "start: arm $_odji_arm after bring-up $_odji_nb (max 3)"
   done
+  return 0
+}
 
-  if [ "$_odji_arm" = GOOD ]; then
-    write_state DIGITAL_HOOKED start
-    msg "start: bring-up done, arm GOOD after $_odji_nb bring-up(s), hooked AP is up (state DIGITAL_HOOKED)"
-    return 0
-  fi
-  if [ "$_odji_arm" = NOSTART ]; then
-    msg "start: STOP: capture doesn't start (arm NOSTART after $_odji_nb bring-ups)"
+verb_start() {
+  # The arguments (spec 8.1): --caller <pc|menu>, --on-fail <digital|hold>, --pieces <N>,
+  # --sel-verified <SEL@boot_id> and a positional frequency. The env var is the fallback seam
+  # for the PC's Goggles Link report (spec 5.1 4b); the CLI argument wins when given.
+  _odji_sel_verified=${ODJI_SEL_VERIFIED:-}
+  _odji_caller=""
+  _odji_onfail="digital"
+  _odji_pieces=""
+  _odji_freq=""
+  _odji_prev=""
+  for _odji_arg in "$@"; do
+    case "$_odji_prev" in
+      --sel-verified)  _odji_sel_verified=$_odji_arg; _odji_prev=$_odji_arg; continue;;
+      --caller)        _odji_caller=$_odji_arg;       _odji_prev=$_odji_arg; continue;;
+      --on-fail)       _odji_onfail=$_odji_arg;       _odji_prev=$_odji_arg; continue;;
+      --pieces)        _odji_pieces=$_odji_arg;       _odji_prev=$_odji_arg; continue;;
+    esac
+    case "$_odji_arg" in
+      --sel-verified|--caller|--on-fail|--pieces) ;;
+      --*) msg "start: unknown option $_odji_arg (see: sh odji_ctl --help)"; return 64;;
+      *) [ -n "$_odji_freq" ] || _odji_freq=$_odji_arg;;
+    esac
+    _odji_prev="$_odji_arg"
+  done
+
+  if [ -z "$_odji_caller" ]; then
+    # The bare start: the bench flow of migration steps 2-5, unchanged.
+    # 0. The target product and its adb transport (spec 5.2 step 1; detect_goggles_transport).
+    _odji_prod=${ODJI_PRODUCT:-e3t_zv902}
+    _odji_tid=""
+    while IFS= read -r _odji_line; do
+      case "$_odji_line" in
+        *product:"$_odji_prod"*)
+          _odji_rest=${_odji_line#*transport_id:}
+          [ "$_odji_rest" != "$_odji_line" ] && _odji_tid=${_odji_rest%%[!0-9]*}
+          ;;
+      esac
+    done <<EOF
+$(adb devices -l 2>/dev/null)
+EOF
+    if [ -z "$_odji_tid" ]; then
+      msg "start: no $_odji_prod goggles on adb (see: adb devices -l); nothing touched"
+      return 1
+    fi
+
+    # The preflight gates (spec 5.1), in today's order; each refuses before any radio write.
+    _odji_preflight "$_odji_tid" || return 1
+
+    # spec 5.2 steps 3-4 (migration step 5): the arm lottery; after the last retry a still-bad
+    # arm stops the start with "ARM STUCK BAD", a capture that never starts is NOSTART.
+    _odji_arm_lottery "$_odji_tid" || return 1
+
+    if [ "$_odji_arm" = GOOD ]; then
+      write_state DIGITAL_HOOKED start
+      msg "start: bring-up done, arm GOOD after $_odji_nb bring-up(s), hooked AP is up (state DIGITAL_HOOKED)"
+      return 0
+    fi
+    if [ "$_odji_arm" = NOSTART ]; then
+      msg "start: STOP: capture doesn't start (arm NOSTART after $_odji_nb bring-ups)"
+      return 1
+    fi
+    msg "start: ARM STUCK BAD"
     return 1
   fi
-  msg "start: ARM STUCK BAD"
+
+  # --caller: the detached session of spec 7.1 / 8.1. Validate first, then launch and return.
+  case "$_odji_caller" in
+    pc|menu) ;;
+    *) msg "start: --caller must be pc or menu"; return 64;;
+  esac
+  case "$_odji_onfail" in
+    digital|hold) ;;
+    *) msg "start: --on-fail must be digital or hold"; return 64;;
+  esac
+  if [ "$_odji_onfail" = hold ] && [ "${ODJI_MOCK:-}" != 1 ]; then
+    msg "start: REFUSED: --on-fail hold is refused on hardware until the menu stage (spec 5.3); use --on-fail digital"
+    return 64
+  fi
+  # --pieces is optional: absent means the continuous shape (spec 5.3); given, it must be a
+  # positive number of pieces.
+  if [ -n "$_odji_pieces" ]; then
+    case "$_odji_pieces" in
+      *[!0-9]*) msg "start: --pieces must be a number"; return 64;;
+    esac
+    [ "$_odji_pieces" -gt 0 ] || { msg "start: --pieces must be greater than 0"; return 64; }
+  fi
+  [ -n "$_odji_freq" ] || {
+    msg "start: a frequency is required with --caller (scan and tune land in a later step)"
+    return 64
+  }
+
+  mkdir -p "$CTL" 2>/dev/null
+  _odji_rotate_log
+
+  if [ "${ODJI_FOREGROUND:-0}" = 1 ]; then
+    # The host-test seam: the session runs inline, so a test sees its output and exit code.
+    if [ -n "$_odji_pieces" ]; then
+      verb__session --caller "$_odji_caller" --on-fail "$_odji_onfail" \
+        --pieces "$_odji_pieces" --sel-verified "$_odji_sel_verified" "$_odji_freq"
+    else
+      verb__session --caller "$_odji_caller" --on-fail "$_odji_onfail" \
+        --sel-verified "$_odji_sel_verified" "$_odji_freq"
+    fi
+    return $?
+  fi
+
+  # spec 7.1: one launch shape for every caller. setsid makes the owner a group leader, so a
+  # stopper can kill its whole group (not verified); nohup and the redirected stdin/stdout keep
+  # a pulled cable, a sleeping PC or a closed menu from hanging up the session. setsid is a
+  # toybox applet on the goggles; the host tests use ODJI_FOREGROUND=1 and never reach this.
+  _odji_ss_args="_session --caller $_odji_caller --on-fail $_odji_onfail"
+  [ -n "$_odji_pieces" ] && _odji_ss_args="$_odji_ss_args --pieces $_odji_pieces"
+  [ -n "$_odji_sel_verified" ] && _odji_ss_args="$_odji_ss_args --sel-verified $_odji_sel_verified"
+  _odji_ss_args="$_odji_ss_args $_odji_freq"
+  if command -v setsid >/dev/null 2>&1; then
+    setsid nohup sh "$0" $_odji_ss_args </dev/null >>"$CTL/session.log" 2>&1 &
+  else
+    nohup sh "$0" $_odji_ss_args </dev/null >>"$CTL/session.log" 2>&1 &
+  fi
+
+  # start returns when the owner shows the new pid (poll up to 5 s, spec 7.1).
+  _odji_w=0
+  while [ "$_odji_w" -lt 5 ]; do
+    _odji_w=$((_odji_w + 1))
+    if [ -f "$CTL/lock/owner" ]; then
+      read -r _odji_opid _odji_ost _odji_ob _odji_ov _odji_oc < "$CTL/lock/owner" 2>/dev/null
+      msg "start: session=$BOOT_ID/$_odji_opid (caller=$_odji_caller onfail=$_odji_onfail freq=$_odji_freq)"
+      return 0
+    fi
+    sleep 1
+  done
+  msg "start: the session did not take the lock within 5 s; see $CTL/session.log"
   return 1
 }
+
+# verb__session <args>: the detached session of spec 7.1. One launch shape for every caller: it
+# takes the lock, writes the owner, starts the dead-man watchdog, then runs the preflight, the
+# arm lottery, the live supervisor of spec 5.3 and the final restore. HUP and PIPE are ignored
+# and TERM only sets a flag, so a pulled cable, a sleeping PC or a closed menu can never hang up
+# the session or kill a half-done restore (spec 7.1, 7.2). The launcher redirects all of the
+# session's output to session.log; the ODJI_FOREGROUND=1 host-test seam runs it inline.
+verb__session() {
+  trap '' HUP PIPE
+  trap '_ss_stop=1' TERM
+
+  _ss_caller=boot
+  _ss_onfail=digital
+  _ss_pieces=0
+  _ss_freq=""
+  _ss_sel=${ODJI_SEL_VERIFIED:-}
+  _ss_stop=0
+  _ss_prev=""
+  for _ss_arg in "$@"; do
+    case "$_ss_prev" in
+      --caller)        _ss_caller=$_ss_arg; _ss_prev=$_ss_arg; continue;;
+      --on-fail)       _ss_onfail=$_ss_arg; _ss_prev=$_ss_arg; continue;;
+      --pieces)        _ss_pieces=$_ss_arg; _ss_prev=$_ss_arg; continue;;
+      --sel-verified)  _ss_sel=$_ss_arg;    _ss_prev=$_ss_arg; continue;;
+    esac
+    case "$_ss_arg" in
+      --caller|--on-fail|--pieces|--sel-verified) ;;
+      *) [ -n "$_ss_freq" ] || _ss_freq=$_ss_arg;;
+    esac
+    _ss_prev="$_ss_arg"
+  done
+  _odji_sel_verified=$_ss_sel   # the preflight's SELinux report gate reads this global
+
+  mkdir -p "$CTL" 2>/dev/null
+
+  # The state the session found, to return to on a preflight refusal (spec 4.2: nothing touched).
+  _ss_found=DIGITAL_STOCK
+  if [ -f "$CTL/state" ] && [ "$(state_boot_id)" = "$BOOT_ID" ]; then
+    read -r _ss_found _ < "$CTL/state" 2>/dev/null
+  fi
+
+  # The lock (spec 6.1): mkdir is atomic. A lock whose owner is not live is stale and is
+  # reclaimed; a live owner means a session is already running.
+  _ss_reclaimed=0
+  if ! mkdir "$CTL/lock" 2>/dev/null; then
+    if [ -f "$CTL/lock/owner" ]; then
+      read -r _ss_pid _ss_st _ss_bid _ss_v _ss_c < "$CTL/lock/owner" 2>/dev/null
+      if owner_alive "$_ss_pid" "$_ss_st" "$_ss_bid"; then
+        msg "_session: a session is already running (owner pid $_ss_pid); refusing"
+        return 1
+      fi
+    fi
+    reclaim_lock
+    _ss_reclaimed=1
+    mkdir "$CTL/lock" 2>/dev/null || {
+      msg "_session: the lock is held by a live session; refusing"
+      return 1
+    }
+  fi
+  printf '%s %s %s _session %s\n' "$$" "$(starttime_of "$$")" "$BOOT_ID" "$_ss_caller" > "$CTL/lock/owner"
+  rm -f "$CTL/stop.req"
+
+  # The dead-man watchdog (spec 7.4), detached the same way; its output joins the session log.
+  nohup sh "$0" _watchdog --caller "$_ss_caller" --on-fail "$_ss_onfail" </dev/null >>"$CTL/session.log" 2>&1 &
+  _ss_wdpid=$!
+  printf '%s %s %s\n' "$_ss_wdpid" "$(starttime_of "$_ss_wdpid")" "$BOOT_ID" > "$CTL/watchdog"
+
+  # Recovery-on-start (spec 6.3): the lock was reclaimed from a dead owner and the radio was
+  # touched this boot -> restore first; an unverified restore refuses the start.
+  if [ "$_ss_reclaimed" = 1 ] && [ -f "$CTL/touched" ]; then
+    read -r _ss_tb _ss_tr < "$CTL/touched" 2>/dev/null
+    if [ "$_ss_tb" = "$BOOT_ID" ]; then
+      msg "_session: recovering a dead session: restore_all first (spec 6.3)"
+      ODJI_RESTORE=1 sh "$0" stop
+      _ss_v=""
+      [ -f "$CTL/verdict" ] && _ss_v=$(cat "$CTL/verdict" 2>/dev/null)
+      case "$_ss_v" in
+        RESTORED*) msg "_session: the recovery restore verified; continuing the start";;
+        *) write_state NEEDS_POWER_CYCLE "$_ss_caller"
+           msg "_session: REFUSED: the recovery restore was not verified; power the goggles off and on"
+           rm -rf "$CTL/lock"
+           return 1;;
+      esac
+    fi
+  fi
+
+  # 0. The target product and its adb transport (spec 5.2 step 1).
+  _ss_prod=${ODJI_PRODUCT:-e3t_zv902}
+  _ss_tid=""
+  while IFS= read -r _ss_line; do
+    case "$_ss_line" in
+      *product:"$_ss_prod"*)
+        _ss_rest=${_ss_line#*transport_id:}
+        [ "$_ss_rest" != "$_ss_line" ] && _ss_tid=${_ss_rest%%[!0-9]*}
+        ;;
+    esac
+  done <<EOF
+$(adb devices -l 2>/dev/null)
+EOF
+  if [ -z "$_ss_tid" ]; then
+    write_state "$_ss_found" "$_ss_caller"
+    msg "_session: no $_ss_prod goggles on adb (see: adb devices -l)"
+    rm -rf "$CTL/lock"
+    return 1
+  fi
+
+  # PREFLIGHT (spec 4.1): the gates run inside the session, after the lock (spec 7.1). A refusal
+  # returns to the state the session found: nothing was touched, nothing to undo (spec 4.2).
+  _odji_state PREFLIGHT "gates"
+  if ! _odji_preflight "$_ss_tid"; then
+    write_state "$_ss_found" "$_ss_caller"
+    rm -rf "$CTL/lock"
+    return 1
+  fi
+
+  # STARTING: the arm lottery (spec 5.2 steps 3-4). The first bring-up writes the touched record
+  # before the first radio write, so every exit from here on goes through STOPPING (spec 4.2).
+  _odji_state STARTING "bring-up"
+  _lv_reason=""
+  if ! _odji_arm_lottery "$_ss_tid"; then
+    _lv_reason="bring-up failed"
+  elif [ "$_odji_arm" != GOOD ]; then
+    if [ "$_odji_arm" = NOSTART ]; then
+      msg "_session: STOP: capture doesn't start (arm NOSTART after $_odji_nb bring-ups)"
+    else
+      msg "_session: ARM STUCK BAD"
+    fi
+    _lv_reason="arm $_odji_arm after $_odji_nb bring-up(s)"
+  fi
+  if [ -n "$_lv_reason" ]; then
+    _odji_state STOPPING "$_lv_reason"
+    ODJI_RESTORE=1 sh "$0" stop
+    _ss_st2=""
+    [ -f "$CTL/state" ] && [ "$(state_boot_id)" = "$BOOT_ID" ] && { read -r _ss_st2 _ < "$CTL/state" 2>/dev/null; }
+    case "$_ss_st2" in
+      PREFLIGHT|STARTING|STOPPING|ANALOG) write_state "$_ss_found" "$_ss_caller";;
+    esac
+    rm -rf "$CTL/lock"
+    return 1
+  fi
+
+  # The stop request is checked at every step boundary (spec 7.2).
+  if [ -f "$CTL/stop.req" ] || [ "$_ss_stop" = 1 ]; then
+    msg "_session: stopping: stop requested before ANALOG"
+    _odji_state STOPPING "stop requested before ANALOG"
+    ODJI_RESTORE=1 sh "$0" stop
+    rm -rf "$CTL/lock"
+    return 0
+  fi
+
+  # ANALOG (spec 5.3): the live supervisor. It returns with the reason in _lv_reason.
+  _odji_state ANALOG "arm GOOD"
+  _odji_live "$_ss_tid" "$_ss_freq" "$_ss_pieces" "$_ss_onfail"
+  msg "_session: stopping: $_lv_reason"
+  _odji_state STOPPING "$_lv_reason"
+  ODJI_RESTORE=1 sh "$0" stop
+
+  # The watchdog exits on its own when the state is DIGITAL_* / NEEDS_POWER_CYCLE (spec 7.4);
+  # kill it so no orphan is left behind, then release the lock.
+  if [ -f "$CTL/watchdog" ]; then
+    read -r _ss_wpid _ < "$CTL/watchdog" 2>/dev/null
+    [ -n "$_ss_wpid" ] && kill "$_ss_wpid" 2>/dev/null
+  fi
+  rm -rf "$CTL/lock"
+  return 0
+}
+
+# _odji_live <transport_id> <freq> <pieces> <onfail>: the live supervisor of spec 5.3. One
+# supervisor, two shapes, one exit-policy parameter. Continuous (pieces=0): the daemon and the
+# writer are started once with the --seconds watchdog at its maximum (ODJI_LIVE_SECS, 1..3600)
+# and respawned in place at expiry or death, on the same frequency, with no bring-up and no ping
+# gap. Pieces: the analog_start.sh live_chunk() loop — daemon and writer per piece, a must ping
+# after each piece. The exit policies (spec 5.3): digital — a writer rc != 0 is NO PICTURE, a
+# lost PONG and 3 child failures within 60 s stop the run; hold — ANALOG is left only on an
+# explicit stop, a dead child is respawned in place with backoff (1, 2, 4 ... 30 s) keeping the
+# tune, and a lost PONG leads to a new bring-up on the same tune, staying in ANALOG. The stop
+# request is checked every second (spec 7.2). Sets _lv_reason for the session.
+_odji_live() {
+  _lv_tid=$1
+  _lv_freq=$2
+  _lv_pieces=$3
+  _lv_onfail=$4
+  _lv_chunk=${ODJI_CHUNK:-120}
+  _lv_T=/data/local/tmp/odji
+  _lv_P=$_lv_T/plane4
+  _lv_D=./daemon_s2_sdr_daemon_r11
+  _lv_DF=336281601
+  _lv_secs=${ODJI_LIVE_SECS:-3600}
+  _lv_df=$CTL/.live_d.txt
+  _lv_wf=$CTL/.live_w.txt
+  _lv_dp=""
+  _lv_wp=""
+  _lv_reason=""
+  _lv_k=0
+  _lv_bo=1
+  _lv_fails=0
+  _lv_fail_t0=0
+  _lv_wd_respawned=0
+
+  # ulimit -c 0 before every launch (spec 5.3); the daemon runs under timeout, the writer under
+  # its own --seconds watchdog, exactly as analog_start.sh live_chunk() does.
+  _lv_spawn_daemon() {
+    adb -t "$_lv_tid" shell "ulimit -c 0; cd $_lv_T && timeout $1 $_lv_D --stream ant=0xc flags=$_lv_DF freq=$_lv_freq --seconds $2; echo rc=\$?" > "$_lv_df" 2>&1 &
+    _lv_dp=$!
+  }
+  _lv_spawn_writer() {
+    adb -t "$_lv_tid" shell "ulimit -c 0; cd $_lv_P && ./sdr_plane_out --shm --front --ruler --seconds $1; echo rc=\$?" > "$_lv_wf" 2>&1 &
+    _lv_wp=$!
+  }
+  _lv_child_rc() {
+    _lv_rc=$(grep -E '^rc=' "$1" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r')
+    [ -n "$_lv_rc" ] || _lv_rc=0
+    printf '%s' "$_lv_rc"
+  }
+
+  if [ "$_lv_pieces" = 0 ]; then
+    # Continuous (spec 5.3): started once, respawned in place at expiry or death.
+    _lv_spawn_daemon $((_lv_secs + 20)) "$_lv_secs"
+    sleep 1
+    _lv_spawn_writer "$_lv_secs"
+    msg "live: continuous on $_lv_freq MHz (daemon pid $_lv_dp, writer pid $_lv_wp, --seconds $_lv_secs)"
+    while :; do
+      sleep 1
+      _lv_k=$((_lv_k + 1))
+      # The stop request (spec 7.2): checked every second in the live loop; a TERM only sets
+      # the flag, it never acts inside a step.
+      if [ -f "$CTL/stop.req" ] || [ "$_ss_stop" = 1 ]; then
+        _lv_reason="stop requested"
+        break
+      fi
+      # The watchdog is re-checked every 10 s and respawned once if dead (spec 7.2).
+      if [ $((_lv_k % 10)) = 0 ] && [ "$_lv_wd_respawned" != 1 ] && [ -f "$CTL/watchdog" ]; then
+        read -r _lv_wpid _lv_wst _lv_wbid < "$CTL/watchdog" 2>/dev/null
+        if ! owner_alive "$_lv_wpid" "$_lv_wst" "$_lv_wbid"; then
+          _lv_wd_respawned=1
+          nohup sh "$0" _watchdog --caller "$_ss_caller" --on-fail "$_lv_onfail" </dev/null >>"$CTL/session.log" 2>&1 &
+          printf '%s %s %s\n' "$!" "$(starttime_of "$!")" "$BOOT_ID" > "$CTL/watchdog"
+          msg "live: the watchdog died; respawned it once (pid $!)"
+        fi
+      fi
+      # analog.status freshness (spec 5.3): the daemon writes it; a stale one means the daemon
+      # is hung, so its pid is killed and the respawn below covers it. Skipped when the file is
+      # absent (the host mock does not write it).
+      _lv_st=${ODJI_STATUS_FILE:-$ROOT/analog.status}
+      if [ -f "$_lv_st" ]; then
+        _lv_mt=$(stat -c %Y "$_lv_st" 2>/dev/null || echo 0)
+        [ $(( $(epoch) - ${_lv_mt:-0} )) -le 3 ] || kill "$_lv_dp" 2>/dev/null
+      fi
+      # The health check (spec 5.3): both pids alive.
+      if kill -0 "$_lv_dp" 2>/dev/null && kill -0 "$_lv_wp" 2>/dev/null; then
+        [ $((_lv_k % 10)) = 0 ] && msg "live: continuous on $_lv_freq MHz, up $_lv_k s (daemon pid $_lv_dp, writer pid $_lv_wp)"
+        continue
+      fi
+      # The writer: rc != 0 is NO PICTURE under digital (spec 5.3); under hold the run is only
+      # left on an explicit stop, so a dead writer is respawned in place with backoff.
+      if ! kill -0 "$_lv_wp" 2>/dev/null; then
+        wait "$_lv_wp" 2>/dev/null
+        _lv_wrc=$(_lv_child_rc "$_lv_wf")
+        if [ "$_lv_wrc" != 0 ] && [ "$_lv_onfail" = digital ]; then
+          _lv_reason="NO PICTURE (writer rc=$_lv_wrc)"
+          kill "$_lv_dp" 2>/dev/null
+          wait "$_lv_dp" 2>/dev/null
+          break
+        fi
+        if [ "$_lv_onfail" = hold ]; then
+          sleep "$_lv_bo"
+          _lv_bo=$((_lv_bo * 2)); [ "$_lv_bo" -le 30 ] || _lv_bo=30
+        fi
+        msg "live: the writer exited (rc=$_lv_wrc); respawning it in place on $_lv_freq MHz"
+        _lv_spawn_writer "$_lv_secs"
+      fi
+      # The daemon: respawned in place on the same frequency, with no bring-up and no ping gap.
+      # Under digital, 3 child failures within 60 s stop the run (spec 5.3, not verified).
+      if ! kill -0 "$_lv_dp" 2>/dev/null; then
+        wait "$_lv_dp" 2>/dev/null
+        _lv_drc=$(_lv_child_rc "$_lv_df")
+        if [ "$_lv_drc" != 0 ] && [ "$_lv_onfail" = digital ]; then
+          _lv_fails=$((_lv_fails + 1))
+          _lv_now=$(epoch)
+          [ "$_lv_fail_t0" = 0 ] && _lv_fail_t0=$_lv_now
+          if [ "$_lv_fails" -ge 3 ] && [ $((_lv_now - _lv_fail_t0)) -le 60 ]; then
+            _lv_reason="3 child failures within 60 s"
+            kill "$_lv_wp" 2>/dev/null
+            wait "$_lv_wp" 2>/dev/null
+            break
+          fi
+        fi
+        if [ "$_lv_onfail" = hold ]; then
+          sleep "$_lv_bo"
+          _lv_bo=$((_lv_bo * 2)); [ "$_lv_bo" -le 30 ] || _lv_bo=30
+        fi
+        msg "live: the daemon exited (rc=$_lv_drc); respawning it in place on $_lv_freq MHz (no bring-up, no ping gap)"
+        _lv_spawn_daemon $((_lv_secs + 20)) "$_lv_secs"
+      fi
+    done
+  else
+    # Pieces (spec 5.3): the analog_start.sh live_chunk() loop — daemon and writer per piece, a
+    # must ping after each piece. After the last piece the session ends and restores.
+    _lv_k=1
+    while :; do
+      if [ "$_lv_k" -gt "$_lv_pieces" ]; then
+        _lv_reason="$_lv_pieces pieces done"
+        break
+      fi
+      if [ -f "$CTL/stop.req" ] || [ "$_ss_stop" = 1 ]; then
+        _lv_reason="stop requested"
+        break
+      fi
+      msg "live: piece $_lv_k on $_lv_freq MHz"
+      _lv_spawn_daemon $((_lv_chunk + 20)) $((_lv_chunk + 2))
+      sleep 1
+      _lv_spawn_writer "$_lv_chunk"
+      _lv_midstop=0
+      while kill -0 "$_lv_dp" 2>/dev/null || kill -0 "$_lv_wp" 2>/dev/null; do
+        sleep 1
+        if [ -f "$CTL/stop.req" ] || [ "$_ss_stop" = 1 ]; then
+          _lv_midstop=1
+          kill "$_lv_dp" "$_lv_wp" 2>/dev/null
+          wait "$_lv_dp" 2>/dev/null
+          wait "$_lv_wp" 2>/dev/null
+          break
+        fi
+      done
+      if [ "$_lv_midstop" = 1 ]; then
+        _lv_reason="stop requested"
+        break
+      fi
+      # The writer's rc (spec 5.3): rc != 0 is NO PICTURE under digital; hold retries the piece.
+      _lv_wrc=$(_lv_child_rc "$_lv_wf")
+      if [ "$_lv_wrc" != 0 ]; then
+        if [ "$_lv_onfail" = digital ]; then
+          _lv_reason="NO PICTURE (writer rc=$_lv_wrc)"
+          break
+        fi
+        msg "live: piece $_lv_k: the writer exited rc=$_lv_wrc; hold retries the piece"
+      fi
+      # The must ping (spec 5.3): a lost PONG stops digital (the r8b recovery hook lands with
+      # the stop takeover); hold brings the radio up again on the same tune, staying in ANALOG.
+      _lv_ping=$(adb -t "$_lv_tid" shell "cd $_lv_T && /data/local/tmp/s2_usb3_ctl ping" 2>&1 | tr -d '\r')
+      case "$_lv_ping" in
+        *PONG*) ;;
+        *)
+          if [ "$_lv_onfail" = digital ]; then
+            _lv_reason="NO PONG after piece $_lv_k"
+            break
+          fi
+          msg "live: piece $_lv_k: NO PONG; hold brings the radio up again on the same tune"
+          _odji_bringup "$_lv_tid" live || { _lv_reason="the recovery bring-up failed"; break; }
+          ;;
+      esac
+      _lv_k=$((_lv_k + 1))
+    done
+  fi
+
+  # The session leaves no child behind (spec 6.2 step 1): the restore's pkill covers the device
+  # side; the local adb shell children are killed here.
+  [ -n "$_lv_dp" ] && { kill "$_lv_dp" 2>/dev/null; wait "$_lv_dp" 2>/dev/null; }
+  [ -n "$_lv_wp" ] && { kill "$_lv_wp" 2>/dev/null; wait "$_lv_wp" 2>/dev/null; }
+  rm -f "$_lv_df" "$_lv_wf"
+  return 0
+}
+
 verb_scan() {
   msg "scan: not yet wired up on migration step 0 (docs/tasks/goggles-controller-spec.md section 12)"
   return 0
@@ -815,41 +1354,111 @@ verb_selftest() {
   msg "selftest: not yet wired up on migration step 0 (docs/tasks/goggles-controller-spec.md section 12)"
   return 0
 }
-verb__session() {
-  msg "_session: the detached session lands in a later migration step"
-  return 0
-}
+
+# verb__watchdog <args>: the dead-man watchdog of spec 7.4. A separate detached loop (every 2 s,
+# ODJI_WD_INTERVAL) that enforces the timeouts of section 4.3: an owner dead in an active state
+# or a state older than its budget acts as the stopper; the PC caller with --on-fail digital gets
+# the dead-man heartbeat (ctl/alive older than ODJI_ALIVE_STALE after ODJI_START_GRACE -> a stop
+# request). It exits when the state is DIGITAL_* or NEEDS_POWER_CYCLE.
 verb__watchdog() {
-  msg "_watchdog: the dead-man watchdog lands in a later migration step"
-  return 0
+  _wd_caller=boot
+  _wd_onfail=digital
+  _wd_prev=""
+  for _wd_arg in "$@"; do
+    case "$_wd_prev" in
+      --caller)  _wd_caller=$_wd_arg; _wd_prev=$_wd_arg; continue;;
+      --on-fail) _wd_onfail=$_wd_arg; _wd_prev=$_wd_arg; continue;;
+    esac
+    _wd_prev="$_wd_arg"
+  done
+  _wd_t0=$(epoch)
+  _wd_stale=${ODJI_ALIVE_STALE:-45}
+  _wd_grace=${ODJI_START_GRACE:-90}
+  _wd_iv=${ODJI_WD_INTERVAL:-2}
+
+  while :; do
+    sleep "$_wd_iv"
+    # The resting states: the watchdog has nothing left to do (spec 7.4).
+    _wd_st=""
+    _wd_t=0
+    if [ -f "$CTL/state" ] && [ "$(state_boot_id)" = "$BOOT_ID" ]; then
+      read -r _wd_st _wd_rest < "$CTL/state" 2>/dev/null
+      case "$_wd_rest" in
+        *t=*) _wd_t=${_wd_rest#*t=}; _wd_t=${_wd_t%%[!0-9]*};;
+      esac
+    fi
+    case "$_wd_st" in
+      DIGITAL_STOCK|DIGITAL_HOOKED|NEEDS_POWER_CYCLE) return 0;;
+    esac
+
+    # The owner is dead while an active state holds: act as the stopper (spec 7.3, 7.4).
+    if [ -f "$CTL/lock/owner" ]; then
+      read -r _wd_pid _wd_st2 _wd_bid _wd_v _wd_c < "$CTL/lock/owner" 2>/dev/null
+      if ! owner_alive "$_wd_pid" "$_wd_st2" "$_wd_bid"; then
+        msg "watchdog: the session owner (pid $_wd_pid) is dead in state $_wd_st; acting as the stopper"
+        reclaim_lock
+        [ -f "$CTL/touched" ] && sh "$0" stop
+        return 0
+      fi
+    fi
+
+    # The state timeout (spec 4.3): a state older than its budget acts as the stopper. ANALOG has
+    # no budget of its own; its dead-man heartbeat is below.
+    _wd_budget=0
+    case "$_wd_st" in
+      PREFLIGHT) _wd_budget=240;;
+      STARTING)  _wd_budget=1200;;
+      STOPPING)  _wd_budget=420;;
+    esac
+    if [ "$_wd_budget" -gt 0 ] && [ $(( $(epoch) - ${_wd_t:-0} )) -gt "$_wd_budget" ]; then
+      msg "watchdog: state $_wd_st is older than its ${_wd_budget}s budget; acting as the stopper"
+      reclaim_lock
+      [ -f "$CTL/touched" ] && sh "$0" stop
+      return 0
+    fi
+
+    # The dead-man heartbeat (spec 7.4, 4.3): the PC caller with --on-fail digital in ANALOG.
+    # The alive file must exist (the PC runs `odji_ctl alive` every 2 s); a missing one means the
+    # PC never started heartbeating and is left to the grace.
+    if [ "$_wd_caller" = pc ] && [ "$_wd_onfail" = digital ] && [ "$_wd_st" = ANALOG ] \
+       && [ $(( $(epoch) - _wd_t0 )) -gt "$_wd_grace" ] && [ -f "$CTL/alive" ]; then
+      _wd_age=$(( $(epoch) - $(stat -c %Y "$CTL/alive" 2>/dev/null || echo 0) ))
+      if [ "$_wd_age" -gt "$_wd_stale" ] && [ ! -f "$CTL/stop.req" ]; then
+        printf '%s %s %s\n' "$BOOT_ID" "$(epoch)" "$$" > "$CTL/stop.req"
+        msg "watchdog: the PC heartbeat is stale (${_wd_age}s > ${_wd_stale}s); stop requested"
+      fi
+    fi
+  done
 }
 
 usage() {
   printf '%s\n' \
-    "odji_ctl - the Shramko Analog FPV Link goggles controller (migration step 0 scaffold)." \
+    "odji_ctl - the Shramko Analog FPV Link goggles controller." \
     "Usage: sh odji_ctl <verb>" \
     "  boot     power-on entry: counter, kill switch, clears records of earlier boots; never touches the radio" \
     "  status   print the state; never changes it" \
     "  stop     end any session; a no-op on a radio this boot never touched" \
     "  enable   remove the kill switch and reset the boot counter" \
     "  alive    the PC heartbeat for the dead-man watchdog" \
-    "  start    start a detached analog session (a later migration step)" \
+    "  start    start a session: bare = the bench bring-up; --caller pc|menu [--on-fail digital|hold] [--pieces N] [freq] = the detached analog session" \
     "  scan     scan once and print candidates (a later migration step)" \
     "  selftest the gates plus a dry self-check (a later migration step)"
 }
 
 # --- dispatch -------------------------------------------------------------------
+# The verb is shifted off before the argument-carrying verbs run, so their parsers only ever see
+# their own options (--caller, --on-fail, --pieces, --sel-verified) and a positional frequency.
 case ${1:-} in
   boot)      verb_boot;;
   status)    verb_status;;
   stop)      verb_stop;;
   enable)    verb_enable;;
   alive)     verb_alive;;
-  start)     verb_start "$@"; exit $?;;
+  start)     shift; verb_start "$@"; exit $?;;
   scan)      verb_scan;;
   selftest)  verb_selftest;;
-  _session)  verb__session;;
-  _watchdog) verb__watchdog;;
+  _session)  shift; verb__session "$@"; exit $?;;
+  _watchdog) shift; verb__watchdog "$@"; exit $?;;
   ""|-h|--help) usage;;
   *) msg "odji_ctl: unknown verb '$1' (see: sh odji_ctl --help)"; exit 64;;
 esac
