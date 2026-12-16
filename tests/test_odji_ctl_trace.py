@@ -12,7 +12,12 @@ release/v0.1/bringup/traces/ for both the plain and the mute-lock bring-up. The 
 USB3 control are copied into a scratch folder too (ODJI_FILES), so no gitignored build
 artifact is ever created inside the repo and the contribution scanner stays clean.
 
-Regenerate nothing here: the references are owned by tests/test_mock_adb.py and are read-only.
+Migration step 4 (spec §12) put the preflight gates (spec §5.1) in front of the bring-up in the
+start path, so the start reference now begins with the gate commands and only then carries the
+radio bring-up, which stays byte-identical. This test owns those references now (tests/
+test_mock_adb.py used to record them from s2_ap_bringup.py, whose trace has no gates); after an
+intentional start-path change, regenerate them with:
+    ODJI_RECORD_TRACE=1 python -m pytest tests/test_odji_ctl_trace.py -v
 """
 
 import difflib
@@ -21,6 +26,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+RECORD = os.environ.get("ODJI_RECORD_TRACE") == "1"
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ODJI_CTL = os.path.join(REPO, "release", "v0.1", "odji_ctl")
@@ -161,6 +168,11 @@ def _run_ctl(mode):
 
 def _check_trace(mode, generated):
     ref = os.path.join(TRACES, "bringup_%s.trace" % ("mutelock" if mode == "mutelock" else "plain"))
+    if RECORD:
+        os.makedirs(TRACES, exist_ok=True)
+        with open(ref, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(generated)
+        return
     with open(ref, encoding="utf-8") as fh:
         want = fh.read()
     if generated != want:

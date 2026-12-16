@@ -7,13 +7,17 @@ and LK console line to $MOCK_ADB_TRACE. These tests check both halves:
 
   * unit tests drive the mock directly and compare its answers with the recorded files;
   * the integration tests run the whole bring-up in-process (plain and mute-lock) against
-    the mock and require it to finish with rc 0 and a trace byte-identical to the committed
-    reference in release/v0.1/bringup/traces/. A mock that invented device words would
+    the mock and require it to finish with rc 0. A mock that invented device words would
     fail the mute-lock read-back (the bring-up raises before the AP boot trigger), so the
     integration tests are also the negative control for "no invented replies".
 
-Regenerate the references after an intentional bring-up change:
-    ODJI_RECORD_TRACE=1 python -m pytest tests/test_mock_adb.py -v
+Migration step 4 (spec §12) put the preflight gates (spec §5.1) in front of the bring-up in
+odji_ctl's start path, so the committed bring-up reference in release/v0.1/bringup/traces/
+now begins with the gate commands and is owned by tests/test_odji_ctl_trace.py, which records
+it from the controller. s2_ap_bringup.py has no gates, so the integration tests here no longer
+diff a trace; the radio bring-up they drive is byte-identical to the controller's (step 2).
+Regenerate the start reference after an intentional start-path change:
+    ODJI_RECORD_TRACE=1 python -m pytest tests/test_odji_ctl_trace.py -v
 """
 
 import contextlib
@@ -32,8 +36,6 @@ MOCK = os.path.join(BRINGUP, "mock_adb.py")
 TRACES = os.path.join(BRINGUP, "traces")
 HOOK_SRC = os.path.join(BRINGUP, "hooks", "s2_ap_hook_g3_r9.bin")
 HOOK_DST = os.path.join(BRINGUP, "s2_ap_hook_g3.bin")
-
-RECORD = os.environ.get("ODJI_RECORD_TRACE") == "1"
 
 # The bridge text only has to carry /dev/ttyS1 for the mock to enter LK console mode.
 FAKE_BRIDGE = ("stty -F /dev/ttyS1 921600 raw -echo -iuclc; "
@@ -245,35 +247,16 @@ def _run_bringup(mode):
                 fh.write(hook_orig)
 
 
-def _check_trace(mode, generated):
-    ref = os.path.join(TRACES, "bringup_%s.trace" % ("mutelock" if mode == "mutelock" else "plain"))
-    if RECORD:
-        os.makedirs(TRACES, exist_ok=True)
-        with open(ref, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(generated)
-        return
-    assert os.path.exists(ref), "missing reference " + ref + "; run with ODJI_RECORD_TRACE=1"
-    with open(ref, encoding="utf-8") as fh:
-        want = fh.read()
-    if generated != want:
-        import difflib
-        diff = "\n".join(difflib.unified_diff(want.splitlines(), generated.splitlines(),
-                                              "committed", "generated", lineterm=""))
-        raise AssertionError("trace differs from the committed reference:\n" + diff)
-
-
-def test_bringup_plain_completes_and_matches_the_reference_trace():
-    rc, out, trace = _run_bringup("plain")
+def test_bringup_plain_completes_with_the_mock():
+    rc, out, _ = _run_bringup("plain")
     assert rc == 0, out[-2000:]
     assert "POST-SDRS_AGENT USB 3.0 PING OK" in out
-    _check_trace("plain", trace)
 
 
-def test_bringup_mutelock_completes_and_matches_the_reference_trace():
-    rc, out, trace = _run_bringup("mutelock")
+def test_bringup_mutelock_completes_with_the_mock():
+    rc, out, _ = _run_bringup("mutelock")
     assert rc == 0, out[-2000:]
     assert "MUTELOCK applied 5/5" in out
-    _check_trace("mutelock", trace)
 
 
 if __name__ == "__main__":

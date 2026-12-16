@@ -176,8 +176,9 @@ verb_status() {
 # analog_stop.sh. The PC stop/exit trap calls this verb. A no-op on a radio this boot never touched.
 # The restore sequence below is the radio path of analog_stop.sh --dry (the host dry test
 # tests/test_odji_ctl_stop_trace.py diffs it against the recorded stop reference); the deliberate
-# differences are odji_ctl's own transport handling and that the words/plane read-back verdict is
-# recorded as RESTORED here — the gate-verified verdict lands with the step 4 gates.
+# difference is odji_ctl's own transport handling. Migration step 4 (spec section 12) turns the
+# words/plane read-back into the gate-verified verdict of spec 6.2: RESTORED only on words STOCK and
+# plane 4 off, otherwise NEEDS_POWER_CYCLE with the touched record kept.
 verb_stop() {
   # 1. The "touched in this boot" rule (spec 6.2 step 2): if the radio was not touched this power-on
   #    there is nothing to restore, so no radio action at all (the pkill would be harmless anyway).
@@ -232,21 +233,42 @@ EOF
   adb shell "ls /blackbox/system/coredump/ | wc -l" >/dev/null 2>&1
   adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 restore" >/dev/null 2>&1
   adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 fast 0" >/dev/null 2>&1
-  adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 r32 0x7302a710 1; ./s2_usb3_ctl_b9 r32 0x7302a798 2; ./s2_usb3_ctl_b9 r32 0x7302a860 1; ./s2_usb3_ctl_b9 r32 0x7302a890 1" >/dev/null 2>&1
-  adb shell 'cat /proc/display/plane | grep -A4 "plane 4 - video" | tail -1' >/dev/null 2>&1
+  _vp_words=$(adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 r32 0x7302a710 1; ./s2_usb3_ctl_b9 r32 0x7302a798 2; ./s2_usb3_ctl_b9 r32 0x7302a860 1; ./s2_usb3_ctl_b9 r32 0x7302a890 1" 2>&1 | tr -d '\r')
+  _vp_plane=$(adb shell 'cat /proc/display/plane | grep -A4 "plane 4 - video" | tail -1' 2>&1 | tr -d '\r')
   adb shell "cd /data/local/tmp/odji; ./s2_usb3_ctl_b9 ping" >/dev/null 2>&1
   adb shell pidof dji_glasses >/dev/null 2>&1
   adb shell "ls /blackbox/system/coredump/ | wc -l" >/dev/null 2>&1
   adb shell pidof dji_glasses >/dev/null 2>&1
   adb shell "ls /blackbox/system/coredump/ | wc -l" >/dev/null 2>&1
 
-  # 4. The verdict (spec 6.2): a verified restore removes the touched record and ends in
-  #    DIGITAL_HOOKED. Step 3 records RESTORED; the words/plane read-back that verifies it is
-  #    gated in a later step (spec 12, step 4), and a power cycle always undoes the rest.
-  rm -f "$CTL/touched"
-  printf 'RESTORED boot_id=%s\n' "$BOOT_ID" > "$CTL/verdict"
-  write_state DIGITAL_HOOKED stop
-  msg "stop: restore done, DJI digital mode back (state DIGITAL_HOOKED)"
+  # 4. The gate-verified verdict (spec 6.2, migration step 4): the restore is verified only when the
+  #    5 mute-lock words read back STOCK and plane 4 is off. Verified -> remove the touched record and
+  #    end in DIGITAL_HOOKED with the RESTORED verdict. Not verified -> keep the touched record, end
+  #    in NEEDS_POWER_CYCLE with the loud verdict, and a power cycle always undoes the rest (spec 4.2).
+  _vp_stock=1
+  while read -r _odji_a _odji_stock _odji_patched; do
+    [ -n "$_odji_a" ] || continue
+    case "$_vp_words" in
+      *"$_odji_stock"*) ;;
+      *) _vp_stock=0;;
+    esac
+  done <<EOF
+$_odji_mutelock
+EOF
+  case "$_vp_plane" in
+    *"order: 0, alpha: 0"*) _vp_plane_ok=1;;
+    *) _vp_plane_ok=0;;
+  esac
+  if [ "$_vp_stock" = 1 ] && [ "$_vp_plane_ok" = 1 ]; then
+    rm -f "$CTL/touched"
+    printf 'RESTORED boot_id=%s\n' "$BOOT_ID" > "$CTL/verdict"
+    write_state DIGITAL_HOOKED stop
+    msg "stop: restore verified (words STOCK, plane 4 off), DJI digital mode back (state DIGITAL_HOOKED)"
+  else
+    printf 'NOT FULLY RESTORED boot_id=%s\n' "$BOOT_ID" > "$CTL/verdict"
+    write_state NEEDS_POWER_CYCLE stop
+    msg "stop: !!! NOT FULLY RESTORED (words STOCK=$_vp_stock, plane 4 off=$_vp_plane_ok); power the goggles off and on"
+  fi
   return 0
 }
 
@@ -492,7 +514,203 @@ EOF
   return 0
 }
 
+# --- the preflight gates (spec 5.1), migration step 4 (spec section 12) -----------------------
+# Ported from analog_start.sh's preflight (service_mode, selinux_step, fw_gate, gate_dev and the
+# free-space check) into the start path, keeping today's order. Every gate refuses BEFORE any radio
+# write: a refusal returns to the state the session found, so there is nothing to undo and no
+# touched record is written (spec 4.2). The SELinux step pins the kernel as well as the radio (4a)
+# and takes the PC's Goggles Link report through --sel-verified (4b); without a PC it refuses (R1).
+
+# SEL, the selinux_state address of 01.00.1400 (Shramko Goggles Link KNOWN_BUILDS, spec 5.1 4c);
+# the one-byte write flips the byte at SEL+1 (4d), exactly as analog_common.sh selinux_step().
+_odji_SEL=0x17B6648
+
+_odji_preflight() {
+  _odji_tid=$1
+
+  # 1. Records: clear the records of other power-ons, then honour the kill switch and the
+  #    NEEDS_POWER_CYCLE of this boot (spec 5.1 step 1, 6.1). Pure file work, no radio action.
+  clear_stale_records
+  if [ -f "$CTL/DISABLED" ]; then
+    msg "start: REFUSED: disabled by the boot counter; run 'odji_ctl enable' first"
+    return 1
+  fi
+  if [ -f "$CTL/state" ] && [ "$(state_boot_id)" = "$BOOT_ID" ]; then
+    read -r _odji_st _odji_st_rest < "$CTL/state" 2>/dev/null
+    if [ "$_odji_st" = NEEDS_POWER_CYCLE ]; then
+      msg "start: REFUSED: the last restore was not verified (NEEDS_POWER_CYCLE); power the goggles off and on"
+      return 1
+    fi
+  fi
+
+  # 2. Device: the adb device must be a DJI Goggles 3 (e3t_zv902), as analog_common.sh service_mode().
+  _odji_dev=$(adb -t "$_odji_tid" shell getprop ro.product.device 2>/dev/null | tr -d '\r')
+  case "$_odji_dev" in
+    *zv902*) ;;
+    *) msg "start: REFUSED: the adb device is not a DJI Goggles 3 (e3t_zv902): got '${_odji_dev:-nothing}'"
+       return 1;;
+  esac
+
+  # 3. Permission: perm_ok, as analog_common.sh. SELinux already permissive -> skip step 4 and go
+  #    straight to the firmware gate. An empty or non-zero probe reads as not permissive (fail closed).
+  _odji_perm=$(adb -t "$_odji_tid" shell 'getenforce 2>/dev/null; cat /sys/fs/selinux/enforce 2>/dev/null' 2>/dev/null | tr -d '\r')
+  _odji_permissive=0
+  printf '%s' "$_odji_perm" | grep -qi permissive && _odji_permissive=1
+  _odji_last=${_odji_perm#"${_odji_perm%?}"}   # the trailing 0/1 byte of /sys/fs/selinux/enforce
+  [ "$_odji_last" = 0 ] && _odji_permissive=1
+
+  if [ "$_odji_permissive" != 1 ]; then
+    # 4. The SELinux step under enforcing (spec 5.1 step 4). All four checks pass before the
+    #    one-byte write, or nothing is written. Only sh and busybox run here (R1).
+    # 4a. Build gate: the fingerprint and the /proc/version sha must equal the 01.00.1400 values in
+    #     tables/build_1400.txt; an empty or missing table, or any other value, refuses.
+    _odji_bt=${ODJI_BUILD_TABLE:-$SELF_DIR/tables/build_1400.txt}
+    _odji_bt_fp=""
+    _odji_bt_sha=""
+    if [ -f "$_odji_bt" ]; then
+      while IFS='=' read -r _odji_k _odji_v || [ -n "$_odji_k" ]; do
+        case "$_odji_k" in
+          fingerprint) _odji_bt_fp=$_odji_v;;
+          proc_version_sha256) _odji_bt_sha=$_odji_v;;
+        esac
+      done < "$_odji_bt"
+    fi
+    if [ -z "$_odji_bt_fp" ] || [ -z "$_odji_bt_sha" ]; then
+      msg "start: REFUSED: the build table $_odji_bt is empty or missing; refusing before any write"
+      return 1
+    fi
+    _odji_fp=$(adb -t "$_odji_tid" shell getprop ro.build.fingerprint 2>/dev/null | tr -d '\r')
+    if [ "$_odji_fp" != "$_odji_bt_fp" ]; then
+      msg "start: REFUSED: the build fingerprint '${_odji_fp:-nothing}' is not 01.00.1400; the SELinux address may differ"
+      return 1
+    fi
+    _odji_pv=$(adb -t "$_odji_tid" shell sha256sum /proc/version 2>/dev/null | tr -d '\r' | awk '{ print $1 }')
+    if [ "$_odji_pv" != "$_odji_bt_sha" ]; then
+      msg "start: REFUSED: the kernel /proc/version sha ${_odji_pv:-nothing} is not 01.00.1400"
+      return 1
+    fi
+    # 4b. Report gate: --sel-verified 0x17B6648@<boot_id> must be given and its boot_id must be the
+    #     current one. Without a PC there is no report, so this refuses (spec 10, R1).
+    _odji_sv_sel=${_odji_sel_verified%%@*}
+    _odji_sv_boot=${_odji_sel_verified#*@}
+    if [ -z "$_odji_sel_verified" ] || [ "$_odji_sv_sel" != "$_odji_SEL" ]; then
+      msg "start: REFUSED: SELinux is enforcing and no --sel-verified $_odji_SEL@<boot_id> report was given; nothing written"
+      return 1
+    fi
+    if [ "$_odji_sv_boot" != "$BOOT_ID" ]; then
+      msg "start: REFUSED: the --sel-verified report is for another boot_id; nothing written"
+      return 1
+    fi
+    # 4c. Value check: the 4 bytes at SEL must read 0x01000100, or nothing is written.
+    _odji_val=$(adb -t "$_odji_tid" shell "busybox devmem $_odji_SEL 32" 2>/dev/null | tr -d '\r' | awk '{ print $NF }')
+    case "$_odji_val" in
+      0x01000100|0X01000100) ;;
+      *) msg "start: REFUSED: the 4 bytes at $_odji_SEL read ${_odji_val:-nothing}, not 0x01000100; nothing written"
+         return 1;;
+    esac
+    # 4d. Write: one byte at 0x17B6649, read back 0x00, then poll getenforce up to 60 s.
+    adb -t "$_odji_tid" shell "busybox devmem 0x17B6649 8 0x00" >/dev/null 2>&1
+    _odji_b=$(adb -t "$_odji_tid" shell "busybox devmem 0x17B6649 8" 2>/dev/null | tr -d '\r' | awk '{ print $NF }')
+    case "$_odji_b" in
+      0x00|0x0|0X00|0) ;;
+      *) msg "start: REFUSED: the SELinux byte reads ${_odji_b:-nothing} after the write, not 0x00; power the goggles off and on"
+         return 1;;
+    esac
+    _odji_got_perm=0
+    _odji_k=0
+    while [ "$_odji_k" -lt 60 ]; do
+      _odji_k=$((_odji_k + 1))
+      _odji_p2=$(adb -t "$_odji_tid" shell 'getenforce 2>/dev/null; cat /sys/fs/selinux/enforce 2>/dev/null' 2>/dev/null | tr -d '\r')
+      printf '%s' "$_odji_p2" | grep -qi permissive && { _odji_got_perm=1; break; }
+      _odji_l2=${_odji_p2#"${_odji_p2%?}"}
+      [ "$_odji_l2" = 0 ] && { _odji_got_perm=1; break; }
+      adb -t "$_odji_tid" shell 'busybox dd if=/dev/zero of=/dev/null bs=4M count=8 2>/dev/null' >/dev/null 2>&1
+      sleep 1
+    done
+    if [ "$_odji_got_perm" != 1 ]; then
+      msg "start: REFUSED: the kernel still says enforcing 60 s after the write: run the start again in a minute"
+      return 1
+    fi
+  fi
+
+  # 5. Firmware gate: the Sparrow2 radio images on the goggles must be the 01.00.1400 ones (spec 5.1
+  #    step 5), as analog_common.sh fw_gate(). The table is fw/sparrow2_01.00.1400.sha256.
+  _odji_fw=$SELF_DIR/fw/sparrow2_01.00.1400.sha256
+  if [ ! -f "$_odji_fw" ]; then
+    msg "start: REFUSED: the firmware table $_odji_fw is missing"
+    return 1
+  fi
+  _odji_fw_names=""
+  while read -r _odji_h _odji_n || [ -n "$_odji_n" ]; do
+    [ -n "$_odji_n" ] || continue
+    _odji_fw_names="$_odji_fw_names $_odji_n"
+  done < "$_odji_fw"
+  _odji_got=$(adb -t "$_odji_tid" shell "cd /vendor/modem_firmware/sparrow2 && sha256sum$_odji_fw_names" 2>/dev/null | tr -d '\r' | sed 's/ \*/  /' | sort -k2)
+  if [ "$_odji_got" != "$(sort -k2 "$_odji_fw")" ]; then
+    msg "start: REFUSED: the Sparrow2 radio images differ from 01.00.1400; this release works on firmware 01.00.1400 only"
+    return 1
+  fi
+
+  # 6. Files gate: every installed file must match manifest.sha256 AND be executable (spec 5.1 step
+  #    6), as analog_common.sh gate_dev(). A 644 file once passed a hash-only gate, so the exec bit
+  #    is checked too; a missing or wrong hash refuses before any radio write.
+  _odji_manifest=$SELF_DIR/manifest.sha256
+  if [ ! -f "$_odji_manifest" ]; then
+    msg "start: REFUSED: the file manifest $_odji_manifest is missing"
+    return 1
+  fi
+  while read -r _odji_msha _odji_mmode _odji_mpath || [ -n "$_odji_mpath" ]; do
+    case "$_odji_msha" in '#'*) continue;; esac
+    [ -n "$_odji_mpath" ] || continue
+    _odji_gsha=$(adb -t "$_odji_tid" shell "sha256sum $_odji_mpath 2>/dev/null" 2>/dev/null | tr -d '\r' | awk '{ print $1 }')
+    if [ "$_odji_gsha" != "$_odji_msha" ]; then
+      msg "start: REFUSED: $_odji_mpath sha ${_odji_gsha:-missing} does not match manifest.sha256"
+      return 1
+    fi
+    _odji_ex=$(adb -t "$_odji_tid" shell "[ -x $_odji_mpath ] && echo EXEC_OK" 2>/dev/null | tr -d '\r')
+    if [ "$_odji_ex" != EXEC_OK ]; then
+      msg "start: REFUSED: $_odji_mpath is not executable (manifest mode $_odji_mmode)"
+      return 1
+    fi
+  done < "$_odji_manifest"
+
+  # 7. Free space: /data must have at least 50 MB free, and the gate waits for the dji_glasses
+  #    process (sys.boot_completed stays empty on 01.00.1400) before snapshotting the pid and the
+  #    coredump count (spec 5.1 step 7). The wait budget is overridable for the host tests.
+  _odji_df=$(adb -t "$_odji_tid" shell 'df /data | tail -1' 2>/dev/null | tr -d '\r')
+  _odji_free=$(printf '%s' "$_odji_df" | awk '{ print $4 + 0 }')
+  if [ "${_odji_free:-0}" -lt 51200 ]; then
+    msg "start: REFUSED: less than 50 MB free on the goggles' /data (${_odji_free:-0} KB)"
+    return 1
+  fi
+  _odji_tries=${ODJI_DJI_TRIES:-36}
+  _odji_slp=${ODJI_DJI_SLEEP:-5}
+  _odji_pid=""
+  _odji_k=0
+  while [ "$_odji_k" -lt "$_odji_tries" ]; do
+    _odji_k=$((_odji_k + 1))
+    _odji_pid=$(adb -t "$_odji_tid" shell pidof dji_glasses 2>/dev/null | tr -d '\r')
+    [ -n "$_odji_pid" ] && break
+    sleep "$_odji_slp"
+  done
+  if [ -z "$_odji_pid" ]; then
+    msg "start: REFUSED: dji_glasses is not running after the preflight wait; nothing written"
+    return 1
+  fi
+  adb -t "$_odji_tid" shell 'ls /blackbox/system/coredump/ | wc -l' >/dev/null 2>&1
+  return 0
+}
+
 verb_start() {
+  # The PC's Goggles Link report for this power-on (spec 5.1 4b): --sel-verified 0x17B6648@<boot_id>.
+  # The env var is the fallback seam the host tests use; the CLI argument wins when given.
+  _odji_sel_verified=${ODJI_SEL_VERIFIED:-}
+  _odji_prev=""
+  for _odji_arg in "$@"; do
+    [ "$_odji_prev" = "--sel-verified" ] && _odji_sel_verified="$_odji_arg"
+    _odji_prev="$_odji_arg"
+  done
+
   # 0. The target product and its adb transport (spec 5.2 step 1; detect_goggles_transport).
   _odji_prod=${ODJI_PRODUCT:-e3t_zv902}
   _odji_tid=""
@@ -510,6 +728,9 @@ EOF
     msg "start: no $_odji_prod goggles on adb (see: adb devices -l); nothing touched"
     return 1
   fi
+
+  # The preflight gates (spec 5.1), in today's order; each refuses before any radio write.
+  _odji_preflight "$_odji_tid" || return 1
 
   _odji_bringup "$_odji_tid" start || return 1
   write_state DIGITAL_HOOKED start
@@ -554,7 +775,7 @@ case ${1:-} in
   stop)      verb_stop;;
   enable)    verb_enable;;
   alive)     verb_alive;;
-  start)     verb_start; exit $?;;
+  start)     verb_start "$@"; exit $?;;
   scan)      verb_scan;;
   selftest)  verb_selftest;;
   _session)  verb__session;;

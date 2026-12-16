@@ -1,6 +1,20 @@
 # odji mock-adb reference trace: plain bring-up
 # tool: mock_adb.py + s2_ap_bringup.py (ODJI_PRODUCT=e3t_zv902)
 adb devices -l
+adb -t 1 shell getprop ro.product.device
+adb -t 1 shell getenforce 2>/dev/null; cat /sys/fs/selinux/enforce 2>/dev/null
+adb -t 1 shell cd /vendor/modem_firmware/sparrow2 && sha256sum cp.img l1c.img dsp.img ipc.bin bootarea.img ap.img pwr.bin scp.img
+adb -t 1 shell sha256sum /data/local/tmp/odji/daemon_s2_sdr_daemon_r11 2>/dev/null
+adb -t 1 shell [ -x /data/local/tmp/odji/daemon_s2_sdr_daemon_r11 ] && echo EXEC_OK
+adb -t 1 shell sha256sum /data/local/tmp/odji/s2_usb3_ctl_b9 2>/dev/null
+adb -t 1 shell [ -x /data/local/tmp/odji/s2_usb3_ctl_b9 ] && echo EXEC_OK
+adb -t 1 shell sha256sum /data/local/tmp/odji/plane4/sdr_plane_out 2>/dev/null
+adb -t 1 shell [ -x /data/local/tmp/odji/plane4/sdr_plane_out ] && echo EXEC_OK
+adb -t 1 shell sha256sum /data/local/tmp/die_probe 2>/dev/null
+adb -t 1 shell [ -x /data/local/tmp/die_probe ] && echo EXEC_OK
+adb -t 1 shell df /data | tail -1
+adb -t 1 shell pidof dji_glasses
+adb -t 1 shell ls /blackbox/system/coredump/ | wc -l
 adb -t 1 push s2_ap_hook_g3.bin /data/local/tmp/s2_ap_hook.bin
 adb -t 1 push s2_usb3_ctl /data/local/tmp/s2_usb3_ctl
 adb -t 1 shell chmod 755 /data/local/tmp/s2_usb3_ctl

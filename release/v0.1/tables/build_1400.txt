@@ -1,0 +1,8 @@
+# build_1400.txt - the build values of the SELinux step's build gate (spec 5.1, step 4a).
+# SEL=0x17B6648 is the kernel's selinux_state address for firmware 01.00.1400, but the radio
+# firmware gate pins the Sparrow2 images, not the kernel: after an update with an unchanged radio
+# and a new kernel the old gates would pass. This table pins the kernel too, so the one-byte SELinux
+# write only happens on the build it was verified on. Read on the maintainer's goggles on 2026-12-10.
+# The gate refuses on an empty table or on any value that differs from these two lines.
+fingerprint=e3t/e3t_zv902/e3t_zv902:9/PD1A.180720.031/32055:userdebug/test-keys
+proc_version_sha256=3954e2bf0a784143f7e1a0ea57dfe3783412340953c3550398ab53546c90d47c

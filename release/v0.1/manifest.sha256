@@ -1,0 +1,8 @@
+# manifest.sha256 - sha256 + mode of every installed file (spec 5.1 step 6, section 9).
+# Format: <sha256>  <mode>  <path on the goggles>. The files gate hashes each path on the goggles
+# and checks the exec bit; a 644 file must not pass a hash-only gate. The shas are the release
+# copies in bin/ (the same ones analog_start.sh gate_dev() pins by prefix).
+b2ea39e3b6c5766b9ac67dbd8ed48c36375a28f2d1fc8ff82babc5d2075bc98d  755  /data/local/tmp/odji/daemon_s2_sdr_daemon_r11
+411790f75e0a34dede643c59bb4faee06a3bbdee7ed0cf6358f28b402ca51d00  755  /data/local/tmp/odji/s2_usb3_ctl_b9
+850f34909041263365c4be10cd6034948b763048c39c45806ea4869747eaaf92  755  /data/local/tmp/odji/plane4/sdr_plane_out
+ec683392968ba1d58064d3e3c7a1bfe9c6d3d8344fed48dcf2bfedeb5b20b512  755  /data/local/tmp/die_probe
