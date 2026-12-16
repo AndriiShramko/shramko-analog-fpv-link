@@ -86,3 +86,13 @@ def test_the_delay_ordering_the_verdict_rests_on():
     assert clean_a[4] < clean_b[4] < clean_c[4]
     # --fsync costs about the issue's +4.8 ms over the in-place writer.
     assert 3.0 < clean_b[4] - clean_a[4] < 6.5
+
+
+def test_a_zero_length_run_is_handled_not_crashed():
+    # Edge case: a degenerate zero-length run must not crash - it still yields the full
+    # 6-row table, with every share a sane fraction.
+    rows = wm.run_all(0.0)
+    assert len(rows) == 6
+    for _ring, _route, old, tear, _age_mean, _age_p95 in rows:
+        assert 0.0 <= old <= 1.0
+        assert 0.0 <= tear <= 1.0
