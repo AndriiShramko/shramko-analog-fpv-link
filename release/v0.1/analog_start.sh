@@ -2,33 +2,44 @@
 # analog_start.sh - Shramko Analog FPV Link v0.1.0-alpha: analog 5.8 GHz FPV picture on DJI Goggles 3 (fw 01.00.1400).
 # SPDX-License-Identifier: AGPL-3.0-or-later. Bench and research use only, never in flight. Read README.md first.
 #
+# Migration step 7 (spec 8.1, 12): the PC side is thin. The PC does the Goggles Link service mode, the host
+# sha gate, the push + verify of the release, reads the goggles' boot_id and the SELinux report
+# (--sel-verified), and then hands the whole run to the controller on the goggles: `odji_ctl start --caller pc`.
+# The bring-up, the arm retries, the scan, the tune, the live supervisor, the restore and the watchdog all run
+# on the goggles inside odji_ctl (migration steps 2-6); the bash bring-up/scan/tune/live copies left the start
+# path. The PC beats the dead-man heartbeat every 2 s (`odji_ctl alive`), tails session.log and reads the state
+# until it is terminal, and on Ctrl-C or the exit trap calls `odji_ctl stop`, reads until DIGITAL_* /
+# NEEDS_POWER_CYCLE and pulls session.log, state and verdict for the report.
+#
 # Usage (Windows PC, Git Bash, goggles on USB, drone camera and video transmitter switched on):
 #   bash analog_start.sh                    scan all channels, tune to the strongest, live until Ctrl-C
 #   bash analog_start.sh --channel R1       no scan: band letter + number (A B E F R L D U O H X, as the scan names them)
 #   bash analog_start.sh --freq 5658        no scan: a frequency from the same table (MHz)
-#   bash analog_start.sh --minutes 3        stop by itself after 3 minutes
-#   bash analog_start.sh --dry              no goggles needed: prints every adb command, answers with real window 2 output
+#   bash analog_start.sh --pieces 3         stop by itself after 3 live pieces (default: live until Ctrl-C)
+#   bash analog_start.sh --chunk 60         seconds per live piece (default 120)
+#   bash analog_start.sh --dry              no goggles needed: prints every adb command
 # Env: ANALOG_ADB (adb.exe, default: adb on PATH), ANALOG_GGL_SETUP (ShramkoGogglesLink-Setup-1.6.6.exe, default in
-#   Downloads), ANALOG_OUT (output folder), ANALOG_LOCK (lock folder), ANALOG_PYTHON (python 3), ANALOG_DBM (scan
-#   threshold, -55), ANALOG_CHUNK_S (live piece length, 120 s).
-# On exit, Ctrl-C or any error the exit trap ALWAYS restores: plain bring-up (mute-lock words back to STOCK), restore x3,
-# fast 0, video plane off. If the window was closed hard, run analog_stop.sh.
-MINUTES=0; CHAN=""; FREQ=""
+#   Downloads), ANALOG_OUT (output folder), ANALOG_PYTHON (python 3), ANALOG_DBM (scan threshold, -55). Host-test
+#   seams (unset on a real run): ODJI_CTL_HOST runs the controller on the host, with ODJI_ROOT / ODJI_PROC / ODJI_FILES.
+# On exit, Ctrl-C or any error the exit trap calls `odji_ctl stop`: the goggles restore themselves (plain bring-up,
+# restore x3, fast 0, video plane off) and the PC pulls session.log, state and verdict. If the window was closed
+# hard, run analog_stop.sh. A power cycle of the goggles also undoes everything this project changes.
+PIECES=""; CHAN=""; FREQ=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry) export ANALOG_DRY=1;;
     --channel) CHAN=$(echo "${2:-}" | tr 'a-z' 'A-Z'); shift;;
     --freq) FREQ=${2:-}; shift;;
-    --minutes) MINUTES=${2:-0}; shift;;
+    --pieces) PIECES=${2:-}; shift;;
     --chunk) export ANALOG_CHUNK_S=${2:-120}; shift;;
-    -h|--help) sed -n 2,16p "$0"; exit 0;;
+    -h|--help) sed -n '2,28p' "$0"; exit 0;;
     *) echo "unknown argument $1 (see: bash analog_start.sh --help)"; exit 64;;
   esac; shift
 done
 . "$(dirname "$0")/analog_common.sh"
-case "$MINUTES" in ''|*[!0-9]*) echo "--minutes needs a whole number"; exit 64;; esac
 case "$CHUNK" in ''|*[!0-9]*) echo "--chunk needs a whole number of seconds"; exit 64;; esac
 [ "$CHUNK" -ge 10 ] && [ "$CHUNK" -le 3000 ] || { echo "--chunk: 10 to 3000 s"; exit 64; }
+case "$PIECES" in ''|*[!0-9]*) ;; *) [ "$PIECES" -gt 0 ] || { echo "--pieces needs a whole number greater than 0"; exit 64; };; esac
 
 # The 68 channels the receiver scans (copied from the window 2 scan output); --channel and --freq must be one of them.
 TABLE="A1=5865 A2=5845 A3=5825 A4=5805 A5=5785 A6=5765 A7=5745 A8=5725 B1=5733 B2=5752 B3=5771 B4=5790 B5=5809 B6=5828
@@ -44,122 +55,110 @@ fi
 
 if dry; then out_dir -dry; else out_dir ""; fi
 
+# The controller on the goggles and the host-test seam (spec 8.1, 13). On a real run every verb goes through
+# `adb shell sh /data/local/tmp/odji/odji_ctl`; ODJI_CTL_HOST runs the very same script on the host so the host
+# test (tests/test_pc_flow.py) drives the whole PC flow against the mock adb, with the records under ODJI_ROOT/ctl.
+CTL_REMOTE=/data/local/tmp/odji/odji_ctl
+CTL_DIR=/data/local/tmp/odji/ctl
+if [ -n "${ODJI_CTL_HOST:-}" ]; then
+  CTL_DIR="${ODJI_ROOT:-$(dirname "$ODJI_CTL_HOST")}/ctl"
+  ctl()      { sh "$ODJI_CTL_HOST" "$@"; }
+  ctl_cat()  { cat "$CTL_DIR/$1" 2>/dev/null; }
+  ctl_pull() { cp "$CTL_DIR/$1" "$O/$1" 2>/dev/null || true; }
+else
+  ctl()      { "$ADB" shell sh "$CTL_REMOTE" "$@"; }
+  ctl_cat()  { "$ADB" shell cat "$CTL_DIR/$1" 2>/dev/null | tr -d '\r'; }
+  ctl_pull() { "$ADB" pull "$CTL_DIR/$1" "$O/$1" > /dev/null 2>&1 || true; }
+fi
+
+STARTED=0
 on_exit() {
   local rc=$?
   trap '' INT TERM
-  for j in $(jobs -p); do kill "$j" 2> /dev/null; done
-  if [ "$TOUCHED" = 1 ] && [ "$CLEAN" != 1 ]; then
-    echo "$(date +%T) == restoring (exit rc=$rc at: $STAGE), about a minute: do not unplug, do not press Ctrl-C again"
-    restore_all exit
+  for j in $(jobs -p); do kill "$j" 2>/dev/null; done
+  if [ "$STARTED" = 1 ]; then
+    # Ctrl-C, an error or the end of the run: ask the controller to stop and restore, then keep reading
+    # until the state is terminal (spec 8.1 step 5). If adb is gone the watchdog on the goggles restores by
+    # itself within about a minute; a power cycle always undoes the rest.
+    sum "stopping: odji_ctl stop -- the goggles restore by themselves (about a minute): do not unplug"
+    ctl stop || sum "stop: odji_ctl stop did not run cleanly; the goggles restore by themselves within about a minute (watchdog); to be sure, power them off and on"
+    _oe_w=0; _oe_st=""
+    while [ "$_oe_w" -lt 420 ]; do
+      _oe_st=$(ctl status 2>/dev/null | sed -n 's/^state=\([A-Z_]*\).*/\1/p')
+      case "$_oe_st" in DIGITAL_STOCK|DIGITAL_HOOKED|NEEDS_POWER_CYCLE) break;; esac
+      _oe_w=$((_oe_w + 2)); sleep 2
+    done
+    sum "final state: ${_oe_st:-unknown}"
+    ctl_pull session.log; ctl_pull state; ctl_pull verdict   # spec 8.1 step 6: pull the session records
   fi
-  free_lock
   sum "end: $(date '+%F %T'), exit rc=$rc at: $STAGE"
   echo "Summary: $SUM  (attach it with the status lines to an issue: see README.md, 'Report your result')"
 }
 trap on_exit EXIT
 trap 'exit 130' INT TERM
 
-status_lines() { # $1 daemon output: one status line per new "live" second
-  local n; n=$(grep -c '^live ' "$1" 2> /dev/null); n=${n:-0}
-  [ "$n" -gt "$SHOWN" ] || return 0
-  grep '^live ' "$1" | tr -d '\r' | sed -n "$((SHOWN + 1)),${n}p" | awk -v t="$(date +%T)" -v ch="$CH" -v f="$F" '
-    { delete v; for (i = 2; i <= NF; i++) { split($i, kv, "="); v[kv[1]] = kv[2] }
-      printf "%s live %s %s MHz | std %s | lines/s %s | listen %s %% | coverage %s %% | antenna %s\n", t, ch, f, v["std"],
-        v["lines_s"], v["listen"], v["cov"], (v["laneA"] + 0 >= v["laneB"] + 0 ? "A" : "B") }' | tee -a "$O/status.txt"
-  SHOWN=$n; }
-chunk_stats() { # $1 label, $2 daemon output -> one summary line
-  awk -v L="$1" '
-    /^live / { n++; for (i = 2; i <= NF; i++) { split($i, kv, "="); k = kv[1]; x = kv[2]
-        if (k == "lines_s") { ls += x; if (n == 1 || x + 0 < lmin) lmin = x + 0 }
-        else if (k == "listen") { if (n == 1 || x + 0 < lnmin) lnmin = x + 0 }
-        else if (k == "std") stdc[x]++ } }
-    /m7_trailer/ { if (match($0, /covered_pct=[0-9.]+/)) cov = substr($0, RSTART + 12, RLENGTH - 12) }
-    /^rc=/ { rc = $0 }
-    END { if (n == 0) { printf "  %s: no live seconds (%s)\n", L, rc; exit }
-      best = ""; bn = 0; for (s in stdc) if (stdc[s] > bn) { bn = stdc[s]; best = s }
-      printf "  %s: %d live s, std %s, lines/s mean %.0f min %d, listen min %.1f %%, coverage %s %%, daemon %s\n", L, n, best, ls / n, lmin, lnmin, cov, rc }' "$2" | tr -d '\r' | tee -a "$SUM"; }
-vtx_probe() { # $1 label: 3 s daemon on $F (it also tunes the radio to $F) -> LINES = video lines decoded
-  A shell "ulimit -c 0; cd $T && timeout 20 $D --stream ant=0xc flags=$DF freq=$F --seconds 3; echo rc=\$?" > "$O/d_$1.txt" 2>&1
-  LINES=$(grep -oE '^lines=[0-9]+' "$O/d_$1.txt" | head -1 | cut -d= -f2); }
-scan() { # up to 90 s: all 68 channels; CANDS = up to 3 strongest above $DBM
-  local t0=$SECONDS k=0
-  while :; do k=$((k + 1))
-    A shell "ulimit -c 0; cd $T && rm -f scan-results.txt; timeout 60 $D --scan-once all > /dev/null 2>&1; cat scan-results.txt" 2>&1 | tr -d '\r' > "$O/scan_$k.txt"
-    CANDS=$(grep -E '^[A-Z] [0-9] ' "$O/scan_$k.txt" | sort -k6 -n -r | awk -v t="$DBM" '$6 > t' | head -3)
-    sum "scan $k: $(grep -cE '^[A-Z] [0-9] ' "$O/scan_$k.txt") channels; strongest: $(grep -E '^[A-Z] [0-9] ' "$O/scan_$k.txt" | sort -k6 -n -r | head -3 | awk '{ printf "%s%s %s MHz %s dBm; ", $1, $2, $3, $6 }')"
-    [ -n "$CANDS" ] && return 0
-    { [ $((SECONDS - t0)) -ge 90 ] || dry; } && return 1
-    say "no channel above $DBM dBm yet: is the video transmitter on? scanning again"; zz 2
-  done; }
-live_chunk() { # $1 piece number: daemon (rows into shared memory) + writer (rows onto the VIDEO0 plane, VOP 0)
-  local f="$O/live_$1.txt" wf="$O/writer_$1.txt" dp wp
-  SHOWN=0; STAGE="live piece $1"
-  A shell "ulimit -c 0; cd $T && timeout $((CHUNK + 20)) $D --stream ant=0xc flags=$DF freq=$F --seconds $((CHUNK + 2)); echo rc=\$?" > "$f" 2>&1 &
-  dp=$!; zz 1
-  A shell "ulimit -c 0; cd $P && ./sdr_plane_out --shm --front --ruler --seconds $CHUNK; echo rc=\$?" > "$wf" 2>&1 &
-  wp=$!
-  while kill -0 $dp 2> /dev/null || kill -0 $wp 2> /dev/null; do
-    status_lines "$f"
-    if [ "$MINUTES" -gt 0 ] && [ $((SECONDS - LIVE_T0)) -ge $((MINUTES * 60)) ]; then say "--minutes $MINUTES reached"; STAGE="time up"; exit 0; fi
-    zz 1; done
-  wait $dp $wp 2> /dev/null; status_lines "$f"
-  chunk_stats "piece $1" "$f"
-  if ! grep -q '^rc=0' "$wf"; then sum "!!! writer $(grep -E '^rc=' "$wf" | tail -1 | tr -d '\r'): NO PICTURE ($(grep -E 'hal|usage|error' "$wf" | head -1 | tr -d '\r' | cut -c1-100))"; exit 1; fi
-  [ "$1" = 1 ] && sum "  writer: $(grep -oE 'panel: vop [0-9]+ active mode [0-9.]+ Hz' "$wf" | head -1 | tr -d '\r') | $(grep -oE 'gui-hide: [^(]*' "$wf" | head -1 | tr -d '\r')"
-  must "live piece $1"; }
-
 sum "== Shramko Analog FPV Link $VERSION start -> $O$(dry && echo ' [DRY]')"
 STAGE=preflight
 echo "  host: $(uname -s), bash $BASH_VERSION, python: $("$PY" --version 2>&1 | head -1)"
 host_gate
-dry || [ -n "$ADB" ] || refuse "adb not found: install Android platform-tools or set ANALOG_ADB to adb.exe"
-take_lock start
-hf=$(df -Pk "$O" 2> /dev/null | awk 'NR == 2 { print $4 }'); [ "${hf:-0}" -ge 102400 ] || dry || refuse "less than 100 MB free on the PC for $O"
+dry || [ -n "$ADB" ] || refusal "adb not found: install Android platform-tools or set ANALOG_ADB to adb.exe"
 service_mode start
-selinux_step
-fw_gate
-PID0=$(A shell pidof dji_glasses | tr -d '\r'); CORE0=$(A shell 'ls /blackbox/system/coredump/ | wc -l' | tr -d '\r ')
-df0=$(A shell 'df /data | tail -1' | tr -d '\r')
-sum "goggles: dji_glasses $PID0, crash dumps $CORE0, /data: $(echo "$df0" | tr -s ' ')"
-[ "$(echo "$df0" | awk '{ print $4 + 0 }')" -ge 51200 ] || refuse "less than 50 MB free on the goggles' /data"
 
-STAGE="install"
-A shell "mkdir -p $P" > /dev/null 2>&1
+# The goggles' boot_id and the SELinux report gate (spec 8.1 step 2): when the Goggles Link report shows exactly
+# one SELinux address and the firmware handshake is 01.00.1400 or absent, the controller may write the one SELinux
+# byte for this boot, so the PC passes --sel-verified <SEL>@<boot_id>. Without the report (no Goggles Link run) the
+# controller refuses the SELinux write itself when SELinux is enforcing (spec 5.1 step 4b).
+STAGE=boot_id
+GG_BOOT=$(A shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r')
+SEL_VERIFIED=""
+if [ -f "$O/goggles_link.txt" ] && grep -aq "matches=1, candidates=$SEL" "$O/goggles_link.txt" \
+   && { [ -z "$FW_HS" ] || [ "$FW_HS" = 01.00.1400 ]; }; then
+  SEL_VERIFIED="$SEL@$GG_BOOT"
+  sum "SELinux report: matches=1 at $SEL for boot ${GG_BOOT:-?}; the controller writes the byte (--sel-verified)"
+fi
+
+# push + verify the release and the controller (spec 8.1 step 1). host_gate() above checked the release copies
+# against SHA256SUMS.txt; the controller and the files it reads on the goggles are pushed and made executable,
+# and the sha-pinned binaries go through gate_dev() (the controller's manifest gate re-checks them on the goggles).
+STAGE=install
+A shell "mkdir -p $T $P $T/bringup $T/tables $T/fw" > /dev/null 2>&1
+for _f in odji_ctl manifest.sha256; do
+  A push "$REL/$f" "$T/$f" > /dev/null 2>&1; A shell "chmod 755 $T/$f" > /dev/null 2>&1
+done
+A push "$REL/fw/sparrow2_01.00.1400.sha256" "$T/fw/sparrow2_01.00.1400.sha256" > /dev/null 2>&1
+[ -f "$REL/tables/build_1400.txt" ] && A push "$REL/tables/build_1400.txt" "$T/tables/build_1400.txt" > /dev/null 2>&1
+A push "$REL/bringup/hooks/s2_ap_hook_g3_r9.bin"  "$T/bringup/s2_ap_hook_g3.bin"     > /dev/null 2>&1
+A push "$REL/bringup/hooks/s2_ap_hook_g3_r8b.bin" "$T/bringup/s2_ap_hook_g3_r8b.bin" > /dev/null 2>&1
+A push "$REL/bringup/s2_usb3_ctl" "$T/bringup/s2_usb3_ctl" > /dev/null 2>&1
+A shell "chmod 755 $T/bringup/s2_usb3_ctl" > /dev/null 2>&1
 gate_dev $T/daemon_s2_sdr_daemon_r11 b2ea39e3b6c5766b "$BIN/daemon_s2_sdr_daemon_r11"
 gate_dev $T/s2_usb3_ctl_b9 411790f75e0a34de "$BIN/s2_usb3_ctl_b9"
 gate_dev $P/sdr_plane_out 850f349090412633 "$BIN/sdr_plane_out"
 gate_dev /data/local/tmp/die_probe ec683392968ba1d5 "$BIN/die_probe"
 
-STAGE="bring-up"; WANT=1; ready=0     # mute-lock bring-up; the arm lottery: up to 3 bring-ups until GOOD
-while [ $NB -lt 3 ]; do
-  if cycle "b$((NB + 1))"; then ready=1; [ "$ARM" = GOOD ] && break; say "arm $ARM after bring-up $NB (max 3)"
-  else ready=0; say "bring-up $NB not ready (no PONG or fast failed)"; fi
-done
-[ $ready = 1 ] || { sum "STOP: no working bring-up in $NB tries"; exit 1; }
-[ "$ARM" = NOSTART ] && { sum "STOP: the capture does not start (arm NOSTART after $NB bring-ups)"; exit 1; }
-if [ "$ARM" = GOOD ]; then sum "radio ready: mute-lock $(onoff $ML), arm GOOD after $NB bring-up(s)"
-else sum "!!! arm $ARM after $NB bring-ups: the picture will lose many lines; stop and start again for a new try"; fi
+# Hand the run to the controller (spec 8.1 step 3): it returns at once, the session runs on the goggles.
+STAGE=start
+STARTED=1
+_odji_args="start --caller pc --on-fail digital"
+[ -n "$PIECES" ] && _odji_args="$_odji_args --pieces $PIECES"
+[ -n "$SEL_VERIFIED" ] && _odji_args="$_odji_args --sel-verified $SEL_VERIFIED"
+[ -n "$F" ] && _odji_args="$_odji_args $F"
+sum "== starting the controller on the goggles: odji_ctl $_odji_args"
+ctl $_odji_args || { sum "START failed: the controller refused (the lines above say why); nothing was left half-done"; exit 1; }
 
-if [ -z "$F" ]; then
-  STAGE="scan"; arm0=$ARM
-  scan || { sum "NO TRANSMITTER: no channel above $DBM dBm in 90 s"; exit 2; }
-  must "scan"; arm_check after_scan
-  if [ "$arm0" = GOOD ] && [ "$ARM" != GOOD ]; then sum "the scan broke the arm state: one repair bring-up"; cycle repair || exit 1; fi
-  STAGE="tune"
-  while read -r b n fq rest <&4; do      # fd 4: adb shell inside the loop must not eat the list
-    [ -n "$fq" ] || continue
-    F=$fq; CH=$b$n; vtx_probe "tune_$CH"; sum "  tune $CH $F MHz: ${LINES:-0} video lines in 3 s"
-    [ "${LINES:-0}" -gt 2000 ] 2> /dev/null && break; F=""
-  done 4<<< "$CANDS"
-  [ -n "$F" ] || { sum "NO VIDEO on the strongest channels (lines <= 2000 in 3 s): is the camera an analog PAL/NTSC one?"; exit 2; }
-else
-  STAGE="tune"; vtx_probe "tune_$CH"; sum "tune $CH $F MHz (--channel/--freq, no scan): ${LINES:-0} video lines in 3 s"
-  [ "${LINES:-0}" -gt 2000 ] 2> /dev/null || sum "!!! no video on $F yet: check the transmitter channel; the live run starts anyway"
-fi
-must "tune"
-
-sum "== LIVE on $CH $F MHz: the picture is on the goggles (display VOP 0, one eyepiece). Ctrl-C stops and restores."
-LIVE_T0=$SECONDS; k=0
-while :; do k=$((k + 1)); live_chunk $k
-  dry && { say "dry: one live piece done, now the same Ctrl-C path a user takes"; kill -INT $$; sleep 1; }
+# The dead-man heartbeat and the session log (spec 8.1 step 4): every 2 s beat the watchdog, tail the new lines
+# of session.log and read the state, until the state is terminal.
+sum "== LIVE on ${CH:-?} ${F:-scanned} MHz: the picture is on the goggles (display VOP 0). Ctrl-C stops and restores."
+SHOWN=0
+while :; do
+  ctl alive
+  _log=$(ctl_cat session.log 2>/dev/null)
+  _n=$(printf '%s\n' "$_log" | grep -c '')
+  if [ "$_n" -gt "$SHOWN" ]; then
+    printf '%s\n' "$_log" | sed -n "$((SHOWN + 1)),${_n}p" | sed 's/^/  session| /'
+    SHOWN=$_n
+  fi
+  _st=$(ctl status 2>/dev/null | sed -n 's/^state=\([A-Z_]*\).*/\1/p')
+  case "$_st" in DIGITAL_STOCK|DIGITAL_HOOKED|NEEDS_POWER_CYCLE) break;; esac
+  zz 2
 done

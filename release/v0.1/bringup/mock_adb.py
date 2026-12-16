@@ -467,9 +467,19 @@ def main():
         return 0
     if argv[0] == "devices":
         sys.stdout.write("List of devices attached\n")
-        sys.stdout.write(
-            "MOCK0001\tdevice product:e3t_zv902 model:e3t_zv902 "
-            "device:e3t_zv902 transport_id:1\n")
+        if "-l" in argv:
+            sys.stdout.write(
+                "MOCK0001\tdevice product:e3t_zv902 model:e3t_zv902 "
+                "device:e3t_zv902 transport_id:1\n")
+        else:
+            # analog_common.sh service_mode() counts the connected goggles from the plain
+            # `adb devices` output, where each line is just "<serial>\tdevice" (migration step 7).
+            sys.stdout.write("MOCK0001\tdevice\n")
+        return 0
+    if argv[0] == "get-state":
+        # service_mode() reads `adb get-state` to decide whether Goggles Link must run first; the
+        # mock always answers a connected goggles already in service mode (migration step 7).
+        sys.stdout.write("device\n")
         return 0
     if "shell" in argv:
         i = argv.index("shell")
