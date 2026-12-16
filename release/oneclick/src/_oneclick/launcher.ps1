@@ -122,7 +122,16 @@ function Expand-Tool([string]$Zip, [string]$Name) {
   $dst = Join-Path $Tools $Name; $tmp = $dst + '.tmp'
   if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
   Expand-Archive -Path $Zip -DestinationPath $tmp -Force
-  if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+  if (Test-Path $dst) {
+    # Review #140 item 3: -ToolsDir may point at a folder that already holds an adb or python subfolder that
+    # is not this package's. Never replace a non-empty folder that is already there; ask for an empty one.
+    if (@(Get-ChildItem -LiteralPath $dst -Force -ErrorAction SilentlyContinue).Count -gt 0) {
+      Remove-Item -Recurse -Force $tmp
+      Fail ('The tools folder already has a non-empty "' + $Name + '" subfolder that is not this package''s. ' +
+            'Point -ToolsDir at an empty folder, or remove "' + $dst + '", and run again.')
+    }
+    Remove-Item -Force $dst
+  }
   Move-Item $tmp $dst
 }
 
@@ -224,7 +233,12 @@ if (-not $Dry) {
     if ($r -ieq 'Q') { Say 'Closing.'; Finish 0 }
   }
   if (-not $setup) { Fail 'The Shramko Goggles Link installer was not found in Downloads.' }
-  $env:ANALOG_GGL_SETUP = $setup -replace '\\', '/'
+  # Review #140 item 3: an installer found in Downloads can be swapped by the same user between the SHA-256
+  # check above and the start further down. Run this package's own copy, made now right after the check, from
+  # its cache folder, rather than the file still sitting in Downloads.
+  $setupRun = Join-Path $Cache (Split-Path -Leaf $setup)
+  Copy-Item -LiteralPath $setup -Destination $setupRun -Force
+  $env:ANALOG_GGL_SETUP = $setupRun -replace '\\', '/'
   $leaf = Split-Path -Leaf $setup
   Say ('  Using: ' + $leaf)
   if ($leaf -notlike ('*' + $Manifest.tested_goggles_link + '*')) {
