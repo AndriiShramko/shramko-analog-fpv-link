@@ -1,15 +1,18 @@
 # Third-party projects
 
-No third-party source tree is vendored into this repo. The one piece of third-party code we carry is
+No third-party source tree is vendored into this repo. The pieces of third-party code we carry are
 [`demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch`](demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch), a patch
-against OpenDJI's MIT `sdr/s2_sdr_daemon.c`. Its context lines are OpenDJI code (MIT); the lines it adds are ours
-(AGPL-3.0-or-later). Other projects are referenced for research and (for the fallback path) as the reused base.
+against OpenDJI's MIT `sdr/s2_sdr_daemon.c` (its context lines are OpenDJI code, MIT; the lines it adds are ours,
+AGPL-3.0-or-later), and [`demod/dsp/mrc4/`](demod/dsp/mrc4/), a port of the tinkglass weighted 4-antenna MRC
+`mods/analog/hook/cp_mrc4.h` (AGPL-3.0-or-later, issue #189; the Cortex-M7 asm loop is not ported — see the module
+README). Other projects are referenced for research and (for the fallback path) as the reused base.
 When any source is incorporated, it is pinned to a commit here with its licence and attribution, and device
 binaries are built from source with hashes in a `SHA256SUMS.txt`, never shipped as prebuilt blobs.
 
 | Project | Use here | License (verify at source) |
 |---|---|---|
 | [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) | Base of the radio path: the Sparrow2 RAM hook, `s2_sdr_daemon` (our patch base, SHA-256 `eb331505298422e3244312c62229b6f8fa8d51c0070a510ab99747c4ce1249b5`) and the UI mods, including `mod_sdr_view`. | MIT (keep its copyright notice) |
+| [tinkglass-org/tinkglass](https://github.com/tinkglass-org/tinkglass) | Port: `demod/dsp/mrc4/` adapts the weighted 4-antenna MRC from `mods/analog/hook/cp_mrc4.h` (issue #189); the Cortex-M7 asm loop is not ported, see the module README. | AGPL-3.0-or-later |
 | [AndriiShramko/shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) | Base: temporary root, USB transport, on-goggles receiver (reused for recon and the fallback bridge). | AGPL-3.0-or-later |
 | [Ammaar-Alam/goggles-bridge](https://github.com/Ammaar-Alam/goggles-bridge) | Reference: DJI USB video-input protocol research. | see repo |
 | [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
