@@ -1,0 +1,3 @@
+# SYNTHETIC fixture: not read from any device
+bf92c010097d0ffd7bbf2ea35b1b84b30f65636d563b70f7ca258c77a4e3a21f  /vendor/modem_firmware/synthetic_radio/synthetic_a.img
+1059108aabaa9a475633b5a4f0b0bad6678289832d3f9979bc759ed7af85b321  /vendor/modem_firmware/synthetic_radio/synthetic_b.img

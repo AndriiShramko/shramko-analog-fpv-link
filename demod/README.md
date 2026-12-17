@@ -38,3 +38,8 @@ orecchiette-fpv-drone-analog-rs) with attribution. See [../CONTRIBUTING.md](../C
 
 Reference signal (BetaFPV C03 / Air65 II): NTSC, ~4.2 MHz video bandwidth, FPV FM deviation ~4–5 MHz, channel
 width ~15–20 MHz; colour subcarrier 3.579545 MHz.
+## Picture gallery
+Decode every recording in `data/` into 4:3 PNGs and an `index.html` outside git:
+```sh
+python -X utf8 demod/tools/gallery.py ../fpv-gallery
+```

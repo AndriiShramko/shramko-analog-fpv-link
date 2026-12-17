@@ -34,3 +34,36 @@ A test report is one of the most useful contributions. Run `--dry-run` to see th
 your goggles, **review the output and remove any serial numbers**, and attach `recon-report.json` plus the
 relevant `*.txt` to an issue with the `test-on-your-goggles` label. That builds the evidence base across firmware
 versions without anyone writing to a device.
+
+---
+
+# `integra_recon.py`: read-only Goggles Integra inventory (issue #74, medium)
+
+Answers issue [#74](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/74) steps 1 and 2 and proof
+items 1 to 4 (device identification with serials masked, exact firmware, SHA-256 list, dry-run output).
+Standard library only; runs on Linux, Windows and macOS (macOS untested).
+
+- **Part A: host side, runs no command on the goggles.** Lists what the PC sees on USB for DJI's vendor ID
+  `2ca3` only: VID:PID, product strings, interface classes (adb / serial / vendor bulk ...), and whether
+  `adb devices -l` lists the unit. Linux reads `/sys/bus/usb/devices` (no `lsusb`), Windows asks PowerShell's
+  `Get-PnpDevice`, macOS asks `system_profiler`. **Serials and Windows container ids are masked** everywhere.
+- **Part B: on-device inventory (model, firmware, radio images, hashes): never run.** It needs a shell on the
+  goggles, and no public Integra shell path is known. The tool prints the read-only plan, says why it stops and
+  attempts no exploit. It can only parse recorded outputs (`--fixture`).
+- **Identity gate.** `e3t` on USB is a platform name shared by several goggles, and no verified Integra model
+  code is public yet, so the tool never says "Integra" from USB alone. It refuses a device whose strings name
+  Goggles 2 / 3 / N3 (`zv900` / `zv902` / `zv300`), a BootROM-mode device (PID `0040`), and a menu model that is
+  not an Integra. With several DJI devices plugged in it lists them and needs `--select <location>`.
+
+```bash
+# the plan, nothing read or run:
+python -X utf8 -I tools/recon/integra_recon.py --dry-run
+# offline run on the synthetic fixture (what the tests use):
+python -X utf8 -I tools/recon/integra_recon.py --fixture tests/fixtures/integra_recon/synthetic --out recon-out/integra-dry
+# real run: goggles on, on USB, in their normal mode. Model and firmware typed from the goggles' own menu:
+python -X utf8 -I tools/recon/integra_recon.py --menu-model "DJI Goggles Integra" --menu-firmware "<as shown>"
+```
+
+On Windows run it from PowerShell or Git Bash (not WSL, which does not see the USB device). Output goes to
+`recon-out/integra/` (git-ignored): `integra-recon-report.json` and `SHA256SUMS.txt` (the tool and the report).
+Read the report before you attach it to the issue.

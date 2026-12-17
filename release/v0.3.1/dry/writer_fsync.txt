@@ -1,0 +1,41 @@
+[    0.000] sdr_plane_out: mode shm+fsync, 16 s, vops 0x1, 1440x1080, 4 bufs, margin 3000 us, pid 21796, core dumps off (RLIMIT_CORE 0/0)
+[    0.000] shm: /tmp/odji_rows.shm mapped rw, magic 31574f52 version 1 h 240 writer_pid 21790 lines 28001 fields 117
+[    0.000] panel: vop 0 active mode 100.079187 Hz -> period 9992 us (read from /proc/display/timing)
+[    0.000] blending at start: vop 0 plane 4 order 0 alpha 0 alg 0 pos 0-0 (read from /proc/display/plane)
+[    0.070] hal duss_hal_initialize(ion0, dji_display) -> 0
+[    0.072] hal device_open(/dev/ion0) -> 0
+[    0.072] hal device_start(ion0) -> 0
+[    0.072] hal device_open(/dev/dji_display) -> 0
+[    0.073] hal mem_alloc(buf 0, 2494464 bytes) -> 0
+[    0.073] hal mem_map(buf 0) -> 0
+[    0.074] hal mem_alloc(buf 1, 2494464 bytes) -> 0
+[    0.074] hal mem_map(buf 1) -> 0
+[    0.075] hal mem_alloc(buf 2, 2494464 bytes) -> 0
+[    0.076] hal mem_map(buf 2) -> 0
+[    0.078] hal mem_alloc(buf 3, 2494464 bytes) -> 0
+[    0.080] hal mem_map(buf 3) -> 0
+[    0.082] buffers: 4 x NV12 1440x1080 stride 1536 (2494464 bytes each), desc valid sizes set
+[    0.089] hal display_open(vop 0) -> 0
+[    0.089] hal display_aquire_plane(vop 0, mode 6) plane=4 -> 0
+[    0.089] hal plane_blending_set(vop 0, plane 4, offset +240+0, order 2, alpha 255) -> 0
+[    0.090] hal register_frame_cycle_callback(vop 0, plane 4) -> 0
+[    1.099] gui-hide: no acknowledgement in 1 s (natartos overlay with fb_gui_hide not running?) -> GUI stays above VIDEO0
+[    1.099] fsync: 240 rows per field, push at row 109 (panel 9992 us, active scan 9837 us, jitter 1500 us)
+[    1.105] first frame pushed to 1 VOP(s); desc fmt=2 1440x1080 stride=1536 uv_off=1658880 valid=1658880/829440
+[    1.105] fsync push: field 0 buf 0 seq 0 row 135 (at need) t 1104261 us
+[    1.118] fsync push: field 1 buf 1 seq 1 row 109 (at need) t 1118449 us
+[    1.136] fsync push: field 2 buf 2 seq 2 row 109 (at need) t 1135992 us
+[    3.102] fsync[2s]: fields 120, pushed at row >= 109: 120, pushed complete: 0, passes without a free buffer 0, push errors 0, pops 119
+[    5.102] fsync[2s]: fields 240, pushed at row >= 109: 239, pushed complete: 1, passes without a free buffer 0, push errors 0, pops 239
+[    7.103] fsync[2s]: fields 360, pushed at row >= 109: 359, pushed complete: 1, passes without a free buffer 0, push errors 0, pops 359
+[    9.105] fsync[2s]: fields 480, pushed at row >= 109: 479, pushed complete: 1, passes without a free buffer 0, push errors 0, pops 479
+[   11.105] fsync[2s]: fields 600, pushed at row >= 109: 599, pushed complete: 2, passes without a free buffer 0, push errors 0, pops 599
+[   13.104] fsync[2s]: fields 720, pushed at row >= 109: 719, pushed complete: 2, passes without a free buffer 0, push errors 0, pops 719
+[   15.106] fsync[2s]: fields 840, pushed at row >= 109: 838, pushed complete: 2, passes without a free buffer 0, push errors 0, pops 839
+[   16.000] watchdog: 16 s reached
+[   16.000] fsync[final]: fields 893, pushed at row >= 109: 891, pushed complete: 3, passes without a free buffer 0, push errors 0, pops 893
+[   16.000] cleanup (normal exit): pushed 894 popped 893 reclaimed 0 stale 0 push_err 0 unknown_pops 0 rows_applied 0 fields deferred 1 resync 1
+[   16.000] hal plane_blending_set restore(#0, plane 4, order 2 -> 0, alpha 255 -> 0, pos +0+0) -> 0
+[   16.004] hal display_release_plane(#0, plane 4) -> 0
+[   16.004] hal teardown: 1 plane(s) released; display_close / mem_free / device_close skipped, exit closes the handles
+[   16.004] exit 0

@@ -1,0 +1,17 @@
+[
+  {"InstanceId": "USB\\VID_2CA3&PID_0020\\SYNTH0SERIAL0001", "FriendlyName": "SYNTHETIC USB Composite Device",
+   "Class": "USB", "Manufacturer": "(Standard USB Host Controller)", "Status": "OK",
+   "LocationInfo": "Port_#0002.Hub_#0001", "BusReportedDeviceDesc": "SYNTHETIC e3t",
+   "CompatibleIds": ["USB\\DevClass_00&SubClass_00&Prot_00", "USB\\COMPOSITE"],
+   "ContainerId": "{00000000-5359-4e54-4845-544943000001}", "Service": "usbccgp"},
+  {"InstanceId": "USB\\VID_2CA3&PID_0020&MI_00\\7&SYNTH&0&0000", "FriendlyName": "SYNTHETIC vendor bulk",
+   "Class": "USBDevice", "Manufacturer": "", "Status": "Unknown", "LocationInfo": "0000.0014.0000.002.000.000.000.000.000",
+   "BusReportedDeviceDesc": "SYNTHETIC vendor bulk",
+   "CompatibleIds": ["USB\\Class_ff&SubClass_43&Prot_01", "USB\\Class_ff&SubClass_43", "USB\\Class_ff"],
+   "ContainerId": "{00000000-5359-4e54-4845-544943000001}", "Service": null},
+  {"InstanceId": "USB\\VID_2CA3&PID_0020&MI_01\\7&SYNTH&0&0001", "FriendlyName": "SYNTHETIC USB Serial Device (COM9)",
+   "Class": "Ports", "Manufacturer": "Microsoft", "Status": "OK", "LocationInfo": "0000.0014.0000.002.000.000.000.000.000",
+   "BusReportedDeviceDesc": "SYNTHETIC serial",
+   "CompatibleIds": ["USB\\Class_02&SubClass_02&Prot_01", "USB\\Class_02&SubClass_02", "USB\\Class_02"],
+   "ContainerId": "{00000000-5359-4e54-4845-544943000001}", "Service": "usbser"}
+]

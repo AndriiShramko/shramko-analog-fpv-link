@@ -1,0 +1,48 @@
+#!/bin/sh
+# timeout for macOS (it has none): timeout SECONDS COMMAND [ARGS...]; exits 124 on timeout (GNU compatible).
+[ "$#" -ge 2 ] || { echo "usage: timeout SECONDS COMMAND [ARGS...]" >&2; exit 125; }
+secs=$1; shift
+exec perl -e '
+  use strict;
+  use POSIX qw(:sys_wait_h);
+  my $has_hires = eval { require Time::HiRes; 1 };
+  my ($secs, @cmd) = @ARGV;
+  my $pid = fork();
+  die "fork: $!\n" unless defined $pid;
+  if ($pid == 0) {
+    eval { setpgrp(0, 0) };
+    exec @cmd;
+    exit($! == 2 ? 127 : 126);
+  }
+  $SIG{INT} = sub { kill("INT", -$pid) || kill("INT", $pid); };
+  $SIG{TERM} = sub { kill("TERM", -$pid) || kill("TERM", $pid); };
+  my $now = $has_hires ? sub { Time::HiRes::time() } : undef;
+  my $deadline = ($secs > 0 && $now) ? $now->() + $secs : 0;
+  my ($elapsed, $timed_out, $st) = (0, 0, 0);
+  while (1) {
+    my $r = waitpid($pid, WNOHANG);
+    if ($r == $pid) { $st = $?; last; }
+    if ($r == -1) { $st = -1; last; }
+    if ($secs > 0 && ($now ? $now->() >= $deadline : $elapsed >= $secs)) {
+      $timed_out = 1;
+      kill("TERM", -$pid) || kill("TERM", $pid);
+      my $grace = 0;
+      while ($grace < 0.3) {
+        if (waitpid($pid, WNOHANG) == $pid) { $st = $?; last; }
+        select(undef, undef, undef, 0.02);
+        $grace += 0.02;
+      }
+      if (waitpid($pid, WNOHANG) == 0) {
+        kill("KILL", -$pid) || kill("KILL", $pid);
+        waitpid($pid, 0);
+      }
+      last;
+    }
+    select(undef, undef, undef, 0.02);
+    $elapsed += 0.02;
+  }
+  exit 124 if $timed_out;
+  exit 125 if $st == -1;
+  exit(128 + ($st & 127)) if $st & 127;
+  exit($st >> 8);
+' "$secs" "$@"

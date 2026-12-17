@@ -312,9 +312,9 @@ def walk_all(root: str) -> list:
     files = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
-        norm = dirpath.replace("\\", "/")
-        if norm.endswith("/security") or "/security/" in norm + "/":
-            continue  # the scanner's own patterns are not a finding
+        rel = os.path.relpath(dirpath, root).replace("\\", "/")
+        if rel == "security" or rel.startswith("security/"):
+            continue  # the scanner's own patterns are not a finding (top-level security/ only)
         for fn in filenames:
             files.append(os.path.join(dirpath, fn))
     return files
@@ -336,15 +336,17 @@ def main() -> int:
         targets = walk_all(root)
     else:
         changed = git_changed_files(args.base)
+        # Only the top-level security/ folder (the scanner and its patterns) is skipped. A folder named
+        # security deeper in the tree, or work/, dist/ and the like, is scanned: if it is in the diff it is in the repo.
         targets = [os.path.join(root, f) for f in changed
-                   if "/security/" not in ("/" + f.replace("\\", "/"))]
+                   if not f.replace("\\", "/").startswith("security/")]
 
     findings = []
     for path in targets:
         if not os.path.isfile(path):
             continue
         rel = os.path.relpath(path, root).replace("\\", "/")
-        if rel.split("/")[0] in SKIP_DIRS:
+        if args.all and rel.split("/")[0] in SKIP_DIRS:
             continue
         findings.extend(scan_file(path, hashed))
 

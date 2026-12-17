@@ -1,0 +1,2 @@
+# the shell scripts and the builder must stay LF on every machine (the builder writes CRLF where Windows needs it)
+* text eol=lf

@@ -1,5 +1,7 @@
 # Contributing to Shramko Analog FPV Link
 
+**Never written code?** [Start here](README.md#start-here-even-if-you-cant-code): one box to copy into your AI assistant.
+
 This is an open, community project. Programmers and non-programmers are both welcome: if you have an AI coding
 agent (Claude Code, Codex, Cursor…), open this repo with it, pick a prompt from
 [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14) or an issue, and send the result as a pull

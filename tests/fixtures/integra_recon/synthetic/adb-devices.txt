@@ -1,0 +1,3 @@
+List of devices attached
+PHONESERIAL0123       device usb:1-4 product:synthphone model:SYNTHETIC_PHONE device:synthphone transport_id:2
+

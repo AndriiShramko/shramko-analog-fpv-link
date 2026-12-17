@@ -1,0 +1,3 @@
+#!/bin/sh
+# sha256sum for macOS (it has shasum): the start script calls "sha256sum -c" on SHA256SUMS.txt.
+exec shasum -a 256 "$@"
