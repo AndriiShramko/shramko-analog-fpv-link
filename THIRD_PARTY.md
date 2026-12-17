@@ -25,6 +25,18 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## offset: the DC-offset taken out of the phase bytes (port, 2026-12-17)
+
+[`demod/dsp/offset/`](demod/dsp/offset/README.md) ports the tinkglass analog mod's DC-offset
+removal, `mods/analog/view/offset.c` (AGPL-3.0-or-later,
+[tinkerglass-org/tinkglass](https://github.com/tinkerglass-org/tinkerglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. It measures the receiver's DC offset
+from the phase-byte stream itself and takes it out of the phases, per antenna — the stage that
+follows the channel low-pass (`demod/dsp/iqlp`, PR #196) before the phase bytes are formed; the
+FM-CVBS demodulator (`demod/dsp/fm_cvbs_demod`, PR #194) then demodulates the corrected bytes.
+Our additions — the `test_offset.c` host harness and the README — are AGPL-3.0-or-later; the
+ported module stays AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
