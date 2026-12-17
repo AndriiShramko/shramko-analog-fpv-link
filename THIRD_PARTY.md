@@ -25,6 +25,17 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## pair: two antennas into one phase stream (port, 2026-12-17)
+
+[`demod/dsp/pair/`](demod/dsp/pair/README.md) ports the tinkglass analog mod's two-antenna
+phase combiner, `mods/analog/view/pair.c` (AGPL-3.0-or-later,
+[tinkerglass-org/tinkglass](https://github.com/tinkerglass-org/tinkerglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. It turns one antenna onto the other
+by their mean phase difference and weighs each by its phase noise — as well as maximal ratio
+combining on full I/Q, simulated. The PHASE8 phase-table lookup and the PH8X2 prelude constants
+it needs are carried from OpenDJI's `iq_pack.h` (MIT, LAP87). Our additions — the `test_pair.c`
+host harness and the README — are AGPL-3.0-or-later; the ported module stays AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
