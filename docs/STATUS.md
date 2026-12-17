@@ -54,8 +54,8 @@ Full day log with numbers, problems and fixes:
   ([plan](latency/PRIOR-ART.md#5-herringbone-and-missing-v-sync)).
 - **Prompts for contributors** (pure DSP, synthetic data, measurements, research):
   [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14).
-- **Recorded data for PC work:** five real I/Q recordings from our goggles in
-  [`demod/data/`](../demod/data/README.md) (CC BY 4.0).
+- **Recorded data for PC work:** real I/Q recordings in
+  [`demod/data/`](../demod/data/README.md) (CC BY 4.0) — five from our goggles, one cut from an open HackRF dataset.
 
 ## Next
 

@@ -4,7 +4,7 @@
 fm_ntsc.py — the readable numpy reference decoder for analog-FPV FM/CVBS (NTSC / PAL).
 
 A stage-for-stage port of the C oracle `demod/cvbs_snap/cvbs_snap.c`
-(`cvbs_snap_decode_i16`), so the two agree on the five real recordings in
+(`cvbs_snap_decode_i16`), so the two agree on the five goggles recordings in
 `demod/data/` (formats and expected numbers: `demod/data/README.md`). The C is
 freestanding and tuned for the goggles' processors; this port is the test oracle and
 the way for a signal-processing contributor to read and experiment in an afternoon
