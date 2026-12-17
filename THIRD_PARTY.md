@@ -25,6 +25,17 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## antenna: the best of the four antennas, without a step in the phase (port, 2026-12-17)
+
+[`demod/dsp/antenna/`](demod/dsp/antenna/README.md) ports the tinkglass analog mod's
+antenna selection, `mods/analog/view/antenna.h` (AGPL-3.0-or-later,
+[tinkerglass-org/tinkerglass](https://github.com/tinkerglass-org/tinkerglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. It picks the best of the four
+antennas every millisecond from the receivers' own power meters and joins the pieces so a change
+leaves no step in the phase — the antenna decision next to `demod/dsp/antsel`, feeding the
+per-antenna DC-offset module (#199). Our additions — the `test_antenna.c` host harness and the
+README — are AGPL-3.0-or-later; the ported module stays AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
