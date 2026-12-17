@@ -25,6 +25,19 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## picture: the decoded field to the NV12 picture the panel shows (port, 2026-12-17)
+
+[`demod/dsp/picture/`](demod/dsp/picture/README.md) ports the tinkglass analog mod's scaler,
+`mods/analog/view/picture.c` (AGPL-3.0-or-later,
+[tinkerglass-org/tinkglass](https://github.com/tinkerglass-org/tinkerglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. The display has no plane scaler, so
+this is the scaler: a decoded field becomes the NV12 picture the video plane shows — 4:3, 16:9
+or Native 2x — hiding the Wi-Fi-burst torn lines with the frame before and placing the flight
+controller's OSD text by the chip's rule. The NEON paths are kept (guarded by
+`#ifdef __ARM_NEON`); the portable scalar C path runs on the host. Our additions — the
+`test_picture.c` host harness and the README — are AGPL-3.0-or-later; the ported module stays
+AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
