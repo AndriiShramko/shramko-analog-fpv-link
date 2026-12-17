@@ -25,6 +25,17 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## gain: the receive gain, decided by what it would have damaged (port, 2026-12-17)
+
+[`demod/dsp/gain/`](demod/dsp/gain/README.md) ports the tinkglass analog mod's receive-gain
+decision, `mods/analog/view/gain.h` (AGPL-3.0-or-later,
+[tinkerglass-org/tinkerglass](https://github.com/tinkerglass-org/tinkerglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. It keeps the levels of the last second
+and changes the receive gain only when another one would have saved more damage (PSNR against
+the level less the noise, plus clipping) than a change costs — the decision layer next to the
+slow `demod/dsp/agc` and the fastgain port (#195). Our additions — the `test_gain.c` host
+harness and the README — are AGPL-3.0-or-later; the ported module stays AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
