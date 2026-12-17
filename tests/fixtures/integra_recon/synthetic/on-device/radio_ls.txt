@@ -1,0 +1,8 @@
+# SYNTHETIC fixture: not read from any device
+/vendor/modem_firmware:
+total 8
+drwxr-xr-x 2 root root 4096 2024-01-01 00:00 synthetic_radio
+
+/vendor/modem_firmware/synthetic_radio:
+-rw-r--r-- 1 root root 1024 2024-01-01 00:00 synthetic_a.img
+-rw-r--r-- 1 root root 2048 2024-01-01 00:00 synthetic_b.img

@@ -1,0 +1,11 @@
+# SYNTHETIC fixture: not read from any device
+[ro.product.device]: [synthetic_device]
+[ro.product.model]: [SYNTHETIC model]
+[ro.product.name]: [synthetic_name]
+[ro.hardware]: [synthetic_hw]
+[ro.build.display.id]: [SYNTHETIC.01.00.0000]
+[ro.build.type]: [user]
+[ro.build.tags]: [release-keys]
+[ro.serialno]: [SYNTHPROPSERIAL42]
+[ro.boot.serialno]: [SYNTHPROPSERIAL42]
+[persist.sys.timezone]: [UTC]

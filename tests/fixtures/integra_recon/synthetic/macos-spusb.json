@@ -1,0 +1,6 @@
+{"SPUSBDataType": [{"_name": "USB31Bus", "_items": [
+  {"_name": "SYNTHETIC e3t", "vendor_id": "0x2ca3  (SYNTHETIC DJI)", "product_id": "0x0020",
+   "serial_num": "SYNTH0SERIAL0001", "location_id": "0x01100000 / 2", "manufacturer": "DJI", "bcd_device": "4.09"},
+  {"_name": "PRIVATE-KEYBOARD-NAME", "vendor_id": "0x046d  (Logitech Inc.)", "product_id": "0xc31c",
+   "serial_num": "OTHERSERIAL0999", "location_id": "0x01200000 / 3"}
+]}]}

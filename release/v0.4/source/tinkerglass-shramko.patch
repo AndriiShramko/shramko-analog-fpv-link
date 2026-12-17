@@ -1,0 +1,115 @@
+diff --git a/release/v0.4/source/tinkerglass-analog/sdk/tg_contract.h b/release/v0.4/source/tinkerglass-analog/sdk/tg_contract.h
+index c5610fe..aa409ed 100644
+--- a/release/v0.4/source/tinkerglass-analog/sdk/tg_contract.h
++++ b/release/v0.4/source/tinkerglass-analog/sdk/tg_contract.h
+@@ -282,4 +282,24 @@
+ #define TG_NETWORK_STOP_WAIT_MS 6000
+ #define TG_NETWORK_UP_MS 90000
+ 
++#ifdef SHRAMKO_STANDALONE
++/* Shramko Analog FPV Link v0.4 (patch, see release/v0.4/source/PATCHES.md): analog_view runs without tinkerglass
++ * installed. Everything it may read or write lives in one folder under /data/local/tmp, which the launcher creates
++ * and removes; nothing under /vendor, /system or /data/tinkerglass. */
++#undef TG_PATH_DATA_ROOT
++#undef TG_PATH_CONFIG
++#undef TG_PATH_DATA
++#undef TG_PATH_STATE
++#undef TG_PATH_LOG
++#undef TG_PATH_RUN
++#undef TG_PATH_ANALOG_DIR
++#define TG_PATH_DATA_ROOT "/data/local/tmp/shramko-v04"
++#define TG_PATH_CONFIG "/data/local/tmp/shramko-v04/config"
++#define TG_PATH_DATA "/data/local/tmp/shramko-v04/data"
++#define TG_PATH_STATE "/data/local/tmp/shramko-v04/state"
++#define TG_PATH_LOG "/data/local/tmp/shramko-v04/log"
++#define TG_PATH_RUN "/data/local/tmp/shramko-v04/run"
++#define TG_PATH_ANALOG_DIR "/data/local/tmp/shramko-v04/data/analog"
++#endif
++
+ #endif /* TG_CONTRACT_H */
+diff --git a/release/v0.4/source/tinkerglass-analog/view/screen.c b/release/v0.4/source/tinkerglass-analog/view/screen.c
+index 2c7b279..2b15522 100644
+--- a/release/v0.4/source/tinkerglass-analog/view/screen.c
++++ b/release/v0.4/source/tinkerglass-analog/view/screen.c
+@@ -112,6 +112,12 @@ static int load(void) {
+ }
+ 
+ /* ---- the UI above us (core.display's lease, docs/mods.md) ---- */
++#ifdef SHRAMKO_STANDALONE
++/* Shramko v0.4 patch: no tinkerglass GUI above us, so there is no lease to take and no quick bar; the launcher holds
++ * the goggles (its lock) and DJI's liveview gives up the plane when no aircraft is linked. */
++static int lease_take(void) { return 0; }
++static void lease_give(void) {}
++#else
+ static char g_lease_path[256], g_ack_path[256];
+ 
+ static int lease_take(void) {
+@@ -148,6 +154,7 @@ static void lease_give(void) {
+     close(S.lease);
+     S.lease = -1;
+ }
++#endif
+ 
+ /* ---- the plane ---- */
+ /* Frames come back in order, but the ones the display skipped do not come back at all: when
+@@ -339,3 +346,32 @@ void screen_close(void) {
+     S.disp = S.dev = NULL;
+     lease_give();
+ }
++
++#ifdef SHRAMKO_STANDALONE
++/* Shramko v0.4 patch: `analog_view panel` for the launcher's stop path. A run that was killed (SIGKILL, power loss of
++ * the USB link) cannot reach screen_close(), so the panel may keep MODE_OWN; DJI's player would then go back to it
++ * without numbers (0 Hz, see the comment above MODE_OWN). This reads the mode and the timing, prints both, and puts
++ * the panel's default mode back only when the mode is MODE_OWN. Nothing else is touched. */
++int screen_panel(void) {
++    if (load() < 0) return -1;
++    uint32_t zero = 0, m[64] = { 0 }, t[64] = { 0 };
++    int r = H.device_open("/dev/dji_display", &zero, &S.dev);
++    if (!r) r = H.display_open(S.dev, &S.disp, 0);
++    if (r || !S.disp) { fprintf(stderr, "panel: display open: %d\n", r); if (S.dev) H.device_close(S.dev); S.dev = NULL; return -1; }
++    const int g = H.mode_get(S.disp, m), tg = H.timing_get(S.disp, t);
++    const double hz = !tg && t[T_H] && t[T_V] ? t[0] * 1e3 / ((double)t[T_H] * t[T_V]) : 0;
++    printf("panel: mode %u (get %d) | timing %u kHz, %u x %u, %.2f Hz (get %d)\n", m[0], g, t[0], t[T_H], t[T_V], hz, tg);
++    int rc = 0;
++    if (!g && m[0] == MODE_OWN) {
++        rc = mode_set(MODE_PANEL);
++        memset(m, 0, sizeof m);
++        const int g2 = H.mode_get(S.disp, m);
++        printf("panel: was MODE_OWN, set the panel's default: %d, mode now %u (get %d)\n", rc, m[0], g2);
++        if (!rc && (g2 || m[0] == MODE_OWN)) rc = -1;
++    } else printf("panel: not ours, untouched\n");
++    H.display_close(S.dev, &S.disp);
++    H.device_close(S.dev);
++    S.disp = S.dev = NULL;
++    return rc ? -1 : 0;
++}
++#endif
+diff --git a/release/v0.4/source/tinkerglass-analog/view/screen.h b/release/v0.4/source/tinkerglass-analog/view/screen.h
+index 0c3a75f..f8b44e6 100644
+--- a/release/v0.4/source/tinkerglass-analog/view/screen.h
++++ b/release/v0.4/source/tinkerglass-analog/view/screen.h
+@@ -31,4 +31,7 @@ int  screen_timing(int *h, int *v);
+ int  screen_stop(int h, int v);
+ int  screen_start(void);
+ void screen_close(void);
++#ifdef SHRAMKO_STANDALONE
++int  screen_panel(void);        /* Shramko v0.4 patch: the stop path's panel check, screen.c */
++#endif
+ #endif
+diff --git a/release/v0.4/source/tinkerglass-analog/view/view.c b/release/v0.4/source/tinkerglass-analog/view/view.c
+index 23faf09..8c712e6 100644
+--- a/release/v0.4/source/tinkerglass-analog/view/view.c
++++ b/release/v0.4/source/tinkerglass-analog/view/view.c
+@@ -742,6 +742,11 @@ int main(int argc, char **argv) {
+     if (argc == 3 && !strcmp(argv[1], "serve")) return service(TG_PATH_ANALOG_DIR, "/proc/self/exe", argv[2], &g_exit);
+     if (argc == 3 && !strcmp(argv[1], "load")) return radio_load(argv[2], &g_exit) < 0 ? (radio_stock(1), 1) : 0;
+     if (argc == 2 && !strcmp(argv[1], "stock")) return radio_stock(1) < 0;
++#ifdef SHRAMKO_STANDALONE
++    if (argc == 2 && !strcmp(argv[1], "panel")) return screen_panel() < 0;   /* Shramko v0.4 patch */
++    if (argc == 2 && !strcmp(argv[1], "version")) { puts("analog_view: tinkerglass f5042f0 (Copyright (c) 2026 Zuim, AGPL-3.0) + Shramko Analog FPV Link v0.4 patches\n"
++                                                                     "toolya \xe2\x80\x94 https://toolya.dev | natartos (grom-labs) | OpenDJI (MIT, LAP87) | see NOTICE.tinkerglass"); return 0; }
++#endif
+     if (argc >= 3 && !strcmp(argv[1], "scan")) {
+         const int r = scan(argv[2], argc > 3 && !strcmp(argv[3], "common"), &g_exit);
+         return r == -2 ? SCAN_DEAF : r < 0;

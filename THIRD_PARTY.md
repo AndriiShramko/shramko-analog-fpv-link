@@ -1,11 +1,29 @@
 # Third-party projects
 
-No third-party source tree is vendored into this repo. The one piece of third-party code we carry is
+No third-party source tree is vendored into this repo. One piece of third-party code we carry is
 [`demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch`](demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch), a patch
 against OpenDJI's MIT `sdr/s2_sdr_daemon.c`. Its context lines are OpenDJI code (MIT); the lines it adds are ours
 (AGPL-3.0-or-later). Other projects are referenced for research and (for the fallback path) as the reused base.
-When any source is incorporated, it is pinned to a commit here with its licence and attribution, and device
-binaries are built from source with hashes in a `SHA256SUMS.txt`, never shipped as prebuilt blobs.
+When any source is incorporated, it is pinned to a commit here with its licence and attribution. A release ships
+device binaries only together with their complete source and a rebuild script: release v0.1.0-alpha carries the
+source in [`release/v0.1/source/`](release/v0.1/source/README.md), `source/rebuild.sh` builds the programs again and
+compares them with `release/v0.1/SHA256SUMS.txt`, and [`release/v0.1/NOTICE.md`](release/v0.1/NOTICE.md) gives the
+licence of every file. A binary is never shipped without its source.
+
+Pinned in release v0.1.0-alpha: OpenDJI `sdr/` at commit `65a5b2e73352068deb1c5635d61137c0a4a4eb65` (MIT, Copyright
+(c) 2026 LAP87; `s2_usb3_ctl.c`, `die-usb/die_probe.c` and `sparrow2_lk_dump.py` unchanged, the hook, the daemon and
+the bring-up script with our changes) and natartos `mods/eyepiece/bridge` at commit
+`f51ba1de3c288e4bd931928750f281b464577c9e` (AGPL-3.0-or-later, Copyright (c) 2026 grom-labs; ported into the video
+writer `sdr_plane_out.c`).
+
+Pinned in releases v0.5.0-alpha to v0.5.4-alpha: [tinkerglass](https://github.com/tinkerglass-org/tinkerglass) at
+commit `f5042f0e659ed44044d432cf1161fec74ce1bbb6` (AGPL-3.0-or-later, Copyright (c) 2026 Zuim; the analog mod by
+MacieGx; based on toolya — https://toolya.dev — and natartos by grom-labs), shipped as a built bundle with its
+licence and notices. v0.5.0 to v0.5.3 carry it unmodified (`tinkerglass-0.3.0-dev-f5042f0.zip`, SHA-256 `d1f2f30648288a326166c221151be9229c0285ba0a90d32162fd8094b274b454`).
+**Modified by Andrii Shramko on 2026-12-14** for v0.5.4: a patch of `mods/analog/channels.c` lets the channel list
+be moved through while a search runs (its context lines are tinkerglass code, AGPL-3.0-or-later; the lines it adds
+are ours, same licence). The patch, how it was built and the one changed file (`mods/analog/bin/channels`) are in
+[`release/v0.5.4/menu/goggles-mods/dist-tinkerglass/`](release/v0.5.4/menu/goggles-mods/dist-tinkerglass/README.md).
 
 | Project | Use here | License (verify at source) |
 |---|---|---|
@@ -15,6 +33,19 @@ binaries are built from source with hashes in a `SHA256SUMS.txt`, never shipped 
 | [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
+
+## AnalG3N: the receiver gain method (release v0.2)
+
+[AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
+release v0.2 re-implements their receiver gain logic from `sdr/s2_ap_hook.c` lines 317-536 (gain table, current-gain
+copies, SPI sequencer gain templates, live SPI writes to both receiver chips) on top of our control program's
+`r32` / `w32` verbs. Gain index 0 is what turned our noisy picture into a clean one on 11 December 2026. We used
+their code as a reference only: no AnalG3N file is shipped and none of their scripts was run.
+
+Since v9.1 AnalG3N is GPL-3.0-or-later (yi5; files taken unmodified from OpenDJI stay MIT, Copyright (c) 2026 LAP87).
+`demod/dsp/chroma/chroma.py` (`phase_ref_robust`, `acc_gain`) and `demod/cvbs_snap/tools/despiker_trial.py`
+re-implement ideas from AnalG3N v9.1 (commit `2365b05`, the copy we read) and v9.2.0 `sdr/fm_cvbs_demod.c`, with
+credit in the files. No AnalG3N file is copied; GPL-3.0 code may be combined with ours under AGPL-3.0 section 13.
 
 ## Prior art studied for the latency work (2026-12-08)
 

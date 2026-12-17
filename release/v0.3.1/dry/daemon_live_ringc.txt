@@ -1,0 +1,208 @@
+clk t_s=0 off_ns=-2589641311 drift_ns=0 ok
+live t_ms=30082287 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=14079 rows=97.9 clean=97.9 fields_s=58.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.9 recs=1024
+live t_ms=30083288 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=14348 rows=99.7 clean=99.7 fields_s=59.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.9 recs=1025
+live t_ms=30084288 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13984 rows=97.2 clean=97.2 fields_s=60.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1024
+live t_ms=30085287 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13374 rows=93.0 clean=93.0 fields_s=60.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1023
+live t_ms=30086287 cov=99.8 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13370 rows=92.9 clean=92.9 fields_s=58.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=58.9 recs=1022
+live t_ms=30087287 cov=100.2 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13190 rows=91.7 clean=91.7 fields_s=60.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1026
+live t_ms=30088287 cov=99.8 idx=99.9 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13520 rows=94.0 clean=93.9 fields_s=60.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.9 recs=1022
+live t_ms=30089289 cov=100.1 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=12705 rows=88.3 clean=88.3 fields_s=59.8 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.8 recs=1027
+live t_ms=30090288 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13622 rows=94.7 clean=94.7 fields_s=60.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1022
+live t_ms=30091288 cov=100.1 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=12863 rows=89.4 clean=89.4 fields_s=60.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1025
+clk t_s=10 off_ns=-2589641312 drift_ns=-1 ok
+live t_ms=30092288 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=12785 rows=88.9 clean=88.9 fields_s=60.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.0 recs=1024
+live t_ms=30093287 cov=99.8 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13692 rows=95.2 clean=95.2 fields_s=59.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1022
+live t_ms=30094287 cov=99.9 idx=99.9 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13013 rows=90.5 clean=90.4 fields_s=61.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1022
+live t_ms=30095287 cov=100.2 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13641 rows=94.8 clean=94.8 fields_s=59.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.9 recs=1026
+live t_ms=30096288 cov=99.8 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=12927 rows=89.9 clean=89.9 fields_s=58.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=58.9 recs=1023
+live t_ms=30097288 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13061 rows=90.8 clean=90.8 fields_s=59.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.9 recs=1024
+live t_ms=30098287 cov=100.2 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13538 rows=94.1 clean=94.1 fields_s=60.0 listen=100.0 foreign=0.0 pauses=0 lockf_s=60.0 recs=1025
+live t_ms=30099287 cov=100.0 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=12034 rows=83.7 clean=83.7 fields_s=59.9 listen=100.0 foreign=0.0 pauses=0 lockf_s=58.9 recs=1024
+clk t_s=18 off_ns=-2589641313 drift_ns=-2 ok
+live=t_ms=30099390 cov=99.4 idx=100.0 laneA=100.0 laneB=0.0 sw=0 std=NTSC lines_s=13245 rows=92.1 clean=92.1 fields_s=59.5 listen=100.0 foreign=0.0 pauses=0 lockf_s=59.4 recs=18432
+link=1
+mode=replay-realtime
+decoder=cvbs_stream
+final=1
+uptime_s=18
+temp_c=42
+frames=1078
+records=18432
+bytes=138829824
+samples=138240000
+resyncs=0
+resync_bytes=0
+bad_hdr=0
+seq_gaps=0
+idx_gaps=2
+idx_back=0
+gap_samples=15360
+hf_gap=0
+hf_overrun=0
+hf_testvec=0
+lane=0
+lane_switches=0
+q_a=65535
+q_b=65535
+lane0_records=18432
+lane1_records=0
+lane2_records=0
+q_a_avg=0
+q_a_max=0
+q_b_avg=0
+q_b_max=0
+lane_rms_rho=not_in_records
+rec_dead=0
+rec_floor=0
+rec_qlow=0
+listen_pct_x10=1000
+rec_foreign=0
+foreign_pct_x10=0
+pauses=0
+pause_flag_records=na
+m7_cycles_last=0
+m7_cycles_p50=0
+m7_cycles_p99=0
+lines=239780
+fields=1078
+lines_s=13245
+fields_s_x10=595
+records_s=1018
+rows_bad=0
+lines_noisy=30
+lines_flywheel=17431
+lines_after_gap=2162
+dec_locked=1
+dec_std=NTSC
+dec_vsync_seen=987
+dec_vsync_flywheel=92
+dec_fields=1078
+dec_L_x1000=488097
+dec_hlocks=3
+dec_vdrop=2
+dec_vrelocks=0
+dec_std_switches=0
+dec_unplaced=417
+dec_hlost=2
+dec_hlost_gap=2
+dec_acq_lines=12
+dec_relevels=0
+dec_vfalse=0
+dec_locked_fields=1076
+dec7=0
+clock_src=cntvct
+clock_cal_err_ns=0
+clock_cal_tries=1
+shm_fs_magic=0x01021994
+shm_tmpfs=1
+shm_allow_non_tmpfs=0
+shm_h_changes=0
+drop_batch=0
+latest_ms=3
+drop_latest=0
+drop_records=1250
+drop_samples=9375000
+drop_ms=1220
+hdr_implausible=0
+partial_dropped=0
+m7_end=0
+m7_end_status=0x00000000
+m7_end_reason=0
+m7_end_reason_name=none
+m7_end_mode=0
+m7_end_records=0
+m7_end_samples=0
+m7_end_gaps=0
+m7_end_overruns=0
+m7_end_send_retries=0
+m7_end_lap_est=0
+m7_end_rate_khz=0
+m7_end_covered_pct_x100=0
+m7_end_wall_ticks=0
+m7_end_payload_steps=0
+m7_end_stream_steps=0
+m7_end_safe_ticks=0
+m7_end_arm=0
+trl_bad=0
+fs_hz=7680000
+codes_per_pi=128
+rec_abs8=0
+rec_decim2=18432
+abs8_zero_starts=0
+fs_changes=1
+set_codes_per_pi=1
+dec_ns_per_sample_x100=8628
+age_def=shm_store_ns-(off+t(sync_index+line_len)),off=min_1-2s(reap_ns-t(record_end_index))
+age_window=run
+age_valid=1
+age_n=239780
+age_p50_us=1850
+age_p95_us=3550
+age_p99_us=3870
+age_max_us=13171
+age_over_20ms_lines=0
+rec_lat_p50_us=1140
+rec_lat_p99_us=4380
+rec_lat_max_us=12966
+lag_p50_smp=3744
+lag_max_smp=7497
+stage_fill_p50_us=486
+stage_fill_p95_us=926
+stage_arrive_p50_us=983
+stage_arrive_p95_us=2610
+stage_decode_p50_us=343
+stage_decode_p95_us=801
+stage_shm_p50_us=13
+stage_shm_p95_us=28
+stage_e2e_p50_us=1859
+stage_e2e_p95_us=3572
+stage_n=239780
+stage_sum_p50_us=1825
+off_win_ms=100
+hold_p50_us=384
+hold_p95_us=1006
+hold_n=239780
+hold_unknown=0
+shm_ext=1
+clk_samples=3
+clk_off0_ns=-2589641311
+clk_drift_ns=-2
+clk_drift_max_ns=2
+clk_drift_bad=0
+clk_drift_ok=1
+clean=0
+cl_drop10=0
+cl_hold=0
+cl_hlp=1
+cl_vlp=1
+cl_score=0
+rec_drop10=0
+drop10_samples=0
+drop10_ms=0
+hold_rows=0
+hold_cap_rows=0
+vlp_rows=239779
+cl_fmask=1
+fw_ok=0
+fw_lo=0
+fw_span=80768
+fw_rec=0
+fw_samples=0
+fw_resets=1417
+rt_affinity_rc=1
+rt_sched_rc=1
+rt_mlock_rc=1
+rt_prio=0
+rt_cpus=0x0000
+st_thread_rc=21791
+st_affinity_rc=0
+st_sched_rc=0
+st_writes=18
+st_write_max_us=2270
+st_write_over_20ms=0
+st_flip_wait_max_us=3623
+st_flip_lat_max_us=2748
+wall_ms=18103
+x_realtime_x100=99
+ns_per_sample_total_x100=13095
+rc=0
