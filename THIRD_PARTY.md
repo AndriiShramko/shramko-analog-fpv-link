@@ -25,6 +25,17 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## video: is there video on the channel? (port, 2026-12-17)
+
+[`demod/dsp/video/`](demod/dsp/video/README.md) ports the tinkglass analog mod's video
+detector, `mods/analog/view/video.h` (AGPL-3.0-or-later,
+[tinkerglass-org/tinkglass](https://github.com/tinkerglass-org/tinkerglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. It decides once a second for
+`analog.status` whether "No video signal" stands on the screen: an FM squelch over the
+phase-byte stream plus the share of lines with their sync on time, so the notice does not
+flicker at the edge of range. Our additions — the `test_video.c` host harness and the README —
+are AGPL-3.0-or-later; the ported module stays AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
