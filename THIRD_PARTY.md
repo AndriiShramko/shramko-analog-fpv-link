@@ -25,6 +25,18 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## fastgain: the fast receive-gain controller (port, 2026-12-17)
+
+[`demod/dsp/fastgain/`](demod/dsp/fastgain/README.md) ports the tinkglass analog mod's
+fast receive-gain controller, `mods/analog/view/fastgain.h` (AGPL-3.0-or-later,
+[tinkglass-org/tinkglass](https://github.com/tinkglass-org/tinkglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. It is the fast,
+two-directional complement to `demod/dsp/agc` — the slow outer gain loop that is
+step-down only: fastgain follows the receive gain frame by frame from the I/Q peaks,
+down as soon as samples come near full scale and up again once the signal has been low
+for longer than a fade lasts. Our additions — the `test_fastgain.c` host harness and
+the README — are AGPL-3.0-or-later; the ported controller stays AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
