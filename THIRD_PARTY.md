@@ -25,6 +25,19 @@ writer `sdr_plane_out.c`).
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## iqlp: the channel low-pass before the phase (port, 2026-12-17)
+
+[`demod/dsp/iqlp/`](demod/dsp/iqlp/README.md) ports the tinkerglass analog mod's channel
+low-pass, `mods/analog/view/iqlp.c` (AGPL-3.0-or-later,
+[tinkerglass-org/tinkerglass](https://github.com/tinkerglass-org/tinkerglass), the analog mod by
+MacieGx), carried unchanged with its original SPDX header. It is the channel filter that
+follows the 4-antenna combiner (`demod/dsp/mrc4`, PR #193) in the receive chain: mrc4 combines
+the antennas into one int8 I/Q stream, iqlp takes the out-of-band noise out of it before the
+phase is done, and the phase bytes feed the phase-based `stream_ph` wire format. The phase-LUT
+lookup it needs (`iqp_phase_byte`, `iqp_build_phase_lut`) is carried from OpenDJI's `iq_pack.h`
+(MIT, LAP87). Our additions — the `test_iqlp.c` host harness and the README — are
+AGPL-3.0-or-later; the ported filter stays AGPL-3.0-or-later.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in
