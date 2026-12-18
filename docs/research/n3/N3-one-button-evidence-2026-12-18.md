@@ -111,10 +111,13 @@ hands is automated.
 
 On `1100/1300` units a `body=d6` wall has been seen, but it is **not** a categorical refusal: a
 fw-1300 success exists, and the `d6` runs are explained by not running as Administrator, by DJI
-Assistant 2 holding USB interface 4, and by the exporter's idle/dedup state — plus the fact that
-our N3 lane does not yet close DJI Assistant 2 the way the Goggles 3 lane does. The payload and
-cmd-id sweeps that would close this (E420Z `probe_payload_sweep.py`, `probe_cmdid_sweep.py`) are
-written but have not been run on a device.
+Assistant 2 holding USB interface 4, and by the exporter's idle/dedup state. The Goggles Link N3
+lanes now close DJI Assistant 2 before activation (the same `assistant_gate` the Goggles 3 lane
+uses; added 2026-12-14), so that cause is already handled — the earlier `N3_D6_FW11_WALL.md` note
+that the N3 lane does not close Assistant is from 2026-12-10 and predates the fix. What is left to
+close the wall is the Administrator / static-subnet handling and the exporter dedup: the payload
+and cmd-id sweeps for that (E420Z `probe_payload_sweep.py`, `probe_cmdid_sweep.py`) are written
+but have not been run on a device.
 
 ## Safety frames (public-surface #1 and #9)
 
@@ -146,11 +149,14 @@ written but have not been run on a device.
 
 ## Remaining work
 
-- **Goggles Link (owner of that code):** close DJI Assistant 2 in the N3 lane (reuse
-  `winpnp.close_dji_assistant`, as the Goggles 3 lane does); chain root → `analog_cli try --model n3`
-  behind one button with a `0900` firmware preflight + downgrade guidance; move `zv300` from
-  `refused` to an experimental/supported profile once an fw-0900 owner confirms the picture; run the
-  written payload/cmd-id sweeps to close the fw-11/13 `d6` wall.
+- **Goggles Link (owner of that code):** the N3 machinery is already in place — root activation
+  (`--experimental-n3-adb`), the DJI Assistant 2 close (added 2026-12-14), the PC-screen chain
+  (`--experimental-n3-stream`, verified on a real N3 by koderkolyok), the readiness check and the
+  `d6` sweep. What remains is to expose it as one button (chain root → `analog_cli try --model n3`
+  behind a single entry instead of the experimental flags), add a `0900` firmware preflight +
+  downgrade guidance, move `zv300` from `refused` to an experimental/supported profile once an
+  fw-0900 owner confirms the analog picture, and run the written sweeps to close the fw-11/13 wall.
+  This is GUI and hardware-verification work in the Goggles Link code and on a real N3.
 - **Analog (this repo):** ready. The N3 module is already one-command after root.
 - **Verification:** needs an N3 owner on `01.00.0900` — we own no N3. Call for confirmation runs in
   issue [#73](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/73).
