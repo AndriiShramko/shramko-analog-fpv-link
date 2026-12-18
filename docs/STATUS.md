@@ -19,6 +19,8 @@ usable: everything we run on them is volatile or reversible.
 - **DJI Goggles N3 (01.00.0900, root adb):** Try, End, Pause, Resume, built from analog-n3 / AnalG3N / OpenDJI. Only
   `/data/local/tmp` is written. No Permanent: nobody has reported a start after power-on working on 01.00.0900.
   **Not run on an N3 by us** - reports in [#73](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/73).
+  One-button (Goggles Link root -> this module's `try`) is a chaining task, not a blocked one; the evidence and the
+  single manual step (firmware 01.00.0900) are in [docs/research/n3/N3-one-button-evidence-2026-12-18.md](research/n3/N3-one-button-evidence-2026-12-18.md).
 - **DJI Goggles 2:** Try and End after the OpenG2 root and the OpenDJI bench bring-up. **Not run on a Goggles 2 by us**
   - reports in [#75](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75).
 - **Goggles programs** for N3 and Goggles 2 are built from the sources in the package (`models/*/source`), pinned by
