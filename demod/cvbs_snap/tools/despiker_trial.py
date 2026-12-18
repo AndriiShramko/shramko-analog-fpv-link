@@ -38,7 +38,8 @@ from fm_ntsc import _atan2  # noqa: E402  (path set above)
 
 
 def load_single_iq(path):
-    """One committed single-antenna recording -> (I, Q) float32, DC removed, as the C does."""
+    """One committed single-antenna recording -> (I, Q) float32 exactly as stored. DC is NOT
+    removed here; the caller (main) removes it per lane, the same way the C does."""
     v = np.fromfile(path, dtype="<i2")
     I = v[0::2].astype(np.float32)
     Q = v[1::2].astype(np.float32)
@@ -90,14 +91,18 @@ def psnr_db(test, ref):
 
 
 def inject_clicks(bb, rate_per_1000, rng, amp):
-    """Inject single-sample impulses at rate_per_1000 per 1000 samples, alternating sign."""
+    """Inject single-sample impulses at rate_per_1000 per 1000 samples, alternating sign, then
+    wrap the result back to +/-pi. The discriminator output only ever lives in [-pi, pi], so a
+    raw impulse can overshoot it; wrapping keeps the synthetic clicks inside that range (issue #72).
+    The clean bb is already within [-pi, pi], so the wrap leaves it bit-identical."""
     n = len(bb)
     out = bb.copy()
     n_clicks = max(1, int(round(n * rate_per_1000 / 1000.0)))
     idx = rng.choice(n, size=n_clicks, replace=False)
     signs = rng.choice(np.float32([-1.0, 1.0]), size=n_clicks)
     out[idx] += signs * amp
-    return out
+    out = np.mod(out + np.float32(np.pi), np.float32(2.0 * np.pi)) - np.float32(np.pi)
+    return out.astype(np.float32, copy=False)
 
 
 def main():
@@ -116,7 +121,7 @@ def main():
           f"peak |bb| = {float(np.max(np.abs(bb))):.3f}")
 
     # "No loss on clean": the despiker must leave the clean reference bit-identical.
-    gate = 1.45
+    gate = 1.7   # above the real recordings' largest legit 3-tap deviation (1.5512 on s8_6), below a true click's ~3.1 rad
     clean_despiked = despike_3tap_median(bb, gate)
     clean_loss = int(np.count_nonzero(clean_despiked != bb))
     print(f"clean-capture check: despiker(gate={gate}) modified {clean_loss} of {len(bb)} samples "

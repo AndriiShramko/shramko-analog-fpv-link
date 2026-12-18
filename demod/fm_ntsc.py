@@ -43,6 +43,7 @@ MAX_H = 1024
 HIST_BINS = 2048
 LINE_CLICKS_MAX = 3
 DIV_RATIO = np.float32(3.0)
+DESPIKE_GATE = np.float32(1.7)   # AnalG3N despiker outlier gate (rad); > this dev -> median. 1.7 is above the largest legit deviation on the real recordings (1.5512 rad on s8_6, 0.8195 on s8_1) so clean video stays bit-identical, and below a true +/-pi click's ~3.1 rad; what stays under it on overloaded s4_3 is the clamp's job.
 LANE_MRC = 2
 LANE_DIV = 3
 W = 640                 # CVBS_SNAP_W
@@ -254,6 +255,27 @@ def _disc_mrc(iq, dci, dcq, dbi, dbq, n):
     return _atan2(ima + imb, rea + reb)
 
 
+def _despike_3tap_median(bb, gate):
+    """Outlier-gated 3-tap median despiker (AnalG3N, sdr/fm_cvbs_demod.c despike_bb_sample,
+    reimplemented — not copied). Replaces a baseband sample with the median of its three
+    neighbours only when it deviates from that median by more than `gate`, so clean video is
+    left bit-identical and single-sample FM clicks (±pi phase jumps) are removed. Returns a
+    new array; the first and last samples are never touched (no neighbours)."""
+    n = len(bb)
+    out = bb.copy()
+    if n < 3:
+        return out
+    s0 = bb[:-2]
+    s1 = bb[1:-1]
+    s2 = bb[2:]
+    lo = np.minimum(np.minimum(s0, s1), s2)
+    hi = np.maximum(np.maximum(s0, s1), s2)
+    med = s0 + s1 + s2 - lo - hi
+    dev = np.abs(s1 - med)
+    out[1:-1] = np.where(dev > gate, med, s1)
+    return out
+
+
 class SnapDecoder:
     """The persistent decoder state, mirroring cvbs_snap_t: the field (luma + which
     snapshot last wrote each row) survives across decode_i16 calls; the diagnostics
@@ -284,6 +306,8 @@ class SnapDecoder:
         self.blank = 0.0
         self.vref = 0
         self._g_c = None            # click flags of the last snapshot (uint8, length n)
+        self.despike = 0            # 1 = run the AnalG3N despiker ahead of the clamp (issue #72, default off)
+        self.noclamp = 0            # 1 = skip the hold-last-good clamp; despiker runs alone (issue #72 step-1)
 
     def decode_i16(self, iq, n_in, stride, lane, fs_hint):
         """Decode one time-contiguous snapshot of int16 I/Q, as cvbs_snap_decode_i16.
@@ -338,19 +362,27 @@ class SnapDecoder:
                 mrc, li = False, 0
                 self.lane_a_weight_pm = 1000
 
-        # --- 1. FM discriminator + click clamp -------------------------------------
+        # --- 1. FM discriminator + despiker + click clamp --------------------------
         if mrc:
             d = _disc_mrc(iq, dc_i, dc_q, db_i, db_q, n)
         else:
             d = _disc_single(iq, li, stride, dc_i, dc_q, n)
+        # despiker (AnalG3N 3-tap median), behind self.despike (issue #72, default off):
+        # drop single-sample FM clicks before the clamp; the hold-last-good clamp below
+        # still catches whatever outliers remain. With the flag off the path is unchanged.
+        if self.despike:
+            d = _despike_3tap_median(d, DESPIKE_GATE)
         click = np.abs(d) > np.float32(2.6)
         self.clicks_pm = (int(np.count_nonzero(click)) * 1000) // n
         self._g_c = click.astype(np.uint8)
         # The clamp holds the last good value; the C's last_good starts at 0.0, so a
         # click before any good sample yields 0.0. Vectorised as a carry-forward.
-        valid_idx = np.where(click, -1, np.arange(n, dtype=np.int64))
-        last_valid = np.maximum.accumulate(valid_idx)
-        d = np.where(last_valid >= 0, d[np.maximum(last_valid, 0)], np.float32(0.0)).astype(np.float32)
+        # With self.noclamp the hold-last-good is skipped (clicks still counted above),
+        # so the despiker can be measured in isolation (issue #72 step-1 three-way analysis).
+        if not self.noclamp:
+            valid_idx = np.where(click, -1, np.arange(n, dtype=np.int64))
+            last_valid = np.maximum.accumulate(valid_idx)
+            d = np.where(last_valid >= 0, d[np.maximum(last_valid, 0)], np.float32(0.0)).astype(np.float32)
         if self.clicks_pm > 250:
             return 0          # whole snapshot unusable: keep the previous rows
 
