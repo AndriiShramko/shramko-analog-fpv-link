@@ -34,8 +34,8 @@
       "permanent"
      ],
      "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.1-alpha",
-     "status": "recommended",
-     "status_text": "Everything v0.6.0 has - ANALOG in Select Aircraft, Pause and Resume - and now Screen Cast / LiveView of the goggles' screen to a PC. Screen Cast stays off until you turn it on in the goggles' menu; ANALOG on its own does not change the goggles' USB mode.",
+     "status": "test",
+     "status_text": "Held back for a check. On the bench, after a Screen Cast session (tinkerglass USB mode) the goggles did not answer on service USB at the next normal power-on, until they were switched off and on again. Use v0.6.0 until this is cleared.",
      "version": "v0.6.1-alpha",
      "writes": [
       "/cache/upgrade_test/",
@@ -78,8 +78,8 @@
       "permanent"
      ],
      "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.0-alpha",
-     "status": "old",
-     "status_text": "v0.6.1 replaces it: the same analog on Goggles 3, and v0.6.1 adds Screen Cast / LiveView of the goggles' screen to a PC. Keep this one only if v0.6.1 does not work for you.",
+     "status": "recommended",
+     "status_text": "Temporary: ANALOG is in Select Aircraft until you switch the goggles off. Permanent: it is there after every power-on; Pause gives DJI's screen and O4 back until Resume or the next power-on, and Remove takes it off. Same as v0.5.4 on Goggles 3.",
      "version": "v0.6.0-alpha",
      "writes": [
       "/cache/upgrade_test/",
@@ -387,7 +387,7 @@
    "product": "e3t_zv300"
   }
  ],
- "published": "2026-12-18T19:51:05Z",
- "serial": 7,
+ "published": "2026-12-19T02:16:37Z",
+ "serial": 8,
  "type": "shramko-analog-channel"
 }
