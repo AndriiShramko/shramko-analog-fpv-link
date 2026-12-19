@@ -1,0 +1,531 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* cvbs.c - decoder state machine: acquire -> per-strip tracking (V at strip 0, H grid, levels, render,
+ * conceal) -> field close (last strip or deadline) -> flywheel to the next field. */
+#include "cvbs_int.h"
+#include "cvbs_math.h"
+
+#ifdef CVBS_PROF
+double cvbs_prof[8];
+#endif
+
+_Static_assert(sizeof(cvbs_t) <= CVBS_STATE_BYTES, "raise CVBS_STATE_BYTES");
+
+uint32_t cvbs_sizeof(void) { return (uint32_t)sizeof(cvbs_t); }
+
+static int8_t clamp_adj(int v) { return (int8_t)clampi(v, -CVBS_ADJ_MAX, CVBS_ADJ_MAX); }
+
+static void apply_cfg(cvbs_t *d, const cvbs_cfg_t *c)
+{
+    d->cfg = *c;
+    if (!d->cfg.fs) d->cfg.fs = 15360000u;
+    if (!d->cfg.ntsc_vsign) d->cfg.ntsc_vsign = 1;
+    d->spu = (double)d->cfg.fs / 1e6;
+    d->yuv = d->cfg.preset == CVBS_PRESET_HYBRID;
+    /* picture tuning (cvbs.h): off / neutral unless asked for with the magic, then clamped to the documented ranges */
+    cvbs_cfg_t *k = &d->cfg;
+    if (k->ext_magic != CVBS_CFG_EXT_MAGIC) {
+        k->despike = k->mono_comb = k->sharpness = k->n_strips = 0;
+        k->contrast = k->brightness = k->gamma = 0;
+    }
+    k->despike = k->despike != 0;
+    k->mono_comb = k->mono_comb != 0;
+    k->contrast = clamp_adj(k->contrast);
+    k->brightness = clamp_adj(k->brightness);
+    k->gamma = clamp_adj(k->gamma);
+    if (k->sharpness > CVBS_SHARP_MAX) k->sharpness = CVBS_SHARP_MAX;
+    d->n_str_req = k->n_strips ? clampi(k->n_strips, CVBS_STRIPS, CVBS_STRIPS_MAX) : CVBS_STRIPS;
+    k->n_strips = (uint8_t)d->n_str_req;
+    if (!d->n_str || (d->strip == 0 && !d->adv_pending)) d->n_str = d->n_str_req;   /* else: at the next field */
+    if (!k->gamma) {
+        d->gamma_on = 0;
+    } else if (!d->gamma_on || d->gamma_lut_v != k->gamma) {
+        cvbs_gamma_lut(k->gamma, d->gamma_lut);
+        d->gamma_lut_v = k->gamma;
+        d->gamma_on = 1;
+    }
+}
+
+static void drop_lines(cvbs_t *d)
+{
+    for (int i = 0; i < NAL; i++) { d->al[i].lam = INT64_MIN; d->al[i].ok = 0; }
+}
+
+static void ae_reset(cvbs_t *d)
+{
+    d->ae_black = 0.0f;
+    d->ae_gain = 1.0f;
+    for (int s = 0; s < NSL; s++)
+        for (int b = 0; b < 32; b++) d->scr[s].ae_hist[b] = 0u;
+}
+
+/* OpenGoggles 32-bin p2/p98 fast auto-exposure / contrast stretch per field. */
+static void ae_finalize(cvbs_t *d)
+{
+    uint32_t hist[32], total = 0u;
+    for (int b = 0; b < 32; b++) hist[b] = 0u;
+    for (int s = 0; s < NSL; s++) {
+        for (int b = 0; b < 32; b++) {
+            uint32_t c = d->scr[s].ae_hist[b];
+            d->scr[s].ae_hist[b] = 0u;
+            hist[b] += c;
+            total += c;
+        }
+    }
+    if (!d->cfg.auto_level) {
+        d->ae_black = 0.0f;
+        d->ae_gain = 1.0f;
+        return;
+    }
+    if (!d->locked || total < 256u) return;
+    uint32_t t2 = total / 50u;
+    uint32_t t98 = (total * 49u) / 50u;
+    uint32_t acc = 0u;
+    int b2 = 0, b98 = 31;
+    int got2 = 0;
+    for (int b = 0; b < 32; b++) {
+        acc += hist[b];
+        if (!got2 && acc >= t2) { b2 = b; got2 = 1; }
+        if (acc >= t98) { b98 = b; break; }
+    }
+    float p2 = (float)b2 * (1.0f / 31.0f);
+    float p98 = (float)b98 * (1.0f / 31.0f);
+    float span = p98 - p2;
+    if (span < (24.0f / 255.0f)) return; /* flat/black scene: avoid amplifying noise */
+    float tb = 0.0f, tg = 1.0f;
+    if (span < (240.0f / 255.0f)) {
+        tb = (p2 > 0.02f) ? (p2 - 0.02f) : 0.0f;
+        tg = 0.96f / span;
+        tg = clampf(tg, 0.75f, 2.50f);
+    }
+    float ag = (tg < d->ae_gain) ? 0.35f : 0.10f;
+    float ab = (tb < d->ae_black) ? 0.35f : 0.10f;
+    d->ae_gain += ag * (tg - d->ae_gain);
+    d->ae_black += ab * (tb - d->ae_black);
+}
+
+void cvbs_reset(cvbs_t *d)
+{
+    if (d->pushed) d->fb = d->spare;
+    d->hist_n = 0;
+    m_zero(d->held, sizeof d->held);
+    m_zero(d->lost, sizeof d->lost);
+    d->have_grid = d->locked = 0;
+    d->strip = d->weak = d->vs_done = d->adv_pending = d->pushed = 0;
+    d->n_str = d->n_str_req;
+    d->vs_prev_ok = d->v_miss = 0;
+    d->yh_ok[0] = d->yh_ok[1] = 0;
+    d->eh_n = d->eh_w = 0;
+    d->active_h_edges = 0;
+    d->porch_amp = d->agree = 0.0f;
+    d->agree_n = 1.0f;               /* an interferer until shown otherwise: colour waits for both averages */
+    d->ref_re = d->ref_im = d->ref_mag = 0.0f;
+    d->color_on = d->burst_rej = 0;
+    d->need = 0;
+    ae_reset(d);
+    drop_lines(d);
+    for (int y = 0; y < CVBS_H_MAX; y++) d->row_ok[y] = 0;
+}
+
+void cvbs_init(cvbs_t *d, const cvbs_cfg_t *cfg)
+{
+    m_zero(d, sizeof *d);
+    for (int i = 0; i < NHIST; i++) d->hist[i] = d->fbuf[i];
+    d->fb = d->fbuf[NHIST];
+    apply_cfg(d, cfg);
+    cvbs_set_std(d, cfg->std == CVBS_PAL ? &CVBS_STD_PAL_BG : &CVBS_STD_NTSC_M);
+    d->st.std = 0;
+    cvbs_line_init(d);
+    cvbs_reset(d);
+}
+
+void cvbs_config(cvbs_t *d, const cvbs_cfg_t *cfg)
+{
+    int restart = cfg->fs != d->cfg.fs || cfg->std != d->cfg.std || cfg->invert != d->cfg.invert;
+    int fmt = (cfg->preset == CVBS_PRESET_HYBRID) != d->yuv;
+    if ((cfg->auto_level != 0) != (d->cfg.auto_level != 0)) ae_reset(d);
+    apply_cfg(d, cfg);
+    if (fmt) {                       /* the field buffers change pixel format: no history, rebuild the field */
+        d->hist_n = 0;
+        cvbs_reset(d);
+    }
+    if (!restart) return;
+    if (cfg->std) cvbs_set_std(d, cfg->std == CVBS_PAL ? &CVBS_STD_PAL_BG : &CVBS_STD_NTSC_M);
+    cvbs_line_init(d);
+    cvbs_reset(d);
+}
+
+const cvbs_stats_t *cvbs_stats(const cvbs_t *d) { return &d->st; }
+int cvbs_is_yuv(const cvbs_t *d) { return d->yuv; }
+
+int cvbs_fill_byte(const cvbs_t *d)
+{
+    if (!d->st.std) return 0;
+    int b = (int)m_round(d->blank);
+    if (d->cfg.invert) b = -b;
+    return (int)(uint8_t)(int8_t)clampi(b, -127, 126);   /* never a marker byte (0x7f / 0x80) */
+}
+
+/* A raw step is fs / 256 of frequency, so the levels move with the tuning. On its own channel a
+ * transmitter has blank 1.2 sync heights below the middle (28 bench recordings of one transmitter,
+ * 2026-12-15: -2.72 +- 0.16 MHz with 2.3 MHz of sync). */
+int cvbs_carrier_khz(const cvbs_t *d)
+{
+    const float middle = (d->blank + 1.2f * d->sync_h) * (d->cfg.invert ? -1.0f : 1.0f);
+    return (int)m_round(middle * (float)d->cfg.fs / 256000.0f);
+}
+
+/* ---------------------------------------------------------------- geometry */
+
+/* strip k of d->n_str (fixed within a field: a cfg change waits for field_advance) */
+static void strip_rows(const cvbs_t *d, int k, int *r0, int *r1)
+{
+    *r0 = k * d->rows / d->n_str;
+    *r1 = (k + 1) * d->rows / d->n_str;
+}
+
+static int64_t row_lam(const cvbs_t *d, int r) { return d->lam0 + d->std->first_active + r; }
+
+/* stream position after the last sample strip k needs (its last row + comb look-ahead, whole line + taps) */
+static uint64_t strip_need(const cvbs_t *d, int k)
+{
+    int r0, r1;
+    strip_rows(d, k, &r0, &r1);
+    double t = cvbs_gt(d, row_lam(d, r1 - 1) + d->std->comb_d) + 1.03 * d->gb + 16.0;
+    return t < 0.0 ? 0 : (uint64_t)t;
+}
+
+uint64_t cvbs_need(const cvbs_t *d)
+{
+    if (d->adv_pending) return 0;
+    return d->have_grid ? strip_need(d, d->strip) : d->need;
+}
+
+static void field_advance(cvbs_t *d)
+{
+    if (d->pushed) d->fb = d->spare;
+    d->pushed = 0;
+    d->lam0 += d->step[d->par];
+    if (d->il_score >= 2) d->par ^= 1;
+    d->strip = 0;
+    d->n_str = d->n_str_req;
+    d->active_h_edges = 0;
+    d->vs_done = 0;
+    for (int y = 0; y < d->rows; y++) d->row_ok[y] = 0;
+}
+
+static void close_field(cvbs_t *d, cvbs_out_t *o)
+{
+    int r0 = d->strip * d->rows / d->n_str;
+    if (r0 < d->rows) {
+        hold_lost_lines(d, r0, d->rows);
+        o->rows_from = r0;
+        o->rows_to = d->rows;
+    }
+    cvbs_field_push(d);
+    ae_finalize(d);
+    d->st.fields++;
+    d->st.interlaced = d->il_score >= 2;
+    d->st.parity = d->par;
+    d->st.line_len = d->gb;
+    d->st.sync_h = d->sync_h;
+    d->st.blank = d->blank;
+    if (d->clk_s) d->st.click_rate = 0.7f * d->st.click_rate + 0.3f * (float)d->clk_n / (float)d->clk_s;
+    d->clk_n = d->clk_s = 0;
+    o->field_done = 1;
+    o->hsync_on_time = d->rows ? 100 * d->active_h_edges / d->rows : 0;
+    d->strip = d->n_str;
+    d->adv_pending = 1;             /* advance on the next call: the caller may still render this field */
+}
+
+void cvbs_close_field(cvbs_t *d, cvbs_out_t *o)
+{
+    m_zero(o, sizeof *o);
+    o->locked = d->locked;
+    if (!d->have_grid || d->adv_pending) return;
+    close_field(d, o);
+}
+
+/* ---------------------------------------------------------------- one strip */
+
+typedef struct { cvbs_t *d; const cvbs_view_t *v; int64_t lam_first; int r0; } strip_job_t;
+
+static void load_slice(int i0, int i1, int sl, void *ctx)
+{
+    strip_job_t *j = (strip_job_t *)ctx;
+    for (int i = i0; i < i1; i++) cvbs_line_load(j->d, j->v, j->lam_first + i, &j->d->scr[sl & (NSL - 1)]);
+}
+
+/* Transmitters are AC coupled, so all levels drift by ~2 % of white along every field. One black level per strip
+ * drew that as a brightness edge at the strip borders: the picture takes its black from each line instead
+ * (average over ~BLACK_LINES), and its contrast from many fields (~DEPTH_LINES), fixed within a field. */
+#define BLACK_LINES 16
+#define DEPTH_LINES 1024
+#define MEAS_MAX 128                 /* lines measured per strip (a strip + comb look-ahead + 10) */
+typedef struct {
+    cvbs_t *d; const cvbs_view_t *v; int64_t lo;
+    double e[MEAS_MAX]; float tp[MEAS_MAX], bl[MEAS_MAX]; signed char st[MEAS_MAX];   /* -1 in a hole, 0, 1 found */
+} meas_job_t;
+
+static void meas_slice(int i0, int i1, int sl, void *ctx)
+{
+    meas_job_t *j = (meas_job_t *)ctx;
+    cvbs_t *d = j->d;
+    for (int i = i0; i < i1; i++) {
+        double pred = cvbs_gt(d, j->lo + i);
+        if (cvbs_in_hole(j->v, pred - 2.0 * d->spu, pred + 10.0 * d->spu)) { j->st[i] = -1; continue; }
+        j->st[i] = (signed char)cvbs_measure(d, j->v, pred, d->spu, &j->e[i], &j->tp[i], &j->bl[i],
+                                             d->scr[sl & (NSL - 1)].raw);
+    }
+}
+
+static void render_slice(int i0, int i1, int sl, void *ctx)
+{
+    strip_job_t *j = (strip_job_t *)ctx;
+    cvbs_t *d = j->d;
+    for (int i = i0; i < i1; i++) {
+        int r = j->r0 + i;
+        int64_t lam = row_lam(d, r);
+        const cvbs_aline_t *a = &d->al[lam & (NAL - 1)];
+        if (a->lam == lam && a->ok && d->yuv) {
+            uint8_t *row = (uint8_t *)d->fb + r * CVBS_YUV_ROW;
+            cvbs_line_render_yuv(d, lam, &d->rowc[r], &d->scr[sl & (NSL - 1)], row);
+            if (d->grain_prev) cvbs_grain_row(row, d->grain_prev + r * CVBS_YUV_ROW);
+            d->row_ok[r] = 1;
+        } else if (a->lam == lam && a->ok) {
+            const int p = d->par & 1;
+            cvbs_line_render(d, lam, &d->rowc[r], &d->scr[sl & (NSL - 1)], d->fb + r * CVBS_W,
+                             d->cfg.no_tnr ? 0 : d->yh[p] + r * CVBS_W, d->yh_ok[p]);
+            d->row_ok[r] = 1;
+        } else {
+            d->row_ok[r] = 0;
+        }
+    }
+}
+
+static void run_slices(cvbs_t *d, int n, cvbs_slice_fn fn, void *ctx)
+{
+    if (d->cfg.parfor && n >= 8) d->cfg.parfor(n, fn, ctx);
+    else fn(0, n, 0, ctx);
+}
+
+static int acquire(cvbs_t *d, const cvbs_view_t *v)
+{
+    if (!cvbs_acquire(d, v)) return 0;
+    drop_lines(d);
+    for (int y = 0; y < CVBS_H_MAX; y++) d->row_ok[y] = 0;
+    d->vs_done = 1;                  /* acquisition just measured this field's V-sync */
+    d->adv_pending = d->pushed = 0;
+    d->st.reacq++;
+    return 1;
+}
+
+/* After a gap of whole lines every H edge still fits and only the picture is shifted. V_MISS fields in a row
+ * without a V-sync in its place, and one somewhere else in the last field: the origin is wrong. Without one
+ * anywhere (weak signal) the flywheel goes on. */
+#define V_MISS 8
+static int vsync_moved(cvbs_t *d, const cvbs_view_t *v)
+{
+    const int j = 2 * d->std->vs_line + d->std->broad_n + 8, fl = 2 * d->std->field_lines;
+    int64_t nl;
+    int np;
+    return ++d->v_miss >= V_MISS && cvbs_vsync(d, v, d->lam0, j - fl - 2 * d->std->broad_n - 10, j, j, &nl, &np);
+}
+
+/* V-sync of the field being built (its VBI precedes strip 0); corrects origin / parity, learns field steps.
+ * Returns 1 if the field origin is wrong and the lock has to go. */
+static int vsync_check(cvbs_t *d, const cvbs_view_t *v)
+{
+    const int jexp = 2 * d->std->vs_line - d->par, bn = d->std->broad_n;
+    int64_t nl;
+    int np;
+    /* field_advance already synthesized this field. A bad VBI must
+     * neither change the learned cadence nor feed back a bogus parity. */
+    const int locked = d->v_matches == 2;
+    const int radius = locked ? 3 : 8;
+    if (!cvbs_vsync(d, v, d->lam0, jexp - radius - 1, jexp + bn + radius, jexp, &nl, &np)) {
+        d->vs_prev_ok = 0;
+        if (!locked) d->v_matches = 0;
+        return vsync_moved(d, v);
+    }
+    if (locked) {
+        /* Half-line glitches within the window cannot change field length.
+         * Only a whole-line correction with the predicted parity is usable. */
+        if (np != d->par) return vsync_moved(d, v);
+        if (nl != d->lam0) d->st.vsync_fix++;
+        d->lam0 = nl;
+        d->v_miss = 0;
+        return 0;
+    }
+    d->v_miss = 0;
+    if (d->vs_prev_ok && (nl - d->lam0 > 2 || d->lam0 - nl > 2)) {
+        d->vs_prev_ok = d->v_matches = 0;
+        return 0;
+    }
+    if (nl != d->lam0 || np != d->par) d->st.vsync_fix++;
+    if (d->vs_prev_ok) {
+        int stp = (int)(nl - d->vs_prev_lam0), fl = d->std->field_lines;
+        int half = 2 * stp + d->vs_prev_par - np;
+        if (half >= 2 * fl - 2 && half <= 2 * fl + 4) {
+            d->v_matches = (half == d->v_period) ? d->v_matches + 1 : 1;
+            d->v_period = half;
+        } else d->v_matches = 0;
+        if (stp >= fl - 1 && stp <= fl + 2) {
+            d->step[d->vs_prev_par] = stp;
+            d->il_score = np != d->vs_prev_par ? (d->il_score + 2 > 8 ? 8 : d->il_score + 2)
+                                               : (d->il_score > 0 ? d->il_score - 1 : 0);
+            if (d->il_score < 2) d->step[np] = stp;
+        }
+    }
+    d->lam0 = nl;
+    d->par = np;
+    d->vs_prev_ok = 1;
+    d->vs_prev_lam0 = nl;
+    d->vs_prev_par = np;
+    return 0;
+}
+
+static void drop_lock(cvbs_t *d, cvbs_out_t *o)
+{
+    cvbs_reset(d);
+    d->st.slips++;
+    o->err = CVBS_E_LOST;
+}
+
+void cvbs_step(cvbs_t *d, const cvbs_view_t *v, cvbs_out_t *o)
+{
+    m_zero(o, sizeof *o);
+    if (d->adv_pending) { field_advance(d); d->adv_pending = 0; }
+    if (!d->have_grid) {
+        if (v->wr < d->need) return;
+        if (!acquire(d, v)) {
+            o->err = d->st.std ? CVBS_E_NOVSYNC : CVBS_E_NOSIG;
+            d->need = v->wr + (uint64_t)(0.016 * d->cfg.fs);   /* no signal: a try costs ~4 ms on the A55 */
+            return;
+        }
+    }
+    const cvbs_std_t *S = d->std;
+    const int cd = S->comb_d;
+
+    /* more than one whole field behind (start-up, stall): skip to the newest field that is not yet complete */
+    if (d->strip == 0) {
+        for (int g = 0; g < 8; g++) {
+            int64_t nl = d->lam0 + d->step[d->par];
+            if (cvbs_gt(d, nl + S->first_active + d->rows - 1 + cd) + 1.03 * d->gb > (double)v->wr) break;
+            field_advance(d);
+            d->st.late++;
+        }
+        /* Do not mark a VBI missing while its samples are still in flight. */
+        if (v->wr < strip_need(d, 0)) return;
+        if (!d->vs_done) {
+            PROF_T(tv);
+            const int moved = vsync_check(d, v);
+            PROF_ADD(0, tv);
+            if (moved) { drop_lock(d, o); return; }
+            d->vs_done = 1;
+        }
+    }
+    const int k = d->strip;
+    int r0, r1;
+    strip_rows(d, k, &r0, &r1);
+    if (v->wr < strip_need(d, k)) return;
+    double first = cvbs_gt(d, row_lam(d, r0) - cd - 1);
+    if (first < (double)v->floor || (double)v->wr - first > 0.9 * (double)v->mask) {
+        cvbs_reset(d);
+        o->err = CVBS_E_LATE;
+        d->st.late++;
+        d->need = v->wr;
+        return;
+    }
+
+    /* H edges of the strip's lines -> grid; levels */
+    int64_t lo = row_lam(d, r0) - (k == 0 ? 10 : 1), hi = row_lam(d, r1 - 1) + cd;
+    if (lo < d->lam_meas) lo = d->lam_meas;
+
+    int tried = 0, found = 0;
+    int64_t last = d->last_h;
+    PROF_T(tm);
+    if (hi - lo + 1 > MEAS_MAX) lo = hi + 1 - MEAS_MAX;
+    meas_job_t mj;                                       /* no initializer: the daemon has no memset */
+    mj.d = d; mj.v = v; mj.lo = lo;
+    run_slices(d, (int)(hi - lo + 1), meas_slice, &mj);    /* measure in parallel, feed the grid in order */
+    for (int64_t lam = lo; lam <= hi; lam++) {
+        const int i = (int)(lam - lo);
+        d->lost[lam & (NAL - 1)] = mj.st[i] != 1;
+        d->black_at[lam & (NAL - 1)] = d->black;
+        if (mj.st[i] < 0) continue;
+        tried++;
+        if (!mj.st[i]) continue;
+        if (lam >= row_lam(d, 0) && lam < row_lam(d, d->rows))
+            d->active_h_edges++;
+        cvbs_grid_add(d, lam, mj.e[i]);
+        last = lam;
+        /* The porch and tip are already medians. Reject large, isolated
+         * shifts and slew the black reference from the first valid line. */
+        const float delta = mj.bl[i] - d->blank;
+        if (m_fabsf(delta) <= 0.30f * d->sync_h) {
+            d->blank += delta * (1.0f / 64);
+            d->tip += (mj.tp[i] - d->tip) * (1.0f / 64);
+            d->sync_h = d->blank - d->tip;
+            d->black += (mj.bl[i] - d->black) * (1.0f / BLACK_LINES);
+            d->black_at[lam & (NAL - 1)] = d->black;
+            d->depth += (mj.bl[i] - mj.tp[i] - d->depth) * (1.0f / DEPTH_LINES);
+        }
+        found++;
+    }
+    if (hi + 1 > d->lam_meas) d->lam_meas = hi + 1;
+    PROF_ADD(1, tm);
+    PROF_T(tf);
+    if (found >= 3) cvbs_grid_fit(d);
+    PROF_ADD(2, tf);
+    if (k == 0) d->depth_f = d->depth;
+    o->err = CVBS_OK;
+    if (tried >= 8) {
+        if (found * 10 < tried * 4) { d->weak++; o->err = CVBS_E_WEAK; d->st.weak++; }
+        else d->weak = 0;
+
+    } else if (tried < (r1 - r0) / 3) {
+        o->err = CVBS_E_HOLE;
+    }
+    /* Half a line off, the grid still meets the 5 or 6 equalizing pulses of every field: a few edges are no lock.
+     * A weak picture has more: 20 of 60 lines and up in recordings at -61 dB. */
+    if (found * 6 >= tried) d->last_h = last;
+    if (hi - d->last_h >= 2000) { drop_lock(d, o); return; }
+
+    /* render: load the strip's lines (parallel), burst PLL per row (sequential), rows (parallel) */
+    strip_job_t job = { d, v, row_lam(d, r0) - cd, r0 };
+    PROF_T(tl);
+    cvbs_line_grid(d);
+    run_slices(d, (r1 - r0) + 2 * cd, load_slice, &job);
+    PROF_ADD(3, tl);
+    PROF_T(tr);
+    for (int r = r0; r < r1; r++) {
+        int64_t lam = row_lam(d, r);
+        const cvbs_aline_t *a = &d->al[lam & (NAL - 1)];
+        if (a->lam == lam && a->ok) { d->clk_n += (uint32_t)a->nclk; d->clk_s += (uint32_t)a->nin; }
+        d->rowc[r].blank = d->black_at[lam & (NAL - 1)];
+        cvbs_line_chroma_ref(d, lam, &d->rowc[r]);
+    }
+    d->grain_prev = 0;                               /* HYBRID grain filter: the last field of this parity */
+    for (int k = 1; k <= 2 && d->yuv && !d->cfg.no_tnr && d->yh_ok[d->par & 1]; k++) {
+        int p;
+        const uint32_t *f = cvbs_hist_k(d, k, &p);
+        if (f && (d->il_score < 2 || p == d->par)) { d->grain_prev = (const uint8_t *)f; break; }
+    }
+    d->spike_prev = 0;                               /* despiker persistence gate: need a valid same-parity field */
+    for (int k = 1; k <= 2 && d->cfg.despike && d->st.fields >= 3 && d->yh_ok[d->par & 1]; k++) {
+        int p;
+        const uint32_t *f = cvbs_hist_k(d, k, &p);
+        if (f && p == d->par) { d->spike_prev = f; break; }
+    }
+    run_slices(d, r1 - r0, render_slice, &job);
+    PROF_ADD(4, tr);
+    PROF_T(tc);
+    hold_lost_lines(d, r0, r1);
+    PROF_ADD(5, tc);
+    o->rows_from = r0;
+    o->rows_to = r1;
+    o->locked = d->locked;
+    d->st.strips++;
+    d->strip = k + 1;
+    if (d->strip == d->n_str) close_field(d, o), o->rows_from = r0;
+}
