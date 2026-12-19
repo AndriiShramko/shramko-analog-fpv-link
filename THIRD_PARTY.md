@@ -28,6 +28,7 @@ are ours, same licence). The patch, how it was built and the one changed file (`
 | Project | Use here | License (verify at source) |
 |---|---|---|
 | [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) | Base of the radio path: the Sparrow2 RAM hook, `s2_sdr_daemon` (our patch base, SHA-256 `eb331505298422e3244312c62229b6f8fa8d51c0070a510ab99747c4ce1249b5`) and the UI mods, including `mod_sdr_view`. | MIT (keep its copyright notice) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/n3_scan_slot/`: `n3_scan_slot.h` + `test_n3_scan_slot.c` vendored unmodified -- which of L1C's two scan slots a 20 MHz tune must land on (N3 01.00.0900; slot 0 parked on a neighbour channel so "CUR_NF reached nf" is deterministic), `demod/dsp/n3_scan_slot/README.md`. | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
 | [AndriiShramko/shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) | Base: temporary root, USB transport, on-goggles receiver (reused for recon and the fallback bridge). | AGPL-3.0-or-later |
 | [Ammaar-Alam/goggles-bridge](https://github.com/Ammaar-Alam/goggles-bridge) | Reference: DJI USB video-input protocol research. | see repo |
 | [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
