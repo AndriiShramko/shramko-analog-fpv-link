@@ -6,6 +6,11 @@
 # reference I/Q source (exact fractional samples-per-line: PAL 614400, NTSC 512512
 # at 15.36 MSPS), complementing gen_iq.py, which rounds every line to an integer;
 # see demod/synth/README.md and issue #227.
+# Local divergence from upstream (#228): the NTSC vertical-sync serration
+# notch spacing was widened from 4.7 us to the half-line rate (~31.78 us) so each
+# vertical-sync half line keeps a >=18 us sync window that cvbs_snap's vertical-
+# reference detection requires; upstream's 4.7 us spacing chopped the sync into
+# H-sized segments and cvbs_snap never acquired NTSC lines. See build_frame.
 """Standards-accurate PAL/NTSC composite-video test signal generator.
 
 This is the reference source for the Pluto transmitter and for offline tests.  It
@@ -223,9 +228,18 @@ def build_frame(
             continue
         if st.broad_v:
             out[m] = 0.0
-            # Serration notches across the broad field-sync line.
+            # Serration notches across the broad field-sync line, one per half line
+            # (~31.78 us = 2x the NTSC horizontal rate).  The notch spacing sets the
+            # sync-window width the decoder sees: at the old 4.7 us spacing every sync
+            # window was chopped to ~3.7 us and classified as an H pulse, so no pulse
+            # ever reached cvbs_snap's >=18 us "broad" threshold and its vertical-
+            # reference detection (which needs one broad pulse as the field anchor)
+            # found nothing for NTSC.  gen_iq.py, which cvbs_snap was tuned against,
+            # places its 27.1 us broad pulses on the same half-line boundaries; at this
+            # spacing each half line of the vertical sync keeps a >=18 us sync window,
+            # so the decoder acquires NTSC lines exactly as it does PAL's 32 us one.
             uu = u[m]
-            for k in np.arange(4.7, 63.0, 4.7):
+            for k in np.arange(4.7, 63.0, 31.78):
                 notch = (uu >= k) & (uu < k + 1.0)
                 out[np.flatnonzero(m)[notch]] = BLANK
         else:

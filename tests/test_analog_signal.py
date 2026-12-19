@@ -9,14 +9,15 @@ it -- plus the interleaved int16 I/Q format frame_to_iq() emits, so the two gene
 stay interchangeable at the decoder seam.
 
 The decoder seam (test_cvbs_snap_acquires_lines_from_analog_signal) also checks that
-analog_signal's I/Q flows through the real cvbs_snap decoder: PAL is acquired end to end
-(vertical reference found, lines written). NTSC is detected (standard + rate) but
-cvbs_snap writes no lines for it: analog_signal's densely serrated NTSC vertical sync
-(1 us notches every 4.7 us) never yields the >=18 us "broad" pulse cvbs_snap's vertical-
-reference detection requires (classify() in demod/cvbs_snap/cvbs_snap.c), so n_broad stays
-0 and vref stays 0. gen_iq.py, which cvbs_snap was tuned against, uses a solid 27.1 us
-broad pulse there. Aligning the two NTSC vertical-sync structures is a clean follow-up;
-until then NTSC line acquisition is out of scope for this vendored source.
+analog_signal's I/Q flows through the real cvbs_snap decoder: both PAL and NTSC are
+acquired end to end (vertical reference found, lines written). NTSC needed a fix
+(#228): analog_signal's original densely serrated NTSC vertical sync (1 us notches
+every 4.7 us) chopped the sync into H-sized segments, so no pulse reached cvbs_snap's
+>=18 us "broad" threshold (classify() in demod/cvbs_snap/cvbs_snap.c) and the vertical-
+reference detection found no field anchor for NTSC. The vendored serration notch spacing
+was widened to the half-line rate (~31.78 us, where gen_iq.py places its 27.1 us broad
+pulses), so each vertical-sync half line keeps a >=18 us sync window and the decoder
+acquires NTSC lines just as it does PAL's.
 
 Run:  python -X utf8 -I -m pytest -q tests/test_analog_signal.py
 """
@@ -151,11 +152,11 @@ def test_cvbs_snap_acquires_lines_from_analog_signal():
     pal = _decode("pal")
     assert pal["fs"] == int(FS) and bool(pal["is_pal"]) is True
     assert pal["vref"] == 1 and pal["lines"] > 0
-    # NTSC: the decoder locks the standard and the rate. It writes no lines because
-    # analog_signal's serrated NTSC vertical sync yields no >=18 us broad pulse
-    # (see the module docstring) -- detection is what this vendored source guarantees.
+    # NTSC end to end: with the half-line serration spacing (the #228 fix) the
+    # decoder finds the vertical reference and writes lines, exactly as it does PAL.
     ntsc = _decode("ntsc")
     assert ntsc["fs"] == int(FS) and bool(ntsc["is_pal"]) is False
+    assert ntsc["vref"] == 1 and ntsc["lines"] > 0
 
 
 if __name__ == "__main__":
