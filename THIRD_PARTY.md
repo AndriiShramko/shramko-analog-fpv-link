@@ -33,6 +33,7 @@ are ours, same licence). The patch, how it was built and the one changed file (`
 | [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
+| [raven-analog/raven](https://github.com/raven-analog/raven) | Reference + vendored quad kernel: [`docs/latency/prior-art/raven/`](docs/latency/prior-art/raven/) pins its QuadFusion (`quad.c`, `quad.h`, `quad8_ref.c`, `gen_angle.py` @ `e411663bcc9d41129eede4f6e5df1ef04aa383ee`, `quad_angle.c` generated from it) for the host comparison against the weighted MRC this repo ships (issue #225). | AGPL-3.0-or-later per its README/NOTICE (the repo has no LICENSE file and no per-file SPDX headers) |
 
 ## AnalG3N: the receiver gain method (release v0.2)
 
