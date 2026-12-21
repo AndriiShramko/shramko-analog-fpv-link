@@ -14,4 +14,15 @@ static inline int16_t *iqlp_i(iqlp_t *s) { return s->i + 8; }
 static inline int16_t *iqlp_q(iqlp_t *s) { return s->q + 8; }
 /* the n samples written there (n <= IQLP_MAX) into n phase bytes, each that of the sample 3 before */
 void iqlp_phase(iqlp_t *s, int n, const uint8_t *lut, uint8_t *ph);
+/* n samples of [I Q] int8 (IQP_FMT_IQ8_MRC4) into them, scaled up to the filter's 16 bits;
+ * `up`: how many bits finer they are, which may change from call to call */
+void iqlp_load8(iqlp_t *s, const int8_t *iq, int n, int up);
+/* their phase bytes without the filter, so not late */
+void iqlp_bare(const iqlp_t *s, int n, const uint8_t *lut, uint8_t *ph);
+/* The same a part at a time, so that the first bytes of a block can be handed on while the rest is made: samples
+ * [from, to) of the n written, into ph[from .. to) (the same bytes, wherever the parts begin). After the last part of
+ * iqlp_phase_part: iqlp_kept(n), which keeps the block's end for the next one's beginning. */
+void iqlp_phase_part(iqlp_t *s, int from, int to, const uint8_t *lut, uint8_t *ph);
+void iqlp_bare_part(const iqlp_t *s, int from, int to, const uint8_t *lut, uint8_t *ph);
+void iqlp_kept(iqlp_t *s, int n);
 #endif

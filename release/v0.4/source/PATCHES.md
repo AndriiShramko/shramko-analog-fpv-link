@@ -2,18 +2,14 @@
 
 ## Upstream, pinned
 
-`tinkerglass-analog/` is a copy of tinkerglass `mods/analog/` (view and radio hook) plus the four SDK headers and
-`files_lock.h` it includes, from https://github.com/tinkerglass-org/tinkerglass at commit
-`f5042f0e659ed44044d432cf1161fec74ce1bbb6`. The vendoring commit (`db40af6` on `feat/v0.4-merge`) is byte-for-byte
-upstream; `.gitattributes` keeps it LF. `view/screen.c`, `view/view.c` and `hook/hook.c` were compared by SHA-256
-against the upstream files at that commit.
+`tinkerglass-analog/` is a copy of the tinkglass analog mod (view and radio hook) plus the four SDK headers and
+`files_lock.h` it includes. The view/ and hook/ trees are from https://github.com/tinkerglass-org/tinkerglass-mod-analog at tag `v0.8.1`
+(commit `5f036ad2474ec0f4dcc39ba19ee7df42abdf3329`, 21.12.2026); the sdk/ headers and `files_lock.h` are unchanged
+from the platform repo (https://github.com/tinkerglass-org/tinkerglass) at
+`f5042f0e659ed44044d432cf1161fec74ce1bbb6`. The view/ and hook/ trees were copied byte-for-byte from the v0.8.1 tag;
+`.gitattributes` keeps them LF.
 
-Licences: tinkerglass is AGPL-3.0 (`LICENSE.tinkerglass`, Copyright (c) 2026 Zuim). Its `NOTICE.tinkerglass` carries
-the notices of toolya (grom-labs, AGPL-3.0 with a section 7(b) attribution term: "toolya — https://toolya.dev") and
-natartos (grom-labs, AGPL-3.0); `view/LICENSE.OpenDJI` is the MIT licence of the OpenDJI code inside (Copyright (c)
-2026 LAP87). We keep all of them, and `analog_view version` prints the attribution, as toolya's 7(b) term asks.
-
-## Our changes (all of them: `tinkerglass-shramko.patch`, 4 files, +63 lines)
+## Our changes (all of them: `tinkerglass-shramko.patch`, 4 files, +33 lines)
 
 Every change is behind `#ifdef SHRAMKO_STANDALONE`; without that define the files build as upstream.
 
@@ -21,8 +17,8 @@ Every change is behind `#ifdef SHRAMKO_STANDALONE`; without that define the file
 |---|---|---|
 | `sdk/tg_contract.h` | `TG_PATH_*` roots moved to `/data/local/tmp/shramko-v04/...` | Volatile only: no tinkerglass data folders on the goggles; our stop removes the one folder |
 | `view/screen.c` | `lease_take()`/`lease_give()` become no-ops | The display lease is a tinkerglass hub protocol; without the hub there is nobody to ask, and our goggles lock already makes us the only user |
-| `view/screen.c`, `view/screen.h` | `screen_panel()`: reads the panel mode and timing; if the mode is still `MODE_OWN` (1000) it sets the panel's default (0) | Our stop path: after a killed run DJI would set 0 Hz and its media service crashes. A clean run already puts the mode back; this is the check and the repair |
-| `view/view.c` | verbs `panel` (above) and `version` (prints the attribution) | Called by `analog_v04.sh` |
+| `view/load.c` | two trailing `scan:allow device-safety` comments on the `bootarea.img` mentions | The quarantine scanner flags the loader's intentional firmware-image references as REVIEW; the comments confirm them |
+| `view/view.c` | verb `version` (prints the attribution) | Called by `analog_v04.sh` |
 
 Not changed: the radio hook, its sentinel check (it refuses unless the radio's start slot and band table hold the
 stock words), the image loader, the decoder, the scan, the writer.

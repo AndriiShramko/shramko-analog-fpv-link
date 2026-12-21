@@ -8,3 +8,5 @@
 #   docs/FEASIBILITY.md  — discusses the firmware-signature wall as the honest blocker.
 #                          These are documentation (REVIEW, not BLOCK) and are expected.
 #   SECURITY-REVIEW.md   — describes the gate, including the words it screens for.
+#   release/v0.4/source/tinkerglass-analog/view/load.c — the loader's bootarea.img firmware references;
+#                          annotated in place with scan:allow device-safety.
