@@ -3,16 +3,20 @@
 This directory carries one vendored kernel from the N3 analog ecosystem, the next in the
 `s2_dcf` (#229) / `n3_agc_step` (#231) / `n3_path_align` (#232) / `n3_gain_map` (#233) /
 `s2_rate` (#234) / `dvr_mjpeg` (#235) / `n3_freeze` (#236) series: the same upstream, the same
-pin, the same vendoring rules.
+vendoring rules. This kernel is refreshed past the series pin to v0.6.3 — see below.
 
 ## What is vendored
 
 `n3_rt_budget.h` and `test_n3_rt_budget.c` are carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
-`device/analog-sdr/sdr/`, pinned to commit
-`2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda)
-— the same pin as #229/#231/#232/#233/#234/#235/#236. Both files were verified byte-identical to
-the pinned commit (`git hash-object` = the API blob sha `77755542…` / `e34a2f99…`).
+`device/analog-sdr/sdr/`, pinned to tag **`v0.6.3`**, commit
+`9d6d3bab559fba1118f607877ee56fcafb686256` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
+The base port used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`; this refresh moves
+the kernel to v0.6.3, which adds the dedicated I/Q-thread bucket (`N3_RT_IQ_DRAIN_PCT` 75 /
+`N3_RT_IQ_FULL_US` 120000 — the FM_FLG_IQ_OUT thread runs the IF filter and FM detector for QUAD
+10 MHz at 30.72 MB/s and can sit above 65 % for over a second) and the per-instance `full` /
+`drain_pct` fields the test now exercises. Both files were verified byte-identical to the v0.6.3
+blobs (`git hash-object` = the API blob sha `24fd0452…` / `3da2bd0e…`).
 
 ## What it is
 
@@ -23,7 +27,10 @@ keeps DJI's services off its core. [analog-n3](https://github.com/TamairNV/analo
 a separate design **without window edges**: every microsecond of CPU fills a bucket that drains
 at 65 % of real time. A full bucket means normal scheduling until it is empty. The most real-time
 CPU in any one second is 650 + 200 + one check interval — under 900 ms. A normal decode uses
-about 400 ms/s and never gets near it.
+about 400 ms/s and never gets near it. v0.6.3 gives the I/Q thread (FM_FLG_IQ_OUT — the IF filter
+and FM detector for QUAD 10 MHz at 30.72 MB/s) its own smaller bucket: it drains at 75 % with a
+120 ms full size, because its startup load can sit above 65 % for over a second (750 + 120 + one
+check interval is still under 900 ms).
 
 ## Why this repo carries it
 
@@ -59,6 +66,8 @@ different load profiles and checks the budget holds:
   scheduling (1 drop) and does not return while the load stays stuck;
 - a **late hog** (idle, then flat out across a 1 s window edge) still peaks at ≤ 900 ms/s — the
   no-window-edge design bounds it;
+- a **stuck I/Q thread** (the v0.6.3 75 % / 120 ms bucket) peaks at ≤ 900 ms/s in the real-time
+  class and gives up real-time scheduling once (1 drop);
 - a **recovering** load (100 % for 20 s, then normal) returns to the real-time class once the
   bucket drains;
 - being **asleep for a minute** is not counted as use, and clocks that step backwards are ignored.
