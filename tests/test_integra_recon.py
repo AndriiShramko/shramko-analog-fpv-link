@@ -92,9 +92,11 @@ def test_host_guard_accepts_the_fixed_commands():
         ir._host_guard([prog] + args)
 
 
-def test_no_verified_integra_code_is_claimed():
-    # Must stay empty until a bench read of a real Integra gives a code, with evidence in the same PR.
-    assert ir.INTEGRA_CODES == {}
+def test_the_one_verified_integra_code_is_zv901():
+    # ZV901 per Shramko Goggles Link (orchestrator/feedback.py IDENTITY_MODELS; its author ran the
+    # bridge live on a real Integra); see docs/recon/integra-recon.md. A stock Integra shows on USB
+    # as the generic `e3t-<serial>`, so this code only matches when a string carries it.
+    assert ir.INTEGRA_CODES == {"zv901": "DJI Goggles Integra"}
 
 
 # ----------------------------------------------------------------------------------------- fixture runs
@@ -152,6 +154,19 @@ def test_other_models_are_refused(no_subprocess, tmp_path, product):
     assert ir.main(["--fixture", str(fx), "--out", str(out)]) == 2
     assert not out.exists()
     assert ir.main(["--fixture", str(fx), "--out", str(out), "--force-model"]) == 0
+
+
+def test_verified_integra_code_zv901_is_accepted(no_subprocess, tmp_path):
+    # The mirror of test_other_models_are_refused: a device whose USB strings carry the verified
+    # Integra code (zv901) is positively identified ("integra"), not left "unverified" and not refused.
+    fx = _fixture_copy(tmp_path)
+    _edit_sysfs(fx, lambda t: t["1-2"].update(product="e3t_zv901"))
+    out = tmp_path / "out"
+    assert ir.main(["--fixture", str(fx), "--out", str(out)]) == 0
+    rep = json.loads((out / "integra-recon-report.json").read_text(encoding="utf-8"))
+    ident = rep["part_a_usb"]["identity"]
+    assert ident["verdict"] == "integra"
+    assert "zv901" in ident["evidence"]
 
 
 def test_adb_banner_naming_goggles3_is_refused(no_subprocess, tmp_path):

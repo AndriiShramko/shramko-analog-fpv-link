@@ -50,10 +50,13 @@ Standard library only; runs on Linux, Windows and macOS (macOS untested).
 - **Part B: on-device inventory (model, firmware, radio images, hashes): never run.** It needs a shell on the
   goggles, and no public Integra shell path is known. The tool prints the read-only plan, says why it stops and
   attempts no exploit. It can only parse recorded outputs (`--fixture`).
-- **Identity gate.** `e3t` on USB is a platform name shared by several goggles, and no verified Integra model
-  code is public yet, so the tool never says "Integra" from USB alone. It refuses a device whose strings name
-  Goggles 2 / 3 / N3 (`zv900` / `zv902` / `zv300`), a BootROM-mode device (PID `0040`), and a menu model that is
-  not an Integra. With several DJI devices plugged in it lists them and needs `--select <location>`.
+- **Identity gate.** `e3t` on USB is a platform name shared by several goggles. The verified Integra model
+  code is `zv901` (Shramko Goggles Link reads it from the DUML identity answer — see
+  [docs/recon/integra-recon.md](../../docs/recon/integra-recon.md)), but a stock Integra shows on USB as the
+  generic `e3t-<serial>`, which does not carry the code, so the tool never says "Integra" from USB alone. It
+  refuses a device whose strings name Goggles 2 / 3 / N3 (`zv900` / `zv902` / `zv300`), a BootROM-mode device
+  (PID `0040`), and a menu model that is not an Integra. With several DJI devices plugged in it lists them and
+  needs `--select <location>`.
 
 ```bash
 # the plan, nothing read or run:
