@@ -16,7 +16,9 @@
  *   3. envelope IIR update, click threshold for this tile
  *   4. discriminator: cross product with the previous sample, CLZ normalization, 12-bit LUT index plus a
  *      blank bit (bit 12) -> ix[]
- *   5. LUT + blank hold (the only serial dependency: a blanked sample repeats the last output)
+ *   5. LUT + blank hold (the only serial dependency: a blanked sample repeats the last output). Step 4 also ORs
+ *      the blank bits of the tile; a tile without one (every tile with the blanker off or a clean carrier) takes
+ *      a plain table lookup with no carried dependency (n3_iq_lut_hold), which the in-order A55 can overlap.
  * Steps 2 and 4 are AArch64 NEON (8 samples per iteration) with a scalar fallback that computes the same integers;
  * N3_IQ_NEON forces the NEON path (host tests define it together with an intrinsic emulation header).
  */
@@ -140,6 +142,32 @@ static inline int8_t n3_iq_lut_step(const int8_t *lut64, int32_t re, int32_t im,
     const int8_t ang = lut64[x];
     *io_prev_ang = ang;
     return ang;
+}
+
+/* Step 5 over one tile: out[j] = LUT value of ix[j], or the last output when ix[j] carries N3_IQ_BLANK. any_blank
+ * is the OR of ix[0 .. len) & N3_IQ_BLANK (from step 4): 0 means no sample of the tile is held, so the lookups do
+ * not depend on each other and the result is the same as the serial loop's. Returns the new last output. */
+static inline int8_t n3_iq_lut_hold(const int8_t *lut64, const uint16_t *ix, uint32_t len, uint32_t any_blank,
+                                    int8_t pang, int8_t *out)
+{
+    if (len == 0u) return pang;
+    if (!(any_blank & N3_IQ_BLANK)) {
+        uint32_t j = 0u;
+        for (; j + 4u <= len; j += 4u) {
+            const int8_t a0 = lut64[ix[j]], a1 = lut64[ix[j + 1u]];
+            const int8_t a2 = lut64[ix[j + 2u]], a3 = lut64[ix[j + 3u]];
+            out[j] = a0; out[j + 1u] = a1; out[j + 2u] = a2; out[j + 3u] = a3;
+        }
+        for (; j < len; j++) out[j] = lut64[ix[j]];
+        return out[len - 1u];
+    }
+    for (uint32_t j = 0u; j < len; j++) {
+        const uint32_t x = ix[j];
+        const int8_t a = lut64[x & (N3_IQ_BLANK - 1u)];
+        pang = (x & N3_IQ_BLANK) ? pang : a;
+        out[j] = pang;
+    }
+    return pang;
 }
 
 #if defined(N3_IQ_NEON)
@@ -281,8 +309,10 @@ static inline void n3_iq_demod_block(n3_iq_demod_t *st, const int8_t *src_iq,
 
         /* 4. Complex FM discriminator: z[k] * conj(z[k-1]) -> LUT index + blank bit */
         j = 0u;
+        uint32_t any_blank = 0u;
 #if defined(N3_IQ_NEON)
         const uint32x4_t vthr = vdupq_n_u32(click_thr);
+        uint16x8_t vblank = vdupq_n_u16(0u);
         for (; j + 8u <= len; j += 8u) {
             const int16x8_t ci = vld1q_s16(fi + 1u + j), cq = vld1q_s16(fq + 1u + j);
             const int16x8_t pi = vld1q_s16(fi + j),      pq = vld1q_s16(fq + j);
@@ -292,23 +322,22 @@ static inline void n3_iq_demod_block(n3_iq_demod_t *st, const int8_t *src_iq,
             const int32x4_t im_lo = vmlsl_s16(vmull_s16(vget_low_s16(cq), vget_low_s16(pi)),
                                               vget_low_s16(ci), vget_low_s16(pq));
             const int32x4_t im_hi = vmlsl_high_s16(vmull_high_s16(cq, pi), ci, pq);
-            vst1q_u16(ix + j, vcombine_u16(n3_iq_disc4(re_lo, im_lo, vthr), n3_iq_disc4(re_hi, im_hi, vthr)));
+            const uint16x8_t v = vcombine_u16(n3_iq_disc4(re_lo, im_lo, vthr), n3_iq_disc4(re_hi, im_hi, vthr));
+            vst1q_u16(ix + j, v);
+            vblank = vorrq_u16(vblank, v);
         }
+        any_blank = vmaxvq_u16(vandq_u16(vblank, vdupq_n_u16((uint16_t)N3_IQ_BLANK)));
 #endif
         for (; j < len; j++) {
             const int32_t ci = fi[1u + j], cq = fq[1u + j];
             const int32_t pi = fi[j],      pq = fq[j];
-            ix[j] = (uint16_t)n3_iq_disc_idx(ci * pi + cq * pq, cq * pi - ci * pq, click_thr);
+            const uint32_t x = n3_iq_disc_idx(ci * pi + cq * pq, cq * pi - ci * pq, click_thr);
+            ix[j] = (uint16_t)x;
+            any_blank |= x;
         }
 
         /* 5. LUT + blank hold */
-        int8_t *out = dst_fm + off;
-        for (j = 0u; j < len; j++) {
-            const uint32_t x = ix[j];
-            const int8_t a = st->lut64[x & (N3_IQ_BLANK - 1u)];
-            pang = (x & N3_IQ_BLANK) ? pang : a;
-            out[j] = pang;
-        }
+        pang = n3_iq_lut_hold(st->lut64, ix, len, any_blank, pang, dst_fm + off);
 
         fi[0] = fi[len];
         fq[0] = fq[len];

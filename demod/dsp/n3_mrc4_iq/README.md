@@ -7,9 +7,8 @@ I/Q stream, plus its companion **IQ demod** (6 MHz IF low-pass FIR + FM discrimi
 envelope click blanker) that turns the combined I/Q into FM video baseband.
 
 Both kernels are new in OpenN3Display **v0.6.3** (commit
-`9d6d3bab559fba1118f607877ee56fcafb686256`, GPL-3.0-or-later) and are ported here
-unchanged under AGPL-3.0 section 13 (GPL-3.0 code combines with ours; the SPDX headers
-are kept). See [`THIRD_PARTY.md`](../../THIRD_PARTY.md).
+`9d6d3bab559fba1118f607877ee56fcafb686256`, GPL-3.0-or-later) and are ported here under AGPL-3.0 section 13 (GPL-3.0 code combines with ours; the
+SPDX headers are kept); the IQ demod also carries a post-v0.6.3 step-5 fast path (see Scope). See [`THIRD_PARTY.md`](../../THIRD_PARTY.md).
 
 ## Why this port — the v0.6.3 finding
 
@@ -23,7 +22,7 @@ test below reproduces a weak-signal benchmark at **+4.54 dB** (coherent 4-ant MR
 differential 4-ant MRC, noise_sd=15, >= 10x fewer clicks).
 
 This is the same weighted-MRC family the shipped bundle already carries (the floating
-point `view/mrc4.c` from tinkglass); `n3_mrc4_iq.h` is the fixed-point I/Q-domain kernel
+point `view/mrc4.c` from tinkerglass); `n3_mrc4_iq.h` is the fixed-point I/Q-domain kernel
 for the Sparrow2 CP hook, and it is the piece the N3 low-latency pipeline needs.
 
 ## Files
@@ -32,7 +31,7 @@ for the Sparrow2 CP hook, and it is the piece the N3 low-latency pipeline needs.
 |---|---|
 | `n3_mrc4_iq.h` | the kernel: fixed-point coherent 4-antenna MRC (weight update + 15M/30M combine), `-nostdlib`-clean, includes only `<stdint.h>` |
 | `n3_iq_demod.h` | companion: A55 complex-baseband 6 MHz IF LPF FIR + FM discriminator + click blanker; NEON path on aarch64, scalar path elsewhere |
-| `test_n3_iq_pipeline.c` | host unit test + SNR benchmark (6 checks) — runs on x64 with no goggles |
+| `test_n3_iq_pipeline.c` | host unit test + SNR benchmark (7 checks) — runs on x64 with no goggles |
 
 ## Run the host test (no goggles)
 
@@ -55,10 +54,11 @@ the same digest from both.
 3. 30.72 -> 15.36 MSPS pair-averaged steady tone (mean_err < 2.0).
 4. Weak-signal FM threshold: coherent 4-ant MRC + LPF + click blank vs differential 4-ant MRC -> **> 4.0 dB** gain and >= 10x fewer clicks (measured +4.54 dB here).
 5. Output digest over every `n3_iq_demod_block` path (LPF/click on-off, odd splits, weak and full-scale random I/Q).
+5b. Step-5 LUT-hold kernel (`n3_iq_lut_hold`) against the serial per-sample reference: 0 mismatches over dependency-free (fast) and blanked tiles, every length 0..256.
 6. MRC weight-phase stability over 400 updates of a weak near-equal-power 4-chain signal (< 3 deg step, 0 reference switches) and tracking a 90 deg turn of one chain (< 10 deg error).
 
 ## Scope
 
-- Vendor port, unchanged from OpenN3Display v0.6.3; no behavioural edits by us.
+- Vendor port of OpenN3Display v0.6.3 (`9d6d3bab`); the IQ demod + host test additionally carry the post-v0.6.3 dependency-free step-5 fast path `n3_iq_lut_hold` (`feat/analog-latency-cpu-opt@83bb3714`, 2026-12-22 eco-scan find): byte-identical output (host digest `bf25f7a9` unchanged), no other behavioural edits by us. Prior art: [`docs/prior-art/n3-iq-lut-hold-2026-12-22.md`](../../../docs/prior-art/n3-iq-lut-hold-2026-12-22.md).
 - Nothing here is wired into the live pipeline yet — it lands in `demod/dsp/` ahead of
   the N3 bring-up that consumes it, the same state as the other vendored kernels.
