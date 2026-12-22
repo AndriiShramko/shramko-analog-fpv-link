@@ -2,7 +2,8 @@
 
 This directory carries one vendored kernel from the N3 analog ecosystem, the next in the
 `s2_dcf` (#229) / `n3_agc_step` (#231) / `n3_path_align` (#232) series: the same upstream, the
-same pin, the same vendoring rules. It is the other half of the #231 pair — that kernel's gain
+same vendoring rules. This kernel is refreshed past the series pin to v0.6.3 — see below. It is
+the other half of the #231 pair — that kernel's gain
 loop decides *which* index the signal level asks for; this one turns the index into the
 register codes the N3's RF chips actually read, and makes a gain written once *stick* against
 the L1C code that keeps replaying DJI's own templates.
@@ -11,10 +12,15 @@ the L1C code that keeps replaying DJI's own templates.
 
 `n3_gain_map.h` and `test_n3_gain_map.c` are carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
-`device/analog-sdr/sdr/`, pinned to commit
-`2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda)
-— the same pin as #229, #231 and #232. Both files were verified byte-identical to the pinned
-commit (`git hash-object` = the API blob sha `48ca8ead…` / `dd55e5e2…`).
+`device/analog-sdr/sdr/`, pinned to tag **`v0.6.3`**, commit
+`9d6d3bab559fba1118f607877ee56fcafb686256` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
+The base port used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`; this refresh moves
+the kernel to v0.6.3, which replaces the displayed RSSI's 2 dB-per-index counting with the steps
+measured on a quiet channel (`n3_gain_code_atten_tenths`, audit 2026-12-20 — index 0 used to show
+25 dB too strong), adds the legacy-hook code table (`n3_gain_code_legacy`) and the sliced template
+sweep (`n3_gain_tpl_sweep_n`, what `s2_bw5_v2.h` runs in 64-word pieces). Both files were verified
+byte-identical to the v0.6.3 blobs (`git hash-object` = the API blob sha `4082034f…` /
+`cb9c2bf6…`).
 
 ## The problem it solves (DJI Goggles N3, fw 01.00.0900)
 
@@ -61,12 +67,16 @@ kernel turns it into r25/r2d writes plus the template sweep.
 
 ## The test
 
-`test_n3_gain_map.c` (vendored) checks four things:
+`test_n3_gain_map.c` (vendored) checks five things:
 
 - **the steps** — the corrected table against the shipped one: every step moves 1 or 2 codes,
-  no step uses bits that do nothing, the displayed attenuation is monotonic, indices 0/12/13
-  keep the shipped range, and the premise holds (the shipped table's worst jump is 6 codes,
-  0x08 → 0x0e);
+  no step uses bits that do nothing, the displayed attenuation is monotonic (in-band and legacy),
+  indices 0/12/13 keep the shipped range, and the premise holds (the shipped table's worst jump
+  is 6 codes, 0x08 → 0x0e);
+- **the displayed RSSI** (v0.6.3, audit 2026-12-20) — the attenuation follows the steps measured
+  on a quiet channel in ANALOG_RESEARCH 34.7, not 2 dB per index: every index within 0.5 dB of
+  the measured sum, index 0 shows 49 dB (it used to be shown 25 dB too strong), and the legacy
+  hook codes agree with the measured ones for the same code;
 - **the request word** — pack/unpack round trip for all 14 indices, exactly 14 of 65536
   payloads accepted, legacy words (0, 4, 5) and a million random words refused, the USB form
   of `CMD_SET_RX_GAIN` well formed;
@@ -74,7 +84,8 @@ kernel turns it into r25/r2d writes plus the template sweep.
   finds all four prepared templates with exactly 8 words changed, a gain step reaches all known
   ones at once, a template L1C has rebuilt over is skipped, `n3_gain_tpl_restore` puts DJI's
   values back everywhere except where L1C has written since, and a list that overflows
-  `N3_GAIN_TPL_MAX` leaves the rest alone;
+  `N3_GAIN_TPL_MAX` leaves the rest alone, and eight 64-word `n3_gain_tpl_sweep_n` pieces (what
+  `s2_bw5_v2.h` runs) do exactly what one 512-word slice does, across the region wrap too;
 - **the delivery delay** — `test_agc_delay` replays a near VTX through `n3_agc_step` (#231)
   with the in-band a2 delivery: because a gain step reaches the radio with the request *after*
   the queued one, two levels still belong to the old gain, so the in-band path needs one extra

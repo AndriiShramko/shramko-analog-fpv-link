@@ -22,12 +22,39 @@ static void test_steps(void)
         /* On the goggles only bits 4:0 change the level, 2 to 3 dB per code: 0x14, 0x34 and 0x54 are the same gain. */
         CHECK(n3_gain_code(i) < 0x20u, "step %d uses bits that do nothing", i);
         CHECK(d == 1 || d == 2, "step %d -> %d moves %d codes", i - 1, i, d);
-        CHECK(n3_gain_atten_db(i - 1) > n3_gain_atten_db(i), "attenuation not monotonic at %d", i);
+        CHECK(n3_gain_atten_db(i - 1, 1) > n3_gain_atten_db(i, 1), "attenuation not monotonic at %d", i);
+        CHECK(n3_gain_atten_db(i - 1, 0) > n3_gain_atten_db(i, 0), "legacy attenuation not monotonic at %d", i);
         if (shipped[i] - shipped[i - 1] > worst) worst = shipped[i] - shipped[i - 1];
     }
-    CHECK(n3_gain_atten_db(12) == 0 && n3_gain_atten_db(13) < 0, "reference");
+    CHECK(n3_gain_atten_db(12, 1) == 0 && n3_gain_atten_db(13, 1) < 0, "reference");
+    CHECK(n3_gain_atten_db(12, 0) == 0 && n3_gain_atten_db(13, 0) < 0, "legacy reference");
     CHECK(n3_gain_code(-5) == n3_gain_code(0) && n3_gain_code(99) == n3_gain_code(13), "clamp");
     CHECK(worst == 6, "premise: the shipped table jumps %d codes", worst);   /* 0x08 -> 0x0e, about 15 dB */
+}
+
+/* Displayed RSSI (audit 2026-12-20): the attenuation must follow the steps measured in ANALOG_RESEARCH 34.7, not
+ * 2 dB per index. Steps idx-1 -> idx for 1..13, on a quiet channel with the in-band codes 00 02 .. 16 17. */
+static void test_display_atten(void)
+{
+    static const double step[14] = { 0, 3.9, 4.1, 2.9, 3.6, 6.0, 4.9, 5.7, 5.2, 4.1, 4.5, 2.0, 2.1, 2.3 };
+    for (int i = 0; i <= 13; i++) {
+        double want = 0.0;   /* against index 12 */
+        for (int k = i + 1; k <= 12; k++) want += step[k];
+        if (i == 13) want = -step[13];
+        const int got = n3_gain_atten_db(i, 1);
+        CHECK(got >= want - 0.5 && got <= want + 0.5, "in-band index %d: %d dB, measured %.1f dB", i, got, want);
+    }
+    CHECK(n3_gain_atten_db(0, 1) == 49, "index 0 was shown 25 dB too strong");
+    /* Older hooks map the bare index to their own codes (s2_ap_hook.c g_g3_gain_r25); measured codes must agree */
+    static const uint8_t legacy[14] = { 0x00, 0x02, 0x04, 0x06, 0x08, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x16, 0x17 };
+    for (int i = 0; i <= 13; i++) {
+        CHECK(n3_gain_code_legacy(i) == legacy[i], "legacy code %d", i);
+        for (int j = 0; j <= 13; j++)
+            if (n3_gain_code(j) == legacy[i])
+                CHECK(n3_gain_atten_db(i, 0) == n3_gain_atten_db(j, 1), "same code 0x%02x, different dB", legacy[i]);
+    }
+    CHECK(n3_gain_atten_db(5, 0) == 18 && n3_gain_atten_db(5, 1) == 29, "index 5: code 0x0e vs 0x0a");
+    CHECK(n3_gain_atten_db(-3, 1) == n3_gain_atten_db(0, 1) && n3_gain_atten_db(40, 0) == n3_gain_atten_db(13, 0), "clamp");
 }
 
 static void test_word(void)
@@ -106,6 +133,29 @@ static void test_templates(void)
     for (uint32_t i = 2u; i < WORDS; i += 8u) if (mem[i] != 0x2526u || mem[i + 1u] != 0x2d47u) { CHECK(0, "lost at %u", i); break; }
 }
 
+/* s2_bw5_v2.h sweeps in 64-word pieces inside a request: eight pieces must do exactly what one 512-word slice
+ * does, over the wrap of the region too. */
+static uint32_t mem2[WORDS];
+static void test_sweep_pieces(void)
+{
+    static n3_gain_tpl_t a, b;
+    memset(&a, 0, sizeof(a));
+    memset(&b, 0, sizeof(b));
+    srand(21);
+    for (uint32_t i = 0u; i < WORDS; i++) mem[i] = (rand() & 7) ? (uint32_t)rand() : 0x2500u | ((uint32_t)rand() & 0xffu);
+    for (uint32_t i = 0u; i + 8u <= WORDS; i += 8u * 37u) put(i, 0x26u, 0x47u);
+    put(N3_GAIN_TPL_SLICE - 4u, 0x48u, 0x47u);
+    put(WORDS - 8u, 0x16u, 0x15u);
+    memcpy(mem2, mem, sizeof(mem));
+    for (uint32_t e = 0u; e < 3u * (WORDS / N3_GAIN_TPL_SLICE + 1u); e++) {
+        n3_gain_tpl_sweep(&a, mem, WORDS, 0x0eu);
+        for (uint32_t k = 0u; k < N3_GAIN_TPL_SLICE / 64u; k++) n3_gain_tpl_sweep_n(&b, mem2, WORDS, 0x0eu, 64u);
+        CHECK(a.pos == b.pos && a.n == b.n && a.fixes == b.fixes, "epoch %u: pos %u/%u n %u/%u", e, a.pos, b.pos, a.n, b.n);
+    }
+    CHECK(memcmp(mem, mem2, sizeof(mem)) == 0 && memcmp(&a, &b, sizeof(a)) == 0, "pieces differ from slices");
+    CHECK(a.n > 10u, "%u templates", a.n);
+}
+
 /* An in-band step reaches the radio with the request after the queued one: two levels still belong to the old
  * gain. Replays a near VTX on a model with that delay. */
 static int settle(int inband, int extra_stale, int *steps)
@@ -139,8 +189,10 @@ static void test_agc_delay(void)
 int main(void)
 {
     test_steps();
+    test_display_atten();
     test_word();
     test_templates();
+    test_sweep_pieces();
     test_agc_delay();
     printf(fails ? "%d FAILED\n" : "test_n3_gain_map: OK\n", fails);
     return fails != 0;
