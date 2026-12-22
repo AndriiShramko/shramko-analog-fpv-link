@@ -4,17 +4,22 @@ This directory carries the last big kernel of the OpenN3Display vendoring series
 (`s2_dcf` #229 / `n3_agc_step` #231 / `n3_path_align` #232 / `n3_gain_map` #233 /
 `s2_rate` #234 / `dvr_mjpeg` #235 / `n3_freeze` #236 / `n3_rt_budget` #237 /
 `n3_scan_slot` #238 / `n3_log_ring` #239 / `s2_cp_offload` #240 / `sdr_shm3` #241):
-the same upstream, the same pin, the same vendoring rules.
+the same upstream, the same vendoring rules. cvbs is the one kernel of the series that is
+**refreshed past the series pin** — see below (Refs #251).
 
 ## What is vendored
 
 The whole `cvbs/` directory is carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
-`device/analog-sdr/sdr/cvbs/`, pinned to commit
-`2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda)
-— the same pin as #229/#231/#232/#233/#234/#235/#236/#237/#238/#239/#240/#241. Every file was
-verified byte-identical to the pinned commit (`git hash-object` = the API blob sha, on the working
-copy and on the staged index).
+`device/analog-sdr/sdr/cvbs/`, pinned to tag **`v0.6.1`**, commit
+`0c7eb4820014e33342d7f4807edcfb4aacae363f` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
+The base port (#242) used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`; this refresh
+moves cvbs to v0.6.1 while #229–#241 stay at `2fa8927`, because v0.6.x adds genuinely new decoder
+work (`weak_adapt`, `chroma_smooth`, both opt-in behind the `ext_magic` gate) — the evaluation
+#251 asked for. Every file was verified byte-identical to the v0.6.1 blobs (`git hash-object` =
+the API blob sha, on the working copy and on the staged index). The files that are byte-identical
+between the two pins (`channel.h`, `cvbs_math.h`, `cvbs_std.h`, `cvbs_sync.c`,
+`test_cvbs_weak.c`, `video_lock.h`) are unchanged.
 
 `demod/dsp/video_lock.h` is carried with it (same upstream, same pin): the upstream test
 `test_cvbs.c` includes it as `../video_lock.h`, so the decoder and its test dependency ship
@@ -62,9 +67,20 @@ The upstream test suite is carried **unmodified** and is the contract:
   comb, contrast/brightness/gamma and sharpness, and the strip counts. Prints `cvbs: ALL PASS`.
 - `test_cvbs_weak.c` — lock on weak signals (down to 6 dB) and colour fade-out, no lock on noise;
   reuses the generator of `test_cvbs.c`. Prints `cvbs weak: ALL PASS`.
+- `test_cvbs_quality.c` (new in v0.6.1) — the upstream picture-quality bench for the opt-in
+  `weak_adapt` / `chroma_smooth` filters, plus the byte-identity check that keeps those opt-in
+  experiments out of the default output. Prints `cvbs quality: ALL PASS`. Its static golden hashes
+  were made with gcc -O3 x86-64 and cases 1–10 use libm Box-Muller noise whose 1-ULP rounding
+  differs between gcc and the zig libc (the test's own header says so), so on a host it is built
+  with `-DN3_NO_GOLDEN`: the in-binary opt-in invariance and the quality bench still run, and the
+  noiseless case 0 matches the golden hash on any compiler — the cross-platform proof that the
+  default output did not drift.
 
-Both were built with zig cc on x86 (the scalar fallback) and pass with exit 0. The build artifacts
-(`*.exe`, `*.pdb`) are not committed.
+All three were built with zig cc on x86 (the scalar fallback) and pass with exit 0. The build
+artifacts (`*.exe`, `*.pdb`) are not committed.
+
+They also run under the repo's pytest runner via `tests/test_cvbs_dsp.py` (the module fixture
+builds and runs the three concurrently): `pytest tests/test_cvbs_dsp.py` = 3 passed.
 
 ## Build and run (zig cc, from the repo root)
 
@@ -74,6 +90,11 @@ build_test_cvbs.exe            # prints "cvbs: ALL PASS"
 
 python -m ziglang cc -O3 -I demod/dsp/cvbs -o build_test_cvbs_weak.exe demod/dsp/cvbs/test_cvbs_weak.c demod/dsp/cvbs/cvbs.c demod/dsp/cvbs/cvbs_line.c demod/dsp/cvbs/cvbs_field.c demod/dsp/cvbs/cvbs_yuv.c -lm
 build_test_cvbs_weak.exe       # prints "cvbs weak: ALL PASS"
+
+python -m ziglang cc -O3 -DN3_NO_GOLDEN -I demod/dsp/cvbs -o build_test_cvbs_quality.exe demod/dsp/cvbs/test_cvbs_quality.c demod/dsp/cvbs/cvbs.c demod/dsp/cvbs/cvbs_sync.c demod/dsp/cvbs/cvbs_line.c demod/dsp/cvbs/cvbs_field.c demod/dsp/cvbs/cvbs_yuv.c -lm
+build_test_cvbs_quality.exe    # prints "cvbs quality: ALL PASS"
+
+pytest tests/test_cvbs_dsp.py -q   # builds and runs all three concurrently; 3 passed
 ```
 
 (`test_cvbs_weak.c` includes `cvbs_sync.c` itself for the static `acq_smooth()`, so `cvbs_sync.c`
