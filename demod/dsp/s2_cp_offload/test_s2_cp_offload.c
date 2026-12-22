@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Host test for the vendored s2_cp_offload.h (OpenN3Display, pin 2fa8927).
+/* Host test for the vendored s2_cp_offload.h (OpenN3Display, pin v0.6.3 = 9d6d3bab).
  *
  * The header is a lock-free shared ABI between the Sparrow2 AP (bank 0x00) and the
  * Sparrow2 CP (bank 0x20, 624 MHz Cortex-M7). It carries no function bodies, so this test
@@ -41,14 +41,32 @@ static void test_abi_constants(void)
           CP_OP_DEMOD_7M_BW == 3u && CP_OP_RESET_STATE == 4u && CP_OP_DEMOD_30M == 5u, "job opcodes");
     CHECK(CP_CAPS_WORD == 7u && CP_CAPS_30M == 0x4d303343u, "capability word 'C30M'");
 
+    /* The v0.6.3 QUAD / coherent-I/Q opcodes and capability words (the ABI the n3_mrc4_iq
+     * kernel #273 vendors is invoked through): op 6 QUAD i8x4 differential MRC, op 8 coherent
+     * 4-ant MRC -> 15.36 MSPS int8 I/Q, op 9 1-ant 30.72 MSPS pair-averaged I/Q (op 9's old
+     * name CP_OP_MRC4_IQ_30M is an alias); caps2 'QUAD', caps3 'CIQ2'. */
+    CHECK(CP_OP_DEMOD_QUAD == 6u && CP_OP_DEMOD_30M_QUAD == 7u &&
+          CP_OP_MRC4_IQ_15M == 8u && CP_OP_IQ_30M_PAIR == 9u, "v0.6.3 job opcodes");
+    CHECK(CP_OP_MRC4_IQ_30M == CP_OP_IQ_30M_PAIR, "the old op-9 name is an alias");
+    CHECK(CP_CAPS2_WORD == 6u && CP_CAPS_QUAD == 0x44415551u, "capability word 'QUAD'");
+    CHECK(CP_CAPS3_WORD == 5u && CP_CAPS_IQ_MRC == 0x32514943u, "capability word 'CIQ2'");
+
     /* The capability bits the AP reads from bench[CP_CAPS_WORD]: the chord fit (#229) and
-     * the a2 gain (#233) are the two the rest of this series ports kernels for. */
+     * the a2 gain (#233) are the two the rest of this series ports kernels for. The v0.6.3
+     * bits add the opt-in 20 MHz read-loop rules, the PA pre-arm tune flag, 4-antenna
+     * QuadFusion and the 8-bit I/Q over USB3 from the CP. */
     CHECK(ODJI_CAP_BW5 == (1u << 0) && ODJI_CAP_DCFIT == (1u << 1) && ODJI_CAP_GAIN_V2 == (1u << 2), "capability bits");
+    CHECK(ODJI_CAP_BW5_V2 == (1u << 3) && ODJI_CAP_PA_PREARM == (1u << 4) && ODJI_CAP_QUAD == (1u << 5) &&
+          ODJI_CAP_IQ_MRC == (1u << 6) && ODJI_CAP_IQ_PAIR == (1u << 7), "v0.6.3 capability bits");
+
+    /* The CMD_TUNE_5G a1 flags the host sends only to a hook that reported its cap. */
+    CHECK(ODJI_TUNE_PA_PREARM == (1u << 0) && ODJI_TUNE_QUAD4R == (1u << 1), "tune a1 flags");
 
     /* The job flags. */
     CHECK(CP_FLG_DUAL_MRC == (1u << 0) && CP_FLG_DUP2 == (1u << 1) && CP_FLG_IF_FILTER == (1u << 2) &&
           CP_FLG_BB_LPF == (1u << 3) && CP_FLG_CLICK_BLANK == (1u << 4) && CP_FLG_GAIN_2X == (1u << 5) &&
           CP_FLG_SEED_DC == (1u << 6), "job flags");
+    CHECK(CP_FLG_QUAD_MRC == (1u << 7), "the v0.6.3 4-antenna differential MRC job flag");
     CHECK(CP_MAX_SEG == 40u, "DC segments per job");
 }
 

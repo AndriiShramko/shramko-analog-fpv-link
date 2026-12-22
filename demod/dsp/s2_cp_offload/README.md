@@ -3,18 +3,23 @@
 This directory carries one vendored header from the N3 analog ecosystem, the next in the
 `s2_dcf` (#229) / `n3_agc_step` (#231) / `n3_path_align` (#232) / `n3_gain_map` (#233) /
 `s2_rate` (#234) / `dvr_mjpeg` (#235) / `n3_freeze` (#236) / `n3_rt_budget` (#237) /
-`n3_scan_slot` (#238) / `n3_log_ring` (#239) series: the same upstream, the same pin, the same
-vendoring rules. It is the largest of the series' remaining pieces — and the one that ties the
-others together.
+`n3_scan_slot` (#238) / `n3_log_ring` (#239) series: the same upstream, the same
+vendoring rules. This header is refreshed past the series pin to v0.6.3 — see below. It is the
+largest of the series' remaining pieces — and the one that ties the others together.
 
 ## What is vendored
 
 `s2_cp_offload.h` is carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
-`device/analog-sdr/sdr/`, pinned to commit
-`2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda)
-— the same pin as #229/#231/#232/#233/#234/#235/#236/#237/#238/#239. The file was verified
-byte-identical to the pinned commit (`git hash-object` = the API blob sha `72b2109c…`).
+`device/analog-sdr/sdr/`, pinned to tag **`v0.6.3`**, commit
+`9d6d3bab559fba1118f607877ee56fcafb686256` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
+The base port used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`; this refresh moves
+the ABI header to v0.6.3, which adds the opcodes and capability words the QUAD / coherent-I/Q
+work runs through — `CP_OP_DEMOD_QUAD` (6), `CP_OP_MRC4_IQ_15M` (8), `CP_OP_IQ_30M_PAIR` (9),
+the caps2 `QUAD` / caps3 `CIQ2` feature words, the `ODJI_CAP_BW5_V2` / `PA_PREARM` / `QUAD` /
+`IQ_MRC` / `IQ_PAIR` bits, the `ODJI_TUNE_*` a1 flags and `CP_FLG_QUAD_MRC`. This is the ABI the
+`n3_mrc4_iq` kernel (#273) is invoked through. The file was verified byte-identical to the v0.6.3
+blob (`git hash-object` = the API blob sha `32d07a07…`).
 
 ## What it is
 
@@ -31,6 +36,12 @@ anti-aliased B/W 360-MRC + click blank), `CP_OP_DEMOD_30M` (30.72 MSPS one-anten
 discriminator to 15.36 MSPS**) and `CP_OP_RESET_STATE` — together with the capability bits the
 CP reports (`ODJI_CAP_BW5`, `ODJI_CAP_DCFIT`, `ODJI_CAP_GAIN_V2`) and the job flags
 (`CP_FLG_DUAL_MRC`, `CP_FLG_DUP2`, `CP_FLG_IF_FILTER`, `CP_FLG_CLICK_BLANK`, `CP_FLG_SEED_DC`).
+v0.6.3 extends the same ABI with the QUAD / coherent-I/Q work: `CP_OP_DEMOD_QUAD` (6, 4-antenna
+i8x4 differential MRC), `CP_OP_MRC4_IQ_15M` (8, coherent 4-ant MRC → 15.36 MSPS int8 I/Q — the
+kernel #273 vendors), `CP_OP_IQ_30M_PAIR` (9, one-antenna 30.72 MSPS pair-averaged I/Q), the
+caps2 `QUAD` / caps3 `CIQ2` feature words, the `ODJI_CAP_BW5_V2` / `PA_PREARM` / `QUAD` /
+`IQ_MRC` / `IQ_PAIR` bits, the `ODJI_TUNE_PA_PREARM` / `ODJI_TUNE_QUAD4R` a1 flags and
+`CP_FLG_QUAD_MRC`.
 The `cp_ctrl_t` control block is the shared contract: CP-owned status and live silicon telemetry
 (`0x00..0x4f`), the AP-owned request block (`0x50..0x7f`), and the AP-owned DC segments
 (`0x80..`, the AP fits the DC with a circle fit ported from djAI and splits the job where it
@@ -65,8 +76,9 @@ so the test pins the contract the two sides agree on:
 
 - the **ABI constants** keep the values the OpenN3Display hook and daemon were built against
   (the CP hook load / idle patch addresses and words, the control-block address, the `CPH1` /
-  `CRDY` magics, the job opcodes in order, the `C30M` capability word, the `ODJI_CAP_*`
-  capability bits and the `CP_FLG_*` job flags);
+  `CRDY` magics, the job opcodes in order — including the v0.6.3 QUAD / coherent-I/Q ops 6/8/9
+  and the `QUAD` / `CIQ2` capability words, the `ODJI_CAP_*` capability bits and the `CP_FLG_*`
+  job flags, `CP_FLG_QUAD_MRC` included);
 - the **control-block layout** the header's `_Static_assert` already fixes at compile time is
   re-checked at run time (`offsetof` for `done_seq` 0x1c, `magic` 0x50, `n_seg` 0x80, `seg`
   0x88, and the block inside its 4 KiB page), so a future edit that moves a field fails this

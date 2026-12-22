@@ -35,15 +35,40 @@
 #define CP_OP_RESET_STATE   4u  /* Reset CP continuous discriminator / IF / DC state               */
 #define CP_OP_DEMOD_30M     5u  /* 30.72 MSPS 1-antenna ring, lag-2 discriminator to 15.36 MSPS.
                                  * n_samps counts 15.36 MSPS outputs (16 ring bytes each)          */
+#define CP_OP_DEMOD_QUAD    6u  /* 15.36 MSPS 4-antenna i8x4 (bytes 0..7 of 16 B/sample) diff. MRC */
+#define CP_OP_DEMOD_30M_QUAD 7u /* reserved: the AP refuses QUAD at bw=5 (L1C runs 2 chains there)  */
+#define CP_OP_MRC4_IQ_15M   8u  /* 15.36 MSPS 4-ant i8x4 -> coherent MRC -> 15.36 MSPS int8 I/Q (2 B/samp) */
+#define CP_OP_IQ_30M_PAIR   9u  /* 30.72 MSPS 1-antenna int16 ring (8 B a slot, word 0 = I | Q << 16) -> DC
+                                 * per AP chord-fit segment, [1,1]/2 pair average -> 15.36 MSPS int8 I/Q
+                                 * (2 B a sample). n_samps counts outputs (16 ring bytes each); CP mode 8 */
+#define CP_OP_MRC4_IQ_30M   CP_OP_IQ_30M_PAIR   /* old name; 4-antenna QUAD does not run at 20 MHz */
 
-/* Feature word: the CP hook sets bench[CP_CAPS_WORD] before cp_ready (older hooks leave 0). */
+/* Feature words: the CP hook sets bench[CP_CAPS*_WORD] before cp_ready. */
 #define CP_CAPS_WORD        7u
 #define CP_CAPS_30M         0x4d303343u   /* 'C30M' - CP_OP_DEMOD_30M present */
+#define CP_CAPS2_WORD       6u
+#define CP_CAPS_QUAD        0x44415551u   /* 'QUAD' - CP_OP_DEMOD_QUAD (i8x4, 16 B/sample) present */
+#define CP_CAPS3_WORD       5u
+#define CP_CAPS_IQ_MRC      0x32514943u   /* 'CIQ2' - CP_OP_MRC4_IQ_15M (coherent 4-ant I/Q, 10 MHz) and
+                                           * CP_OP_IQ_30M_PAIR (1-ant I/Q, 20 MHz) present. A CP hook that reports
+                                           * the old 'CIQM' (0x4d514943) has a 4-antenna op 9: it gets no I/Q */
 
 /* CMD_PING status bits from the AP hook (older hooks answer 0). */
 #define ODJI_CAP_BW5        (1u << 0)     /* 20 MHz: separate ring, rate check, 30.72 -> 15.36 MSPS */
 #define ODJI_CAP_DCFIT      (1u << 1)     /* FM flag 16384 is the chord fit of s2_dcf.h, which keeps V-sync intact */
 #define ODJI_CAP_GAIN_V2    (1u << 2)     /* CMD_IQ_FIELD_FM takes a gain in a2 (n3_gain_map.h) */
+#define ODJI_CAP_BW5_V2     (1u << 3)     /* FM flag 0x10000: opt-in 20 MHz read-loop rules (s2_bw5_v2.h) */
+#define ODJI_CAP_PA_PREARM  (1u << 4)     /* CMD_TUNE_5G a1 ODJI_TUNE_PA_PREARM: arm the DUAL path alignment first */
+#define ODJI_CAP_QUAD       (1u << 5)     /* 4-antenna i8x4 QuadFusion (mask 0x0f, CP_OP_DEMOD_QUAD) */
+#define ODJI_CAP_IQ_MRC     (1u << 6)     /* FM flag 0x20000: 8-bit I/Q over USB3 from the CP: 10 MHz QUAD as
+                                           * coherent 4-ant MRC (and 20 MHz with ODJI_CAP_IQ_PAIR) */
+#define ODJI_CAP_IQ_PAIR    (1u << 7)     /* set with ODJI_CAP_IQ_MRC: FM flag 0x20000 also runs one antenna at
+                                           * 20 MHz (CP_OP_IQ_30M_PAIR). Hooks with only bit 6 refuse that */
+
+/* CMD_TUNE_5G a1 flags (older hooks ignore a1; the host sends a flag only to a hook that reports its cap). */
+#define ODJI_TUNE_PA_PREARM (1u << 0)     /* exp_pa_prearm: path_align_arm() before the tune (DUAL, 10 MHz) */
+#define ODJI_TUNE_QUAD4R    (1u << 1)     /* QUAD at 10 MHz: 4R request word 0x7124fff4 = 1 for this tune (else 0);
+                                           * L1C maps all 4 RX chains at the switch (n3_lk_load.h stub) */
 
 /* Job flags (bitmask) */
 #define CP_FLG_DUAL_MRC     (1u << 0)  /* 2-antenna instantaneous 360-deg coherent MRC (ANT2+ANT3) */
@@ -53,6 +78,7 @@
 #define CP_FLG_CLICK_BLANK  (1u << 4)  /* Envelope-gated FM click blanker                          */
 #define CP_FLG_GAIN_2X      (1u << 5)  /* Reserved                                                 */
 #define CP_FLG_SEED_DC      (1u << 6)  /* Cold-seed I/Q DC + envelope from first 128 samples       */
+#define CP_FLG_QUAD_MRC     (1u << 7)  /* 4-antenna i8x4 differential MRC (RX0+RX1+ANT2+ANT3)      */
 
 #define CP_MAX_SEG          40u        /* DC segments per job: 8192 samples / 512 + step cuts       */
 
