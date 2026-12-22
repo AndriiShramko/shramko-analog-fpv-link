@@ -247,7 +247,7 @@ void cvbs_line_load(cvbs_t *d, const cvbs_view_t *v, int64_t lam, cvbs_scr_t *sc
     cvbs_aline_t *a = &d->al[lam & (NAL - 1)];
     if (a->lam == lam) return;
     a->lam = lam;
-    a->ok = a->dead = 0;
+    a->ok = a->dead = a->bbad = 0;
     const cvbs_std_t *S = d->std;
     const double pp = d->pp;
     const double pos0 = cvbs_gt(d, lam) + S->act_us0 * d->spu + (0.5 - PXO) * pp, pend = pos0 + (PX_N - 1) * pp;
@@ -394,7 +394,38 @@ static inline float cosang(float ar, float ai, float br, float bi)
  * EMA over lines against burst noise, but the burst also steps (the camera's line timing jumps across a hole and
  * wanders, by up to ~1 sample = 84 deg NTSC): a burst > 30 deg off the reference whose next two lines agree with
  * it is a step, taken at once (an EMA would smear it into a fading hue streak); off alone, an outlier, skipped.
- * After 8 skipped in a row, plain EMA again, so a burst that turned to noise still reaches the colour killer. */
+ * After 8 skipped in a row, plain EMA again, so a burst that turned to noise still reaches the colour killer.
+ * A lone outlier (the line before was taken, the next one agrees with the reference) is a line whose timing was hit,
+ * by the Sparrow2 RFIC DC update every 1.000 ms landing on its H sync and burst: its chroma is turned like its burst.
+ * That line is drawn without colour and left out of its neighbours' comb (bbad), or it and both comb neighbours turn
+ * into full-width green / magenta stripes. */
+/* lone burst outlier at lam against the reference as it stands: off by > 30 deg, the line before and (if loaded)
+ * the line after within 30 deg of it. Only while steps are told from chance (clear burst or AGREE_STEP), and only a
+ * burst of its usual size: a line hit in timing keeps it, while a line without a burst or one in the noise does not. */
+static int lone_outlier(const cvbs_t *d, int64_t lam, float br, float bi, int prev_ok)
+{
+    const cvbs_aline_t *a = slot(d, lam);
+    float r, i, s;
+    if (!a || !(d->ref_mag > 2.6f * d->porch_amp || d->agree > AGREE_STEP)) return 0;
+    const float rm = m_sqrtf(d->ref_re * d->ref_re + d->ref_im * d->ref_im);
+    const float bmag = m_sqrtf(a->bre * a->bre + a->bim * a->bim);
+    if (bmag < 0.7f * d->ref_mag || bmag > 1.4f * d->ref_mag || rm <= 0.05f * bmag ||
+        cosang(br, bi, d->ref_re, d->ref_im) >= 0.866f)
+        return 0;
+    if (prev_ok < 0) prev_ok = burst_axis(d, lam - 1, &r, &i, &s) && cosang(r, i, d->ref_re, d->ref_im) > 0.866f;
+    if (!prev_ok) return 0;
+    return !burst_axis(d, lam + 1, &r, &i, &s) || cosang(r, i, d->ref_re, d->ref_im) > 0.866f;
+}
+
+/* The comb look-ahead lines after a strip are rendered as neighbours before their own row's burst is taken (next
+ * strip): flag them now against the reference at the strip's end. Their own row decides again (it may be a step). */
+void cvbs_line_flag_ahead(cvbs_t *d, int64_t lam)
+{
+    float br, bi, sw;
+    if (!burst_axis(d, lam, &br, &bi, &sw)) return;
+    d->al[lam & (NAL - 1)].bbad = lone_outlier(d, lam, br, bi, -1);
+}
+
 void cvbs_line_chroma_ref(cvbs_t *d, int64_t lam, cvbs_rowc_t *rc)
 {
     const cvbs_std_t *S = d->std;
@@ -425,7 +456,7 @@ void cvbs_line_chroma_ref(cvbs_t *d, int64_t lam, cvbs_rowc_t *rc)
         /* Noisy bursts: no steps, and an average over more lines, or the hue changes from line to line. */
         const int clear = d->ref_mag > 2.6f * d->porch_amp;
         const float k = clear ? 0.15f : clampf(0.03f + (d->agree - 0.6f) * (0.12f / 0.35f), 0.03f, 0.15f);
-        int ema = 1;
+        int ema = 1, bbad = 0;
         if ((clear || d->agree > AGREE_STEP) && rm > 0.05f * bmag && cosang(br, bi, d->ref_re, d->ref_im) < 0.866f && d->burst_rej < 8) {
             float r1, i1, r2, i2, s1, s2;
             ema = 0;
@@ -435,6 +466,7 @@ void cvbs_line_chroma_ref(cvbs_t *d, int64_t lam, cvbs_rowc_t *rc)
                 d->ref_re = sr * m; d->ref_im = si * m;          /* step: new direction, same magnitude */
                 d->burst_rej = 0;
             } else {
+                bbad = lone_outlier(d, lam, br, bi, d->burst_rej == 0);   /* the line before taken, the next agrees */
                 d->burst_rej++;
             }
         }
@@ -443,6 +475,7 @@ void cvbs_line_chroma_ref(cvbs_t *d, int64_t lam, cvbs_rowc_t *rc)
             d->ref_im += (bi - d->ref_im) * k;
             d->burst_rej = 0;
         }
+        d->al[lam & (NAL - 1)].bbad = bbad;
         d->ref_mag = 0.85f * d->ref_mag + 0.15f * bmag;
         d->porch_amp = 0.85f * d->porch_amp + 0.15f * a->porch_amp;
     }
@@ -465,9 +498,9 @@ void cvbs_line_chroma_ref(cvbs_t *d, int64_t lam, cvbs_rowc_t *rc)
     rc->rim = d->ref_im / rmag;
     float g = (float)S->burst_amp * span / rmag;
     if (g > 4.0f) g = 4.0f;
-    g *= (float)(d->cfg.sat_pct > 0 ? d->cfg.sat_pct : 60) * 0.01f;   /* standard level looks garish on FPV cameras */
+    g *= (float)(d->cfg.sat_pct > 0 ? d->cfg.sat_pct : 100) * 0.01f;  /* 0 = the standard (burst-referenced) level */
     if (S->id != CVBS_PAL && d->cfg.ntsc_vsign < 0) sw = -1.0f;
-    rc->gu = -2.0f * g / span;
+    rc->gu = a->bbad ? 0.0f : -2.0f * g / span;
     rc->gv = rc->gu * sw;
 }
 
@@ -476,7 +509,9 @@ void cvbs_line_chroma_ref(cvbs_t *d, int64_t lam, cvbs_rowc_t *rc)
  * before the comb, on the lines the comb loads anyway (no latency): per pixel the line differences to the comb
  * neighbours with the subcarrier notched out (N = 1 - the chroma band-pass, so chroma is no outlier), fu = N(s - u)
  * and fd = N(s - w). An outlier: both of one sign, both > DSP_MIN of the span, within DSP_AGREE of each other (the
- * lines above and below agree), over a run of >= DSP_RUN px. Never touched (OSD protection):
+ * lines above and below agree), over a run of >= DSP_RUN px. PAL (comb_d = 2) also needs the line to differ the same
+ * way (sign, > DSP_MIN) from its immediate neighbours lam +- 1, so a moving 2- or 3-row bar is no streak; either
+ * of them not loaded: nothing is flagged. Never touched (OSD protection):
  *  - pixels whose last same-parity field shows the same outlier there (+-2 px): OSD is static, FM dashes move;
  *  - bright stroke pixels (>= DSP_OSD_HI) with a dark outline (<= DSP_OSD_LO) above or below within +-3 px, +-2 px
  *    around them (the n3_scale_yuv.h stroke guard): a MAX7456 glyph's one-line bar on its first field.
@@ -515,13 +550,32 @@ int cvbs_despike_line(const cvbs_t *d, int64_t lam, float blank, int color, cons
 #define DSP_D(a, j) (s[j] - a[j])
 #define DSP_N(a, j) (DSP_D(a, j) - (b0 * DSP_D(a, j) + b1 * (DSP_D(a, (j) - 1) + DSP_D(a, (j) + 1)) + \
                                     b2 * (DSP_D(a, (j) - 2) + DSP_D(a, (j) + 2))))
-    for (int j = j0; j < j1; j++) {
-        const float fu = DSP_N(u, j), fd = DSP_N(w, j);
-        int8_t f = 0;
-        if ((fu > 0.0f) == (fd > 0.0f) && m_fabsf(fu) > tmin && m_fabsf(fd) > tmin && m_fabsf(fu - fd) < tag)
-            f = fu > 0.0f ? 1 : -1;
-        fl[j] = f;
-        any |= f;
+    if (cd == 1) {                                          /* NTSC: the comb neighbours are the immediate ones */
+        for (int j = j0; j < j1; j++) {
+            const float fu = DSP_N(u, j), fd = DSP_N(w, j);
+            int8_t f = 0;
+            if ((fu > 0.0f) == (fd > 0.0f) && m_fabsf(fu) > tmin && m_fabsf(fd) > tmin && m_fabsf(fu - fd) < tag)
+                f = fu > 0.0f ? 1 : -1;
+            fl[j] = f;
+            any |= f;
+        }
+    } else {
+        /* PAL (comb_d = 2): a 2- or 3-row bar also differs from lam +- 2. A one-line dash differs from lam +- 1 as
+         * well, with the same sign; a bar matches one of them. Either immediate neighbour missing: no flags. */
+        const cvbs_aline_t *pa = &d->al[(lam - 1) & (NAL - 1)], *na = &d->al[(lam + 1) & (NAL - 1)];
+        if (!(pa->lam == lam - 1 && pa->ok && na->lam == lam + 1 && na->ok)) return 0;
+        const float *p1 = pa->px, *n1 = na->px;
+        for (int j = j0; j < j1; j++) {
+            const float fu = DSP_N(u, j), fd = DSP_N(w, j);
+            int8_t f = 0;
+            if ((fu > 0.0f) == (fd > 0.0f) && m_fabsf(fu) > tmin && m_fabsf(fd) > tmin && m_fabsf(fu - fd) < tag) {
+                const float gu = DSP_N(p1, j), gd = DSP_N(n1, j);
+                if ((gu > 0.0f) == (fu > 0.0f) && (gd > 0.0f) == (fu > 0.0f) && m_fabsf(gu) > tmin && m_fabsf(gd) > tmin)
+                    f = fu > 0.0f ? 1 : -1;
+            }
+            fl[j] = f;
+            any |= f;
+        }
     }
 #undef DSP_N
 #undef DSP_D

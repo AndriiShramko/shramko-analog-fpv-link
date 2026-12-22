@@ -2,7 +2,7 @@
 """Host contract for the vendored OpenN3Display CVBS decoder (demod/dsp/cvbs/, PR #242).
 
 The decoder and its tests are carried UNMODIFIED from OpenN3Display (GPL-3.0-or-later, pin
-v0.6.1). This harness builds the three upstream C tests with zig cc -- the x86 scalar fallback,
+v0.6.3). This harness builds the three upstream C tests with zig cc -- the x86 scalar fallback,
 exactly the build demod/dsp/cvbs/README.md documents -- and runs them, so the contract is checked
 under the repo's pytest runner (the C tests were previously a manual zig cc step):
 
@@ -14,18 +14,21 @@ The three binaries are decoder-bound (each run decodes a batch of synthetic stre
 module fixture builds and runs them CONCURRENTLY -- on a many-core host the wall time is the
 slowest single test, not the sum.
 
-test_cvbs_quality is built with -DN3_NO_GOLDEN on purpose. Its static golden hashes were made with
-gcc -O3 x86-64 and cases 1..10 use libm Box-Muller noise whose 1-ULP rounding differs between the
-Windows UCRT / Linux glibc / zig libcs (the test's own header says so, and on non-Windows it only
-golden-checks the noiseless case 0 anyway). Case 0 is noiseless and byte-identical to the 2fa8927
-golden on any compiler -- that is the cross-platform proof that the v0.6.x weak_adapt / chroma_smooth
-filters stay opt-in and the default output did not drift from the pin. The in-binary experiment
-invariance (the opt-in flags must not change the default output) is still checked with N3_NO_GOLDEN.
+test_cvbs_quality carries the v0.6.3 golden hashes, which the test's own header says hold on any
+compiler that does not contract FMA (its generator uses the decoder's libm-free cvbs_math.h). zig
+cc's default native target enables FMA on AVX2 hosts, which moves the noisy cases and even the
+field count, so on x86_64 Windows/Linux the harness builds that one test with the matching
+baseline target (-target x86_64-windows-gnu / x86_64-linux-gnu): the golden check then runs
+deterministically -- all 11 cases on Windows, the noiseless case 0 on other x86_64 (the test's own
+platform gate). Elsewhere (macOS, aarch64) the golden block is not compiled or untested, so the
+test keeps -DN3_NO_GOLDEN: the in-binary experiment invariance (the opt-in flags must not change
+the default output) and the quality bench still run there.
 """
 
 from __future__ import annotations
 
 import os
+import platform
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -43,6 +46,21 @@ _SYNC = "cvbs_sync.c"
 
 def _src(names):
     return [os.path.join(CVBS, n) for n in names]
+
+
+def _quality_extra():
+    """Build flags for test_cvbs_quality: the baseline x86_64 target on x86_64 Windows/Linux so the
+    golden-hash check is deterministic (the goldens were made with gcc -O3 x86-64 baseline and the
+    test's header says they hold without FMA contraction; zig cc's native target enables FMA on
+    AVX2 hosts, which moves the noisy cases). Elsewhere keep -DN3_NO_GOLDEN (the golden block is
+    not compiled on aarch64; on macOS the baseline target is untested) -- the in-binary opt-in
+    invariance and the quality bench still run."""
+    if platform.machine().lower() in ("amd64", "x86_64"):
+        if sys.platform == "win32":
+            return ("-target", "x86_64-windows-gnu")
+        if sys.platform.startswith("linux"):
+            return ("-target", "x86_64-linux-gnu")
+    return ("-DN3_NO_GOLDEN",)
 
 
 def _build_and_run(build_dir, name, entry, decoder, opt, extra=()):
@@ -65,7 +83,7 @@ def cvbs_contract(tmp_path_factory):
     jobs = {
         "cvbs":    (os.path.join(CVBS, "test_cvbs.c"),         (_SYNC,) + _DECODER, "-O2", ()),
         "weak":    (os.path.join(CVBS, "test_cvbs_weak.c"),    _DECODER,            "-O3", ()),
-        "quality": (os.path.join(CVBS, "test_cvbs_quality.c"), (_SYNC,) + _DECODER, "-O3", ("-DN3_NO_GOLDEN",)),
+        "quality": (os.path.join(CVBS, "test_cvbs_quality.c"), (_SYNC,) + _DECODER, "-O3", _quality_extra()),
     }
     results = {}
     with ThreadPoolExecutor(max_workers=len(jobs)) as ex:
