@@ -32,6 +32,7 @@ for the Sparrow2 CP hook, and it is the piece the N3 low-latency pipeline needs.
 | `n3_mrc4_iq.h` | the kernel: fixed-point coherent 4-antenna MRC (weight update + 15M/30M combine), `-nostdlib`-clean, includes only `<stdint.h>` |
 | `n3_iq_demod.h` | companion: A55 complex-baseband 6 MHz IF LPF FIR + FM discriminator + click blanker; NEON path on aarch64, scalar path elsewhere |
 | `test_n3_iq_pipeline.c` | host unit test + SNR benchmark (7 checks) — runs on x64 with no goggles |
+| `test_neon_emul.h` | host-only plain-C model of the AArch64 NEON intrinsics `n3_iq_demod.h` uses (pinned `83bb3714`, the same commit as the step-5 fast path): lets the NEON path be built and compared on x86; never included by device code |
 
 ## Run the host test (no goggles)
 
@@ -43,9 +44,15 @@ python -m ziglang cc -O2 -I demod/dsp/n3_mrc4_iq -o test_n3_iq_pipeline demod/ds
 ```
 
 On aarch64 (the Sparrow2 CP / the goggles) the NEON path is selected by `__aarch64__`
-(`n3_iq_demod.h`); OpenN3Display's `tests/test_iq_mrc.py` builds the same test twice —
-plain (scalar) and with `-DN3_IQ_NEON -include test_neon_emul.h` (NEON) — and requires
-the same digest from both.
+(`n3_iq_demod.h`). The same test can be built a second time on x86 with the NEON path
+emulated in plain C (`test_neon_emul.h`, pinned at the same `83bb3714` commit as the
+step-5 fast path) and must produce the same digest — this is what OpenN3Display's
+`tests/test_iq_mrc.py` checks on its side:
+
+```
+python -m ziglang cc -O2 -DN3_IQ_NEON -include demod/dsp/n3_mrc4_iq/test_neon_emul.h -I demod/dsp/n3_mrc4_iq -o test_n3_iq_pipeline_neon demod/dsp/n3_mrc4_iq/test_n3_iq_pipeline.c -lm
+./test_n3_iq_pipeline_neon   # ends with ALL PASS, same digest bf25f7a9 as the scalar build
+```
 
 ## What the test checks
 
