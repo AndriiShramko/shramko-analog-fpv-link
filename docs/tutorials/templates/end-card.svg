@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- End card, 3 seconds. Change the texts only; drop the music line if there is no music. Font: Inter (OFL). -->
+  <rect width="1920" height="1080" fill="#0e1116"/>
+  <text x="960" y="400" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="88" fill="#4f9cff">Shramko Analog FPV Link</text>
+  <text x="960" y="480" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="40" fill="#e6eaf0">github.com/AndriiShramko/shramko-analog-fpv-link</text>
+  <text x="960" y="600" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="48" fill="#e6eaf0">Tutorial by Your Name</text>
+  <text x="960" y="670" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="36" fill="#9aa4b2">License: CC BY 4.0</text>
+  <text x="960" y="730" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="32" fill="#9aa4b2">Music: Title by Artist, CC BY 4.0</text>
+  <text x="960" y="980" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="400" font-size="26" fill="#9aa4b2">Independent, open-source and unofficial; not made or endorsed by DJI</text>
+</svg>

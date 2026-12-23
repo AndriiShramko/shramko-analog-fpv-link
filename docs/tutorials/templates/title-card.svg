@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Title card, 2 seconds. Change the three texts only. Font: Inter (OFL). -->
+  <rect width="1920" height="1080" fill="#0e1116"/>
+  <text x="140" y="190" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="44" fill="#4f9cff">Shramko Analog FPV Link</text>
+  <text x="140" y="560" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="76" fill="#e6eaf0">Find your drone: search the band</text>
+  <text x="140" y="650" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="44" fill="#9aa4b2">Shramko Analog FPV Link 0.6.0 · DJI Goggles 3</text>
+  <rect x="140" y="700" width="160" height="8" fill="#4f9cff"/>
+</svg>

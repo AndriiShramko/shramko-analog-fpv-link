@@ -90,7 +90,7 @@ except subprocess.TimeoutExpired: sys.exit(124)
 except FileNotFoundError: sys.exit(127)
 ' "$secs" "$@"; }
 sha256_tool() { # portable sha256sum: GNU sha256sum, shasum -a 256, BSD/macOS sha256sum (-c -), or Python hashlib
-  if command -v sha256sum > /dev/null 2>&1 && sha256sum --version > /dev/null 2>&1; then
+  if command -v sha256sum > /dev/null 2>&1 && sha256sum --version 2> /dev/null | grep -qi 'GNU coreutils'; then
     sha256sum "$@"; return $?; fi
   if command -v shasum > /dev/null 2>&1 && shasum --version > /dev/null 2>&1; then
     shasum -a 256 "$@"; return $?; fi
