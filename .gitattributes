@@ -1,0 +1,3 @@
+# lut.bin is the 4096-byte lag-2 discriminator table extracted from s2_cp_hook_n3.c
+# (a data table, not a firmware dump); keep it byte-exact, never CRLF-converted.
+demod/dsp/n3_lag2/lut.bin binary
