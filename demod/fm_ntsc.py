@@ -620,13 +620,22 @@ def main(argv=None):
     ap.add_argument("--fs-auto", action="store_true", help="detect the sample rate (default: hint 15.36 MS/s)")
     args = ap.parse_args(argv)
 
+    if len(args.files) % 2:
+        ap.error(f"missing format for {args.files[-1]!r}: expected single or pair")
+    for path, fmt in zip(args.files[::2], args.files[1::2]):
+        if fmt not in ("single", "pair"):
+            ap.error(f"invalid format {fmt!r} for {path!r}: expected single or pair")
+
     lane = {"0": 0, "1": 1, "mrc": LANE_MRC, "div": LANE_DIV}[args.lane]
     fs_hint = 0 if args.fs_auto else 15360000
     st = SnapDecoder()
     for i in range(0, len(args.files), 2):
         path, fmt = args.files[i], args.files[i + 1]
         stride = 4 if fmt == "pair" else 2
-        iq = _read_iq(path)
+        try:
+            iq = _read_iq(path)
+        except OSError as exc:
+            ap.error(f"cannot read input file {path!r}: {exc.strerror}")
         nb = iq.nbytes
         steps = nb // (2 * stride)
         st.decode_i16(iq, steps, stride, lane if stride == 4 else 0, fs_hint)
