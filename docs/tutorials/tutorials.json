@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "about": "Video tutorials for the ? icons of Shramko Analog FPV Link: its panel in Shramko Goggles Link and the analog menus in DJI Goggles 3. One entry in 'videos' per published video; no video files in this repository.",
+  "style": "docs/tutorials/STYLE.md",
+  "prompts": "docs/tutorials/PROMPT.md",
+  "license": "CC-BY-4.0",
+  "allowed_hosts": ["www.youtube.com", "youtu.be", "vimeo.com"],
+  "url_patterns": ["^https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}$", "^https://youtu\\.be/[A-Za-z0-9_-]{11}$", "^https://vimeo\\.com/[0-9]{6,12}$"],
+  "related": "https://github.com/AndriiShramko/shramko-goggles-link/blob/main/docs/tutorials/tutorials.json",
+  "topics": [
+    {"id": "start.prepare-drone", "where": "docs/pilots/PREPARE-YOUR-DRONE.md", "title": "Before you start: set up your analog drone", "length_s": 90, "level": "medium", "state": "released", "needs": "an analog FPV drone, Betaflight or the VTX button"},
+    {"id": "panel.check", "where": "Shramko Goggles Link → Analog FPV in your goggles → Check my goggles", "title": "Check if your goggles can run analog", "length_s": 45, "level": "light", "state": "released", "needs": "DJI Goggles 3, Windows PC"},
+    {"id": "panel.try", "where": "Analog FPV in your goggles → Start analog", "title": "Try analog without installing it", "length_s": 75, "level": "light", "state": "released", "needs": "DJI Goggles 3, Windows PC"},
+    {"id": "panel.install", "where": "Analog FPV in your goggles → Install; Start ANALOG when the goggles switch on: On / Off", "title": "Install analog and start it at power-on", "length_s": 75, "level": "medium", "state": "released", "needs": "DJI Goggles 3, Windows PC"},
+    {"id": "goggles.switch-analog", "where": "On the goggles: Status → Switch → ANALOG", "title": "Switch the goggles to ANALOG and back to digital", "length_s": 45, "level": "light", "state": "released", "needs": "DJI Goggles 3 with analog started"},
+    {"id": "goggles.search", "where": "On the goggles: Band and channel → Search; quick bar → Search", "title": "Find your drone: search the band", "length_s": 60, "level": "light", "state": "released", "needs": "DJI Goggles 3 with analog, an analog drone"},
+    {"id": "goggles.switch-drones", "where": "On the goggles: quick bar; Band and channel → All channels", "title": "Switch between drones in the air", "length_s": 60, "level": "medium", "state": "released", "needs": "DJI Goggles 3 with analog, two analog drones on different channels"},
+    {"id": "goggles.picture", "where": "On the goggles: More → tinkerglass → Mods → Analog FPV → Picture shape, Bandwidth", "title": "Picture shape and bandwidth", "length_s": 60, "level": "light", "state": "released", "needs": "DJI Goggles 3 with analog, an analog drone"},
+    {"id": "goggles.hud", "where": "On the goggles: Analog FPV → Reception HUD, HUD position, HUD size", "title": "The reception HUD: on, off, where and how big", "length_s": 45, "level": "light", "state": "released", "needs": "DJI Goggles 3 with analog"},
+    {"id": "goggles.weak-signal", "where": "On the goggles: Analog FPV → Antennas and the filters", "title": "A weak or noisy picture: antennas and filters", "length_s": 90, "level": "medium", "state": "released", "needs": "DJI Goggles 3 with analog, an analog drone"},
+    {"id": "goggles.console", "where": "On the goggles: More → tinkerglass", "title": "The tinkerglass console and its display options", "length_s": 60, "level": "light", "state": "released", "needs": "DJI Goggles 3 with analog installed"},
+    {"id": "goggles.hotspot", "where": "On the goggles: More → tinkerglass → Mods → Network → Mode: hotspot", "title": "Make the goggles a Wi-Fi hotspot", "length_s": 75, "level": "medium", "state": "held", "note": "waits until the panel recommends a version with Screen Cast (v0.6.1-alpha is held back for a check)", "needs": "DJI Goggles 3 with Analog FPV Link v0.6.1-alpha or later"},
+    {"id": "goggles.join-wifi", "where": "On the goggles: More → tinkerglass → Mods → Network → Mode: join", "title": "Join your Wi-Fi network from the goggles", "length_s": 75, "level": "medium", "state": "held", "note": "waits until the panel recommends a version with Screen Cast (v0.6.1-alpha is held back for a check)", "needs": "DJI Goggles 3 with v0.6.1-alpha or later, a Wi-Fi network"},
+    {"id": "goggles.screencast-wifi", "where": "On the goggles: More → tinkerglass → Mods → Screen Cast; on the PC: tinkerglass' screencast tool", "title": "Stream the goggles' screen to a PC over Wi-Fi", "length_s": 90, "level": "medium", "state": "held", "note": "waits until the panel recommends a version with Screen Cast (v0.6.1-alpha is held back for a check)", "needs": "DJI Goggles 3 with v0.6.1-alpha or later, a PC on the same network"},
+    {"id": "goggles.screencast-usb", "where": "On the goggles: More → tinkerglass → Mods → Screen Cast; power off and on; USB to the PC", "title": "Stream the goggles' screen to a PC over USB", "length_s": 90, "level": "medium", "state": "held", "note": "waits until the panel recommends a version with Screen Cast (v0.6.1-alpha is held back for a check)", "needs": "DJI Goggles 3 with v0.6.1-alpha or later, Windows PC"},
+    {"id": "panel.pause", "where": "Shramko Goggles Link → Home → Start → Pause Analog FPV?", "title": "Use the PC screen while analog is installed", "length_s": 60, "level": "light", "state": "released", "needs": "DJI Goggles 3 with analog installed, Windows PC"},
+    {"id": "panel.update", "where": "Analog FPV in your goggles → Update to …", "title": "Update analog to a new version", "length_s": 60, "level": "light", "state": "released", "needs": "DJI Goggles 3 with an older analog installed"},
+    {"id": "panel.remove", "where": "Analog FPV in your goggles → Stop analog, Remove, Clean up", "title": "Stop, remove and clean up analog", "length_s": 75, "level": "light", "state": "released", "needs": "DJI Goggles 3 with analog, Windows PC"},
+    {"id": "panel.report", "where": "Analog FPV in your goggles → Send what I saw, Tell us your firmware", "title": "Tell us what you saw", "length_s": 45, "level": "light", "state": "released", "needs": "Windows PC"},
+    {"id": "overview", "where": "the whole of Analog FPV Link", "title": "All of Shramko Analog FPV Link in three minutes", "length_s": 180, "level": "medium", "state": "released", "needs": "DJI Goggles 3, an analog drone; best after the first lessons exist"}
+  ],
+  "videos": []
+}

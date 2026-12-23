@@ -122,16 +122,15 @@ def main(argv=None):
         doc = dict(src, type=cl.TYPE, contract=cl.CONTRACT, serial=serial,
                    published=a.published or time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
         cl.validate(doc)
-        for fw in doc['firmwares']:
-            for v in fw['versions']:
-                if v['status'] == 'withdrawn':
-                    print('%s %s: withdrawn, zip not checked' % (fw['name'], v['version']))
-                    continue
-                name = v['zip_url'].rsplit('/', 1)[1]
-                data = (Path(a.zips) / name).read_bytes() if a.zips else fetch(v['zip_url'], v['zip_size'])
-                cl.check_zip(data, v)
-                print('%s %s %s: zip %d bytes, sha256 and entry %s OK' % (fw['name'], v['version'], v['status'],
-                                                                         len(data), v['entry']['path']))
+        for label, v in cl.all_versions(doc):
+            if v['status'] == 'withdrawn':
+                print('%s %s: withdrawn, zip not checked' % (label, v['version']))
+                continue
+            name = v['zip_url'].rsplit('/', 1)[1]
+            data = (Path(a.zips) / name).read_bytes() if a.zips else fetch(v['zip_url'], v['zip_size'])
+            cl.check_zip(data, v)
+            print('%s %s %s: zip %d bytes, sha256 and entry %s OK' % (label, v['version'], v['status'],
+                                                                     len(data), v['entry']['path']))
         body = cl.dump(doc)
         sig = key.sign(cl.DOMAIN + body)
         got, signer = cl.verify_bytes(body, sig, min_serial=serial)

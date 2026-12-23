@@ -1,6 +1,7 @@
 # Third-party projects
 
-No third-party source tree is vendored into this repo. One piece of third-party code we carry is
+Until v0.6.0 no third-party source tree was vendored into this repo; v0.6.0 vendors the DJI Goggles N3 analog
+sources under `release/v0.6.0/models/n3/source/` (pinned below). One piece of third-party code we carry is
 [`demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch`](demod/cvbs_snap/opendji_s2_sdr_daemon_snap.patch), a patch
 against OpenDJI's MIT `sdr/s2_sdr_daemon.c`. Its context lines are OpenDJI code (MIT); the lines it adds are ours
 (AGPL-3.0-or-later). Other projects are referenced for research and (for the fallback path) as the reused base.
@@ -29,6 +30,12 @@ are ours, same licence). The patch, how it was built and the one changed file (`
 |---|---|---|
 | [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) | Base of the radio path: the Sparrow2 RAM hook, `s2_sdr_daemon` (our patch base, SHA-256 `eb331505298422e3244312c62229b6f8fa8d51c0070a510ab99747c4ce1249b5`) and the UI mods, including `mod_sdr_view`. | MIT (keep its copyright notice) |
 | [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/n3_rt_budget/`: `n3_rt_budget.h` + `test_n3_rt_budget.c` vendored unmodified -- the real-time CPU budget for the N3 decoder thread (a leaky bucket with no window edges, so a burst across a 1 s boundary is still bounded; the N3 kernel monitor kills a thread over ~950 ms/s in the real-time class), `demod/dsp/n3_rt_budget/README.md`. | GPL-3.0-or-later (pinned `v0.6.3` = `9d6d3bab559fba1118f607877ee56fcafb686256`; base port was the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/n3_freeze/`: `n3_freeze.h` + `test_n3_freeze.c` vendored unmodified -- the visible-pause (freeze) counter that names the slow part (picture file / stream / decode step), told apart from a lost signal and stream restarts (`demod/dsp/n3_freeze/README.md`). | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/dvr_mjpeg/`: `dvr_mjpeg.h` + `test_dvr_mjpeg.c` vendored unmodified -- the freestanding zero-libc MJPEG-in-AVI DVR encoder (640x360 ARGB8888 -> standard .avi, integer AAN 8x8 FDCT, Annex K JPEG tables, RIFF AVI 1.0 with idx1 seek table; "original code for AnalG3N, based on OpenDJI"), the software DVR baseline for the N3 hook/daemon path (`demod/dsp/dvr_mjpeg/README.md`). | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/n3_gain_map/`: `n3_gain_map.h` + `test_n3_gain_map.c` vendored unmodified -- the N3 receive gain map (index -> RFIC r25/r2d codes, the corrected step table) and the L1C template rewrite that makes a gain stick (the idea from analog-n3, TamairNV), the other half of the #231 gain-loop pair (`demod/dsp/n3_gain_map/README.md`). | GPL-3.0-or-later (pinned `v0.6.3` = `9d6d3bab559fba1118f607877ee56fcafb686256`; base port was the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/path_align/`: `n3_path_align.h` + `test_n3_path_align.c` vendored unmodified -- the N3 dual-antenna ring-format aligner (a mode-3 antenna moved to mode 2, taps `(0 a b c+d)`, response preserved under 0.1 dB / 1 deg), the enabler for our 8-byte combiner path on N3 dumps (`demod/dsp/path_align/README.md`). | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/n3_agc/`: `n3_agc_step.h` + `test_n3_agc_step.c` vendored unmodified -- a lock-aware per-epoch RFIC gain-loop decision on the radio's reported level, compared on the host against our `agc.c` + `fastgain.h` (`demod/dsp/n3_agc/README.md`). | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/dcf/`: `s2_dcf.h` + `test_s2_dcf.c` vendored unmodified -- a complex DC tracker by chord fit on the raw I/Q, compared on the host against our phase-domain `offset.c` (`demod/dsp/dcf/README.md`). | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
 | [AndriiShramko/shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) | Base: temporary root, USB transport, on-goggles receiver (reused for recon and the fallback bridge). | AGPL-3.0-or-later |
 | [Ammaar-Alam/goggles-bridge](https://github.com/Ammaar-Alam/goggles-bridge) | Reference: DJI USB video-input protocol research. | see repo |
 | [ggurov/dji-goggles3-display-unit](https://github.com/ggurov/dji-goggles3-display-unit) | Reference: Goggles 3 internals, `dji_sdrs_agent`, display pipeline. | no licence file: facts only (PRIOR-ART §7) |
@@ -47,6 +54,25 @@ Since v9.1 AnalG3N is GPL-3.0-or-later (yi5; files taken unmodified from OpenDJI
 `demod/dsp/chroma/chroma.py` (`phase_ref_robust`, `acc_gain`) and `demod/cvbs_snap/tools/despiker_trial.py`
 re-implement ideas from AnalG3N v9.1 (commit `2365b05`, the copy we read) and v9.2.0 `sdr/fm_cvbs_demod.c`, with
 credit in the files. No AnalG3N file is copied; GPL-3.0 code may be combined with ours under AGPL-3.0 section 13.
+
+## v0.6.0 DJI Goggles N3 module (Try (RAM) + pause/resume; permanent not shipped)
+
+The N3 analog payload is ported from published open source and vendored as **text sources only** under
+`release/v0.6.0/models/n3/source/` (no third-party prebuilt binary, no DJI binary, no media or root-exploit
+tooling is shipped). The module ships a **volatile Try (RAM)** path plus `pause`/`resume`; it writes nothing to
+`/vendor` or `/system`, and a power-cycle restores stock DJI. **Permanent (reboot-surviving) Analog is NOT shipped
+for the N3**: no independent N3 owner has confirmed a boot install works on firmware 01.00.0900 (public reports on
+0900 show the permanent/boot path failing), so `install`/`remove`/`boot-off`/`boot-on` refuse and change nothing;
+permanent N3 is a task for owners in issue #73, and the mechanism to study lives upstream at analog-n3 (`n3boot/`) -
+no file of it is vendored here. `source/build.sh` reproduces the binaries from this source; nothing is verified on
+N3 hardware by us (issue #73). Full attribution and the kept licence texts are in
+[`release/v0.6.0/models/n3/NOTICE.md`](release/v0.6.0/models/n3/NOTICE.md).
+
+| Project | Use here | License | Pinned commit |
+|---|---|---|---|
+| [TamairNV/analog-n3](https://github.com/TamairNV/analog-n3) | Base of the N3 analog path: the FM-CVBS SDR daemon, the CVBS decoder, the Sparrow2 AP/CP hooks, `s2_usb3_ctl`, `die_probe`, the `s2_rf_switch.sh` volatile RF switch and the native "Analog FPV" UI mods (the N3 port of AnalG3N). Its permanent `/vendor` boot mechanism (`n3boot/`) is **not** vendored or used. | GPL-3.0-or-later | `9c30240c25d56816880b861e708bebcf296d3dd3` (branch `n3-port`) |
+| [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) | Sparrow2 SDR groundwork the N3 path builds on (the N3 shares the Sparrow2 radio with the Goggles 3); files taken unmodified from OpenDJI keep MIT. | MIT, (c) 2026 LAP87 | `f9c889b84ccae71b6c5e5f67df78c19d3c1a7d20` |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | **Studied only** (no code or binary shipped): N3-specific analog display/radio research, and the state of the permanent/boot path on 01.00.0900. GPL-3.0 current `main` only, **not** its PolyForm Strict v0.4.0/v0.4.1 tags. | GPL-3.0-or-later (own code; OpenDJI/djAI parts stay MIT) | `38f6c0dcd09d975707f760bfec55e35827adbafa` (branch `main`) |
 
 ## Prior art studied for the latency work (2026-12-08)
 

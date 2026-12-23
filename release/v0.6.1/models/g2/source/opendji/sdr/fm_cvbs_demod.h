@@ -1,0 +1,289 @@
+/*
+ * fm_cvbs_demod.h — Real-time Analog FPV (NTSC / PAL) FM-CVBS demodulator
+ *
+ * Designed for DJI Goggles N3 / G3 internal Sparrow2 SDR I/Q streams
+ * (15.36 MSPS @ bw_code=4 or 7.68 MSPS @ bw_code=3, int16 or int8 I/Q)
+ * running directly on the E3T ARM64 CPU with zero external dependencies.
+ *
+ * Pipeline:
+ *   1. Amplitude-independent FM discriminator: fast_atan2(I[n-1]*Q[n] - Q[n-1]*I[n],
+ *      I[n-1]*I[n] + Q[n-1]*Q[n]) — built-in hard limiter immune to multipath fading.
+ *   2. Baseband low-pass + de-emphasis filter (~4.8 MHz @ 15.36 MSPS).
+ *   3. Adaptive sync-tip (0 IRE) / peak-white (100 IRE) clamping — immune to
+ *      +/-500 kHz LO frequency offset and VTX deviation spread (3-6 MHz).
+ *   4. Flywheel H-sync PLL + integrated V-sync broad-pulse detector (auto NTSC/PAL).
+ *   5. 640-pixel active line sampler + optional quadrature chroma demodulator
+ *      with automatic color-killer under noisy long-range FPV SNR.
+ */
+
+#ifndef ODJI_FM_CVBS_DEMOD_H
+#define ODJI_FM_CVBS_DEMOD_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef ODJI_CVBS_WORKER
+int cvbs_start_worker(void);
+#endif
+
+#define CVBS_OUT_W      640
+#define CVBS_OUT_H_MAX  288   /* 240 active lines NTSC, 288 active lines PAL (single field) */
+
+/* Lines held while the field position is unknown (a capture window may start anywhere
+ * inside a field).  One 16 ms N3 window is ~251 NTSC lines and ~250 PAL lines, so 128
+ * was too small: any window whose first V-sync arrived late overflowed and discarded
+ * the whole batch.  Size for a full PAL field plus margin. */
+#define CVBS_STAGE_LINES 352
+
+typedef enum {
+    CVBS_STD_AUTO = 0,
+    CVBS_STD_NTSC = 1,   /* 525i / 59.94 Hz, 15734.26 Hz H-rate, 3.579545 MHz chroma */
+    CVBS_STD_PAL  = 2    /* 625i / 50.00 Hz, 15625.00 Hz H-rate, 4.433619 MHz chroma */
+} cvbs_std_t;
+
+typedef struct {
+    /* Configuration */
+    uint32_t sample_rate_hz;   /* e.g. 15360000 or 7680000 */
+    int      enable_color;     /* 1 = quadrature chroma + color killer, 0 = luma only */
+    int      invert_fm;        /* 0 = standard FPV (sync = lower freq), 1 = inverted */
+    cvbs_std_t force_std;      /* CVBS_STD_AUTO, NTSC, or PAL */
+
+    /* Discriminator state */
+    int32_t  prev_i;
+    int32_t  prev_q;
+    float    lpf_y;
+    float    lpf_alpha;
+    float    sync_lpf;         /* dedicated ~500 kHz sync-separator LPF (LM1881-style) */
+    float    sync_lpf_alpha;
+    float    sync_int;         /* leaky sync-pulse width integrator (noise/click immune) */
+
+    /* Alternative discriminator (D32-R2 style, ported from C5VRX): phase
+     * difference quantized to 32 sectors (pi/16 step) without atan2, plus
+     * click suppression — a step larger than any video carrier can make in
+     * one sample is held at the last good value instead of injected. */
+    int      disc_mode;        /* 0 = fast_atan2f (default), 1 = D32-R2 */
+    float    click_thr;        /* |df| above this is a click (mode 1) */
+    float    disc_prev;        /* last accepted df (click hold) */
+    int      disc_prev_ok;     /* 1 once disc_prev is valid */
+
+    /* Adaptive baseband level tracking (in discriminator radians/sample) */
+    float    sync_level;       /* tracks 0 IRE sync tip */
+    float    white_level;      /* tracks 100 IRE peak white */
+    float    level_init;
+    float    sync_thr_locked;  /* smoothed 20 IRE sync/blanking midpoint when locked */
+
+    /* Sync detector & flywheel PLL state */
+    float    nom_line_samples; /* nominal samples per line (976.21 NTSC / 983.04 PAL @ 15.36M) */
+    float    line_pos;         /* sample offset inside current line [0 .. nom_line_samples) */
+    int      in_sync;          /* currently below sync threshold */
+    int      sync_run;         /* consecutive samples below sync threshold */
+    int      hsync_locked;     /* 1 = flywheel PLL locked to H-sync phase, 0 = acquiring */
+    int      missed_hsync;     /* consecutive free-run lines without H-sync */
+    int      vsync_armed;      /* prevents re-triggering V-sync during same vertical interval */
+    int      vsync_cooldown;   /* lines until next V-sync allowed */
+    int      cur_line;         /* current line index within field */
+    int      lines_last_field; /* detected lines in previous field (for NTSC/PAL auto) */
+    cvbs_std_t detected_std;
+
+    /* Interlaced field phase, in *samples* since the last V-sync.
+     *
+     * A PAL field is 312.5 lines and an NTSC field 262.5, so a whole-line counter
+     * cannot represent the field: carrying `cur_line % 312` across a gap loses
+     * half a line per field.  The authoritative position is therefore a sample
+     * phase that a capture gap advances by the exact number of missing samples;
+     * `cur_line` is derived from it (`field_phase / nom_line_samples`), and
+     * `field_parity` says which field of the frame it belongs to.  Half-lines are
+     * the natural unit for the model: half_line = field_phase / (nom/2), 625 per
+     * PAL frame and 525 per NTSC frame. */
+    float    field_phase;      /* phase at phase_pos, in samples */
+    uint64_t phase_pos;
+    float    field_period;     /* 312.5 (PAL) / 262.5 (NTSC) * nom_line_samples */
+    int      field_parity;     /* 0 = first field of the frame, 1 = second */
+    int      gap_lines;        /* lines predicted across the last gap (telemetry) */
+
+    /* Current line scratch buffer (max 2048 samples @ 30.72 MSPS) */
+    float    line_buf[2048];
+    int      line_len;
+
+    /* Output framebuffer (ARGB8888, 640 x active_h) */
+    uint32_t fb[CVBS_OUT_W * CVBS_OUT_H_MAX];
+    int      out_h;            /* 240 for NTSC, 288 for PAL */
+
+    /* Line placement across capture-window boundaries.
+     * A window starts mid-field, so lines decoded before its first V-sync cannot be
+     * addressed by row yet.  They are staged and placed backwards from that V-sync. */
+    int      line_unplaced;    /* 1 = current line has no known row yet */
+    int      resync;           /* 1 = accept the next H-sync edge at any phase */
+    /* The first line that completes after a gap started in the middle of the
+     * previous window's signal, so its first samples are sync/blanking rather
+     * than picture.  It is dropped instead of written to a known-good row. */
+    int      skip_line;
+    int      stage_head;       /* next ring slot */
+    int      stage_n;          /* staged lines, 0 .. CVBS_STAGE_LINES */
+    int      stage_lost;       /* 1 = ring overflowed; discard the batch */
+    int      field_len_hint;   /* lines in the last complete field */
+    uint32_t stage[CVBS_STAGE_LINES * CVBS_OUT_W];
+
+    /* Precomputed per-standard / per-rate geometry.
+     * These used to be recomputed from sample_rate_hz on every sample or every
+     * line; they only change when the sample rate or the detected standard
+     * changes, so fm_cvbs_apply_std() refreshes them once. */
+    float    us_to_s;          /* sample_rate_hz * 1e-6 */
+    float    w_sc;             /* 2*pi*fsc/fs */
+    float    act_start;        /* first active-video sample, in samples */
+    float    step;             /* line_buf samples per output pixel */
+    float    sc_half_f;        /* 0.5*fs/fsc, fractional half-subcarrier */
+    int      sc_margin;
+    int      first_active;     /* first active field line (NTSC 20, PAL 24) */
+    int      bp_s0, bp_s1;     /* back-porch window */
+    int      st_s0, st_s1;     /* sync-tip window */
+    int      cb0, cb1;         /* colour-burst window */
+    int      min_hsync_s;      /* >= 2.0 us sync run */
+    int      resync_run_s;     /* >= 3.5 us after V-sync */
+    int      vsync_s;          /* >= 13.5 us broad pulse */
+    float    line_limit;       /* nom_line_samples * 1.06 flywheel limit */
+    /* Envelope tracking and the sync slice threshold follow AGC/fading, which
+     * move far slower than the sample clock.  They are refreshed every 8th
+     * sample instead of on every sample. */
+    uint32_t env_tick;
+    float    sync_thr_cur;
+    /* cos/sin of the subcarrier LO at each output pixel position.  The pixel
+     * grid (act_start + x*step) is fixed for a given standard and rate, so the
+     * two transcendental approximations are hoisted out of the per-pixel loop. */
+    float    lo_cos[CVBS_OUT_W];
+    float    lo_sin[CVBS_OUT_W];
+    /* Per-pixel sample positions for a full-length line: idx/frac for the centre
+     * sample and for the two +/-half-subcarrier comb taps.  Removes three
+     * float->int conversions and the position multiply from every pixel; a short
+     * line falls back to the clamped scalar path. */
+    int      px_idx[CVBS_OUT_W];
+    float    px_frac[CVBS_OUT_W];
+    int      px_ip[CVBS_OUT_W];
+    float    px_fpf[CVBS_OUT_W];
+    int      px_in[CVBS_OUT_W];
+    float    px_fnf[CVBS_OUT_W];
+    int      px_min_len;       /* line_len below this uses the scalar path */
+    int      px_lo_ok;         /* 1 when the first pixel is past sc_margin */
+
+    /* Colour killer state (burst power vs measured back-porch noise) */
+    float    burst_cos;        /* latched burst reference, reused while in grace */
+    float    burst_sin;
+    float    colour_noise;     /* smoothed back-porch noise power, normalised */
+    float    chroma_gain;      /* current chroma gain (telemetry) */
+    int      colour_hold;      /* consecutive usable bursts, decays on a bad line */
+    int      pal_odd;          /* PAL: V is inverted on this line (burst swung +45) */
+    /* Progressive chroma: vertical U/V averaging over 2/4 lines as the SNR
+     * drops, instead of an all-or-nothing colour gate.  Stage 0 full, 1 half
+     * (2-line), 2 quarter (4-line), 3 mono. */
+    int      chroma_stage;
+    int      chroma_hist;      /* 1 once a colour line has filled the history */
+    int      chroma_hist_idx;  /* ring slot of the current line */
+    float    u_hist[4][CVBS_OUT_W], v_hist[4][CVBS_OUT_W];
+
+    /* Telemetry / lock diagnostics */
+    uint32_t hsync_count;
+    uint32_t vsync_count;
+    uint32_t frames_completed;
+    /* Samples between the last two V-syncs.  This is the only measurement that
+     * separates 50 Hz PAL (20.00 ms) from 59.94 Hz NTSC (16.68 ms) without
+     * needing a full field in one buffer: the gap is in demod-rate samples, so
+     * PAL = 307,200 and NTSC = 256,256 at 15.36 MSPS. */
+    uint64_t sample_pos;
+    uint64_t last_vsync_pos;
+    uint32_t vsync_gap_samples;
+    /* Measured H-sync interval, averaged over many lines.  Independent of the
+     * configured geometry: PAL is 983.04 samples/line at 15.36 MSPS, NTSC
+     * 976.21 — a 0.7 % difference that needs ~1000 averaged lines to resolve.
+     * line_avg_x100 holds the mean line length * 100. */
+    uint64_t last_hsync_pos;
+    uint64_t line_sum;
+    uint32_t line_n;
+    uint32_t line_avg_x100;
+    float    sync_height_avg;  /* stable pulse height for luma recovery */
+    uint32_t vbi_blanked;      /* vertical-interval lines drawn black */
+    uint32_t interp_rows;      /* rows rebuilt from neighbours at field end */
+    /* Last field, before any standard switch. Black pixels alone are not
+     * evidence of a lost line. Account for the source of each row separately. */
+    uint16_t height_last, rows_interp, rows_held, rows_blank;
+    uint16_t black_rows, black_bands;
+    uint32_t reacquired_levels, rejected_vsync, free_wraps;
+    uint8_t  stage_blank[CVBS_STAGE_LINES];
+    uint8_t  row_blank[CVBS_OUT_H_MAX];
+    uint8_t  row_written[CVBS_OUT_H_MAX];  /* rows written in the current field */
+    /* Coverage of the field that just ended, snapshotted before row_written is
+     * cleared.  Host harnesses need it to score a field on the rows it actually
+     * produced instead of on rows that still hold the previous field. */
+    uint8_t  row_prev[CVBS_OUT_H_MAX];
+    uint16_t rows_last_field;  /* decoded picture rows only */
+    int      color_locked;
+    float    last_burst_amp;
+    float    est_snr_db;
+    uint32_t last_seq;         /* continuous-intake sequence */
+    int      seq_valid;
+    /* Samples that elapsed between two capture windows (wall-clock, converted
+     * by the caller).  A gap keeps the row known: the field phase advances by
+     * gap_samples / nom_line_samples, so a 4 ms window can be placed without
+     * waiting for a V-sync. */
+    uint32_t gap_missing_samples;
+} fm_cvbs_demod_t;
+
+/* Initialize demodulator state for a given sample rate (e.g. 15360000 or 7680000). */
+void fm_cvbs_init(fm_cvbs_demod_t *d, uint32_t sample_rate_hz, int enable_color);
+
+/* Select NTSC/PAL by hand, or return to auto-detect (CVBS_STD_AUTO). */
+void fm_cvbs_set_std(fm_cvbs_demod_t *d, cvbs_std_t std);
+
+/* Select the FM discriminator: 0 = fast_atan2f (default), 1 = D32-R2
+ * 32-sector quantized phase difference with click suppression. */
+void fm_cvbs_set_disc_mode(fm_cvbs_demod_t *d, int mode);
+
+/* Declare a discontinuity between capture windows (samples were not delivered).
+ * Lines decoded after this call are staged and placed from the next V-sync instead
+ * of being written to a guessed row.  Safe to call when already unplaced. */
+void fm_cvbs_reset_line(fm_cvbs_demod_t *d);
+
+/* Process interleaved signed 16-bit I/Q pairs (count = number of complex samples).
+ * Returns number of complete video fields finished during this call. */
+int fm_cvbs_process_i16(fm_cvbs_demod_t *d, const int16_t *iq, uint32_t count);
+
+/* Process interleaved signed 8-bit I/Q pairs (count = number of complex samples).
+ * Returns number of complete video fields finished during this call. */
+int fm_cvbs_process_i8(fm_cvbs_demod_t *d, const int8_t *iq, uint32_t count);
+
+/* Process already-demodulated FM-S8 phase bytes (count = number of samples).
+ * 127 codes == pi radians (the AP FM-S8 contract).  Skips the discriminator
+ * and feeds the same baseband/sync/colour pipeline. */
+int fm_cvbs_process_phase_i8(fm_cvbs_demod_t *d, const int8_t *phase, uint32_t count);
+
+/* Continuous intake: arbitrary-length chunks.  seq must increase by one for
+ * contiguous data; any other value declares a gap and re-locks the PLL.  The
+ * first call after init (seq_valid == 0) also re-locks. */
+/* Declare how many signal samples were lost since the previous window.  Call
+ * immediately before a push whose seq breaks contiguity.  A positive value is
+ * itself a discontinuity, so a caller that cannot produce a broken seq still
+ * gets the gap path; 0 means "no missing samples" and only takes effect when the
+ * seq also breaks (that is the plain reset). */
+void fm_cvbs_set_gap(fm_cvbs_demod_t *d, uint32_t missing_samples);
+int fm_cvbs_push_i16(fm_cvbs_demod_t *d, const int16_t *iq, uint32_t count, uint32_t seq);
+int fm_cvbs_push_i8(fm_cvbs_demod_t *d, const int8_t *iq, uint32_t count, uint32_t seq);
+int fm_cvbs_push_phase_i8(fm_cvbs_demod_t *d, const int8_t *phase, uint32_t count, uint32_t seq);
+
+/* Convenience helper: scale active field (640 x out_h) into a target 640x360 ARGB canvas. */
+void fm_cvbs_blit_640x360(const fm_cvbs_demod_t *d, uint32_t *dst_argb, int dst_stride_px);
+
+#ifdef ODJI_FM_CVBS_TEST
+/* Host-test hook: render the current line_buf as one scanline.  Not built into the daemon. */
+void fm_cvbs_decode_line_test(fm_cvbs_demod_t *d);
+/* Host-test hook: run the field-end dropout repair. */
+void fm_cvbs_finish_test(fm_cvbs_demod_t *d);
+void fm_cvbs_interp_test(fm_cvbs_demod_t *d);
+#endif
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ODJI_FM_CVBS_DEMOD_H */
