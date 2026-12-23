@@ -11,9 +11,9 @@ upstream, the same pin, the same vendoring rules.
 `sdr_shm3.h` is carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
 `device/analog-sdr/sdr/`, pinned to commit
-`2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda)
-— the same pin as #229/#231/#232/#233/#234/#235/#236/#237/#238/#239/#240. The file was verified
-byte-identical to the pinned commit (`git hash-object` = the API blob sha `92361684…`).
+`9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167` (OpenN3Display dev HEAD, 2026-12-22; GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda)
+— repinned from the series pin `2fa8927f` to dev HEAD so the prior-art matches current upstream (the only upstream change since is a documentation comment on the `ts_us` latency semantics; the ABI layout is unchanged). The file was verified
+byte-identical to the pinned commit (`git hash-object` = the API blob sha `e4bc5226…`).
 
 ## What it is
 
