@@ -119,6 +119,21 @@ relies on. Its phase-error table independently confirms the OpenN3Display offset
 DUAL-format path alignment, the two-of-four antenna calibration, the scan-slot bandwidth timing) are good, measured
 prior art for any future N3 radio-hook work — recorded here so it is not lost.
 
+## 6. The two-of-four antenna I/Q fix — where it lives (23.12 follow-up)
+
+The 23.12 eco-scan follow-through traced the section-2.3 insight — *DJI's firmware receives with two of the four and calibrates only those; the other two get noise for their I/Q correction, a mirror image as strong as the signal; the hook gives them none at all* — down to the exact code, to decide whether it is a portable improvement for our N3 path.
+
+**Where the fix is.** "The hook gives them none at all" is a block inside `pk_cal_align()` (the hook's antenna/calibration align routine): for each antenna index `i` the radio has not calibrated, it writes that antenna's calibration register to **neutral** — `L1C_CAL_MODE(i) + 0x10 = 2048u << 16` — under `#if PK_N3`, so the two uncalibrated antennas inject no mirror image.
+
+**Decisive finding (byte-safe; the repo name was resolved from the search JSON, never typed by hand).** The fix is part of the **base engine**, not an unfair-vision addition:
+
+- `tinkerglass-mod-analog` **v0.8.1** (`4c662e1`), `hook/hook.c` = **113960 bytes — exactly the size of unfair-vision's `hook/hook.c`** (they use the engine's hook as-is). That file contains `PK_N3`, `2048u << 16`, `L1C_CAL_MODE(i) + 0x10`, `mirror`, `pk_cal_align`, `antenna_pick`; the engine's other hook file `hook/cp_hook.c` (8893 bytes) contains none of these.
+- The fix is **not** in OpenN3Display (`s2_cp_hook_n3.c` / `s2_sdr_daemon_n3.c` have no `L1C_CAL`/antenna/mirror neutral step) — it is a tinkerglass-engine radio-hook mechanism, a different layer from our OpenN3Display-based N3 demod vendor series.
+
+**What this means for our repo.** The engine we bundle on `main` is **pre-v0.8.1**: `release/v0.4/source/tinkerglass-analog/hook/hook.c` (1659 lines) has the G3 `pk_cal_align` but **no `#if PK_N3` block**. The open **PR #246 re-vendors the bundle to v0.8.1**, which brings this exact fix (plus `antenna_pick`, `n3_hold`, and the rest of the v0.8.1 N3 radio hook).
+
+**Verdict — no change, because the fix is already in the engine we re-vendor to.** A separate port of the two-of-four I/Q neutral correction would duplicate what PR #246 lands, so there is no code PR from this insight; it is recorded here as measured prior art for any future N3 radio-hook work.
+
 ## Prior art, licenses, Authors to invite
 
 - Eco-scan queries (23.12): `gh search repos "dji goggles" --sort=updated` (safereddit/r/hackg3 was 404 this pass);
