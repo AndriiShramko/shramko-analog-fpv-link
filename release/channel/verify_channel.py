@@ -23,10 +23,9 @@ cl, fetch = _sign.cl, _sign.fetch
 
 def show(doc, key, where):
     print('%s: serial %d, published %s, signed by %s' % (where, doc['serial'], doc['published'], key))
-    for fw in doc['firmwares']:
-        for v in fw['versions']:
-            print('  %s (%s)  %-14s %-11s %s  %s' % (fw['name'], fw['incremental'], v['version'], v['status'],
-                                                    '+'.join(v['modes']), v['entry']['protocol']))
+    for label, v in cl.all_versions(doc):
+        print('  %-22s %-14s %-11s %s  %s' % (label, v['version'], v['status'], '+'.join(v['modes']),
+                                             v['entry']['protocol']))
 
 
 def main(argv=None):
@@ -54,16 +53,15 @@ def main(argv=None):
         print('note: the addresses differ in serial (the CDN lags); a program takes the highest valid one')
     if a.zips and docs:
         doc = max(docs, key=lambda d: d['serial'])
-        for fw in doc['firmwares']:
-            for v in fw['versions']:
-                if v['status'] == 'withdrawn':
-                    continue
-                try:
-                    cl.check_zip(fetch(v['zip_url'], v['zip_size']), v)
-                    print('  zip OK: %s %s' % (fw['name'], v['version']))
-                except Exception as e:  # noqa: BLE001
-                    print('  zip FAILED: %s %s: %s' % (fw['name'], v['version'], e))
-                    bad += 1
+        for label, v in cl.all_versions(doc):
+            if v['status'] == 'withdrawn':
+                continue
+            try:
+                cl.check_zip(fetch(v['zip_url'], v['zip_size']), v)
+                print('  zip OK: %s %s' % (label, v['version']))
+            except Exception as e:  # noqa: BLE001
+                print('  zip FAILED: %s %s: %s' % (label, v['version'], e))
+                bad += 1
     print('RESULT: %s' % ('OK' if docs and not bad else 'FAILED'))
     return 0 if docs and not bad else 1
 
