@@ -77,7 +77,7 @@ ok "negative test: tampered rx_gain.py refused (rc 3)" "[ $RC = 3 ] && grep -q '
 
 # 4. Build an isolated PATH simulating stock macOS 15:
 # - has bash, core POSIX tools, python3, perl (optional), shasum (working Perl-free or real), NO python, NO timeout
-# - has a macOS-like /sbin/sha256sum that rejects --version and rejects -c without '-'
+# - has a macOS-like /sbin/sha256sum that prints "sha256sum (Darwin) 1.0" (exit 0) for --version and rejects -c without '-'
 SIM=$W/sim_mac
 rm -rf "$SIM"; mkdir -p "$SIM"
 for cmd in awk basename cat cp cut date dirname env grep head kill mkdir mktemp printf rm rmdir sed seq sh sleep sort tail tee tr uname wc bash; do
@@ -91,13 +91,13 @@ done
 printf '#!/bin/sh\nexec "%s" "$@"\n' "$REAL_PY3" > "$SIM/python3"
 chmod +x "$SIM/python3"
 
-# Simulate macOS /sbin/sha256sum: refuses --version, refuses -c without '-'
+# Simulate macOS 15 /sbin/sha256sum: exits 0 on --version with Darwin banner, refuses -c without '-'
 cat > "$SIM/sha256sum" << 'SHIM'
 #!/bin/sh
 for a in "$@"; do
   if [ "$a" = "--version" ]; then
-    echo "sha256sum: illegal option -- -" >&2
-    exit 1
+    echo "sha256sum (Darwin) 1.0"
+    exit 0
   fi
 done
 if [ "${1:-}" = "-c" ] && [ $# -eq 1 ]; then
