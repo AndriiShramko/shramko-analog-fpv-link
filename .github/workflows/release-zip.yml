@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# release-zip: build a package zip on a tag push or by hand and keep it as a workflow artifact (30 days).
+# It never publishes: no release is created or changed, no asset is uploaded, nothing is signed, and the token is
+# read-only. The lead downloads the artifact, compares its SHA-256 with a local build of the same tag, signs the
+# channel and publishes by hand. The builders are reproducible and take only files committed at the tag.
+# Idea and first version: #126 by yagiznartTR (issue #94).
+name: release-zip
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'X.Y.Z (uses release/build_zip_vX.Y.Z.py) or oneclick-v0.4'
+        required: true
+        default: '0.5.4'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-zip-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Pick the builder
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PACKAGE: ${{ inputs.package }}
+        run: python -X utf8 -I release/ci_pick_builder.py
+      - name: Build the zip
+        env:
+          BUILDER: ${{ steps.pick.outputs.builder }}
+        run: |
+          mkdir -p dist
+          python -X utf8 -I "$BUILDER" dist | tee dist/build-output.txt
+          cd dist
+          sha256sum -- *.zip | tee zip-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-zip-${{ steps.pick.outputs.name }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
