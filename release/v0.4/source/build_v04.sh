@@ -5,10 +5,12 @@
 #   bin/analog_view     aarch64 Android (bionic) PIE: radio loader + FM/CVBS decoder + display writer
 #   bin/radio_hook.bin  Cortex-M7 image the loader puts into the Sparrow2 radio's RAM at 0x51000 (volatile)
 #
-# Sources: tinkerglass-analog/ = tinkerglass-org/tinkerglass mods/analog at f5042f0 (AGPL-3.0-or-later, view/ also
-# carries LAP87/OpenDJI MIT code, see view/LICENSE.OpenDJI) with the patches listed in PATCHES.md, all of them behind
-# -DSHRAMKO_STANDALONE. Flags are tinkerglass's own (host/cli/src/build.ts at f5042f0) plus SHRAMKO_STANDALONE and
-# -ffile-prefix-map, so no path of the build machine ends up in the binaries.
+# Sources: tinkerglass-analog/ = the tinkglass analog mod (view, radio hook) at v0.8.1 (5f036ad2, mod repo) plus
+# the SDK headers and files_lock.h at f5042f0 (platform repo); AGPL-3.0-or-later, view/ also carries
+# LAP87/OpenDJI MIT code (view/LICENSE.OpenDJI); hook/ carries GPL-3.0 N3 code (LICENSE.analog-n3);
+# the patches listed in PATCHES.md are all behind -DSHRAMKO_STANDALONE. Flags are the mod's own
+# (host/cli/src/build.ts) plus SHRAMKO_STANDALONE and -ffile-prefix-map, so no build-machine path
+# ends up in the binaries.
 #
 # Toolchain: Android NDK r27d (27.3.13750724), its clang, ld.lld, llvm-objcopy, llvm-strip, llvm-readelf.
 #   NDK=<ndk folder> bash build_v04.sh            (default NDK: C:/dev/_tools/android-ndk-r27d)
@@ -33,10 +35,10 @@ COMMON="-O2 -g0 -Wall -Wextra -Wno-unused-parameter -std=gnu11 -ffunction-sectio
 LD="-Wl,--gc-sections -Wl,-z,max-page-size=4096 -Wl,--build-id=none -Wl,-z,relro,-z,now"
 UNIT="-O3 -DCVBS_OUT_YUV -DSHRAMKO_STANDALONE -DTG_BUILD_VERSION=\"shramko-v0.4\""
 OBJS=()
-for c in "$SRC"/view/*.c; do
+for c in "$SRC"/capture.c "$SRC"/movtime.c "$SRC"/view/*.c; do
   o=$WORK/$(basename "$c" .c).o
   # shellcheck disable=SC2086
-  "$CC" --target=aarch64-linux-android28 $COMMON $UNIT $MAP -I "$SRC/sdk" -fPIE -c -o "$o" "$c"
+  "$CC" --target=aarch64-linux-android28 $COMMON $UNIT $MAP -I "$SRC/sdk" -I "$SRC/gen" -fPIE -c -o "$o" "$c"
   OBJS+=("$o")
 done
 # shellcheck disable=SC2086
