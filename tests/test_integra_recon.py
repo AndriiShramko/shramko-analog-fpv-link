@@ -156,17 +156,35 @@ def test_other_models_are_refused(no_subprocess, tmp_path, product):
     assert ir.main(["--fixture", str(fx), "--out", str(out), "--force-model"]) == 0
 
 
-def test_verified_integra_code_zv901_is_accepted(no_subprocess, tmp_path):
-    # The mirror of test_other_models_are_refused: a device whose USB strings carry the verified
-    # Integra code (zv901) is positively identified ("integra"), not left "unverified" and not refused.
+def test_verified_integra_code_zv901_is_a_corroborating_hint(no_subprocess, tmp_path):
+    # ZV901 is verified only from a DUML identity answer (ggl); this tool has no DUML read yet, so a
+    # USB/adb string carrying zv901 is recorded as a corroborating hint, not a standalone "integra"
+    # verdict (Canaill51's review, PR #271). Identification stays menu-based.
     fx = _fixture_copy(tmp_path)
     _edit_sysfs(fx, lambda t: t["1-2"].update(product="e3t_zv901"))
     out = tmp_path / "out"
     assert ir.main(["--fixture", str(fx), "--out", str(out)]) == 0
     rep = json.loads((out / "integra-recon-report.json").read_text(encoding="utf-8"))
     ident = rep["part_a_usb"]["identity"]
-    assert ident["verdict"] == "integra"
-    assert "zv901" in ident["evidence"]
+    assert ident["verdict"] == "unverified"
+    assert any("zv901" in n for n in ident["notes"])
+
+
+def test_menu_model_other_model_wins_over_a_zv901_usb_string(no_subprocess, tmp_path):
+    # Canaill51's review (PR #271): a USB/adb string carrying zv901 must not stand up a conflicting
+    # --menu-model. e3t_zv901 + menu "DJI Goggles 3" is refused as not-integra (the menu wins); the
+    # zv901 string is kept as a corroborating note, not a verdict.
+    fx = _fixture_copy(tmp_path)
+    _edit_sysfs(fx, lambda t: t["1-2"].update(product="e3t_zv901"))
+    out = tmp_path / "out"
+    assert ir.main(["--fixture", str(fx), "--out", str(out), "--menu-model", "DJI Goggles 3"]) == 2
+    assert not out.exists()
+    assert ir.main(["--fixture", str(fx), "--out", str(out), "--menu-model", "DJI Goggles 3", "--force-model"]) == 0
+    rep = json.loads((out / "integra-recon-report.json").read_text(encoding="utf-8"))
+    ident = rep["part_a_usb"]["identity"]
+    assert ident["verdict"] == "not-integra"
+    assert ident["model_hint"] == "DJI Goggles 3"
+    assert any("zv901" in n for n in ident.get("notes", []))
 
 
 def test_adb_banner_naming_goggles3_is_refused(no_subprocess, tmp_path):

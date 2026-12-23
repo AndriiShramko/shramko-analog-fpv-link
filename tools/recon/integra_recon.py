@@ -56,9 +56,10 @@ DJI_PIDS = {
 NON_INTEGRA_CODES = {"zv900": "DJI Goggles 2", "zv902": "DJI Goggles 3", "zv300": "DJI Goggles N3"}
 # Verified Integra model codes. ZV901 per Shramko Goggles Link: orchestrator/feedback.py IDENTITY_MODELS
 # maps 'ZV901' -> 'DJI Goggles Integra', and its author ran the bridge live on a real Integra (ZV901).
-# This tool has no bench read of its own, and a stock Integra shows on USB as the generic `e3t-<serial>`,
-# so this code only matches when a string carries it (e.g. a future DUML identity read); identification
-# stays operator/menu-based until then. See docs/recon/integra-recon.md.
+# ZV901 is verified only from a DUML identity answer, never from a stock USB name (a stock Integra shows
+# as the generic `e3t-<serial>`), and this tool has no DUML read yet - so a string carrying the code is
+# recorded as a corroborating hint in the report notes, not a standalone "integra" verdict. Identification
+# stays operator/menu-based until a DUML identity read is added. See docs/recon/integra-recon.md.
 INTEGRA_CODES: dict[str, str] = {"zv901": "DJI Goggles Integra"}
 # Host platform names shared across models: seeing one proves nothing about the model.
 SHARED_PLATFORM_NAMES = ("e3t",)
@@ -395,12 +396,18 @@ def identify(dev: dict, menu_model: str | None) -> dict:
             return {"verdict": "not-integra", "model_hint": name, "evidence": f"'{code}' in USB/adb strings"}
     for code, name in INTEGRA_CODES.items():
         if code in blob:
-            return {"verdict": "integra", "evidence": f"verified code '{code}' in USB/adb strings"}
+            # A verified Integra code in a USB/adb string is corroborating evidence, not a standalone
+            # claim: ZV901 is verified only from a DUML identity answer and this tool has no DUML read
+            # yet, so record it as a hint and let the menu model (or a future DUML read) decide.
+            notes.append(f"verified Integra code '{code}' ({name}) seen in USB/adb strings - corroborating "
+                         "evidence, not a standalone claim; confirm with --menu-model or a DUML identity read.")
+            break
     if any(p in blob for p in SHARED_PLATFORM_NAMES):
         notes.append("'e3t' seen: a host platform name shared by several DJI goggles, not a model.")
     if menu_model:
         if "integra" not in menu_model.lower():
-            return {"verdict": "not-integra", "model_hint": menu_model, "evidence": "model read from the goggles' menu"}
+            return {"verdict": "not-integra", "model_hint": menu_model, "evidence": "model read from the goggles' menu",
+                    "notes": notes}
         notes.append("Model 'Integra' as read by the operator from the goggles' own menu; USB strings do not confirm it.")
         return {"verdict": "integra-per-operator", "notes": notes}
     notes.append("USB strings alone do not prove the model. Read model and firmware from the goggles' own menu "

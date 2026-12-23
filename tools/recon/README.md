@@ -53,7 +53,9 @@ Standard library only; runs on Linux, Windows and macOS (macOS untested).
 - **Identity gate.** `e3t` on USB is a platform name shared by several goggles. The verified Integra model
   code is `zv901` (Shramko Goggles Link reads it from the DUML identity answer — see
   [docs/recon/integra-recon.md](../../docs/recon/integra-recon.md)), but a stock Integra shows on USB as the
-  generic `e3t-<serial>`, which does not carry the code, so the tool never says "Integra" from USB alone. It
+  generic `e3t-<serial>`, which does not carry the code, so the tool never says "Integra" from USB alone; a
+  string that does carry `zv901` is recorded as a corroborating hint, not a standalone claim, because the tool
+  has no DUML read yet. It
   refuses a device whose strings name Goggles 2 / 3 / N3 (`zv900` / `zv902` / `zv300`), a BootROM-mode device
   (PID `0040`), and a menu model that is not an Integra. With several DJI devices plugged in it lists them and
   needs `--select <location>`.
