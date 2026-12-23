@@ -19,11 +19,12 @@ READ-ONLY, BY DESIGN:
     _host_guard() refuses anything else. There is no code path that runs `adb shell`, pushes a file,
     reboots, or writes to a device. Output goes only to the local --out folder.
   * Only devices with DJI's USB vendor ID (2ca3) are read; other USB devices are skipped unread.
-  * Identity gate: the USB name `e3t` is a host platform shared by several DJI goggles, not a model,
-    and no verified Integra model code is public yet (INTEGRA_CODES is empty on purpose). The tool
-    therefore never claims "Integra" from USB alone; it refuses a device whose strings name another
-    model (Goggles 2/3/N3), refuses a BootROM-mode device, and never picks the first of several DJI
-    devices: with more than one it needs --select <location>.
+  * Identity gate: the USB name `e3t` is a host platform shared by several DJI goggles, not a model.
+    The Integra's verified model code is ZV901 (Shramko Goggles Link reads it from the DUML identity
+    answer - docs/recon/integra-recon.md), but a stock Integra shows on USB as the generic
+    `e3t-<serial>`, which does not carry the code, so the tool still never claims "Integra" from USB
+    alone; it refuses a device whose strings name another model (Goggles 2/3/N3), refuses a BootROM-mode
+    device, and never picks the first of several DJI devices: with more than one it needs --select <location>.
 
 Usage:
   python -X utf8 -I tools/recon/integra_recon.py --dry-run
@@ -53,9 +54,12 @@ DJI_PIDS = {
 }
 # Model codes that are NOT an Integra (OpenDJI README, self-reported; see the #74 light-level note).
 NON_INTEGRA_CODES = {"zv900": "DJI Goggles 2", "zv902": "DJI Goggles 3", "zv300": "DJI Goggles N3"}
-# Verified Integra model codes. EMPTY ON PURPOSE: no public source names one. Add a code only from a
-# bench read of a real Integra, with that evidence in the same pull request.
-INTEGRA_CODES: dict[str, str] = {}
+# Verified Integra model codes. ZV901 per Shramko Goggles Link: orchestrator/feedback.py IDENTITY_MODELS
+# maps 'ZV901' -> 'DJI Goggles Integra', and its author ran the bridge live on a real Integra (ZV901).
+# This tool has no bench read of its own, and a stock Integra shows on USB as the generic `e3t-<serial>`,
+# so this code only matches when a string carries it (e.g. a future DUML identity read); identification
+# stays operator/menu-based until then. See docs/recon/integra-recon.md.
+INTEGRA_CODES: dict[str, str] = {"zv901": "DJI Goggles Integra"}
 # Host platform names shared across models: seeing one proves nothing about the model.
 SHARED_PLATFORM_NAMES = ("e3t",)
 
@@ -574,7 +578,7 @@ def main(argv: list[str] | None = None) -> int:
         part_b = parse_on_device(os.path.join(fx, "on-device"), masker)
         b_ident = identify({"product": " ".join(part_b["model_props"].values())}, None)
         if b_ident["verdict"] == "unverified":
-            b_ident["notes"] = ["No verified Integra model code exists yet (INTEGRA_CODES is empty); "
+            b_ident["notes"] = ["Recorded on-device props name no known model code (Integra is zv901); "
                                 "compare these properties with the model shown in the goggles' menu."]
         part_b["identity"] = b_ident
         if b_ident["verdict"] == "not-integra" and not args.force_model:
