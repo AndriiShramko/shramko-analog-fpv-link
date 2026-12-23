@@ -32,14 +32,15 @@ Analog panel picks the right analog version for your goggles' firmware from the
 [signed list of versions](docs/goggles-link-contract.md) and offers *Try it: gone after power-off* (Start analog) and
 *Keep it: stays after power-off* (Install). Stop analog or Remove, in the same window, takes it off.
 
-**Firmware 01.00.1600, analog in the goggles' own menu (v0.5.4-alpha, 14 December):**
-[analog-v0.5.4-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.5.4-alpha/analog-v0.5.4-alpha.zip)
-(sha256 `702c6aa5ff2c62fe68883eed7a6f8995dde1024484f4716cfea57c9f4ced18ab`). The same version as in Shramko Goggles
+**Firmware 01.00.1600, analog in the goggles' own menu (v0.6.1-alpha, 18 December):**
+[analog-v0.6.1-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.1-alpha/analog-v0.6.1-alpha.zip)
+(sha256 `f2b990231b06e44fd4bffd544de46b0702dce33cf515e05f6b02d23f41b367fd`). The same version as in Shramko Goggles
 Link, as a command-line tool for Windows, no Git Bash needed: `try` (gone after power-off), `install` (stays in the
 goggles), `pause` and `resume` (DJI's own screen and O4 back in seconds, nothing uninstalled), `end`, `remove`,
-`status`. New in v0.5.4: the analog channel list works while a search runs (the joystick moves, the selection stays
-after the search). Coming from v0.5.3 or older: `remove` (or `end`) first, then `install` (or `try`). Steps, what it
-writes and how to undo it: [release/v0.5.4/README.md](release/v0.5.4/README.md).
+`status`. New in v0.6.1: Screen Cast / LiveView of the goggles' screen to a PC, off until you turn it on in the
+goggles' menu (analog alone does not change the USB mode); the engine is now a reproducible, built-from-source
+tinkerglass bundle. Coming from v0.5.x or v0.6.0: `remove` (or `end`) first, then `install` (or `try`). Steps, what it
+writes and how to undo it: [release/v0.6.1/README.md](release/v0.6.1/README.md).
 
 **Firmware 01.00.1400, started from a Windows PC:** colour,
 [analog-v0.4.1-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.4.1-alpha/analog-v0.4.1-alpha.zip)
