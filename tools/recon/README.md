@@ -70,3 +70,37 @@ python -X utf8 -I tools/recon/integra_recon.py --menu-model "DJI Goggles Integra
 On Windows run it from PowerShell or Git Bash (not WSL, which does not see the USB device). Output goes to
 `recon-out/integra/` (git-ignored): `integra-recon-report.json` and `SHA256SUMS.txt` (the tool and the report).
 Read the report before you attach it to the issue.
+
+---
+
+# `integra_bringup.py`: the Goggles 3 bring-up arc, adapted to the Integra (issue #74, heavy)
+
+`integra_recon.py` inventories the Integra. `integra_bringup.py` lays out the **bring-up** — the sequence
+[release/v0.4/analog_v04.sh](../../release/v0.4/analog_v04.sh) runs on the Goggles 3 — in the `--dry`-first form
+issue #74's level table asks of the heavy level: *"Port the Goggles 3 bring-up to a form you can test with `--dry`
+before it touches anything."*
+
+The Integra's radio chip and service-mode path are **not known yet**
+([docs/recon/integra-recon.md](../../docs/recon/integra-recon.md)), so the radio-specific steps are clearly-marked
+**discoverable placeholders**, not guesses. The three read-only discovery steps are real. The tool is model-gated to
+`zv901` with the same identity gate as `integra_recon.py`, so it can never be pointed at the wrong unit.
+
+- **Dry first.** With no flag, or with `--dry-run`, it prints the whole bring-up plan and validates every read-only
+  command against the on-device guard, and runs **nothing** — not on the PC, not on the goggles.
+- **`--force` is opt-in and stops at the first placeholder.** It runs only the read-only discovery steps
+  (`model_gate`, `firmware`, `radio_inventory` — `getprop` / `ls`, read-only verbs) on the real Integra, then tells
+  you which steps a bench run must discover. It never runs a placeholder, so it never writes to the device.
+- **The arc** (what the G3 does → what the Integra scaffold marks): `model_gate` and `firmware` (read-only) →
+  `service_mode` (placeholder) → `radio_inventory` (read-only) → `radio_reload`, `radio_hook`, `sample_read`,
+  `restore` (placeholders). Once a bench run names the Integra's radio path, the placeholders get filled and the
+  same `--dry` harness tests the real sequence before it touches anything.
+
+```bash
+# the plan, nothing read or run (the safe default):
+python -X utf8 -I tools/recon/integra_bringup.py --dry-run
+# read-only discovery on a real Integra, then stop at the first placeholder:
+python -X utf8 -I tools/recon/integra_bringup.py --force --serial <ADB_SERIAL>
+```
+
+The tests (`tests/test_integra_bringup.py`) run without goggles: the plan, the guards and the identity gate are pure,
+and the `--force` path is exercised against a fake adb shell.
