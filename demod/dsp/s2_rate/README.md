@@ -2,20 +2,20 @@
 
 This directory carries two vendored kernels from the N3 analog ecosystem, the next in the
 `s2_dcf` (#229) / `n3_agc_step` (#231) / `n3_path_align` (#232) / `n3_gain_map` (#233) series:
-the same upstream, the same pin, the same vendoring rules. `s2_rate` is the pair of #232: it is
+the same upstream and the same vendoring rules (repinned to OpenN3Display dev HEAD; see below). `s2_rate` is the pair of #232: it is
 what *detects* the 16-byte ring format that `n3_path_align` then fixes.
 
 ## What is vendored
 
 - `demod/dsp/s2_rate/s2_rate.h` + `test_s2_rate.c` — from OpenN3Display
-  [`device/analog-sdr/sdr/`](https://github.com/nitinbngowda/OpenN3Display/tree/2fa8927fb0a380cc01d7dbeba7575f1363d5bc63/device/analog-sdr/sdr),
+  [`device/analog-sdr/sdr/`](https://github.com/nitinbngowda/OpenN3Display/tree/9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167/device/analog-sdr/sdr),
 - `demod/dsp/s2_ring_snap.h` — from the parent directory
-  [`device/analog-sdr/`](https://github.com/nitinbngowda/OpenN3Display/tree/2fa8927fb0a380cc01d7dbeba7575f1363d5bc63/device/analog-sdr),
+  [`device/analog-sdr/`](https://github.com/nitinbngowda/OpenN3Display/tree/9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167/device/analog-sdr),
 
-pinned to commit `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` (GPL-3.0-or-later, Copyright (c)
-2026 nitinbngowda) — the same pin as #229/#231/#232/#233. All three files are carried
+pinned to commit `9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167` (OpenN3Display dev HEAD, 2026-12-22; GPL-3.0-or-later, Copyright (c)
+2026 nitinbngowda) — repinned from the series pin `2fa8927f` (that of #229/#231/#232/#233) to dev HEAD so the prior-art matches current upstream; the only upstream change to `s2_rate.h` since that pin is an expanded comment on class-2 ring ambiguity (behaviour identical). All three files are carried
 **unmodified**, verified byte-identical to the pinned commit (`git hash-object` = the API blob
-sha `3aa973ba…` / `25e544af…` / `1ef9fe2c…`). The layout mirrors upstream: the test includes
+sha `23260e24…` / `25e544af…` / `1ef9fe2c…`). The layout mirrors upstream: the test includes
 `../s2_ring_snap.h`, so the snap header sits one directory above the test, exactly as in
 `device/analog-sdr/`.
 
