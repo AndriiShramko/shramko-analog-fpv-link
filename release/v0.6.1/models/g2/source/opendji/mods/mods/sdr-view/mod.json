@@ -1,0 +1,7 @@
+{
+  "name": "sdr-view",
+  "version": "0.2.0",
+  "description": "Live Sparrow2 5.8 GHz analog video / RF spectrum overlay (sticky video, no meter flashes) & long-press BACK analog-menu launcher",
+  "target": "dji_glasses",
+  "depends": ["display-hook"]
+}

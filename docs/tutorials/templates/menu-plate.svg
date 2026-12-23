@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Overlay on a transparent background. Lower left: the menu plate (exact words on screen, joined by the arrow).
+       Top centre: the action caption (6 words at most). Top right: a state plate, only when needed.
+       Change the texts and the box widths only. Font: Inter (OFL). -->
+  <g id="menu-plate">
+    <rect x="60" y="930" width="800" height="90" rx="10" fill="#171b22"/>
+    <rect x="60" y="930" width="6" height="90" fill="#4f9cff"/>
+    <text x="96" y="990" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="40" fill="#e6eaf0">Band and channel → Search</text>
+  </g>
+  <g id="action-caption">
+    <rect x="680" y="60" width="560" height="84" rx="10" fill="#0e1116" fill-opacity="0.8"/>
+    <text x="960" y="117" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="44" fill="#e6eaf0">Wait for the search</text>
+  </g>
+  <g id="state-plate">
+    <rect x="1500" y="60" width="360" height="70" rx="10" fill="#f2c14e"/>
+    <text x="1680" y="108" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="36" fill="#0e1116">Experimental</text>
+  </g>
+  <g id="click-ring">
+    <circle cx="960" cy="540" r="24" fill="none" stroke="#4f9cff" stroke-width="4"/>
+  </g>
+</svg>

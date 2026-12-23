@@ -240,6 +240,12 @@ if command -v powershell.exe > /dev/null 2>&1; then
   "$PY" -c "import sys; print(sys.executable)" | tr -d '\r' > "$T/python/python.exe.target"
   : > "$W/ShramkoGogglesLink-Setup-9.9.9.exe"    # an unknown (empty) installer: never run
   check "the stand-in adb.exe is the stub" test "$("$T/adb/platform-tools/adb.exe" stub-id 2> /dev/null | tr -d '\r')" = stub
+  # the tools-folder guards (#140 item 3): under -ToolsDir by hand a folder the package did not make is never deleted
+  PS -File "$(winp "$HERE/test/guards.ps1")" -Launcher "$LP" -Work "$(winp "$W/guards")" -Python "$ANALOG_PYTHON" \
+    < /dev/null > "$W/guards.log" 2>&1
+  while IFS= read -r gl; do gl=${gl%$'\r'}
+    case "$gl" in "ok   "*) ok "guards: ${gl#ok   }";; "FAIL "*) bad "guards: ${gl#FAIL }";; esac; done < "$W/guards.log"
+  grep -aq '^ok ' "$W/guards.log" || bad "guards: test/guards.ps1 did not run ($(head -1 "$W/guards.log" | tr -d '\r'))"
   # without the stand-in the launcher would look for the real adb; -Offline keeps it from fetching one
   if [ -f "$T/adb/platform-tools/adb.exe" ] && [ -f "$T/python/python.exe" ]; then
     launch() { # $1 runs folder, then the launcher's switches
