@@ -5,8 +5,8 @@
  *
  * Shared between the Sparrow2 CP Cortex-M7 hook (-nostdlib) and host unit tests.
  *
- * Input: 16-byte IQ8X4 ring slots (bytes 8..15 carry lag-0 aligned
- *   w0 = [I0, Q0, I1, Q1], w1 = [I2, Q2, I3, Q3] as signed int8).
+ * Input: 8-byte IQ8X4 ring slots, one per sample with all 4 chains in the same path mode
+ *   (w0 = [I0, Q0, I1, Q1], w1 = [I2, Q2, I3, Q3] as signed int8).
  * Per-chain negated DC offsets come from quad_dc_probe() packed as int16x2:
  *   dc_w[0] = -(dcI0, dcI1), dc_w[1] = -(dcQ0, dcQ1),
  *   dc_w[2] = -(dcI2, dcI3), dc_w[3] = -(dcQ2, dcQ3).
@@ -72,7 +72,7 @@ static inline int8_t n3_mrc4_sat8(int32_t v)
     return (int8_t)v;
 }
 
-/* One IQ8X4 slot (words 2..3 at s) plus the negated DC nd = {ndI0..3, ndQ0..3} -> v = {I0..I3, Q0..Q3}.
+/* One IQ8X4 slot (2 words at s) plus the negated DC nd = {ndI0..3, ndQ0..3} -> v = {I0..I3, Q0..Q3}.
  * Not inlined: both passes over the probe copy share it (the AP hook's ITCM is 24 KiB). */
 static __attribute__((noinline)) void n3_mrc4_probe(const uint32_t *s, const int32_t nd[8], int32_t v[8])
 {
@@ -92,7 +92,7 @@ static __attribute__((noinline)) void n3_mrc4_probe(const uint32_t *s, const int
 #define N3_MRC4_PROBES 24u
 
 /* Update coherent MRC weights from N3_MRC4_PROBES strided IQ8X4 probes across [0, n_slots).
- * slot_words = 4 (16 B per IQ8X4 slot). Sums are unshifted (weak chains keep their low bits; the weights are
+ * A slot is 2 words (8 B). Sums are unshifted (weak chains keep their low bits; the weights are
  * ratios, so only the norm < 16 floor sees the scale). Worst case |v| <= 255: 24 * 2 * 255^2 = 3.1e6 per sum,
  * x3 in the smoothing, far inside int32. */
 static inline void n3_mrc4_update_weights(
@@ -126,7 +126,7 @@ static inline void n3_mrc4_update_weights(
 
     /* Pass 1: copy each probe slot out of src once, then per-chain power from the copy */
     for (uint32_t k = 0u; k < n_probes; k++) {
-        const uint32_t *s = src + (k * step) * 4u + 2u;
+        const uint32_t *s = src + (k * step) * 2u;
         pw[2u * k]      = s[0];
         pw[2u * k + 1u] = s[1];
         n3_mrc4_probe(pw + 2u * k, nd, v);
@@ -229,8 +229,8 @@ static inline void n3_mrc4_combine_15m_ref(
         (int16_t)(st->wi[1] & 0xffffu), (int16_t)(st->wi[1] >> 16)
     };
     for (uint32_t k = 0u; k < n_out; k++) {
-        const uint32_t w0 = src[k * 4u + 2u];
-        const uint32_t w1 = src[k * 4u + 3u];
+        const uint32_t w0 = src[k * 2u];
+        const uint32_t w1 = src[k * 2u + 1u];
         const int32_t vi[4] = {
             (int8_t)(w0) + ndi[0], (int8_t)(w0 >> 16) + ndi[1],
             (int8_t)(w1) + ndi[2], (int8_t)(w1 >> 16) + ndi[3]
@@ -250,7 +250,7 @@ static inline void n3_mrc4_combine_15m_ref(
 }
 
 /* Reference scalar 30.72 -> 15.36 MSPS pair-averaged coherent 4-ant MRC -> int8 (I, Q).
- * Consumes 2 * n_out IQ8X4 slots (32 B per output sample). Exact 16-bit pair sum before
+ * Consumes 2 * n_out IQ8X4 slots (16 B per output sample). Exact 16-bit pair sum before
  * coherent weighting (zero >>1 quantization loss on low-amplitude samples). */
 static inline void n3_mrc4_combine_30m_ref(
     const n3_mrc4_state_t *st, const uint32_t *src, int8_t *dst_iq,
@@ -273,8 +273,8 @@ static inline void n3_mrc4_combine_30m_ref(
         (int16_t)(st->wi[1] & 0xffffu), (int16_t)(st->wi[1] >> 16)
     };
     for (uint32_t k = 0u; k < n_out; k++) {
-        const uint32_t a0 = src[(2u * k) * 4u + 2u],      a1 = src[(2u * k) * 4u + 3u];
-        const uint32_t b0 = src[(2u * k + 1u) * 4u + 2u], b1 = src[(2u * k + 1u) * 4u + 3u];
+        const uint32_t a0 = src[k * 4u],      a1 = src[k * 4u + 1u];
+        const uint32_t b0 = src[k * 4u + 2u], b1 = src[k * 4u + 3u];
         const int32_t vi[4] = {
             (int8_t)(a0) + (int8_t)(b0) + ndi2[0],
             (int8_t)(a0 >> 16) + (int8_t)(b0 >> 16) + ndi2[1],

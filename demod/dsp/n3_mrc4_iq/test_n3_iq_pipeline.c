@@ -45,10 +45,8 @@ static void gen_iq8x4(uint32_t *ring, uint32_t n_slots, const double amps[4],
             b[2 * c]     = (uint8_t)clip8(vi);
             b[2 * c + 1] = (uint8_t)clip8(vq);
         }
-        ring[4 * k + 0] = 0x5a5a5a5au;
-        ring[4 * k + 1] = 0xa5a5a5a5u;
-        ring[4 * k + 2] = (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
-        ring[4 * k + 3] = (uint32_t)b[4] | ((uint32_t)b[5] << 8) | ((uint32_t)b[6] << 16) | ((uint32_t)b[7] << 24);
+        ring[2 * k + 0] = (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
+        ring[2 * k + 1] = (uint32_t)b[4] | ((uint32_t)b[5] << 8) | ((uint32_t)b[6] << 16) | ((uint32_t)b[7] << 24);
     }
 }
 
@@ -58,7 +56,7 @@ static int diff_quad_demod(const uint32_t *ring, const int dc_i[4], const int dc
     int32_t pi[4] = {1, 1, 1, 1}, pq[4] = {0, 0, 0, 0};
     int8_t pang = 0;
     for (uint32_t k = 0; k < n; k++) {
-        uint32_t w0 = ring[4 * k + 2], w1 = ring[4 * k + 3];
+        uint32_t w0 = ring[2 * k], w1 = ring[2 * k + 1];
         int32_t ci[4] = { (int8_t)w0 - dc_i[0], (int8_t)(w0 >> 16) - dc_i[1],
                           (int8_t)w1 - dc_i[2], (int8_t)(w1 >> 16) - dc_i[3] };
         int32_t cq[4] = { (int8_t)(w0 >> 8) - dc_q[0], (int8_t)(w0 >> 24) - dc_q[1],
@@ -79,7 +77,7 @@ int main(void)
 {
     int fail = 0;
     const uint32_t N = 4096;
-    uint32_t *ring = (uint32_t *)calloc(N * 4u * 2u, sizeof(uint32_t));
+    uint32_t *ring = (uint32_t *)calloc(N * 2u * 2u, sizeof(uint32_t));   /* 8 B a slot, 2 N slots for 30M */
     int8_t   *iq   = (int8_t *)calloc(N * 2u, 1);
     int8_t   *fm_a = (int8_t *)calloc(N, 1);
     int8_t   *fm_b = (int8_t *)calloc(N, 1);

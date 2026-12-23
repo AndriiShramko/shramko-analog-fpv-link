@@ -53,3 +53,11 @@ note + running the host test. Combined under AGPL-3.0 section 13 (GPL-3.0 code w
   6 checks, weak-signal SNR benchmark **+4.54 dB** (>= 10x fewer clicks than differential MRC),
   MRC weight-phase stability (< 3 deg/update, 0 reference switches).
 - `python -X utf8 -I security/scan_contribution.py --all` = **0 BLOCK**.
+
+## Update 2026-12-23 — repinned to dev HEAD
+
+During the PR maintainer sweep the vendored kernels were repinned from v0.6.3 (`9d6d3bab`) to
+OpenN3Display dev HEAD `9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167` (2026-12-22) so the prior-art
+matches current upstream. dev HEAD compacted the IQ8X4 ring slot to 8 B/sample (v0.6.3 used 16 B)
+and folded in the step-5 fast path. The combiner output is byte-identical — the host test was re-run
+(**ALL PASS**, digest `bf25f7a9` unchanged).

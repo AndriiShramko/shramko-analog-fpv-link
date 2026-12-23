@@ -1,4 +1,4 @@
-# n3_mrc4_iq — coherent 4-antenna MRC I/Q combiner + IQ demod (OpenN3Display v0.6.3)
+# n3_mrc4_iq — coherent 4-antenna MRC I/Q combiner + IQ demod (OpenN3Display dev HEAD `9f0dbc8d`)
 
 Vendor port of the OpenN3Display N3 I/Q pipeline for the analog low-latency work: a
 fixed-point coherent **4-antenna Maximal-Ratio Combining (MRC)** kernel that takes four
@@ -6,9 +6,9 @@ antenna chains of 8-bit complex baseband (IQ8X4 ring slots) and emits one combin
 I/Q stream, plus its companion **IQ demod** (6 MHz IF low-pass FIR + FM discriminator +
 envelope click blanker) that turns the combined I/Q into FM video baseband.
 
-Both kernels are new in OpenN3Display **v0.6.3** (commit
-`9d6d3bab559fba1118f607877ee56fcafb686256`, GPL-3.0-or-later) and are ported here under AGPL-3.0 section 13 (GPL-3.0 code combines with ours; the
-SPDX headers are kept); the IQ demod also carries a post-v0.6.3 step-5 fast path (see Scope). See [`THIRD_PARTY.md`](../../THIRD_PARTY.md).
+Both kernels were introduced in OpenN3Display **v0.6.3** and are pinned here to OpenN3Display **dev HEAD** (commit
+`9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167`, 2026-12-22, GPL-3.0-or-later), ported under AGPL-3.0 section 13 (GPL-3.0 code combines with ours; the
+SPDX headers are kept). Repinned from v0.6.3 (`9d6d3bab`) to dev HEAD so the prior-art matches current upstream: dev HEAD compacted the IQ8X4 ring slot to 8 B/sample (one path mode across all four chains; v0.6.3 used 16 B) and folded in the step-5 fast path that was on the `feat/analog-latency-cpu-opt` branch — the combiner output is byte-identical (host digest `bf25f7a9`, re-verified). See [`THIRD_PARTY.md`](../../THIRD_PARTY.md).
 
 ## Why this port — the v0.6.3 finding
 
@@ -32,7 +32,7 @@ for the Sparrow2 CP hook, and it is the piece the N3 low-latency pipeline needs.
 | `n3_mrc4_iq.h` | the kernel: fixed-point coherent 4-antenna MRC (weight update + 15M/30M combine), `-nostdlib`-clean, includes only `<stdint.h>` |
 | `n3_iq_demod.h` | companion: A55 complex-baseband 6 MHz IF LPF FIR + FM discriminator + click blanker; NEON path on aarch64, scalar path elsewhere |
 | `test_n3_iq_pipeline.c` | host unit test + SNR benchmark (7 checks) — runs on x64 with no goggles |
-| `test_neon_emul.h` | host-only plain-C model of the AArch64 NEON intrinsics `n3_iq_demod.h` uses (pinned `83bb3714`, the same commit as the step-5 fast path): lets the NEON path be built and compared on x86; never included by device code |
+| `test_neon_emul.h` | host-only plain-C model of the AArch64 NEON intrinsics `n3_iq_demod.h` uses (pinned to dev HEAD `9f0dbc8d`): lets the NEON path be built and compared on x86; never included by device code |
 
 ## Run the host test (no goggles)
 
@@ -45,8 +45,7 @@ python -m ziglang cc -O2 -I demod/dsp/n3_mrc4_iq -o test_n3_iq_pipeline demod/ds
 
 On aarch64 (the Sparrow2 CP / the goggles) the NEON path is selected by `__aarch64__`
 (`n3_iq_demod.h`). The same test can be built a second time on x86 with the NEON path
-emulated in plain C (`test_neon_emul.h`, pinned at the same `83bb3714` commit as the
-step-5 fast path) and must produce the same digest — this is what OpenN3Display's
+emulated in plain C (`test_neon_emul.h`, pinned to dev HEAD `9f0dbc8d`) and must produce the same digest — this is what OpenN3Display's
 `tests/test_iq_mrc.py` checks on its side:
 
 ```
@@ -66,6 +65,6 @@ python -m ziglang cc -O2 -DN3_IQ_NEON -include demod/dsp/n3_mrc4_iq/test_neon_em
 
 ## Scope
 
-- Vendor port of OpenN3Display v0.6.3 (`9d6d3bab`); the IQ demod + host test additionally carry the post-v0.6.3 dependency-free step-5 fast path `n3_iq_lut_hold` (`feat/analog-latency-cpu-opt@83bb3714`, 2026-12-22 eco-scan find): byte-identical output (host digest `bf25f7a9` unchanged), no other behavioural edits by us. Prior art: [`docs/prior-art/n3-iq-lut-hold-2026-12-22.md`](../../../docs/prior-art/n3-iq-lut-hold-2026-12-22.md).
+- Vendor port of OpenN3Display pinned to dev HEAD `9f0dbc8d` (2026-12-22); the kernels were introduced at v0.6.3 (`9d6d3bab`) and the dependency-free step-5 fast path `n3_iq_lut_hold` (first seen on `feat/analog-latency-cpu-opt@83bb3714`, 2026-12-22 eco-scan find) is now in dev HEAD: byte-identical output (host digest `bf25f7a9` unchanged, re-verified here), no behavioural edits by us. Prior art: [`docs/prior-art/n3-iq-lut-hold-2026-12-22.md`](../../../docs/prior-art/n3-iq-lut-hold-2026-12-22.md).
 - Nothing here is wired into the live pipeline yet — it lands in `demod/dsp/` ahead of
   the N3 bring-up that consumes it, the same state as the other vendored kernels.

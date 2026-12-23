@@ -56,3 +56,11 @@ commit and re-run the host test (the digest must stay `bf25f7a9`).
 ## Authors to invite
 
 - **nitinbngowda** (OpenN3Display) — author of the step-5 fast path.
+
+## Update 2026-12-23 — fast path now in dev HEAD
+
+The follow-up noted above is done. The `feat/analog-latency-cpu-opt@83bb3714` step-5 fast path is now
+in OpenN3Display dev HEAD `9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167` (2026-12-22). During the PR
+maintainer sweep the vendored `n3_iq_demod.h`, `n3_mrc4_iq.h`, `test_neon_emul.h` and the host test
+were repinned from v0.6.3 / `83bb3714` to dev HEAD; the host test was re-run and the digest stays
+`bf25f7a9` (byte-identical).
