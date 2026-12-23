@@ -11,7 +11,7 @@ pin, the same vendoring rules.
 `sdr_command_reader.h` is carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
 `device/analog-sdr/sdr/`, pinned to commit
-`2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` (GPL-3.0-or-later, Copyright (c) 2026
+`9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167` (OpenN3Display dev HEAD, 2026-12-22; repinned from the series pin `2fa8927f`, content unchanged; GPL-3.0-or-later, Copyright (c) 2026
 nitinbngowda). Verified byte-identical to the pinned commit.
 
 ## What it is
