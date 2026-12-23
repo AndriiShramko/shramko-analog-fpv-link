@@ -1,0 +1,116 @@
+diff --git a/mods/analog/channels.c b/mods/analog/channels.c
+index 76b0911..fc27546 100644
+--- a/mods/analog/channels.c
++++ b/mods/analog/channels.c
+@@ -276,6 +276,26 @@ typedef struct {
+ 
+ static int item_of(int sel) { return sel ? sel + FIRST_CH - 1 : 0; }
+ 
++#define SEL_MORE (-2)   /* sel_key's band for the All channels row */
++
++/* The row of band/ch in a rebuilt list (1-based, as sel), or fallback. */
++static int sel_of(const list_t *l, int band, int ch, int fallback)
++{
++    if (band == SEL_MORE) return l->more ? l->n + 1 : fallback;
++    for (int i = 0; band >= 0 && i < l->n; i++)
++        if (l->row[i].band == band && l->row[i].ch == ch) return i + 1;
++    return fallback;
++}
++
++/* What is under sel before a rebuild: band, ch of a channel row, SEL_MORE for All channels,
++   -1 for the search row. */
++static void sel_key(const list_t *l, int sel, int *band, int *ch)
++{
++    *band = *ch = -1;
++    if (sel >= 1 && sel <= l->n) { *band = l->row[sel - 1].band; *ch = l->row[sel - 1].ch; }
++    else if (sel == l->n + 1 && l->more) *band = SEL_MORE;
++}
++
+ static void draw(tg_ui *ui, const conf_t *c, const scan_t *sc, const list_t *l, int sel, const view_t *v)
+ {
+     static char label[SCAN_MAX + 1][32], detail[SCAN_MAX + 1][48];
+@@ -328,21 +348,35 @@ static void draw(tg_ui *ui, const conf_t *c, const scan_t *sc, const list_t *l,
+ /* Wait for the radio to replace scan-results.txt (it writes the new file by
+  * rename), with the seconds elapsed on the search row: a search is long enough that
+  * the user needs to see it moving. EXIT (a stop) or BACK aborts.
++ * The list stays usable meanwhile: UP/DOWN move *sel over the last results and OK
++ * says why it does nothing yet. A list that drew the channels and dropped the
++ * joystick for ~13 s read as a dead menu (Shramko Analog FPV Link, 14.12.2026).
+  * 0 done or timed out, -1 aborted. */
+-static int wait_search(tg_ui *ui, const char *scan_p, const conf_t *c, const scan_t *sc, const list_t *l, int picture)
++static int wait_search(tg_ui *ui, const char *scan_p, const conf_t *c, const scan_t *sc, const list_t *l, int picture,
++                       int *sel)
+ {
+     struct stat before;
+     if (stat(scan_p, &before) != 0) memset(&before, 0, sizeof before);
+     int64_t t0 = tgc_mono_ms();
+     view_t v = { .searching = -1, .picture = picture };
++    const int last = l->n + (l->more ? 1 : 0);
++    if (*sel < 0 || *sel > last) *sel = 0;
++    int dirty = 1;
+     for (;;) {
+         int64_t gone = tgc_mono_ms() - t0;
+         if ((int)(gone / 1000) != v.searching) {
+             v.searching = (int)(gone / 1000);
+-            draw(ui, c, sc, l, 0, &v);
++            dirty = 1;
++        }
++        if (dirty) {
++            draw(ui, c, sc, l, *sel, &v);
++            dirty = 0;
+         }
+         int k = tg_ui_key(ui, 200);
+         if (k == TG_UI_EXIT || k == TG_UI_BACK) return -1;
++        if (k == TG_UI_UP && *sel > 0) { (*sel)--; v.note = NULL; dirty = 1; }
++        else if (k == TG_UI_DOWN && *sel < last) { (*sel)++; v.note = NULL; dirty = 1; }
++        else if (k == TG_UI_OK) { v.note = "Searching: OK works when it ends"; dirty = 1; }
+         struct stat now;
+         if (stat(scan_p, &now) == 0 &&
+             (now.st_ino != before.st_ino || now.st_mtime != before.st_mtime ||
+@@ -415,11 +449,13 @@ int main(int argc, char **argv)
+ 
+     if (entry_search) {
+         searched = 1;
+-        if (wait_search(ui, scan_p, &c, &sc, &list, picture) == 0) {
++        if (wait_search(ui, scan_p, &c, &sc, &list, picture, &sel) == 0) {
++            int kb, kc;
++            sel_key(&list, sel, &kb, &kc);
+             n = tgc_read(scan_p, text, sizeof text);
+             scan_load(&sc, n >= 0 ? text : "");
+             list_build(&list, &sc, &c, expanded);
+-            sel = list.n > 0;   /* the entry is for choosing a channel */
++            sel = sel_of(&list, kb, kc, list.n > 0);   /* the entry is for choosing a channel */
+         } else {
+             declined = 1;   /* the user backed out before the search answered */
+         }
+@@ -432,10 +468,13 @@ int main(int argc, char **argv)
+             if (cmd_append(cmd_p, line) == 0) {
+                 searched = 1;
+                 tgc_log('I', "analog", "search %s on open", c.scan_bands ? "common" : "all");
+-                wait_search(ui, scan_p, &c, &sc, &list, picture);
++                int kb, kc;
++                if (wait_search(ui, scan_p, &c, &sc, &list, picture, &sel) < 0) sel = 0;
++                sel_key(&list, sel, &kb, &kc);
+                 n = tgc_read(scan_p, text, sizeof text);
+                 scan_load(&sc, n >= 0 ? text : "");
+                 list_build(&list, &sc, &c, expanded);
++                sel = sel_of(&list, kb, kc, 0);
+             }
+         }
+     }
+@@ -471,11 +510,13 @@ int main(int argc, char **argv)
+                 if (cmd_append(cmd_p, line) == 0) {
+                     searched = 1;
+                     tgc_log('I', "analog", "search %s requested", what);
+-                    if (wait_search(ui, scan_p, &c, &sc, &list, picture) < 0) break;
++                    if (wait_search(ui, scan_p, &c, &sc, &list, picture, &sel) < 0) break;
++                    int kb, kc;
++                    sel_key(&list, sel, &kb, &kc);
+                     n = tgc_read(scan_p, text, sizeof text);
+                     scan_load(&sc, n >= 0 ? text : "");
+                     list_build(&list, &sc, &c, expanded);
+-                    sel = 0;
++                    sel = sel_of(&list, kb, kc, 0);
+                     tgc_log('I', "analog", "search done: %d channels, %d hits", sc.n, sc.hits);
+                 } else {
+                     v.note = "Not sent";
