@@ -29,6 +29,7 @@ are ours, same licence). The patch, how it was built and the one changed file (`
 | Project | Use here | License (verify at source) |
 |---|---|---|
 | [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) | Base of the radio path: the Sparrow2 RAM hook, `s2_sdr_daemon` (our patch base, SHA-256 `eb331505298422e3244312c62229b6f8fa8d51c0070a510ab99747c4ce1249b5`) and the UI mods, including `mod_sdr_view`. | MIT (keep its copyright notice) |
+| [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/n3_agc/`: `n3_agc_step.h` + `test_n3_agc_step.c` vendored unmodified -- a lock-aware per-epoch RFIC gain-loop decision on the radio's reported level, compared on the host against our `agc.c` + `fastgain.h` (`demod/dsp/n3_agc/README.md`). | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
 | [nitinbngowda/OpenN3Display](https://github.com/nitinbngowda/OpenN3Display) | `demod/dsp/dcf/`: `s2_dcf.h` + `test_s2_dcf.c` vendored unmodified -- a complex DC tracker by chord fit on the raw I/Q, compared on the host against our phase-domain `offset.c` (`demod/dsp/dcf/README.md`). | GPL-3.0-or-later (pinned `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`) |
 | [AndriiShramko/shramko-goggles-link](https://github.com/AndriiShramko/shramko-goggles-link) | Base: temporary root, USB transport, on-goggles receiver (reused for recon and the fallback bridge). | AGPL-3.0-or-later |
 | [Ammaar-Alam/goggles-bridge](https://github.com/Ammaar-Alam/goggles-bridge) | Reference: DJI USB video-input protocol research. | see repo |
