@@ -33,6 +33,10 @@ ENTRIES = {('python', 'menu-cli/1'): 'analog_cli.py', ('powershell', 'oneclick/1
 FIRMWARES = {'01.00.1400': '32055', '01.00.1600': '38460'}     # ro.build.version.incremental of each
 MAX_FILE = 256 * 1024
 TOP_KEYS = {'type', 'contract', 'serial', 'published', 'firmwares'}
+TOP_OPTIONAL = {'models'}       # since serial 6 (v0.6.0): goggles other than Goggles 3; Goggles Link up to 1.8.0 ignores it
+MODEL_KEYS = {'product', 'name', 'needs', 'firmwares'}
+MODEL_NEEDS = ('root-adb', 'root-adb-openg2')
+MODEL_VERSION_KEYS = {'tested_live'}    # every model version says whether we ran it on such goggles ourselves
 MAX_SERIAL = 9999999999        # at most 10 digits: Shramko Goggles Link reads no longer serial
 FW_KEYS = {'name', 'incremental', 'versions'}
 VERSION_KEYS = {'version', 'status', 'modes', 'colour', 'zip_url', 'zip_size', 'zip_sha256', 'entry',
@@ -104,7 +108,8 @@ def validate(doc):
 
 def _validate(doc):
     _need(isinstance(doc, dict), 'the channel is not a JSON object')
-    _need(set(doc) == TOP_KEYS, 'top-level keys must be exactly %s' % sorted(TOP_KEYS))
+    _need(TOP_KEYS <= set(doc) <= TOP_KEYS | TOP_OPTIONAL,
+          'top-level keys must be exactly %s, and may have %s' % (sorted(TOP_KEYS), sorted(TOP_OPTIONAL)))
     _need(doc['type'] == TYPE, 'type must be %s' % TYPE)
     _need(doc['contract'] == CONTRACT and type(doc['contract']) is int, 'contract must be %d' % CONTRACT)
     _need(type(doc['serial']) is int and 1 <= doc['serial'] <= MAX_SERIAL,
@@ -126,55 +131,106 @@ def _validate(doc):
         live = [v for v in vs if isinstance(v, dict) and v.get('status') != 'withdrawn']
         _need(not live or any(v.get('status') == 'recommended' for v in live),
               '%s: a firmware with versions that are not withdrawn needs a recommended one' % name)
-        seen_v = set()
-        for v in vs:
-            where = '%s %s' % (name, v.get('version') if isinstance(v, dict) else '?')
-            _need(isinstance(v, dict) and VERSION_KEYS <= set(v) <= VERSION_KEYS | VERSION_OPTIONAL,
-                  '%s: each version has exactly %s, and may have %s' % (where, sorted(VERSION_KEYS),
-                                                                       sorted(VERSION_OPTIONAL)))
-            _need(isinstance(v['version'], str) and re.fullmatch(r'v\d+\.\d+\.\d+(-[a-z0-9.]+)?', v['version']),
-                  '%s: version like v0.5.1-alpha' % where)
-            _need(v['version'] not in seen_v, '%s: listed twice' % where)
-            seen_v.add(v['version'])
-            _need(v['status'] in STATUSES, '%s: status must be one of %s' % (where, STATUSES))
-            m = v['modes']
-            _need(isinstance(m, list) and m and len(set(m)) == len(m) and all(x in MODES for x in m),
-                  '%s: modes must be a list of %s' % (where, MODES))
-            _need(type(v['colour']) is bool, '%s: colour must be true or false' % where)
-            url = v['zip_url']
-            _need(_repo_url_ok(url, ZIP_PREFIX) and '#' not in url and url.endswith('.zip')
-                  and url[len(ZIP_PREFIX):].count('/') == 1,
-                  '%s: zip_url must be %s<tag>/<file>.zip' % (where, ZIP_PREFIX))
-            _need(type(v['zip_size']) is int and 0 < v['zip_size'] <= 512 * 1024 * 1024, '%s: zip_size' % where)
-            _need(isinstance(v['zip_sha256'], str) and re.fullmatch(r'[0-9a-f]{64}', v['zip_sha256']),
-                  '%s: zip_sha256 must be 64 lowercase hex digits' % where)
-            e = v['entry']
-            _need(isinstance(e, dict) and set(e) == ENTRY_KEYS and (e.get('kind'), e.get('protocol')) in ENTRIES
-                  and _safe_rel(e['path'])
-                  and ('/' + e['path']).endswith('/' + ENTRIES[(e['kind'], e['protocol'])]),
-                  '%s: entry must be one of %s with a safe path to that file' % (where, ENTRIES))
-            _need(isinstance(v['min_ggl_version'], str) and re.fullmatch(r'\d+\.\d+\.\d+', v['min_ggl_version']),
-                  '%s: min_ggl_version like 1.7.1' % where)
-            _text(v['headline'], 120, where + ' headline')
-            _text(v['status_text'], 300, where + ' status_text')
-            lim = v['limits']
-            _need(isinstance(lim, list) and len(lim) <= 6, '%s: limits is a list of up to 6 lines' % where)
-            for i, line in enumerate(lim):
-                _text(line, 200, '%s limits[%d]' % (where, i))
-            _need(_repo_url_ok(v['notes_url'], NOTES_PREFIX),
-                  '%s: notes_url must be a plain path under %s' % (where, NOTES_PREFIX))
-            _need(isinstance(v['adb_version'], str) and re.fullmatch(r'\d{1,3}\.\d{1,3}\.\d{1,3}-\d{1,12}', v['adb_version']),
-                  '%s: adb_version is what `adb version` printed, like 37.0.3-16887417' % where)
-            if 'features' in v:
-                f = v['features']
-                _need(isinstance(f, list) and 1 <= len(f) <= 16 and len(set(f)) == len(f)
-                      and all(isinstance(x, str) and re.fullmatch(FEATURE_RE, x) for x in f),
-                      '%s: features is a list of 1 to 16 different words (a-z 0-9 _)' % where)
-            w = v['writes']
-            _need(isinstance(w, list) and 1 <= len(w) <= 32 and all(_goggles_path_ok(x) for x in w)
-                  and w == sorted(set(w)),
-                  '%s: writes is a sorted list of 1 to 32 absolute goggles paths (a folder ends with /)' % where)
+        _check_versions(vs, name, VERSION_KEYS)
+    if 'models' in doc:
+        _check_models(doc['models'])
     return doc
+
+
+def _check_versions(vs, name, keys):
+    """The rules of one firmware's versions (`keys`: the keys each must have)."""
+    seen_v = set()
+    for v in vs:
+        where = '%s %s' % (name, v.get('version') if isinstance(v, dict) else '?')
+        _need(isinstance(v, dict) and keys <= set(v) <= keys | VERSION_OPTIONAL,
+              '%s: each version has exactly %s, and may have %s' % (where, sorted(keys), sorted(VERSION_OPTIONAL)))
+        _need(isinstance(v['version'], str) and re.fullmatch(r'v\d+\.\d+\.\d+(-[a-z0-9.]+)?', v['version']),
+              '%s: version like v0.5.1-alpha' % where)
+        _need(v['version'] not in seen_v, '%s: listed twice' % where)
+        seen_v.add(v['version'])
+        _need(v['status'] in STATUSES, '%s: status must be one of %s' % (where, STATUSES))
+        m = v['modes']
+        _need(isinstance(m, list) and m and len(set(m)) == len(m) and all(x in MODES for x in m),
+              '%s: modes must be a list of %s' % (where, MODES))
+        _need(type(v['colour']) is bool, '%s: colour must be true or false' % where)
+        url = v['zip_url']
+        _need(_repo_url_ok(url, ZIP_PREFIX) and '#' not in url and url.endswith('.zip')
+              and url[len(ZIP_PREFIX):].count('/') == 1,
+              '%s: zip_url must be %s<tag>/<file>.zip' % (where, ZIP_PREFIX))
+        _need(type(v['zip_size']) is int and 0 < v['zip_size'] <= 512 * 1024 * 1024, '%s: zip_size' % where)
+        _need(isinstance(v['zip_sha256'], str) and re.fullmatch(r'[0-9a-f]{64}', v['zip_sha256']),
+              '%s: zip_sha256 must be 64 lowercase hex digits' % where)
+        e = v['entry']
+        _need(isinstance(e, dict) and set(e) == ENTRY_KEYS and (e.get('kind'), e.get('protocol')) in ENTRIES
+              and _safe_rel(e['path'])
+              and ('/' + e['path']).endswith('/' + ENTRIES[(e['kind'], e['protocol'])]),
+              '%s: entry must be one of %s with a safe path to that file' % (where, ENTRIES))
+        _need(isinstance(v['min_ggl_version'], str) and re.fullmatch(r'\d+\.\d+\.\d+', v['min_ggl_version']),
+              '%s: min_ggl_version like 1.7.1' % where)
+        _text(v['headline'], 120, where + ' headline')
+        _text(v['status_text'], 300, where + ' status_text')
+        lim = v['limits']
+        _need(isinstance(lim, list) and len(lim) <= 6, '%s: limits is a list of up to 6 lines' % where)
+        for i, line in enumerate(lim):
+            _text(line, 200, '%s limits[%d]' % (where, i))
+        _need(_repo_url_ok(v['notes_url'], NOTES_PREFIX),
+              '%s: notes_url must be a plain path under %s' % (where, NOTES_PREFIX))
+        _need(isinstance(v['adb_version'], str) and re.fullmatch(r'\d{1,3}\.\d{1,3}\.\d{1,3}-\d{1,12}', v['adb_version']),
+              '%s: adb_version is what `adb version` printed, like 37.0.3-16887417' % where)
+        if 'features' in v:
+            f = v['features']
+            _need(isinstance(f, list) and 1 <= len(f) <= 16 and len(set(f)) == len(f)
+                  and all(isinstance(x, str) and re.fullmatch(FEATURE_RE, x) for x in f),
+                  '%s: features is a list of 1 to 16 different words (a-z 0-9 _)' % where)
+        w = v['writes']
+        _need(isinstance(w, list) and 1 <= len(w) <= 32 and all(_goggles_path_ok(x) for x in w)
+              and w == sorted(set(w)),
+              '%s: writes is a sorted list of 1 to 32 absolute goggles paths (a folder ends with /)' % where)
+        if 'tested_live' in keys:
+            _need(type(v['tested_live']) is bool, '%s: tested_live must be true or false' % where)
+
+
+def _check_models(models):
+    """The optional models section: goggles other than Goggles 3, each with its own firmwares and versions. The same
+    version rules as Goggles 3, plus tested_live."""
+    _need(isinstance(models, list) and 1 <= len(models) <= 10, 'models must be a list of 1 to 10')
+    seen = set()
+    for m in models:
+        _need(isinstance(m, dict) and set(m) == MODEL_KEYS, 'each model has exactly %s' % sorted(MODEL_KEYS))
+        prod = m['product']
+        _need(isinstance(prod, str) and re.fullmatch(r'e3t_zv\d{3}', prod) is not None and prod != 'e3t_zv902',
+              'model product %r: like e3t_zv300, never e3t_zv902 (Goggles 3 is in firmwares)' % (prod,))
+        _need(prod not in seen, 'model %s is listed twice' % prod)
+        seen.add(prod)
+        _text(m['name'], 40, prod + ' name')
+        _need(m['needs'] in MODEL_NEEDS, '%s: needs must be one of %s' % (prod, MODEL_NEEDS))
+        fws = m['firmwares']
+        _need(isinstance(fws, list) and 1 <= len(fws) <= 20, '%s: firmwares must be a list of 1 to 20' % prod)
+        seen_fw = set()
+        for fw in fws:
+            _need(isinstance(fw, dict) and set(fw) == FW_KEYS,
+                  '%s: each firmware has exactly %s' % (prod, sorted(FW_KEYS)))
+            _need(isinstance(fw['name'], str) and re.fullmatch(r'\d\d\.\d\d\.\d{4}', fw['name']) is not None,
+                  '%s: firmware name like 01.00.0900' % prod)
+            _need(isinstance(fw['incremental'], str)
+                  and re.fullmatch(r'[0-9A-Za-z._-]{1,40}', fw['incremental']) is not None,
+                  '%s %s: incremental is what ro.build.version.incremental says' % (prod, fw['name']))
+            _need(fw['incremental'] not in seen_fw, '%s: firmware %s listed twice' % (prod, fw['incremental']))
+            seen_fw.add(fw['incremental'])
+            vs = fw['versions']
+            _need(isinstance(vs, list) and vs, '%s %s: versions must be a non-empty list' % (prod, fw['name']))
+            _check_versions(vs, '%s %s' % (prod, fw['name']), VERSION_KEYS | MODEL_VERSION_KEYS)
+
+
+def all_versions(doc):
+    """(label, version) for every version in the channel: Goggles 3 firmwares, then each model's."""
+    for fw in doc['firmwares']:
+        for v in fw['versions']:
+            yield fw['name'], v
+    for m in doc.get('models', []):
+        for fw in m['firmwares']:
+            for v in fw['versions']:
+                yield '%s %s' % (m['product'], fw['name']), v
 
 
 def _date_ok(s):
@@ -219,7 +275,7 @@ def verify_bytes(data, sig, trusted=None, min_serial=0, seen=None):
         raise ChannelError('signed but not ASCII JSON: %s' % e) from None
     validate(doc)
     _need(key in PERMANENT_KEYS or not any('permanent' in v['modes'] and v['status'] != 'withdrawn'
-                                           for fw in doc['firmwares'] for v in fw['versions']),
+                                           for _, v in all_versions(doc)),
           'signed by %s, which may not publish a Permanent version' % key)
     _need(dump(doc) == bytes(data), 'signed but not in the canonical form (keys sorted, one-space indent, ASCII)')
     if seen:
