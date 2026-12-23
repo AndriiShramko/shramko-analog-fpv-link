@@ -210,26 +210,26 @@
      "incremental": "29024",
      "versions": [
       {
-       "version": "v0.6.1-alpha",
+       "version": "v0.7.0-alpha",
        "status": "test",
        "modes": ["temporary"],
        "colour": true,
-       "zip_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.1-alpha/analog-v0.6.1-alpha.zip",
-       "zip_size": 1952973,
-       "zip_sha256": "f2b990231b06e44fd4bffd544de46b0702dce33cf515e05f6b02d23f41b367fd",
-       "entry": {"kind": "python", "path": "analog-v0.6.1-alpha/v0.6.1/analog_cli.py", "protocol": "menu-cli/1"},
+       "zip_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.7.0-alpha/analog-v0.7.0-alpha.zip",
+       "zip_size": 1953252,
+       "zip_sha256": "db4faf46c798f68fe7662ca1f1adfac633427033e3c5133b147cf75533b3e360",
+       "entry": {"kind": "python", "path": "analog-v0.7.0-alpha/v0.7.0/analog_cli.py", "protocol": "menu-cli/1"},
        "min_ggl_version": "1.9.0",
        "headline": "Experimental: ANALOG on DJI Goggles N3 until power-off, with Pause and Resume",
-       "status_text": "Try only: ANALOG until you switch the goggles off; End takes it off, Pause gives DJI's screen and O4 back until Resume. Built from analog-n3; we have not run it on N3 ourselves.",
+       "status_text": "Try only: ANALOG until you switch the goggles off; End takes it off, Pause gives DJI's screen and O4 back until Resume. Built from analog-n3 / OpenDJI; we have not run it on N3 ourselves. v0.7.0 moves every write under /data/local/tmp/odji so the Shramko Goggles Link N3 button can start it.",
        "limits": [
         "Only DJI Goggles N3 on firmware 01.00.0900, with root adb already open.",
         "No Permanent: nobody has reported a start at power-on working on 01.00.0900.",
         "Not run on N3 by us. Tell us how it went in issue #73.",
-        "The files stay in /data/local/tmp on the goggles until End removes them."
+        "The files stay in /data/local/tmp/odji on the goggles until End removes them."
        ],
-       "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.1-alpha",
+       "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha",
        "adb_version": "37.0.3-16887417",
-       "writes": ["/data/local/tmp/die_probe", "/data/local/tmp/o/", "/data/local/tmp/odji/", "/data/local/tmp/s2_sdr_daemon", "/data/local/tmp/s2_usb3_ctl", "/mnt/media_rw/emulated/DCIM/", "/mnt/media_rw/sdcard0/DCIM/"],
+       "writes": ["/data/local/tmp/odji/"],
        "features": ["session", "pause", "resume"],
        "tested_live": false
       }

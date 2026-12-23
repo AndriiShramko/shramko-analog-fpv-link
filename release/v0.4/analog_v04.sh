@@ -48,8 +48,8 @@ V04=$(cd "$(dirname "${BASH_SOURCE[0]}")" && { pwd -W 2>/dev/null || pwd; })
 . "$V04/../v0.3.1/analog_common.sh"       # lock, adb wrapper A(), service mode, SELinux step, firmware gate, say/sum
 VERSION=v0.4.2-alpha
 T4=/data/local/tmp/shramko-v04
-AV_SHA=380711a000d15fe1906610657fa5d9c2e48179710a2fd0bd058cf9a2f9395c70     # bin/analog_view (source/build_v04.sh)
-HK_SHA=d52d5c1910dbbfdee762645f209389c77e8b5cf911cda16824519173bb3e3445     # bin/radio_hook.bin
+AV_SHA=8cebb4b9c13c5b33c308e4bf78eafc54be40f730e9609ca82b354a0676aee8dd     # bin/analog_view (source/build_v04.sh)
+HK_SHA=1c856afedde29210dfa668c8e8c17e9f801efd238223588993c86aec21b33f28     # bin/radio_hook.bin
 GU_SHA=d39df8efb118d97f8a0a0778d2b466a92688b49c3331f88b2b6cd26bdf05282c     # bin/libshramko_gui.so (source/gui_hide)
 UI_SWAPPED=0; UI_T0=0; RESTORE_BAD=0; ADB_BG=""
 out_dir "-v04-$VERB"
