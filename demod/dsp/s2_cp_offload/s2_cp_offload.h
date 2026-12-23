@@ -35,7 +35,7 @@
 #define CP_OP_RESET_STATE   4u  /* Reset CP continuous discriminator / IF / DC state               */
 #define CP_OP_DEMOD_30M     5u  /* 30.72 MSPS 1-antenna ring, lag-2 discriminator to 15.36 MSPS.
                                  * n_samps counts 15.36 MSPS outputs (16 ring bytes each)          */
-#define CP_OP_DEMOD_QUAD    6u  /* 15.36 MSPS 4-antenna i8x4 (bytes 0..7 of 16 B/sample) diff. MRC */
+#define CP_OP_DEMOD_QUAD    6u  /* 15.36 MSPS 4-antenna i8x4 (8 B/sample) differential MRC         */
 #define CP_OP_DEMOD_30M_QUAD 7u /* reserved: the AP refuses QUAD at bw=5 (L1C runs 2 chains there)  */
 #define CP_OP_MRC4_IQ_15M   8u  /* 15.36 MSPS 4-ant i8x4 -> coherent MRC -> 15.36 MSPS int8 I/Q (2 B/samp) */
 #define CP_OP_IQ_30M_PAIR   9u  /* 30.72 MSPS 1-antenna int16 ring (8 B a slot, word 0 = I | Q << 16) -> DC
@@ -47,7 +47,7 @@
 #define CP_CAPS_WORD        7u
 #define CP_CAPS_30M         0x4d303343u   /* 'C30M' - CP_OP_DEMOD_30M present */
 #define CP_CAPS2_WORD       6u
-#define CP_CAPS_QUAD        0x44415551u   /* 'QUAD' - CP_OP_DEMOD_QUAD (i8x4, 16 B/sample) present */
+#define CP_CAPS_QUAD        0x44415551u   /* 'QUAD' - CP_OP_DEMOD_QUAD (i8x4, 8 B/sample) present */
 #define CP_CAPS3_WORD       5u
 #define CP_CAPS_IQ_MRC      0x32514943u   /* 'CIQ2' - CP_OP_MRC4_IQ_15M (coherent 4-ant I/Q, 10 MHz) and
                                            * CP_OP_IQ_30M_PAIR (1-ant I/Q, 20 MHz) present. A CP hook that reports

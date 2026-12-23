@@ -4,22 +4,22 @@ This directory carries one vendored header from the N3 analog ecosystem, the nex
 `s2_dcf` (#229) / `n3_agc_step` (#231) / `n3_path_align` (#232) / `n3_gain_map` (#233) /
 `s2_rate` (#234) / `dvr_mjpeg` (#235) / `n3_freeze` (#236) / `n3_rt_budget` (#237) /
 `n3_scan_slot` (#238) / `n3_log_ring` (#239) series: the same upstream, the same
-vendoring rules. This header is refreshed past the series pin to v0.6.3 — see below. It is the
+vendoring rules. This header is refreshed past the series pin to OpenN3Display dev HEAD — see below. It is the
 largest of the series' remaining pieces — and the one that ties the others together.
 
 ## What is vendored
 
 `s2_cp_offload.h` is carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
-`device/analog-sdr/sdr/`, pinned to tag **`v0.6.3`**, commit
-`9d6d3bab559fba1118f607877ee56fcafb686256` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
-The base port used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`; this refresh moves
-the ABI header to v0.6.3, which adds the opcodes and capability words the QUAD / coherent-I/Q
+`device/analog-sdr/sdr/`, pinned to commit
+`9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167` (OpenN3Display dev HEAD, 2026-12-22; GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
+The base port used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`, then tag v0.6.3 (`9d6d3bab`); this repin moves
+the ABI header to dev HEAD so the prior-art matches current upstream (the only change past v0.6.3 is two QUAD-opcode comments; the ABI values are unchanged). v0.6.3 added the opcodes and capability words the QUAD / coherent-I/Q
 work runs through — `CP_OP_DEMOD_QUAD` (6), `CP_OP_MRC4_IQ_15M` (8), `CP_OP_IQ_30M_PAIR` (9),
 the caps2 `QUAD` / caps3 `CIQ2` feature words, the `ODJI_CAP_BW5_V2` / `PA_PREARM` / `QUAD` /
 `IQ_MRC` / `IQ_PAIR` bits, the `ODJI_TUNE_*` a1 flags and `CP_FLG_QUAD_MRC`. This is the ABI the
-`n3_mrc4_iq` kernel (#273) is invoked through. The file was verified byte-identical to the v0.6.3
-blob (`git hash-object` = the API blob sha `32d07a07…`).
+`n3_mrc4_iq` kernel (#273) is invoked through. The file was verified byte-identical to the dev HEAD
+blob (`git hash-object` = the API blob sha `a72662c2…`).
 
 ## What it is
 
