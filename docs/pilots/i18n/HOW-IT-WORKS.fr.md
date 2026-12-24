@@ -27,7 +27,7 @@ flowchart LR
         WR --> SCREEN
     end
     GGL -.->|"active le mode service"| GOG
-    SCRIPT -.->|"le démarre, puis l'arrête et rétablit<br/>la radio et l'écran de DJI"| GOG
+    SCRIPT -.->|"le démarre, l'arrête, puis<br/>rétablit radio et écran DJI"| GOG
 ```
 
 - La caméra et l'émetteur vidéo du drone envoient une vidéo FM 5,8 GHz ordinaire. Pas de module récepteur, rien à
