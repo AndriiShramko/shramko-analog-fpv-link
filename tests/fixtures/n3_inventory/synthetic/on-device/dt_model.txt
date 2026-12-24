@@ -1,0 +1,3 @@
+# SYNTHETIC fixture: not read from any device (the real file separates strings with NUL bytes)
+SYNTHETIC N3 board
+e3t,compatible

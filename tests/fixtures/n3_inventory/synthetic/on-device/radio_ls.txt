@@ -1,0 +1,7 @@
+# SYNTHETIC fixture: not read from any device (sizes mirror the real Sparrow2 images, docs/recon/opendji-internal-sdr.md)
+/vendor/modem_firmware/sparrow2:
+total 8
+drwxr-xr-x 2 root root 4096 2024-01-01 00:00 .
+-rw-r--r-- 1 root root 317344 2024-01-01 00:00 ap.img
+-rw-r--r-- 1 root root 644736 2024-01-01 00:00 l1c.img
+-rw-r--r-- 1 root root 509312 2024-01-01 00:00 cp.img

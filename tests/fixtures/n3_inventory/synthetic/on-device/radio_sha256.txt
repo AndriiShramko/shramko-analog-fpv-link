@@ -1,0 +1,4 @@
+# SYNTHETIC fixture: not read from any device
+bf92c010097d0ffd7bbf2ea35b1b84b30f65636d563b70f7ca258c77a4e3a21f  /vendor/modem_firmware/sparrow2/ap.img
+1059108aabaa9a475633b5a4f0b0bad6678289832d3f9979bc759ed7af85b321  /vendor/modem_firmware/sparrow2/l1c.img
+9f2c6b41d0e3a7855c19f0b6e4d23788a1b5c6d7e8f90a1b2c3d4e5f60718293  /vendor/modem_firmware/sparrow2/cp.img
