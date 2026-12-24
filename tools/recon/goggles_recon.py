@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -78,17 +79,35 @@ def detect_model(adb: str, serial: str) -> str:
     return out.strip().splitlines()[0] if out.strip() else ""
 
 
+def _has_hint(blob: str, hint: str) -> bool:
+    """True when hint occurs as a token, not embedded in a longer letter word.
+
+    A hint may touch underscores, slashes or digits (so /dev/sdr_iq0 and /dev/ion
+    count), but not adjacent letters (so 'unique' does not match 'iq' and
+    'version' / 'action' do not match 'ion')."""
+    return re.search(r"(?<![a-z])" + re.escape(hint) + r"(?![a-z])", blob) is not None
+
+
 def summarize(collected: dict) -> dict:
     """Describe, read-only, whether anything that looks like a raw-I/Q capture path is visible.
     This is a heuristic hint for a human, not a conclusion."""
     blob = "\n".join(v for v in collected.values()).lower()
-    iq_hints = [h for h in ("iq", "i/q", "sdr", "rawrf", "raw_rf", "cfile", "complexsample") if h in blob]
-    dma_hints = [h for h in ("ion", "dma", "sprd_dma", "cpdma") if h in blob]
+    iq_hints = [h for h in ("iq", "i/q", "sdr", "rawrf", "raw_rf", "cfile", "complexsample")
+                if _has_hint(blob, h)]
+    dma_hints = [h for h in ("ion", "dma", "sprd_dma", "cpdma") if _has_hint(blob, h)]
+    found = iq_hints + dma_hints
+    if found:
+        note = ("Possible hint strings were seen in read-only output: " + ", ".join(found) +
+                ". Check them by hand; a string match is a hint, not proof of an I/Q capture path. "
+                "Firmware modification is allowed by the project rule, but only with an offline copy "
+                "of the original, its SHA-256 and a written restore command taken first.")
+    else:
+        note = ("No I/Q hint strings were seen in read-only output. Per docs/FEASIBILITY.md this is the "
+                "expected result; it does not by itself prove absence. Firmware modification is allowed by the project rule, but only with an offline copy of the original, its SHA-256 and a written restore command taken first.")
     return {
         "possible_iq_node_hints": iq_hints,
         "dma_mentions": dma_hints,
-        "note": ("No I/Q hint strings were seen in read-only output. Per docs/FEASIBILITY.md this is the "
-                 "expected result; it does not by itself prove absence. Firmware modification is allowed by the project rule, but only with an offline copy of the original, its SHA-256 and a written restore command taken first."),
+        "note": note,
     }
 
 
