@@ -94,6 +94,18 @@ def test_good_translation_has_no_findings(tmp_path: Path):
     assert res.findings == []
 
 
+def test_translation_with_utf8_bom_has_no_findings(tmp_path: Path):
+    hash_value = _make_repo(tmp_path)
+    i18n = tmp_path / "docs" / "pilots" / "i18n"
+    i18n.mkdir(parents=True, exist_ok=True)
+    (i18n / "PAGE.de.md").write_bytes(
+        b"\xef\xbb\xbf" + _good_translation(hash_value).encode("utf-8")
+    )
+    res = check_translations.check_repo(tmp_path)
+    assert res.translations_checked == 1
+    assert res.findings == []
+
+
 def test_stale_translation_is_a_warning_and_exit_stays_zero(tmp_path: Path):
     hash_value = _make_repo(tmp_path)
     _write_translation(tmp_path, _good_translation(hash_value))
