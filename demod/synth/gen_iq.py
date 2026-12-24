@@ -433,6 +433,28 @@ def main(argv=None):
     ap.add_argument("--scan-period", type=float, default=0.5)
     ap.add_argument("--scan-low-db", type=float, default=12.0)
     a = ap.parse_args(argv)
+    # issue #286: wrong option values used to crash deep in generate() with a Python error that does not name the
+    # option; reject them here at read time with the tool's usual short message (exit 2), like --start-line does.
+    for name, example in (("dc_a", "-40,10"), ("dc_b", "10,-30")):
+        parts = getattr(a, name).split(",")
+        good = len(parts) == 2
+        if good:
+            try:
+                float(parts[0])
+                float(parts[1])
+            except ValueError:
+                good = False
+        if not good:
+            ap.error("--%s needs two numbers (DC I,Q), like %s" % (name.replace("_", "-"), example))
+    if a.fs != "switch":
+        try:
+            positive_fs = float(a.fs) > 0
+        except ValueError:
+            positive_fs = False
+        if not positive_fs:
+            ap.error("--fs must be 'switch' or a positive number, like 15.36e6")
+    if a.duration <= 0:
+        ap.error("--duration must be a positive number of seconds, like 0.01")
     data, tr = generate(a)
     data.tofile(a.out)
     s = STANDARDS[a.standard]
