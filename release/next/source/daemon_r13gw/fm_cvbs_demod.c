@@ -47,6 +47,34 @@ static inline float fast_cosf(float x)
     return fast_sinf(x + HALF_PI_F);
 }
 
+/* Fast log10 for the SNR estimate (no libm): exponent + atanh series on the
+ * mantissa.  Max error ~1e-4 over normal positive floats.  (OpenDJI, MIT) */
+static inline float fast_log10f(float x)
+{
+    if (x <= 0.0f) return -99.0f;
+    union { float f; uint32_t i; } u = { x };
+    int e = (int)((u.i >> 23) & 0xffu) - 127;
+    u.i = (u.i & 0x007fffffu) | 0x3f800000u;   /* mantissa in [1,2) */
+    float m = u.f;
+    float t = (m - 1.0f) / (m + 1.0f);
+    float t2 = t * t;
+    float ln = 2.0f * t * (1.0f + t2 * (1.0f / 3.0f + t2 * (1.0f / 5.0f + t2 * (1.0f / 7.0f))));
+    return (float)e * 0.30102999566f + ln * 0.43429448190f;
+}
+
+/* Progressive chroma stage from the smoothed SNR, with hysteresis: improving a
+ * stage needs +2 dB, degrading happens at the threshold.  (OpenDJI, MIT) */
+static int chroma_stage_for(float snr, int cur)
+{
+    const float thr[3] = { 20.0f, 15.0f, 10.0f };
+    int want = 3;
+    for (int i = 0; i < 3; i++) {
+        float t = thr[i] + ((i < cur) ? 2.0f : 0.0f);
+        if (snr >= t) { want = i; break; }
+    }
+    return want;
+}
+
 static inline int clamp_u8(float v)
 {
     int iv = (int)(v + 0.5f);
@@ -155,13 +183,14 @@ static void decode_scanline(fm_cvbs_demod_t *d)
         int cb0 = (int)(5.3f * us_to_s);
         int cb1 = (int)(7.8f * us_to_s);
         if (cb1 > d->line_len - 1) cb1 = d->line_len - 1;
-        float acc_c = 0.0f, acc_s = 0.0f;
+        float acc_c = 0.0f, acc_s = 0.0f, acc_2 = 0.0f;
         int cn = 0;
         for (int i = cb0; i < cb1; i++) {
             float v = (d->line_buf[i] - blank_avg) * inv_video_span;
             float ph = w_sc * (float)i;
             acc_c += v * fast_cosf(ph);
             acc_s += v * fast_sinf(ph);
+            acc_2 += v * v;
             cn++;
         }
         if (cn > 8) {
@@ -171,6 +200,20 @@ static void decode_scanline(fm_cvbs_demod_t *d)
             /* Color killer window: valid NTSC/PAL burst sits around amp 0.12..0.25 (amp2 0.014..0.16);
              * reject weak noise (<0.014) and broadband back-porch FM spikes (>0.16) */
             d->last_burst_amp = amp2;
+            /* Real SNR estimate for the progressive chroma stage (OpenDJI, MIT):
+             * burst power against the noise power in the same burst window, smoothed
+             * so the stage does not flicker on one noisy line. */
+            float burst_total = acc_2 / (float)cn;
+            float burst_noise = burst_total - 0.5f * amp2;
+            if (burst_noise < 0.0f) burst_noise = 0.0f;
+            if (burst_noise > 1e-9f) {
+                float snr_lin = amp2 * (float)cn / (4.0f * burst_noise);
+                if (snr_lin < 1.0f) snr_lin = 1.0f;
+                float snr_db = 10.0f * fast_log10f(snr_lin);
+                d->est_snr_db = (d->est_snr_db == 0.0f)
+                                    ? snr_db
+                                    : (0.9f * d->est_snr_db + 0.1f * snr_db);
+            }
             if (amp2 > 0.014f && amp2 < 0.16f) {
                 float r = amp2;
                 for (int k = 0; k < 5; k++) r = 0.5f * (r + amp2 / (r + 1e-9f));
@@ -199,6 +242,13 @@ static void decode_scanline(fm_cvbs_demod_t *d)
     /* Simple boxcar chroma LPF over 1 subcarrier cycle + LPF rolloff gain comp (1.22x) */
     float u_filt = 0.0f, v_filt = 0.0f;
 
+    /* Progressive chroma (OpenDJI, MIT): the first colour line after a mono stretch
+     * has no history, so use full chroma; only maintain the vertical history when a
+     * reduced-bandwidth stage is active (or about to become active). */
+    const int stage = (use_chroma && d->chroma_hist) ? d->chroma_stage : 0;
+    const int slot  = d->chroma_hist_idx;
+    const int store_hist = (stage > 0 || d->chroma_stage > 0);
+
     for (int x = 0; x < CVBS_OUT_W; x++) {
         float fpos = act_start + (float)x * step;
         if (fpos < (float)sc_margin) fpos = (float)sc_margin;
@@ -222,7 +272,7 @@ static void decode_scanline(fm_cvbs_demod_t *d)
         float s_next = (rn - blank_avg) * inv_video_span;
         float y_val  = 0.5f * comp + 0.25f * (s_prev + s_next);
 
-        if (use_chroma) {
+        if (use_chroma && stage < 3) {
             float c_sig  = comp - y_val;
 
             float ph = w_sc * fpos;
@@ -238,10 +288,27 @@ static void decode_scanline(fm_cvbs_demod_t *d)
             u_filt = 0.70f * u_filt + 0.30f * u_inst;
             v_filt = 0.70f * v_filt + 0.30f * v_inst;
 
+            /* Progressive chroma: average U/V over 2 or 4 lines as the SNR drops.
+             * Keeps colour longer and removes chroma noise smoothly.  (OpenDJI, MIT) */
+            float u_out = u_filt, v_out = v_filt;
+            if (stage == 1) {
+                u_out = 0.5f * (u_filt + d->u_hist[(slot + 3) & 3][x]);
+                v_out = 0.5f * (v_filt + d->v_hist[(slot + 3) & 3][x]);
+            } else if (stage == 2) {
+                u_out = 0.25f * (u_filt + d->u_hist[(slot + 3) & 3][x] +
+                                 d->u_hist[(slot + 2) & 3][x] + d->u_hist[(slot + 1) & 3][x]);
+                v_out = 0.25f * (v_filt + d->v_hist[(slot + 3) & 3][x] +
+                                 d->v_hist[(slot + 2) & 3][x] + d->v_hist[(slot + 1) & 3][x]);
+            }
+            if (store_hist) {
+                d->u_hist[slot][x] = u_filt;
+                d->v_hist[slot][x] = v_filt;
+            }
+
             /* YUV -> RGB (Rec.601) */
-            float r = (y_val + 1.140f * v_filt) * 255.0f;
-            float g = (y_val - 0.395f * u_filt - 0.581f * v_filt) * 255.0f;
-            float b = (y_val + 2.032f * u_filt) * 255.0f;
+            float r = (y_val + 1.140f * v_out) * 255.0f;
+            float g = (y_val - 0.395f * u_out - 0.581f * v_out) * 255.0f;
+            float b = (y_val + 2.032f * u_out) * 255.0f;
             row[x] = 0xff000000u |
                      ((uint32_t)clamp_u8(r) << 16) |
                      ((uint32_t)clamp_u8(g) << 8)  |
@@ -251,6 +318,16 @@ static void decode_scanline(fm_cvbs_demod_t *d)
             row[x] = 0xff000000u | (g8 << 16) | (g8 << 8) | g8;
         }
     }
+
+    /* Advance the progressive-chroma history ring and the SNR-driven stage.
+     * (OpenDJI, MIT) */
+    if (use_chroma && stage < 3 && store_hist) {
+        d->chroma_hist_idx = (slot + 1) & 3;
+        d->chroma_hist = 1;
+    } else {
+        d->chroma_hist = 0;
+    }
+    d->chroma_stage = chroma_stage_for(d->est_snr_db, d->chroma_stage);
 }
 
 /* Core per-sample baseband processor shared by i16 and i8 inputs */

@@ -84,6 +84,14 @@ typedef struct {
     int      color_locked;
     float    last_burst_amp;
     float    est_snr_db;
+
+    /* Progressive chroma (ported from OpenDJI, MIT): vertical U/V averaging
+     * over 2 or 4 lines as the SNR drops, in place of the all-or-nothing colour
+     * gate.  Stage 0 full, 1 half (2-line), 2 quarter (4-line), 3 mono. */
+    int      chroma_stage;
+    int      chroma_hist;      /* 1 once a colour line has filled the history */
+    int      chroma_hist_idx;  /* ring slot of the current line */
+    float    u_hist[4][CVBS_OUT_W], v_hist[4][CVBS_OUT_W];
 } fm_cvbs_demod_t;
 
 /* Initialize demodulator state for a given sample rate (e.g. 15360000 or 7680000). */
