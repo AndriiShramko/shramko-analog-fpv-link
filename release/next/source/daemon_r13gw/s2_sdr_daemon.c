@@ -516,6 +516,7 @@ static u8  g_iq_buf[ANALOG_IQ_BYTES]; /* ~1.9 MiB I/Q capture buffer */
 static s16 g_demod_iq[245760 * 2];    /* DC-centered de-interleaved I/Q for FM-CVBS demod */
 static fm_cvbs_demod_t g_demod;
 static int g_demod_inited;
+static int g_sharpen_lvl = 0;   /* --sharpen: luma edge peaking level for g_demod (0 off .. 3 high) */
 static u32 g_psd_db[256];             /* latest 256-bin FFT PSD (0..100 dB) */
 static u32 g_psd_peak[256];       /* peak-hold PSD */
 static u8  g_waterfall[120][256]; /* 120-row scrolling waterfall */
@@ -986,6 +987,7 @@ static s32 process_i8_frame(const u8 *raw, u32 nbytes, u32 *out_hsync, int *out_
 
     if (!g_demod_inited || g_demod_rate != 7680000u) {
         fm_cvbs_init(&g_demod, 7680000u, 1);
+        g_demod.sharpen = g_sharpen_lvl;
         g_demod_inited = 1;
         g_demod_rate = 7680000u;
     }
@@ -1015,6 +1017,7 @@ static s32 process_phase_frame(const u8 *raw, u32 nbytes, u32 *out_hsync, int *o
 
     if (!g_demod_inited || g_demod_rate != 15360000u) {
         fm_cvbs_init(&g_demod, 15360000u, 1);
+        g_demod.sharpen = g_sharpen_lvl;
         g_demod_inited = 1;
         g_demod_rate = 15360000u;
     }
@@ -1071,6 +1074,7 @@ static s32 process_iq_frame(const u8 *raw, u32 nbytes, int pair_capture, int for
     if (!g_use_snap && npairs <= 245760u && rms_x10 >= 800u) {
         if (!g_demod_inited) {
             fm_cvbs_init(&g_demod, 15360000u, 1);
+            g_demod.sharpen = g_sharpen_lvl;
             g_demod_inited = 1;
         }
         if (combine && pair_capture) {
@@ -2289,6 +2293,9 @@ int c_main(int argc, char **argv)
             g_target_g3 = (t[0] == 'g' || t[0] == 'G') ? 1 : 0;
         } else if (streq(argv[i], "--legacy-demod")) {
             g_use_snap = 0;
+        } else if (streq(argv[i], "--sharpen") && i + 1 < argc) {
+            g_sharpen_lvl = (int)parse_dec(argv[++i]);
+            if (g_sharpen_lvl > 3) g_sharpen_lvl = 3;
         } else if (streq(argv[i], "--stream")) {
             lo.stream = 1u;
             while (i + 1 < argc && has_char(argv[i + 1], '=')) laned_kv(&lo, argv[++i]);

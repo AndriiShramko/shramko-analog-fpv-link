@@ -55,6 +55,33 @@ static inline int clamp_u8(float v)
     return iv;
 }
 
+/* Luma edge peaking strength per level, in 1/64 units (ported from tinkglass-mod-analog
+ * PR #60, AGPL-3.0): off, low, medium, high.  Upstream also sharpens vertically with a
+ * sharper cubic kernel inside its scaler; our blit is nearest-neighbour, so only the
+ * horizontal (bandwidth-limited) pass ports. */
+static int sharpen_amt_of(int lvl)
+{
+    static const int amt[4] = { 0, 14, 26, 42 };
+    return lvl <= 0 ? 0 : lvl >= 3 ? amt[3] : amt[lvl];
+}
+
+/* Horizontal luma peaking: out = clamp(c + ((amt * (2c - left - right) + 32) >> 6)),
+ * with the row edges duplicated.  Integer only, no libm — the scalar form of the
+ * upstream NEON path.  (tinkglass-mod-analog PR #60, AGPL-3.0) */
+static void peak_luma_row(uint8_t *o, int width, int amt)
+{
+    uint8_t buf[CVBS_OUT_W + 2];
+    buf[0] = o[0];
+    for (int x = 0; x < width; x++) buf[1 + x] = o[x];
+    buf[width + 1] = o[width - 1];
+    for (int x = 0; x < width; x++) {
+        const int c  = buf[1 + x];
+        const int hp = 2 * c - buf[x] - buf[2 + x];
+        const int v  = c + ((amt * hp + 32) >> 6);
+        o[x] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+    }
+}
+
 void fm_cvbs_init(fm_cvbs_demod_t *d, uint32_t sample_rate_hz, int enable_color)
 {
     uint8_t *p = (uint8_t *)d;
@@ -196,6 +223,10 @@ static void decode_scanline(fm_cvbs_demod_t *d)
 
     uint32_t *row = &d->fb[y * CVBS_OUT_W];
 
+    /* Optional luma edge peaking (tinkglass-mod-analog PR #60 port): 0 when the setting
+     * is off, so the scratch stores and the post-pass below never run on the default path. */
+    const int amt = sharpen_amt_of(d->sharpen);
+
     /* Simple boxcar chroma LPF over 1 subcarrier cycle + LPF rolloff gain comp (1.22x) */
     float u_filt = 0.0f, v_filt = 0.0f;
 
@@ -238,6 +269,12 @@ static void decode_scanline(fm_cvbs_demod_t *d)
             u_filt = 0.70f * u_filt + 0.30f * u_inst;
             v_filt = 0.70f * v_filt + 0.30f * v_inst;
 
+            if (amt > 0) {
+                d->luma_row[x] = (uint8_t)clamp_u8(y_val * 255.0f);
+                d->u_row[x] = u_filt;
+                d->v_row[x] = v_filt;
+            }
+
             /* YUV -> RGB (Rec.601) */
             float r = (y_val + 1.140f * v_filt) * 255.0f;
             float g = (y_val - 0.395f * u_filt - 0.581f * v_filt) * 255.0f;
@@ -248,7 +285,35 @@ static void decode_scanline(fm_cvbs_demod_t *d)
                      (uint32_t)clamp_u8(b);
         } else {
             uint32_t g8 = (uint32_t)clamp_u8(y_val * 255.0f);
+            if (amt > 0) d->luma_row[x] = (uint8_t)g8;
             row[x] = 0xff000000u | (g8 << 16) | (g8 << 8) | g8;
+        }
+    }
+
+    /* Optional luma edge peaking post-pass (tinkglass-mod-analog PR #60 port, off by
+     * default): peak the u8 luma row, then re-pack.  Upstream peaks the scaler's luma
+     * plane before the OSD re-lay; our fb is ARGB, so the mono path peaks the grey level
+     * in place and the colour path re-packs from the stored per-line chroma — only the
+     * luma carries the peak.  With sharpen == 0 nothing above ran, so the default
+     * picture is byte-identical to the un-peaked decode. */
+    if (amt > 0) {
+        peak_luma_row(d->luma_row, CVBS_OUT_W, amt);
+        if (use_chroma) {
+            for (int x = 0; x < CVBS_OUT_W; x++) {
+                float y_val = (float)d->luma_row[x] / 255.0f;
+                float r = (y_val + 1.140f * d->v_row[x]) * 255.0f;
+                float g = (y_val - 0.395f * d->u_row[x] - 0.581f * d->v_row[x]) * 255.0f;
+                float b = (y_val + 2.032f * d->u_row[x]) * 255.0f;
+                row[x] = 0xff000000u |
+                         ((uint32_t)clamp_u8(r) << 16) |
+                         ((uint32_t)clamp_u8(g) << 8)  |
+                         (uint32_t)clamp_u8(b);
+            }
+        } else {
+            for (int x = 0; x < CVBS_OUT_W; x++) {
+                uint32_t g8 = (uint32_t)d->luma_row[x];
+                row[x] = 0xff000000u | (g8 << 16) | (g8 << 8) | g8;
+            }
         }
     }
 }

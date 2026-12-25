@@ -40,6 +40,7 @@ typedef struct {
     int      enable_color;     /* 1 = quadrature chroma + color killer, 0 = luma only */
     int      invert_fm;        /* 0 = standard FPV (sync = lower freq), 1 = inverted */
     cvbs_std_t force_std;      /* CVBS_STD_AUTO, NTSC, or PAL */
+    int      sharpen;          /* luma edge peaking: 0 off (default), 1 low, 2 medium, 3 high */
 
     /* Discriminator state */
     int32_t  prev_i;
@@ -72,6 +73,10 @@ typedef struct {
     /* Current line scratch buffer (max 2048 samples @ 30.72 MSPS) */
     float    line_buf[2048];
     int      line_len;
+
+    /* Luma peaking scratch (written only when sharpen > 0; see decode_scanline) */
+    uint8_t  luma_row[CVBS_OUT_W];
+    float    u_row[CVBS_OUT_W], v_row[CVBS_OUT_W];
 
     /* Output framebuffer (ARGB8888, 640 x active_h) */
     uint32_t fb[CVBS_OUT_W * CVBS_OUT_H_MAX];
