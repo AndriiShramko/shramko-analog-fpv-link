@@ -49,6 +49,32 @@ def test_good_links_and_external_count(tmp_path: Path):
     assert res.broken == []
 
 
+def test_pages_with_utf8_bom_are_accepted(tmp_path: Path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "README.md").write_bytes(
+        b"\xef\xbb\xbf"
+        + (
+            "# Home\n\n"
+            "See [Guide](docs/guide.md#getting-started).\n"
+            "See [Guide top](docs/guide.md#guide).\n"
+            "See [Same file](#home).\n"
+        ).encode("utf-8")
+    )
+    (tmp_path / "docs" / "guide.md").write_bytes(
+        b"\xef\xbb\xbf"
+        + (
+            "# Guide\n\n"
+            "## Getting Started\n\n"
+            "Back to [root](../README.md#home).\n"
+        ).encode("utf-8")
+    )
+
+    res = check_links.check_repo(tmp_path)
+    assert res.files_checked == 2
+    assert res.internal_links == 4
+    assert res.broken == []
+
+
 def test_dead_file_and_dead_blob_main(tmp_path: Path):
     _write_files(
         tmp_path,

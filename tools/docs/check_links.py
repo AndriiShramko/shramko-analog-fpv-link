@@ -345,7 +345,7 @@ def check_repo(root: Path) -> CheckResult:
     def get_anchors(path: Path) -> set[str]:
         if path not in anchor_cache:
             try:
-                content = path.read_text(encoding="utf-8", errors="replace")
+                content = path.read_text(encoding="utf-8-sig", errors="replace")
             except OSError:
                 anchor_cache[path] = set()
             else:
@@ -359,7 +359,7 @@ def check_repo(root: Path) -> CheckResult:
     for md_path in md_files:
         rel_src = md_path.relative_to(root_resolved).as_posix()
         try:
-            text = md_path.read_text(encoding="utf-8", errors="replace")
+            text = md_path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError as exc:
             broken.append(BrokenLink(rel_src, 1, rel_src, f"cannot read file: {exc}"))
             continue
