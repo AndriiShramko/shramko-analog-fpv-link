@@ -8,10 +8,24 @@ work in progress lives on the branch
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-18): v0.6.1-alpha - Screen Cast on Goggles 3, reproducible #190 bundle
+## Now (2026-12-26): v0.6.0-alpha is the version to use on Goggles 3
+
+- **Goggles 3, firmware 01.00.1600:** v0.6.0-alpha is recommended on the signed channel (serial 10) and is Latest.
+- **v0.6.1-alpha is held back (`test`).** After a Screen Cast session the goggles did not answer on service USB at the
+  next normal power-on, until they were switched off and on again.
+- **Run on 25 December with v0.6.1 on 01.00.1600, without Screen Cast:** Temporary with a live drone on R1 (5658 MHz,
+  NTSC, -20 to -21 dB): a moving colour picture, the drone's on-screen readouts legible. Permanent installed, removed
+  and installed again, the start files equal to their backup after `remove`. After a normal power-on analog came up by
+  itself: its start file ran 15 s after power-on, and the goggles answered on service USB. Then it was removed. A
+  power-on after a Screen Cast session was not part of this run, so v0.6.1 stays held back.
+- **DJI Goggles N3 (01.00.0900):** [v0.7.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha),
+  a pre-release, `test` on the channel. Shramko Goggles Link has a start button for it since 1.9.0. Not run on an N3
+  by us.
+
+## 2026-12-18: v0.6.1-alpha - Screen Cast on Goggles 3, reproducible #190 bundle
 
 - **Released:** [v0.6.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.1-alpha)
-  (Latest; [notes](../release/RELEASE_NOTES-v0.6.1-alpha.md)), on the signed channel at serial 7 (v0.6.0-alpha now
+  (Latest until it was held back; [notes](../release/RELEASE_NOTES-v0.6.1-alpha.md)), on the signed channel at serial 7 (v0.6.0-alpha now
   `old`; DJI Goggles N3 01.00.0900 moved to v0.6.1-alpha `test`).
 - **Screen Cast / LiveView (Goggles 3):** the tinkerglass bundle now carries `network` and `screencast` next to
   `analog`, so the goggles' own Screen Cast works. Off until turned on in the goggles' menu; nothing auto-starts, and
@@ -31,9 +45,9 @@ usable: everything we run on them is volatile or reversible.
   dB, a clean legible picture with the drone's OSD readable. The owner confirmed the live video by eye - analog and
   DJI digital alike.
 
-## Now (2026-12-18): v0.6.0-alpha, one package for Goggles 3, N3 and Goggles 2
+## 2026-12-18: v0.6.0-alpha, one package for Goggles 3, N3 and Goggles 2
 
-- **Released:** [v0.6.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.0-alpha) ([notes](../release/RELEASE_NOTES-v0.6.0-alpha.md); was Latest, now superseded by v0.6.1-alpha),
+- **Released:** [v0.6.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.0-alpha) ([notes](../release/RELEASE_NOTES-v0.6.0-alpha.md); Latest),
   `analog-v0.6.0-alpha.zip` sha256 `150bd6149c9e8837bd8c4bf6edb8fb0a22a814d7dd7feecf3d20058ba6ec9c6a` (2904371 bytes, built
   twice from `main` with the same result). PRs [#209](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/209),
   [#210](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/210), [#214](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/214).
