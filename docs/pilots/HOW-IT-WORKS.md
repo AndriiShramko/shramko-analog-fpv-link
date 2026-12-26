@@ -91,7 +91,7 @@ flowchart LR
 [README: Start here](../../README.md#start-here-even-if-you-cant-code) ·
 [README: The short, honest version](../../README.md#the-short-honest-version) ·
 [release README of v0.5.0-alpha](../../release/v0.5/README.md) ·
-[release README of v0.5.4-alpha](../../release/v0.5.4/README.md) ·
+[release README of v0.6.0-alpha](../../release/v0.6.0/README.md) ·
 [docs/ARCHITECTURE.md (the signal: 5.8 GHz FM video, NTSC)](../ARCHITECTURE.md)
 
 ## What is the same in both modes
