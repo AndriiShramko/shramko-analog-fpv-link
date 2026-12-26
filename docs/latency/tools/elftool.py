@@ -281,6 +281,51 @@ def show_call(e, va, window):
     strs = [ '"%s"' % e.str_at(regs[k]) for k in range(8) if k in regs and e.str_at(regs[k])]
     return lines, '%x [%s]: %s  {%s} %s' % (va, e.owner(va), nm, args, ' '.join(strs))
 
+_HEX_ADDR_RE = re.compile(r'(?:0[xX])?[0-9a-fA-F]+')
+
+def _in_file(e, va):
+    o = e.v2o(va)
+    return o is not None and o + 4 <= len(e.b)
+
+def _die(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+def resolve_func_target(e, target):
+    if target in e.sym2addr:
+        addr = e.sym2addr[target]
+        if not _in_file(e, addr):
+            _die('elftool: %s: address 0x%x is outside the file' % (target, addr))
+        return addr
+    if _HEX_ADDR_RE.fullmatch(target):
+        addr = int(target, 16)
+        if _in_file(e, addr):
+            return addr
+        if target.lower().startswith('0x'):
+            _die('elftool: %s: address is outside the file' % target)
+        _die('elftool: %s: unknown function (and outside the file as a hex address)' % target)
+    _die('elftool: %s: unknown function' % target)
+
+def resolve_call_targets(e, spec):
+    imported = set(e.plt.values()) | {x['name'] for x in e.syms if x['name'] and not x['shndx']}
+    exported = set(e.sym2addr) | {x['name'] for x in e.syms if x['name'] and x['shndx'] and x['value']}
+    tset = set()
+    for target in spec.split(','):
+        if target in exported or target in imported:
+            tset.update(a for a, n in e.plt.items() if n == target)
+            tset.update(a for a, n in e.addr2name.items() if n == target)
+        elif _HEX_ADDR_RE.fullmatch(target):
+            addr = int(target, 16)
+            if _in_file(e, addr):
+                tset.add(addr)
+            elif target.lower().startswith('0x'):
+                _die('elftool: %s: address is outside the file' % target)
+            else:
+                _die('elftool: %s: neither imported nor exported (and outside the file as a hex address)' % target)
+        else:
+            _die('elftool: %s: neither imported nor exported' % target)
+    return tset
+
 def main():
     cmd, path = sys.argv[1], sys.argv[2]
     e = Elf(path)
@@ -300,11 +345,10 @@ def main():
             for m in re.finditer(rb'[\x20-\x7e\t\n]{%d,}' % mn, data):
                 print('%x %s' % (x['addr'] + m.start(), m.group().decode().replace('\n', '\\n')))
     elif cmd == 'calls':
-        targets = set(sys.argv[3].split(','))
+        tset = resolve_call_targets(e, sys.argv[3])
         window = int(sys.argv[4]) if len(sys.argv) > 4 else 24
         verbose = len(sys.argv) > 5
         lo, hi = e.text_range()
-        tset = {a for a, n in e.plt.items() if n in targets} | {a for a, n in e.addr2name.items() if n in targets}
         a = lo
         while a < hi:
             i = e.insn(a)
@@ -341,9 +385,8 @@ def main():
                                 print('      %x: %s' % (b, t))
             a += 4
     elif cmd == 'func':
-        x = sys.argv[3]
+        a = resolve_func_target(e, sys.argv[3])
         n = int(sys.argv[4]) if len(sys.argv) > 4 else 60
-        a = int(x, 16) if re.fullmatch(r'(0x)?[0-9a-fA-F]+', x) else e.sym2addr[x]
         regs = {}
         for k in range(n):
             print('%x: %s' % (a + 4 * k, decode(e, a + 4 * k, regs)))
