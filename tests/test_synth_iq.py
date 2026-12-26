@@ -68,7 +68,7 @@ def probe_bin():
         return _PROBE[0]
     if _PROBE_FAIL:
         raise AssertionError(_PROBE_FAIL[0])
-    out = os.path.join(tmpdir(), "snap_probe")
+    out = os.path.join(tmpdir(), "snap_probe" + (".exe" if os.name == "nt" else ""))
     src = os.path.join(SYNTH, "snap_probe.c")
     inc = os.path.join(ROOT, "demod", "cvbs_snap")
     cands = []
