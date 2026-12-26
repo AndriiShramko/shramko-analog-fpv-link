@@ -157,5 +157,32 @@ def test_picture_psnr_against_the_c_oracle(file_name, fmt, lane, fs_auto, lines,
     assert p >= 30.0, (file_name, lane, fs_auto, p)
 
 
+@pytest.mark.parametrize("files, message", [
+    (["input.iq", "piar"], "invalid format 'piar'"),
+    (["input.iq"], "missing format"),
+    (["missing.iq", "single"], "cannot read input file"),
+    (["input.iq", "single", "second.iq", "bad"], "invalid format 'bad'"),
+    (["input.iq", "single", "second.iq"], "missing format"),
+])
+def test_cli_rejects_invalid_input(tmp_path, monkeypatch, capsys, files, message):
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "out.pgm"
+    with pytest.raises(SystemExit) as exc:
+        fm.main([str(out), *files])
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert message in captured.err
+    assert "Traceback" not in captured.err
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("file_name, fmt", [("s8_1.iq", "single"), ("t_a0c.iq", "pair")])
+def test_cli_accepts_valid_input(tmp_path, capsys, file_name, fmt):
+    out = tmp_path / "out.pgm"
+    assert fm.main([str(out), os.path.join(DATA, file_name), fmt]) == 0
+    assert _read_pgm(out).shape == (240, fm.W)
+    assert "field rows filled" in capsys.readouterr().out
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
