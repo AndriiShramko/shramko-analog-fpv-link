@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Tests for demod/synth/gen_iq.py option validation (issue #286): a wrong option value is rejected at read time
-with the tool's usual short message naming the option and a good-value example, exit code 2 — the way --start-line
-already behaves. The signal for correct options is unchanged (test_synth_iq.py covers it and must pass untouched).
+"""Tests for the --dc-a / --dc-b check of demod/synth/gen_iq.py (issue #286): a wrong value is rejected at read time
+with a short message naming the option and an example that works, exit code 2. --fs, --duration and --switch-s are
+covered in test_synth_iq.py (#313). The signal for correct options is unchanged (test_synth_iq.py covers it and must pass untouched).
 
 Run: python -X utf8 -I -m pytest -q tests/test_synth_iq_options.py   (or, without pytest:
 python -X utf8 -I tests/test_synth_iq_options.py)
@@ -43,29 +43,16 @@ def _rejected(*args):
     return err
 
 
-def test_dc_a_with_one_number_is_rejected():
-    err = _rejected("--dc-a", "5")
-    assert "--dc-a" in err and "-40,10" in err, err
+def test_wrong_dc_values_are_rejected_with_an_example():
+    for opt in ("--dc-a", "--dc-b"):
+        for value in ("5", "1,2,3", "a,b", "", "nan,1", "1,inf"):
+            err = _rejected(f"{opt}={value}")
+            assert opt in err and "--dc-a=-40,10" in err and "Traceback" not in err, (opt, value, err)
 
 
-def test_dc_b_with_one_number_is_rejected():
-    err = _rejected("--dc-b", "5")
-    assert "--dc-b" in err and "10,-30" in err, err
-
-
-def test_fs_that_is_not_a_number_is_rejected():
-    err = _rejected("--fs", "abc")
-    assert "--fs" in err and "15.36e6" in err, err
-
-
-def test_fs_zero_is_rejected():
-    err = _rejected("--fs", "0")
-    assert "--fs" in err and "15.36e6" in err, err
-
-
-def test_duration_zero_is_rejected():
-    err = _rejected("--duration", "0")
-    assert "--duration" in err and "0.01" in err, err
+def test_the_example_in_the_message_works():
+    code, err = _run("--dc-a=-40,10", "--duration", "0.001", "--start-line", "200", "--seed", "1")
+    assert code == 0, (code, err)
 
 
 def test_a_normal_call_still_works():

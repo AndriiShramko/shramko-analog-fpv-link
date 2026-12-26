@@ -428,6 +428,18 @@ def seconds_value(text):
     return v
 
 
+def dc_value(text):
+    """--dc-a / --dc-b: two finite numbers I,Q; a clear argparse error instead of a traceback in generate()
+    (issue #286). A value that starts with a minus needs the '=' form, or argparse takes it for an option."""
+    try:
+        v = [float(x) for x in text.split(",")]
+    except ValueError:
+        v = []
+    if len(v) != 2 or not all(math.isfinite(x) for x in v):
+        raise argparse.ArgumentTypeError(f"expected two numbers I,Q, like --dc-a=-40,10, got {text!r}")
+    return text
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
@@ -446,7 +458,7 @@ def main(argv=None):
         ap.add_argument(f"--cn-{ln}", type=float, default=14.5, help="C/N in the receive bandwidth, dB")
         ap.add_argument(f"--iq-amp-{ln}", type=float, default=0.1, help="static I/Q amplitude imbalance, dB")
         ap.add_argument(f"--iq-phase-{ln}", type=float, default=0.9, help="static I/Q phase imbalance, degrees")
-        ap.add_argument(f"--dc-{ln}", default=dc, help="DC I,Q in ADC counts")
+        ap.add_argument(f"--dc-{ln}", type=dc_value, default=dc, help="DC I,Q in ADC counts, like --dc-a=-40,10")
     ap.add_argument("--knee", type=float, default=1300.0, help="input rms above which the lane overloads")
     ap.add_argument("--ov-phase", type=float, default=18.0, help="phase imbalance added at the knee, deg")
     ap.add_argument("--ov-phase-slope", type=float, default=4.0, help="more phase imbalance per dB over the knee")
@@ -464,28 +476,6 @@ def main(argv=None):
     ap.add_argument("--scan-period", type=float, default=0.5)
     ap.add_argument("--scan-low-db", type=float, default=12.0)
     a = ap.parse_args(argv)
-    # issue #286: wrong option values used to crash deep in generate() with a Python error that does not name the
-    # option; reject them here at read time with the tool's usual short message (exit 2), like --start-line does.
-    for name, example in (("dc_a", "-40,10"), ("dc_b", "10,-30")):
-        parts = getattr(a, name).split(",")
-        good = len(parts) == 2
-        if good:
-            try:
-                float(parts[0])
-                float(parts[1])
-            except ValueError:
-                good = False
-        if not good:
-            ap.error("--%s needs two numbers (DC I,Q), like %s" % (name.replace("_", "-"), example))
-    if a.fs != "switch":
-        try:
-            positive_fs = float(a.fs) > 0
-        except ValueError:
-            positive_fs = False
-        if not positive_fs:
-            ap.error("--fs must be 'switch' or a positive number, like 15.36e6")
-    if a.duration <= 0:
-        ap.error("--duration must be a positive number of seconds, like 0.01")
     data, tr = generate(a)
     # explicit little endian, whatever the host byte order is (the int16 format documented in demod/data/README.md)
     data.astype("<i2").tofile(a.out)
