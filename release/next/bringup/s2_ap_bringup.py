@@ -12,7 +12,7 @@ Uses battle-tested sparrow2_lk_dump helpers to:
    AP's do_system_init table (0x00000890: omc_init -> 0x00051001).
 5. Jump to AP via LK console (`chain 0x400`), re-enable sdrs_agent_service so stock
    USB 3.0 2ca3:1020 + 5.8 GHz RFIC + RXDFE0..3 come online cleanly.
-6. Verify USB 3.0 SuperSpeed bulk10 SDR channel via `/data/local/tmp/s2_usb3_ctl ping`!
+6. Verify USB 3.0 SuperSpeed bulk10 SDR channel via `/data/local/tmp/odji/s2_usb3_ctl ping`!
 Optional, G3 only: ODJI_MUTELOCK=read prints the 5 L1C2 mute-lock words before step 5; ODJI_MUTELOCK=1 also
 writes them on a 5/5 stock match and reads them back (see l1c2_mutelock). Unset = the steps above, unchanged.
 
@@ -191,12 +191,14 @@ def main() -> int:
         print("ERROR: Run sdr/build.sh first!", file=sys.stderr)
         return 1
 
-    die_probe = "/data/local/tmp/die_probe"
+    die_probe = "/data/local/tmp/odji/die_probe"
     print(f"[*] Target {prof['label']} detected at adb transport {transport}", flush=True)
+    # 181-n3 deny-list: a model (N3/Goggles 2) may write only inside /data/local/tmp/odji; keep every push there.
+    s2.run_adb(transport, "ulimit -c 0; mkdir -p /data/local/tmp/odji", timeout=5.0)
 
-    subprocess.check_call(["adb", "-t", transport, "push", str(hook_bin), "/data/local/tmp/s2_ap_hook.bin"])
-    subprocess.check_call(["adb", "-t", transport, "push", str(USB3_CTL), "/data/local/tmp/s2_usb3_ctl"])
-    s2.run_adb(transport, "chmod 755 /data/local/tmp/s2_usb3_ctl", timeout=5.0)
+    subprocess.check_call(["adb", "-t", transport, "push", str(hook_bin), "/data/local/tmp/odji/s2_ap_hook.bin"])
+    subprocess.check_call(["adb", "-t", transport, "push", str(USB3_CTL), "/data/local/tmp/odji/s2_usb3_ctl"])
+    s2.run_adb(transport, "chmod 755 /data/local/tmp/odji/s2_usb3_ctl", timeout=5.0)
 
     hook_sz = hook_bin.stat().st_size
     copy_sz = (hook_sz + 0xfff) & ~0xfff
@@ -247,7 +249,7 @@ def main() -> int:
         # Download s2_ap_hook.bin into LK fastboot buffer (0x61128000) -> AP ITCM 0x51000
         out = s2.run_adb(
             transport,
-            f"DIE_PROBE_ALLOW_SEND=1 {die_probe} {lk_node} fbdownload /data/local/tmp/s2_ap_hook.bin",
+            f"DIE_PROBE_ALLOW_SEND=1 {die_probe} {lk_node} fbdownload /data/local/tmp/odji/s2_ap_hook.bin",
             timeout=15.0,
         )
         if "OKAY" not in out:
@@ -316,7 +318,7 @@ def main() -> int:
 
         # First ping BEFORE sdrs_agent_service (to prove hook works standalone too!)
         time.sleep(0.5)
-        p0 = subprocess.run(["adb", "-t", transport, "shell", "/data/local/tmp/s2_usb3_ctl ping"],
+        p0 = subprocess.run(["adb", "-t", transport, "shell", "/data/local/tmp/odji/s2_usb3_ctl ping"],
                             text=True, capture_output=True)
         print(f"[*] Pre-sdrs_agent ping (rc={p0.returncode}): {(p0.stdout + p0.stderr).strip()}", flush=True)
 
@@ -327,7 +329,7 @@ def main() -> int:
 
         # Verify 2ca3:1020 is STILL our hooked AP (if sdrs_agent didn't reset Sparrow2)
         for attempt in range(5):
-            p = subprocess.run(["adb", "-t", transport, "shell", "/data/local/tmp/s2_usb3_ctl ping"],
+            p = subprocess.run(["adb", "-t", transport, "shell", "/data/local/tmp/odji/s2_usb3_ctl ping"],
                                text=True, capture_output=True)
             if p.returncode == 0:
                 print(f"[+++] POST-SDRS_AGENT USB 3.0 PING OK: {p.stdout.strip()}", flush=True)

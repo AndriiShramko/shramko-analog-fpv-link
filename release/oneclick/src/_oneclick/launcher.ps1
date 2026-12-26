@@ -118,11 +118,42 @@ function Get-Verified([string]$Key, [string]$Dest) {
   Move-Item -Force $part $Dest
   Say '  Checksum OK.'
 }
+# Review #140 item 3: a -ToolsDir given by hand may point at a folder that already holds an adb, python or git
+# subfolder (or a *.tmp one) that is not this package's. Every folder this launcher unpacks into carries the marker
+# file below. Under a hand-given -ToolsDir only a folder with that marker, or an empty one, is ever deleted; any
+# other is left alone and the run stops with a plain message. The package's own tools folder (the default, or
+# ANALOG_HOME\tools) is still repaired in place, as before.
+$OwnMark = '.shramko-analog-tools'
+function Test-OwnDir([string]$Path) {
+  if (-not (Test-Path -LiteralPath $Path)) { return $true }
+  if (-not $ToolsDir) { return $true }
+  if (Test-Path -LiteralPath (Join-Path $Path $OwnMark) -PathType Leaf) { return $true }
+  try { return (@(Get-ChildItem -LiteralPath $Path -Force -ErrorAction Stop).Count -eq 0) } catch { return $false }
+}
+function Assert-OwnDir([string]$Path) {
+  if (-not (Test-OwnDir $Path)) {
+    Fail ('The tools folder already has a non-empty "' + (Split-Path -Leaf $Path) + '" that this package did not ' +
+          'make, and it is never deleted. Point -ToolsDir at an empty folder, or remove "' + $Path + '" yourself, ' +
+          'and run again.')
+  }
+}
+function Remove-OwnDir([string]$Path) {
+  if (-not (Test-Path -LiteralPath $Path)) { return }
+  Assert-OwnDir $Path
+  Remove-Item -LiteralPath $Path -Recurse -Force
+}
+function New-OwnDir([string]$Path) {
+  New-Item -ItemType Directory -Force -Path $Path | Out-Null
+  Set-Content -LiteralPath (Join-Path $Path $OwnMark) -Encoding Ascii -Value ('Made by the Shramko Analog FPV ' +
+    'Link one-click launcher, which may delete and unpack this folder again.')
+}
 function Expand-Tool([string]$Zip, [string]$Name) {
   $dst = Join-Path $Tools $Name; $tmp = $dst + '.tmp'
-  if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+  Remove-OwnDir $tmp
+  Assert-OwnDir $dst          # before unpacking: a folder that is not ours stops the run here, untouched
+  New-OwnDir $tmp
   Expand-Archive -Path $Zip -DestinationPath $tmp -Force
-  if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+  Remove-OwnDir $dst
   Move-Item $tmp $dst
 }
 
@@ -152,11 +183,13 @@ if (-not $bashExe) {
   if (-not (Test-Path $bashExe)) {
     $sfx = Join-Path $Cache 'PortableGit-2.56.1.2-64-bit.7z.exe'; Get-Verified 'git_win' $sfx
     $dst = Join-Path $Tools 'git'; $tmp = $dst + '.tmp'
-    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Remove-OwnDir $tmp
+    Assert-OwnDir $dst        # the same guard as adb and python: a git folder that is not ours is never deleted
+    New-OwnDir $tmp
     Say '  Unpacking Git Bash (a minute or two)...'
     $p = Start-Process -FilePath $sfx -ArgumentList @('-y', ('-o"' + $tmp + '"')) -Wait -PassThru -WindowStyle Hidden
     if (-not (Test-Path (Join-Path $tmp 'usr\bin\bash.exe'))) { Fail ('Git Bash did not unpack (exit code ' + $p.ExitCode + ').') }
-    if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+    Remove-OwnDir $dst
     Move-Item $tmp $dst
   }
 }
@@ -247,7 +280,12 @@ if (-not $Dry) {
     if ($r -ieq 'Q') { Say 'Closing.'; Finish 0 }
   }
   if (-not $setup) { Fail 'The Shramko Goggles Link installer was not found in Downloads.' }
-  $env:ANALOG_GGL_SETUP = $setup -replace '\\', '/'
+  # Review #140 item 3: an installer found in Downloads can be swapped by the same user between the SHA-256
+  # check above and the start further down. Run this package's own copy, made now right after the check, from
+  # its cache folder, rather than the file still sitting in Downloads.
+  $setupRun = Join-Path $Cache (Split-Path -Leaf $setup)
+  if ($setup -ne $setupRun) { Copy-Item -LiteralPath $setup -Destination $setupRun -Force }   # not onto itself
+  $env:ANALOG_GGL_SETUP = $setupRun -replace '\\', '/'
   $leaf = Split-Path -Leaf $setup
   Say ('  Using: ' + $leaf)
   if ($leaf -notlike ('*' + $Manifest.tested_goggles_link + '*')) {

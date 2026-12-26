@@ -189,7 +189,7 @@ gate_dev $T/s2_usb3_ctl_b9 411790f75e0a34de "$BIN/s2_usb3_ctl_b9"   # the restor
 [ "$RING" = c ] && gate_dev $T/s2_usb3_ctl_b13 79c23d38f90594e5 "$BIN/s2_usb3_ctl_b13"   # ring C: the CLI of hook r13
 gate_dev $P/sdr_plane_out 366476f0805ee5f5 "$BIN/sdr_plane_out"   # 4fb156e: --fsync (and v0.2's --front)
 sum "path: ring $([ "$RING" = c ] && echo "C (hook r13 3e8b6c1b + CLI b13 79c23d38)" || echo "old (hook r9 de231250 + CLI b9 411790f7; test only, rolling wave)") | daemon r13gw flags=$DF $DOPT ant=0xc | writer --$WRITER$([ "$WRITER" = front ] && echo ' (test only, tear)')"
-gate_dev /data/local/tmp/die_probe ec683392968ba1d5 "$BIN/die_probe"
+gate_dev $T/die_probe ec683392968ba1d5 "$BIN/die_probe"
 
 STAGE="bring-up"; WANT=1; ready=0     # mute-lock bring-up; the arm lottery: up to $MAXBU bring-ups until GOOD
 MAXBU=6; BU_T0=$SECONDS                # v0.3 hw1 (11.12.2026): BAD 52.3 %, BAD 52.4 %, GOOD 93.7 % (about 47 s per try)

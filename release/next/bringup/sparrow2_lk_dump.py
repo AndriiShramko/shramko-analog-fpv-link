@@ -318,7 +318,7 @@ def main() -> int:
     ap.add_argument("--stage", action="append", default=[], help="gpt_partition:device_path via die_probe fbflash")
     ap.add_argument("--pre-cmd", action="append", default=[], help="LK console command(s) sent before staging")
     ap.add_argument("--chunk-size", type=int, default=4096, help="Bytes per hexdump command (default 4096)")
-    ap.add_argument("--die-probe", default="/data/local/tmp/die_probe")
+    ap.add_argument("--die-probe", default="/data/local/tmp/odji/die_probe")
     ap.add_argument("--bootarea", default="/vendor/modem_firmware/sparrow2/bootarea.img")
     ap.add_argument("--no-restore", action="store_true", help="Do not restore stock service on exit")
     ap.add_argument("--product", choices=SUPPORTED_PRODUCTS, default=None,

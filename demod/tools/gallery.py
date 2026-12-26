@@ -302,6 +302,17 @@ def build_gallery(data_dir: Path, out_dir: Path) -> List[GalleryEntry]:
     fm = _load_fm_ntsc()
     out_dir.mkdir(parents=True, exist_ok=True)
     recordings = _discover_recordings(data_dir)
+    usable = []
+    for rec in recordings:
+        if rec.stat().st_size == 0:
+            print(f"Skipping empty recording: {rec.name}", file=sys.stderr)
+        else:
+            usable.append(rec)
+    if recordings and not usable:
+        raise FileNotFoundError(
+            f"No non-empty .iq files found in {data_dir}"
+        )
+    recordings = usable
     if not recordings:
         raise FileNotFoundError(f"No .iq files found in {data_dir}")
 
@@ -399,7 +410,11 @@ def main(argv: List[str] | None = None) -> int:
         )
         return 2
 
-    entries = build_gallery(args.data_dir, args.out_dir)
+    try:
+        entries = build_gallery(args.data_dir, args.out_dir)
+    except FileNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     for e in entries:
         print(
             f"{e.png}: lines={e.lines_written} rej={e.lines_rejected} "

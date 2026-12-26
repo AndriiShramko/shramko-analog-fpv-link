@@ -6,8 +6,57 @@
    "incremental": "38460",
    "versions": [
     {
-     "version": "v0.5.4-alpha",
+     "version": "v0.6.1-alpha",
+     "status": "test",
+     "modes": ["temporary", "permanent"],
+     "colour": true,
+     "zip_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.1-alpha/analog-v0.6.1-alpha.zip",
+     "zip_size": 1952973,
+     "zip_sha256": "f2b990231b06e44fd4bffd544de46b0702dce33cf515e05f6b02d23f41b367fd",
+     "entry": {"kind": "python", "path": "analog-v0.6.1-alpha/v0.6.1/analog_cli.py", "protocol": "menu-cli/1"},
+     "min_ggl_version": "1.7.1",
+     "headline": "ANALOG in the goggles' own Select Aircraft menu, now with Screen Cast to a PC",
+     "status_text": "Held back for a check. On the bench, after a Screen Cast session (tinkerglass USB mode) the goggles did not answer on service USB at the next normal power-on, until they were switched off and on again. Use v0.6.0 until this is cleared.",
+     "limits": [
+      "Only DJI Goggles 3 on firmware 01.00.1600.",
+      "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
+      "While it runs, SELinux on the goggles is permissive: Temporary until power-off, Permanent at every power-on.",
+      "A Permanent started again with Resume ends when adb restarts on the goggles or their USB layout changes; the next power-on starts it again.",
+      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card.",
+      "Screen Cast and LiveView stay off until you turn them on; with them on the goggles switch to tinkerglass' USB mode at the next power-on."
+     ],
+     "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.1-alpha",
+     "adb_version": "37.0.3-16887417",
+     "writes": ["/cache/upgrade_test/", "/data/local/tmp/natartos_watchdog.state", "/data/shramko-analog/", "/data/tinkerglass/", "/data/vendor/tinkerglass/", "/mnt/media_rw/sdcard0/DCIM/", "/vendor/tinkerglass/"],
+     "features": ["ours", "session", "pause", "resume"]
+    },
+    {
+     "version": "v0.6.0-alpha",
      "status": "recommended",
+     "modes": ["temporary", "permanent"],
+     "colour": true,
+     "zip_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.0-alpha/analog-v0.6.0-alpha.zip",
+     "zip_size": 2904371,
+     "zip_sha256": "150bd6149c9e8837bd8c4bf6edb8fb0a22a814d7dd7feecf3d20058ba6ec9c6a",
+     "entry": {"kind": "python", "path": "analog-v0.6.0-alpha/v0.6.0/analog_cli.py", "protocol": "menu-cli/1"},
+     "min_ggl_version": "1.7.1",
+     "headline": "ANALOG in the goggles' own Select Aircraft menu, with Pause and Resume",
+     "status_text": "Temporary: ANALOG is in Select Aircraft until you switch the goggles off. Permanent: it is there after every power-on; Pause gives DJI's screen and O4 back until Resume or the next power-on, and Remove takes it off. Same as v0.5.4 on Goggles 3.",
+     "limits": [
+      "Only DJI Goggles 3 on firmware 01.00.1600.",
+      "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
+      "While it runs, SELinux on the goggles is permissive: Temporary until power-off, Permanent at every power-on.",
+      "A Permanent started again with Resume ends when adb restarts on the goggles or their USB layout changes; the next power-on starts it again.",
+      "Videos you record in analog mode get their timing fixed in place on the goggles' SD card."
+     ],
+     "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.0-alpha",
+     "adb_version": "37.0.3-16887417",
+     "writes": ["/cache/upgrade_test/", "/data/local/tmp/natartos_watchdog.state", "/data/shramko-analog/", "/data/tinkerglass/", "/data/vendor/tinkerglass/", "/mnt/media_rw/sdcard0/DCIM/", "/vendor/tinkerglass/"],
+     "features": ["ours", "session", "pause", "resume"]
+    },
+    {
+     "version": "v0.5.4-alpha",
+     "status": "old",
      "modes": ["temporary", "permanent"],
      "colour": true,
      "zip_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.5.4-alpha/analog-v0.5.4-alpha.zip",
@@ -16,7 +65,7 @@
      "entry": {"kind": "python", "path": "analog-v0.5.4-alpha/v0.5.4/analog_cli.py", "protocol": "menu-cli/1"},
      "min_ggl_version": "1.7.1",
      "headline": "ANALOG in the goggles' own Select Aircraft menu, with Pause and Resume",
-     "status_text": "Temporary: ANALOG is in Select Aircraft until you switch the goggles off. Permanent: it is there after every power-on; Pause gives DJI's screen and O4 back until Resume or the next power-on, and Remove takes it off.",
+     "status_text": "v0.6.0 replaces it: the same analog on Goggles 3, in a package that also covers N3 and Goggles 2. Keep this one only if v0.6.0 does not work for you.",
      "limits": [
       "Only DJI Goggles 3 on firmware 01.00.1600.",
       "Permanent starts at every power-on of the goggles, until you remove it or turn its start off.",
@@ -146,6 +195,46 @@
      "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha-oneclick",
      "adb_version": "37.0.3-16887417",
      "writes": ["/data/local/tmp/", "/tmp/odji_rows.shm"]
+    }
+   ]
+  }
+   ],
+ "models": [
+  {
+   "product": "e3t_zv300",
+   "name": "DJI Goggles N3",
+   "needs": "root-adb",
+   "firmwares": [
+    {
+     "name": "01.00.0900",
+     "incremental": "29024",
+     "versions": [
+      {
+       "version": "v0.7.0-alpha",
+       "status": "test",
+       "modes": ["temporary"],
+       "colour": true,
+       "zip_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.7.0-alpha/analog-v0.7.0-alpha.zip",
+       "zip_size": 1953252,
+       "zip_sha256": "db4faf46c798f68fe7662ca1f1adfac633427033e3c5133b147cf75533b3e360",
+       "entry": {"kind": "python", "path": "analog-v0.7.0-alpha/v0.7.0/analog_cli.py", "protocol": "menu-cli/1"},
+       "min_ggl_version": "1.9.0",
+       "headline": "Experimental: ANALOG on DJI Goggles N3 (01.00.0900) until power-off, with Pause and Resume",
+       "status_text": "Experimental, for DJI Goggles N3 on firmware 01.00.0900; we have not run it on an N3 ourselves. Try only: ANALOG until you switch the goggles off; End takes it off, Pause gives DJI's screen and O4 back until Resume. Built from analog-n3 / OpenDJI, receive only.",
+       "limits": [
+        "Only DJI Goggles N3 on firmware 01.00.0900.",
+        "Needs Shramko Goggles Link 1.9.0 or newer; take the newest version.",
+        "No Permanent on N3: a start at power-on is not available on 01.00.0900.",
+        "Not run on N3 by us.",
+        "The files stay in /data/local/tmp/odji on the goggles until End removes them."
+       ],
+       "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha",
+       "adb_version": "37.0.3-16887417",
+       "writes": ["/data/local/tmp/odji/"],
+       "features": ["session", "pause", "resume"],
+       "tested_live": false
+      }
+     ]
     }
    ]
   }

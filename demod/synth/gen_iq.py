@@ -155,7 +155,8 @@ class Video:
         return y
 
     # 75 % colour bars: luma IRE, chroma amplitude IRE, chroma phase deg (white, yellow, cyan, green, magenta, red,
-    # blue, black)
+    # blue, black). The angles are the standard vector angles atan2(V, U) with U = 0.4921 (B-Y), V = 0.8772 (R-Y),
+    # measured on the subcarrier axis that bars() and burst() share: 0 deg at the start of active video (u = v0).
     BARS = [(77.0, 0, 0), (69.0, 31, 167), (56.0, 44, 283), (48.0, 41, 241), (36.0, 41, 61), (28.0, 44, 103),
             (15.0, 31, 347), (7.5, 0, 0)]
 
@@ -173,10 +174,13 @@ class Video:
         return y
 
     def burst(self, u, lnn):
+        # The same phase reference as bars() (axis 0 deg at u = v0), so burst and bars sit on one vector diagram:
+        # 180 deg on -(B-Y) for NTSC, +-135 deg switching with V for PAL. Referencing the burst to u = 0 instead
+        # rotated it by 2 pi fsc v0 against the bars (286.4 deg NTSC, 199.1 deg PAL).
         s = self.s
         a = 20.0 if self.std == "ntsc" else 21.5
         ph = math.pi if self.std == "ntsc" else np.where((lnn % 2) == 1, -0.75 * math.pi, 0.75 * math.pi)
-        return window(u, 5.6, 7.9) * a * np.cos(2 * np.pi * s["fsc"] * u * 1e-6 + ph)
+        return window(u, 5.6, 7.9) * a * np.cos(2 * np.pi * s["fsc"] * (u - s["v0"]) * 1e-6 + ph)
 
 
 def lowpass_taps(cut, n=63):
@@ -398,15 +402,42 @@ def generate(a):
                      carrier=carrier, clicks=[[round(float(x), 9) for x in c[0]] for c in clicks])
 
 
+def fs_value(text):
+    """--fs: 'switch' or one of the two documented sample rates; a clear argparse error instead of a later
+    traceback (float('banana')), a divide by zero (--fs 0) or an empty file (--fs -3)."""
+    if text == "switch":
+        return text
+    try:
+        v = float(text)
+    except ValueError:
+        v = float("nan")
+    if not math.isfinite(v) or v not in (15.36e6, 30.72e6):
+        raise argparse.ArgumentTypeError(f"expected 15.36e6, 30.72e6 or switch, got {text!r}")
+    return text
+
+
+def seconds_value(text):
+    """--duration / --switch-s: a positive finite number of seconds (--switch-s 0 would loop forever in
+    build_timeline, --duration 0 or negative leaves nothing to generate)."""
+    try:
+        v = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected a positive number of seconds, got {text!r}") from None
+    if not math.isfinite(v) or v <= 0.0:
+        raise argparse.ArgumentTypeError(f"expected a positive number of seconds, got {text!r}")
+    return v
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
     ap.add_argument("--standard", choices=list(STANDARDS), default="ntsc")
     ap.add_argument("--pattern", choices=["gray", "bars"], default="gray")
     ap.add_argument("--layout", choices=["single", "pair"], default="single")
-    ap.add_argument("--fs", default="15.36e6", help="15.36e6, 30.72e6 or switch")
-    ap.add_argument("--switch-s", type=float, default=0.25)
-    ap.add_argument("--duration", type=float, default=167936 / 15.36e6, help="seconds (default: a 10.93 ms snapshot)")
+    ap.add_argument("--fs", type=fs_value, default="15.36e6", help="15.36e6, 30.72e6 or switch")
+    ap.add_argument("--switch-s", type=seconds_value, default=0.25)
+    ap.add_argument("--duration", type=seconds_value, default=167936 / 15.36e6,
+                    help="seconds (default: a 10.93 ms snapshot)")
     ap.add_argument("--start-line", type=float, default=None, help="frame line at t=0 (default random)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--ppm", type=float, default=0.0, help="source line-rate error")
@@ -456,7 +487,8 @@ def main(argv=None):
     if a.duration <= 0:
         ap.error("--duration must be a positive number of seconds, like 0.01")
     data, tr = generate(a)
-    data.tofile(a.out)
+    # explicit little endian, whatever the host byte order is (the int16 format documented in demod/data/README.md)
+    data.astype("<i2").tofile(a.out)
     s = STANDARDS[a.standard]
     truth = {
         "generator": "demod/synth/gen_iq.py", "args": {k: v for k, v in vars(a).items() if k != "out"},

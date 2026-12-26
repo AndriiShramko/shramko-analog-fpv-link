@@ -4,9 +4,9 @@
 
 #define TG_NAME "tinkerglass"
 #define TG_SDK_MAJOR 1
-#define TG_SDK_MINOR 1
+#define TG_SDK_MINOR 5
 #define TG_SDK_PATCH 0
-#define TG_SDK_VERSION "1.1.0"
+#define TG_SDK_VERSION "1.5.0"
 #define TG_INDEX_FORMAT 1
 
 #define TG_PATH_VENDOR_MOUNT "/vendor"
@@ -23,9 +23,11 @@
 #define TG_PATH_STATE "/data/tinkerglass/state"
 #define TG_PATH_LOG "/data/tinkerglass/log"
 #define TG_PATH_RUN "/data/tinkerglass/run"
+#define TG_PATH_RUN_UI "/data/tinkerglass/run/ui"
 #define TG_PATH_STAGE "/data/tinkerglass/stage"
 #define TG_PATH_UPLOADS "/data/tinkerglass/uploads"
 #define TG_PATH_UI_BINARY "/system/bin/dji_glasses"
+#define TG_PATH_STOCK_BACKGROUND "/system/etc/extern_bitmap/background_disconnect.jpg"
 #define TG_PATH_DJI_LIB_DIR "/system/lib64"
 #define TG_PATH_SHELL "/system/bin/sh"
 #define TG_PATH_INPUT_DIR "/dev/input"
@@ -46,6 +48,9 @@
 #define TG_FILE_INDEX "index"
 #define TG_FILE_MENU "menu"
 #define TG_FILE_SETTINGS "settings"
+#define TG_FILE_MOD_RELEASE "release.json"
+#define TG_FILE_MOD_PANEL "panel"
+#define TG_FILE_MOD_IMAGES "images"
 #define TG_FILE_UI_FONTS "lib/ui"
 #define TG_FILE_TGD "bin/tgd"
 #define TG_FILE_USBD "bin/tg-usbd"
@@ -85,9 +90,12 @@
 #define TG_FILE_SCREENCAST_LOCK "bridge.lock"
 #define TG_FILE_POPUP "display/popup"
 #define TG_FILE_POPUP_LOCK "display/popup.lock"
+#define TG_FILE_OVERLAY "display/overlay"
+#define TG_FILE_OVERLAY_LOCK "display/overlay.lock"
 #define TG_FILE_UI_SOUND_SOCKET "display/ui-sound.sock"
 #define TG_FILE_UI_STATE "ui.state"
 #define TG_FILE_UI_STATE_REQ "ui.state.req"
+#define TG_FILE_UI_PALETTE "ui/palette"
 #define TG_FILE_HUB "core/bin/tinkerglass_hub"
 #define TG_FILE_HUB_SOCKET "hub/hub.sock"
 #define TG_FILE_HUB_LOCK "hub/hub.lock"
@@ -106,8 +114,8 @@
 #define TG_TREE_VENDOR_LABEL TG_LABEL_FILE
 #define TG_TREE_DATA_MODE 0771
 #define TG_TREE_DATA_LABEL TG_LABEL_DATA
-#define TG_TREE_DATA_DIRS_COUNT 6
-#define TG_TREE_DATA_DIRS { TG_PATH_DATA_ROOT, TG_PATH_CONFIG, TG_PATH_DATA, TG_PATH_STATE, TG_PATH_LOG, TG_PATH_RUN }
+#define TG_TREE_DATA_DIRS_COUNT 7
+#define TG_TREE_DATA_DIRS { TG_PATH_DATA_ROOT, TG_PATH_CONFIG, TG_PATH_DATA, TG_PATH_STATE, TG_PATH_LOG, TG_PATH_RUN, TG_PATH_RUN_UI }
 #define TG_TREE_MOD_DIRS_COUNT 2
 #define TG_TREE_MOD_DIRS { TG_PATH_RUN, TG_PATH_DATA }
 
@@ -189,12 +197,15 @@
 #define TG_USB_PID 32
 #define TG_USB_CONFIG_ADB "acm,adb"
 #define TG_USB_CONFIG_STOCK "rndis,mass_storage,bulk,acm"
-#define TG_USB_CONFIG_MODE "tinkerglass"
-#define TG_USB_MODE_BCD "0x0540"
+#define TG_USB_CONFIG_MODE "tinkerglass,rndis,mass_storage"
+#define TG_USB_MODE_BCD "0x0541"
 #define TG_USB_MODE_GUID "{FB3E79DB-1002-4C4B-8308-ED6AE1D27E4A}"
 #define TG_USB_FUNCTIONS_CONTROL0 "tgc0"
 #define TG_USB_FUNCTIONS_CONTROL1 "tgc1"
 #define TG_USB_FUNCTIONS_VIDEO "tgv"
+#define TG_USB_PLACEHOLDERS_IF5 "tgp5"
+#define TG_USB_PLACEHOLDERS_IF6 "tgp6"
+#define TG_USB_PLACEHOLDERS_IF7 "tgp7"
 #define TG_USB_PROTOCOLS_CONTROL0 1
 #define TG_USB_PROTOCOLS_CONTROL1 2
 #define TG_USB_PROTOCOLS_VIDEO 3
@@ -281,25 +292,5 @@
 #define TG_NETWORK_HOLD_POLL_MS 1000
 #define TG_NETWORK_STOP_WAIT_MS 6000
 #define TG_NETWORK_UP_MS 90000
-
-#ifdef SHRAMKO_STANDALONE
-/* Shramko Analog FPV Link v0.4 (patch, see release/v0.4/source/PATCHES.md): analog_view runs without tinkerglass
- * installed. Everything it may read or write lives in one folder under /data/local/tmp, which the launcher creates
- * and removes; nothing under /vendor, /system or /data/tinkerglass. */
-#undef TG_PATH_DATA_ROOT
-#undef TG_PATH_CONFIG
-#undef TG_PATH_DATA
-#undef TG_PATH_STATE
-#undef TG_PATH_LOG
-#undef TG_PATH_RUN
-#undef TG_PATH_ANALOG_DIR
-#define TG_PATH_DATA_ROOT "/data/local/tmp/shramko-v04"
-#define TG_PATH_CONFIG "/data/local/tmp/shramko-v04/config"
-#define TG_PATH_DATA "/data/local/tmp/shramko-v04/data"
-#define TG_PATH_STATE "/data/local/tmp/shramko-v04/state"
-#define TG_PATH_LOG "/data/local/tmp/shramko-v04/log"
-#define TG_PATH_RUN "/data/local/tmp/shramko-v04/run"
-#define TG_PATH_ANALOG_DIR "/data/local/tmp/shramko-v04/data/analog"
-#endif
 
 #endif /* TG_CONTRACT_H */

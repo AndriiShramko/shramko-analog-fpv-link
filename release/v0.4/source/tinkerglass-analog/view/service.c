@@ -14,27 +14,35 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#include "../capture.h"
 #include "../files_lock.h"
+#include "../gen/tg_analog_contract.h"
+#include "gfsk.h"
 #include "load.h"
 #include "radio.h"
 #include "scan.h"
 #include "settings.h"
+#include "trim.h"
 #include "tg_contract.h"
 
 #ifndef SERVICE_MS                      /* the host test runs on a faster clock */
 #define SERVICE_MS(x) (x)
+#endif
+#ifndef SERVICE_UP_MS
+#define SERVICE_UP_MS() mono_ms()
 #endif
 #ifndef SERVICE_SETTINGS
 #define SERVICE_SETTINGS TG_PATH_CONFIG "/" SETTINGS_FILE
 #endif
 #define POLL_MS     SERVICE_MS(100)
 #define QUIT_MS     SERVICE_MS(900)     /* for a child to stop by itself; tgd gives us 3 s in all */
+#define PANEL_MS    SERVICE_MS(700)     /* for the child that puts the panel's mode back (panel_back) */
 #define STALE_MS    SERVICE_MS(6000)    /* the picture writes its status every 3 s at least */
 #define STEADY_MS   SERVICE_MS(30000)   /* ran this long: earlier failures don't count */
 #define MAX_FAILS   4
 
 typedef enum { W_NOTHING, W_DIGITAL, W_VIEW, W_SCAN } what_t;
-typedef struct { what_t what; int mhz, common; char name[8]; } want_t;
+typedef struct { what_t what; int mhz, common, live; uint64_t req_id; char name[8]; } want_t;
 
 static struct { char cmd[300], status[300], scan[300], conf[300], radio[300], flying[300], lock[300], list[300]; } F;
 
@@ -77,6 +85,17 @@ static want_t parse(const char *line) {
     char band;
     int ch, mhz;
     if (!strncmp(line, "set-mode digital", 16)) w.what = W_DIGITAL;
+    else if (!strncmp(line, "search live ", 12)) {
+        char scope[16];
+        unsigned long long id = 0;
+        const int n = sscanf(line + 12, "%15s %llx", scope, &id);
+        if (n >= 1 && (!strcmp(scope, "common") || !strcmp(scope, "all"))) {
+            w.what = W_SCAN;
+            w.live = 1;
+            w.common = !strcmp(scope, "common");
+            w.req_id = n >= 2 ? (uint64_t)id : 0;
+        }
+    }
     else if (!strncmp(line, "search ", 7)) { w.what = W_SCAN; w.common = !strncmp(line + 7, "common", 6); }
     else if (sscanf(line, "set-mode analog band %c ch %d freq %d", &band, &ch, &mhz) == 3 && mhz >= 5470 && mhz <= 5969 && ch >= 1 && ch <= 8) {
         w.what = W_VIEW;
@@ -115,12 +134,14 @@ static void log_cap(int fd, off_t max) {
 }
 
 static pid_t spawn(const char *self, const want_t *w) {
-    char mhz[16], exe[300];
+    char mhz[16], req[24], exe[300];
     const ssize_t k = readlink(self, exe, sizeof exe - 1);      /* by its real name, for ps */
     if (k > 0) { exe[k] = 0; self = exe; }
     snprintf(mhz, sizeof mhz, "%d", w->mhz);
+    snprintf(req, sizeof req, "%llx", (unsigned long long)w->req_id);
     const char *view[] = { self, "-f", mhz, "-s", F.status, "-n", w->name, NULL };
-    const char *scan[] = { self, "scan", F.scan, w->common ? "common" : "all", NULL };
+    const char *scan[] = { self, "scan", w->live ? F.status : F.scan, w->common ? "common" : "all",
+                           w->live ? "live" : NULL, w->live && w->req_id ? req : NULL, NULL };
     const pid_t us = getpid(), p = fork();
     if (p == 0) {
         prctl(PR_SET_PDEATHSIG, SIGTERM);       /* a killed service takes the picture with it */
@@ -131,13 +152,43 @@ static pid_t spawn(const char *self, const want_t *w) {
     return p;
 }
 
+/* The panel's clock to its own rate, for a picture that could not do it. Where that fails it stays within the range
+ * it is moved in until the next picture starts or the goggles do: no reason to keep the radio, so it is only said. */
+static void clock_back(void) {
+    if (trim_back() == -2) say("the panel's clock could not be put back: it stays as the picture left it");
+}
+
+/* A picture that was killed left the panel's clock as it had it and, in PAL on the Goggles N3, in DJI's 50 Hz mode. A child puts
+ * the mode back: DJI's display library belongs in no process that has to go on. */
+static const char *g_self;
+static void panel_back(void) {
+    if (TG_PANEL_FIXED) {
+        const pid_t p = fork();
+        if (p == 0) { execl(g_self, g_self, "panel", (char *)NULL); _exit(127); }
+        int st = -1;
+        for (int64_t end = mono_ms() + PANEL_MS; p > 0 && waitpid(p, &st, WNOHANG) != p; usleep(10000))
+            if (mono_ms() > end) { kill(p, SIGKILL); waitpid(p, &st, 0); break; }
+        if (st) say("the panel's mode may not be what it was (%d)", st);
+    }
+    clock_back();
+}
+
+/* A picture that ends like this has put the panel back itself */
+static int ended_well(int st) { return WIFEXITED(st) && (WEXITSTATUS(st) == 0 || WEXITSTATUS(st) == VIEW_RESTART); }
+
 static void finish(pid_t p) {
     if (p <= 0) return;
     kill(p, SIGTERM);
-    for (int64_t end = mono_ms() + QUIT_MS; mono_ms() < end; usleep(10000)) if (waitpid(p, NULL, WNOHANG) == p) return;
+    for (int64_t end = mono_ms() + QUIT_MS; mono_ms() < end; usleep(10000)) {
+        int st;
+        if (waitpid(p, &st, WNOHANG) != p) continue;
+        if (!ended_well(st)) panel_back();      /* it died on its way out */
+        return;
+    }
     say("pid %d does not stop; killing it", (int)p);
     kill(p, SIGKILL);
     waitpid(p, NULL, 0);
+    panel_back();
 }
 
 static int64_t status_age(int64_t since) {      /* ms since the child wrote it, or since it started */
@@ -181,12 +232,15 @@ int service(const char *dir, const char *self, const char *hook, volatile int *s
     want_t want = { .what = W_NOTHING }, now = want;
     pid_t child = 0;
     int fails = 0, rc = 0, paused = 0, taken, unfit = 0;         /* unfit: the last load failed */
+    int hushed = 0;                     /* DJI's 2.4 GHz module was asked to be quiet, once */
+    int live_had_list = 0, live_lost = 0;
     /* spent: since its load the radio streamed 20 MHz, or gave a search nothing. A 10 MHz stream then gets no samples
      * until the radio is loaded again. */
     int spent;
     int64_t since = 0;
     struct { char *p; const char *n; } names[] = { { F.cmd, "analog.cmd" }, { F.status, "analog.status" },
         { F.scan, "scan-results.txt" }, { F.conf, "analog.conf" }, { F.radio, SERVICE_RADIO }, { F.flying, FILES_FLYING }, { F.lock, SERVICE_LOCK }, { F.list, SERVICE_LIST } };
+    g_self = self;
     for (unsigned i = 0; i < sizeof names / sizeof *names; i++) snprintf(names[i].p, sizeof F.cmd, "%s/%s", dir, names[i].n);
 
     const int lock = open(F.lock, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
@@ -202,7 +256,7 @@ int service(const char *dir, const char *self, const char *hook, volatile int *s
 
     while (!*stop) {
         log_cap(STDERR_FILENO, TG_LIMIT_LOG_BYTES);
-        if (take(&want)) { fails = 0; say("asked for %s", want.what == W_VIEW ? want.name : want.what == W_SCAN ? "a search" : "digital"); now.what = W_NOTHING; }
+        if (take(&want)) { fails = 0; say("asked for %s", want.what == W_VIEW ? want.name : want.what == W_SCAN ? (want.live ? "live spectrum" : "a search") : "digital"); now.what = W_NOTHING; }
         if (want.what == W_DIGITAL || want.what == W_NOTHING) break;
 
         if (want.what == W_VIEW && list_open()) {
@@ -241,13 +295,24 @@ int service(const char *dir, const char *self, const char *hook, volatile int *s
             if ((child = spawn(self, &want)) < 0) { child = 0; rc = 1; break; }
             spent |= wide;
             now = want;
+            live_had_list = want.what == W_SCAN && want.live && list_open();
+            live_lost = 0;
             since = mono_ms();
+        }
+        if (!hushed && SERVICE_UP_MS() >= TG_GFSK_UP_MS) {
+            hushed = 1;
+            say(gfsk_quiet() == 0 ? "the 2.4 GHz module is quiet" : "the 2.4 GHz module stays on");
         }
         int st;
         if (child && waitpid(child, &st, WNOHANG) == child) {
             child = 0;
+            if (now.what == W_VIEW && !ended_well(st)) panel_back();    /* it died */
             if (now.what == W_SCAN && WIFEXITED(st) && WEXITSTATUS(st) == 0) state("searched");     /* and wait for the choice */
-            else if (now.what == W_VIEW && WIFEXITED(st) && WEXITSTATUS(st) == VIEW_RESTART) {
+            else if (now.what == W_SCAN && now.live && WIFEXITED(st) && WEXITSTATUS(st) == SCAN_NO_IPC) {
+                /* Spectrum snapshot IPC failure is not a radio fault; keep saved analog mode intact. */
+                say("live spectrum output unavailable");
+                put(F.status, "state=searched\nlive_error=1\nlink=0\n");
+            } else if (now.what == W_VIEW && WIFEXITED(st) && WEXITSTATUS(st) == VIEW_RESTART) {
                 say("a setting changed: the picture starts again");
                 now.what = W_NOTHING;
             } else {
@@ -259,19 +324,34 @@ int service(const char *dir, const char *self, const char *hook, volatile int *s
                 if (fails >= MAX_FAILS) { rc = 1; break; }
                 now.what = W_NOTHING;
             }
+        } else if (child && now.what == W_SCAN && now.live && (now.req_id != 0 || live_had_list)) {
+            if (!list_open()) {
+                if (++live_lost >= 2) {
+                    say("live spectrum requester gone: stopping sweep");
+                    finish(child);
+                    child = 0;
+                    state("searched");
+                }
+            } else {
+                live_lost = 0;
+            }
         } else if (child && now.what == W_VIEW && status_age(since) > STALE_MS) {
             say("the picture hangs");
             kill(child, SIGKILL);       /* seen as died in the next round */
         }
         usleep(POLL_MS * 1000);
     }
+    if (taken) gfsk_back();             /* first: it takes no time, and tgd may not leave us any */
+    if (capture_full(0) == CAPTURE_CHANGED) say("DJI's screen capture is as it was");      /* the UI ended while recording */
     finish(child);
+    if (taken) clock_back();            /* digital gets the panel's clock as it was, whatever became of the picture */
     if (taken && unfit && access(F.flying, F_OK) == 0) say("the radio is put back once the aircraft is disarmed");    /* entry.c sees to it */
     else if (taken) {
         say(rc ? "giving up, back to digital" : "back to digital");
         if (radio_stock(!*stop) == 0) unlink(F.radio);
         else rc = 1;
     }
+    capture_full(0);                    /* again: until here the UI could start another, and the first may have failed */
     if (rc) forget_mode();
     state(rc ? "failed" : "digital");
     close(lock);

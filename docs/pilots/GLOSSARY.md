@@ -73,7 +73,7 @@ documents, it says "not explained in the docs".
 - **I/Q (raw I/Q)** — the raw radio samples, before they become a picture. The project's trick is
   to grab these from the goggles' own radio and decode them in software.
 
-- **`install`** — the Permanent mode of v0.5.4: ANALOG is in *Select Aircraft* after every power-on, with no PC needed after the install, and the two start files it changes are backed up first. It only runs on clean goggles, so it refuses if a `try` or an earlier install is still there ([v0.5.4 README, Two modes](../../release/v0.5.4/README.md#two-modes)).
+- **`install`** — the Permanent mode of v0.6.0: ANALOG is in *Select Aircraft* after every power-on, with no PC needed after the install, and the two start files it changes are backed up first. It only runs on clean goggles, so it refuses if a `try` or an earlier install is still there ([v0.6.0 README, Two modes](../../release/v0.6.0/README.md#two-modes)).
 
 - **Latency** — the delay between something happening and you seeing it. The project measures it
   carefully and refuses to report a number it cannot prove.
@@ -94,18 +94,18 @@ documents, it says "not explained in the docs".
 - **Overload (receiver overload)** — too strong a signal when the drone is close, so the
   receiver can't cope. On screen: sparkle and torn lines. Lower the RX gain (index 0) to fix it.
 
-- **`pause`** — stops a Permanent install's analog session so DJI's own screen and your O4 come back within about 30 seconds, without uninstalling anything: the ANALOG choice and the start at power-on stay. `resume` or the next power-on brings analog back ([v0.5.4 README, Pause and resume](../../release/v0.5.4/README.md#pause-and-resume-permanent)).
+- **`pause`** — stops a Permanent install's analog session so DJI's own screen and your O4 come back within about 30 seconds, without uninstalling anything: the ANALOG choice and the start at power-on stay. `resume` or the next power-on brings analog back ([v0.6.0 README, Pause and resume](../../release/v0.6.0/README.md#pause-and-resume-permanent)).
 
-- **Permanent mode** — on firmware 01.00.1600 only, `install` makes ANALOG one more aircraft in the goggles' own Select Aircraft list that comes back by itself after every power-on, with no PC needed after the install ([README](../../README.md#two-modes)). It backs up the two start files first and `remove` takes it all off; `pause` gives you DJI's own screen and O4 back without uninstalling, and `resume` brings ANALOG back ([v0.5.4 README](../../release/v0.5.4/README.md#two-modes)).
+- **Permanent mode** — on firmware 01.00.1600 only, `install` makes ANALOG one more aircraft in the goggles' own Select Aircraft list that comes back by itself after every power-on, with no PC needed after the install ([README](../../README.md#two-modes)). It backs up the two start files first and `remove` takes it all off; `pause` gives you DJI's own screen and O4 back without uninstalling, and `resume` brings ANALOG back ([v0.6.0 README](../../release/v0.6.0/README.md#two-modes)).
 
 - **Ping / PONG** — the start script "pings" the radio core; "PONG" is the core answering that it
   is alive. "NO PONG" means the link went quiet.
 
-- **pinned bundle** — the one fixed copy of *tinkerglass* that the firmware 01.00.1600 package installs: unmodified (version `0.3.0-dev-f5042f0`) up to v0.5.3, and since v0.5.4 the same commit with the project's change to the analog mod's channel list ([v0.5 README](../../release/v0.5/README.md), [v0.5.4 README](../../release/v0.5.4/README.md), [contract](../goggles-link-contract.md)). A tinkerglass this package did not install counts as "not ours", and `install`, `try` and `resume` refuse it before changing anything ([v0.5.4 README](../../release/v0.5.4/README.md)).
+- **pinned bundle** — the one fixed copy of *tinkerglass* that the firmware 01.00.1600 package installs: unmodified (version `0.3.0-dev-f5042f0`) up to v0.5.3, and in v0.5.4 and v0.6.0 the same commit with the project's change to the analog mod's channel list ([v0.5 README](../../release/v0.5/README.md), [v0.6.0 README](../../release/v0.6.0/README.md), [contract](../goggles-link-contract.md)). A tinkerglass this package did not install counts as "not ours", and `install`, `try` and `resume` refuse it before changing anything ([v0.6.0 README](../../release/v0.6.0/README.md)).
 
-- **`remove`** — undoes a Permanent `install`: it takes the start at power-on off and leaves the two start files as they were in the backup taken at install, and the goggles' screen is black for 3 to 10 seconds before the stock home comes back. If analog ran on that boot, its copy stays in the goggles until the next power-off, and a `remove` after that power-on clears it ([v0.5.4 README](../../release/v0.5.4/README.md#checked-on-real-goggles)).
+- **`remove`** — undoes a Permanent `install`: it takes the start at power-on off and leaves the two start files as they were in the backup taken at install, and the goggles' screen is black for 3 to 10 seconds before the stock home comes back. If analog ran on that boot, its copy stays in the goggles until the next power-off, and a `remove` after that power-on clears it ([v0.6.0 README](../../release/v0.6.0/README.md#checked-on-real-goggles)).
 
-- **`resume`** — starts a paused Permanent install's analog again from the PC, so you can pick ANALOG in *Select Aircraft* again. That session ends if adb restarts on the goggles or their USB layout changes, and it refuses while an O4 aircraft was last seen armed: disarm, then switch the goggles off and on ([v0.5.4 README, Pause and resume](../../release/v0.5.4/README.md#pause-and-resume-permanent)).
+- **`resume`** — starts a paused Permanent install's analog again from the PC, so you can pick ANALOG in *Select Aircraft* again. That session ends if adb restarts on the goggles or their USB layout changes, and it refuses while an O4 aircraft was last seen armed: disarm, then switch the goggles off and on ([v0.6.0 README, Pause and resume](../../release/v0.6.0/README.md#pause-and-resume-permanent)).
 
 - **Ring C (the ring)** — the patch of memory the radio writes its samples into. "Ring C" is the
   clean one introduced in v0.3 (it leaves out a region the hardware scribbles in), which is why
@@ -121,13 +121,13 @@ documents, it says "not explained in the docs".
   one the drone is transmitting on (e.g. R1 = 5658 MHz), then tune to it. "NO TRANSMITTER" means
   the scan found nothing — switch the drone's video on.
 
-- **Select Aircraft** — the goggles' own list of aircraft, under *Status > Switch*, where your DJI air units are; on firmware 01.00.1600 this project adds **ANALOG** to it, so you pick ANALOG or your O4 right in the goggles ([v0.5.4 README](../../release/v0.5.4/README.md)).
+- **Select Aircraft** — the goggles' own list of aircraft, under *Status > Switch*, where your DJI air units are; on firmware 01.00.1600 this project adds **ANALOG** to it, so you pick ANALOG or your O4 right in the goggles ([v0.6.0 README](../../release/v0.6.0/README.md)).
 
 - **SELinux (permissive / enforcing / service mode)** — a security setting inside the goggles.
   The start script needs the goggles in "service mode" and SELinux set to "permissive"
   (temporary, undone by a power-cycle) before it can work.
 
-- **signed list of versions** — a small signed file (`analog-channel.json`) on this project's `channel` branch that tells Shramko Goggles Link which analog versions exist for which goggles firmware ([README](../../README.md), [contract](../goggles-link-contract.md)). A new analog version reaches the app through a new signed list, with no new app release, and a version the list marks withdrawn is never shown or run.
+- **signed list of versions** — a small signed file (`analog-channel.json`) on this project's `channel` branch that tells Shramko Goggles Link which analog versions exist for which goggles firmware ([README](../../README.md), [contract](../goggles-link-contract.md)). A new analog version reaches the app through a new signed list, with no new app release. The version marked *recommended* is the one the big button runs, *test* and *old* ones are listed under "Other versions", and a version marked *withdrawn* is never shown or run. The highest number is not always the recommended one: on 24 December 2026 the list recommends v0.6.0 for firmware 01.00.1600 and keeps v0.6.1 as *test* ([the list](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/channel/analog-channel.json)).
 
 - **Sparrow2** — the name of the radio chip inside Goggles 3 that this project uses to receive the
   analog signal.
@@ -138,11 +138,11 @@ documents, it says "not explained in the docs".
 - **Tear / tearing** — a split across the picture, caused by drawing a new picture into a buffer
   while it is being shown. The v0.3 writer avoids it.
 
-- **Temporary mode** — the mode for anyone afraid for their goggles: analog runs only until you switch the goggles off, and after a power-off nothing of it runs or starts ([README](../../README.md#two-modes)). On firmware 01.00.1600 it is `try` (ended with `end`), which puts ANALOG in Select Aircraft until power-off; on 01.00.1400 it is started from a Windows PC ([v0.5.4 README](../../release/v0.5.4/README.md#two-modes)).
+- **Temporary mode** — the mode for anyone afraid for their goggles: analog runs only until you switch the goggles off, and after a power-off nothing of it runs or starts ([README](../../README.md#two-modes)). On firmware 01.00.1600 it is `try` (ended with `end`), which puts ANALOG in Select Aircraft until power-off; on 01.00.1400 it is started from a Windows PC ([v0.6.0 README](../../release/v0.6.0/README.md#two-modes)).
 
 - **tinkerglass** — the mod platform for DJI Goggles 3 by Zuim (AGPL-3.0); with MacieGx's analog mod it adds ANALOG as one more aircraft in the goggles' own *Select Aircraft* list ([README](../../README.md)). Both modes on firmware 01.00.1600 run on it: `try` runs it from a RAM disk until you switch the goggles off, `install` keeps it in the goggles ([v0.5 README](../../release/v0.5/README.md)).
 
-- **`try`** — the Temporary mode of v0.5.4: it puts ANALOG in the goggles' *Select Aircraft* list until you switch the goggles off, and after a power-off nothing of it runs or starts. It refuses over a Permanent install, and you can end it at once with `end` ([v0.5.4 README, Two modes](../../release/v0.5.4/README.md#two-modes)).
+- **`try`** — the Temporary mode of v0.6.0: it puts ANALOG in the goggles' *Select Aircraft* list until you switch the goggles off, and after a power-off nothing of it runs or starts. It refuses over a Permanent install, and you can end it at once with `end` ([v0.6.0 README, Two modes](../../release/v0.6.0/README.md#two-modes)).
 
 - **VTX** — the video transmitter on the drone. For bench tests, keep it at its lowest power and a
   few metres away.

@@ -164,7 +164,7 @@ def v16(doc):
     (lambda d: v16(d)['entry'].update(path='../x.py'), 'entry'),
     (lambda d: v16(d)['entry'].update(kind='exe'), 'entry'),
     (lambda d: v16(d).update(zip_sha256='A' * 64), 'zip_sha256'),
-    (lambda d: v16(d).update(status='old'), 'recommended'),
+    (lambda d: [v.update(status='old') for v in d['firmwares'][0]['versions'] if v['status'] == 'recommended'], 'recommended'),
     (lambda d: d['firmwares'][0].update(incremental='32055'), 'incremental'),
     (lambda d: d.update(type='other'), 'type'),
     (lambda d: d.update(serial=0), 'serial'),
@@ -283,12 +283,19 @@ def test_signer_end_to_end(key, tmp_path, monkeypatch):
     src = base_doc()
     for k in ('type', 'contract', 'serial', 'published'):
         src.pop(k)
-    for fw in src['firmwares']:
-        for v in fw['versions']:
+    # One stub per unique zip, and every version (firmwares AND models) gets the size and sha of its
+    # own zip: a zip shared by two versions (the N3 model reuses the Goggles 3 package) must agree, or
+    # the signer refuses it. Iterate the signer's own all_versions, and take the numbers from the stub
+    # we build, never a hard-coded size, so adding a version to the source cannot leave this stale.
+    probe = dict(src, type=cl.TYPE, contract=cl.CONTRACT, serial=7, published='x')
+    built = {}
+    for _label, v in cl.all_versions(probe):
+        name = v['zip_url'].rsplit('/', 1)[1]
+        if name not in built:
             data = make_zip({v['entry']['path']: 'x'})
-            name = v['zip_url'].rsplit('/', 1)[1]
             (zips / name).write_bytes(data)
-            v.update(zip_size=len(data), zip_sha256=hashlib.sha256(data).hexdigest())
+            built[name] = (len(data), hashlib.sha256(data).hexdigest())
+        v['zip_size'], v['zip_sha256'] = built[name]
     (tmp_path / 'src.json').write_text(json.dumps(src), encoding='utf-8')
     seed = key.private_bytes_raw() if hasattr(key, 'private_bytes_raw') else None
     if seed is None:
@@ -339,3 +346,72 @@ def test_features_are_optional():
     assert with_f and all(v['features'] == ['ours', 'session', 'pause', 'resume'] for v in with_f)
     assert any('features' not in v for fw in doc['firmwares'] for v in fw['versions'])
     cl.validate(doc)
+
+
+# ------------------------------------------------------------------ since serial 6: the models section (N3, Goggles 2)
+def with_models(**over):
+    d = base_doc()
+    v = copy.deepcopy(d['firmwares'][0]['versions'][0])
+    v['tested_live'] = False
+    m = {'product': 'e3t_zv300', 'name': 'DJI Goggles N3', 'needs': 'root-adb',
+         'firmwares': [{'name': '01.00.0900', 'incremental': '12345', 'versions': [v]}]}
+    m.update(over)
+    d['models'] = [m]
+    return d
+
+
+def test_models_section_valid_and_signed(key):
+    d = with_models()
+    cl.validate(d)
+    body = cl.dump(d)
+    got, _ = cl.verify_bytes(body, key.sign(cl.DOMAIN + body))
+    assert got['models'][0]['product'] == 'e3t_zv300'
+    assert [label for label, _ in cl.all_versions(got)][-1] == 'e3t_zv300 01.00.0900'
+
+
+@pytest.mark.parametrize('over, match', [
+    ({'product': 'e3t_zv902'}, 'never e3t_zv902'),
+    ({'product': 'zv300'}, 'like e3t_zv300'),
+    ({'needs': 'nothing'}, 'needs must be one of'),
+    ({'name': 'N3\n'}, 'printable ASCII'),
+    ({'firmwares': []}, 'list of 1 to 20'),
+    ({'extra': 1}, 'each model has exactly'),
+])
+def test_models_rules(over, match):
+    with pytest.raises(cl.ChannelError, match=match):
+        cl.validate(with_models(**over))
+
+
+def test_model_version_needs_tested_live():
+    d = with_models()
+    del d['models'][0]['firmwares'][0]['versions'][0]['tested_live']
+    with pytest.raises(cl.ChannelError, match='each version has exactly'):
+        cl.validate(d)
+    d = with_models()
+    d['models'][0]['firmwares'][0]['versions'][0]['tested_live'] = 'no'
+    with pytest.raises(cl.ChannelError, match='tested_live must be true or false'):
+        cl.validate(d)
+
+
+def test_goggles3_version_may_not_carry_tested_live():
+    d = base_doc()
+    d['firmwares'][0]['versions'][0]['tested_live'] = True
+    with pytest.raises(cl.ChannelError, match='each version has exactly'):
+        cl.validate(d)
+
+
+def test_model_permanent_needs_the_main_key(key, monkeypatch):
+    monkeypatch.setattr(cl, 'PERMANENT_KEYS', {'mainpc-2026-12'})
+    d = with_models()
+    for v in d['firmwares'][0]['versions']:     # Goggles 3 only Temporary: the model's Permanent alone must refuse
+        v['status'] = 'withdrawn'
+    body = cl.dump(d)
+    with pytest.raises(cl.ChannelError, match='may not publish a Permanent'):
+        cl.verify_bytes(body, key.sign(cl.DOMAIN + body))
+
+
+def test_unknown_top_level_key_still_refused():
+    d = base_doc()
+    d['other'] = []
+    with pytest.raises(cl.ChannelError, match='top-level keys'):
+        cl.validate(d)
