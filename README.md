@@ -32,15 +32,16 @@ Analog panel picks the right analog version for your goggles' firmware from the
 [signed list of versions](docs/goggles-link-contract.md) and offers *Try it: gone after power-off* (Start analog) and
 *Keep it: stays after power-off* (Install). Stop analog or Remove, in the same window, takes it off.
 
-**Firmware 01.00.1600, analog in the goggles' own menu (v0.6.1-alpha, 18 December):**
-[analog-v0.6.1-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.1-alpha/analog-v0.6.1-alpha.zip)
-(sha256 `f2b990231b06e44fd4bffd544de46b0702dce33cf515e05f6b02d23f41b367fd`). The same version as in Shramko Goggles
+**Firmware 01.00.1600, analog in the goggles' own menu (v0.6.0-alpha, 18 December):**
+[analog-v0.6.0-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.0-alpha/analog-v0.6.0-alpha.zip)
+(sha256 `150bd6149c9e8837bd8c4bf6edb8fb0a22a814d7dd7feecf3d20058ba6ec9c6a`). The same version as in Shramko Goggles
 Link, as a command-line tool for Windows, no Git Bash needed: `try` (gone after power-off), `install` (stays in the
 goggles), `pause` and `resume` (DJI's own screen and O4 back in seconds, nothing uninstalled), `end`, `remove`,
-`status`. New in v0.6.1: Screen Cast / LiveView of the goggles' screen to a PC, off until you turn it on in the
-goggles' menu (analog alone does not change the USB mode); the engine is now a reproducible, built-from-source
-tinkerglass bundle. Coming from v0.5.x or v0.6.0: `remove` (or `end`) first, then `install` (or `try`). Steps, what it
-writes and how to undo it: [release/v0.6.1/README.md](release/v0.6.1/README.md).
+`status`. A Permanent install made by v0.5.4 can stay. Coming from v0.5.3 or older, or from v0.6.1: `remove` (or
+`end`) first, then `install` (or `try`). Steps, what it writes and how to undo it:
+[release/v0.6.0/README.md](release/v0.6.0/README.md). v0.6.1-alpha (Screen Cast to a PC) is held back for a check:
+after a Screen Cast session the goggles did not answer on service USB at the next normal power-on, until they were
+switched off and on again.
 
 **Firmware 01.00.1400, started from a Windows PC:** colour,
 [analog-v0.4.1-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.4.1-alpha/analog-v0.4.1-alpha.zip)

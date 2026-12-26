@@ -1,7 +1,7 @@
 # FAQ for pilots: analog FPV on DJI Goggles 3
 
 Plain answers for people who fly FPV but do not write software. Every answer links to the page it comes from. This
-page follows the README, the release pages and the signed list of versions as they stand on 24 December 2026. When
+page follows the README, the release pages and the signed list of versions as they stand on 26 December 2026. When
 something is true for one version only, the answer says which version and which goggles firmware. Nothing here is a
 promise about future versions.
 
@@ -259,8 +259,10 @@ It depends on your goggles' firmware. Do not update your firmware for this.
 
 - **01.00.1600:** v0.6.0-alpha, the version the signed list recommends, from Shramko Goggles Link 1.7.1 or newer, or
   from the command line: `try` for the temporary mode or `install` for the permanent one. A permanent install made by
-  v0.5.4 can stay as it is. Coming from v0.5.3 or older: `remove` (or `end`) first, then `install` (or `try`). v0.6.1
-  is newer but held back for a check (see question 9), and v0.7.0 changes nothing for Goggles 3.
+  v0.5.4 can stay as it is. Coming from v0.5.3 or older: `remove` (or `end`) first, then `install` (or `try`). The
+  same if you have v0.6.1: `remove` (or `end`) first. v0.6.1 is newer but held back for a check (see question 9).
+  v0.7.0 is for DJI Goggles N3: on Goggles 3 its package installs the same tinkerglass as the held-back v0.6.1, so
+  stay on v0.6.0.
 - **01.00.1400:** v0.4.1-alpha for colour, started from Git Bash. Or the v0.3.1 one-click package for black-and-white
   with a double-click. Or, as a tester, the v0.4.2 one-click colour package, which has not yet been run on goggles.
 - **Any other Goggles 3 firmware:** there is no analog version for it.
@@ -277,10 +279,10 @@ contract](../goggles-link-contract.md))
 Only experiments so far. The project owns neither and has not run its packages on them; owners are asked to report.
 Both are Temporary only: there is no permanent mode.
 
-- **DJI Goggles N3, firmware 01.00.0900 only:** v0.7.0-alpha is a prepared package. It needs root access over USB
-  (root adb) that is already open, and it does not start from Shramko Goggles Link 1.8.6; a later version of that
-  program is needed. N3 owners do not need to do anything now. Its files stay in one folder on the goggles until `end`
-  removes them.
+- **DJI Goggles N3, firmware 01.00.0900 only:** v0.7.0-alpha, a pre-release. Shramko Goggles Link has a start
+  button for it since 1.9.0 and opens the access it needs over the USB cable by itself; take the newest version of the
+  program. From the command line it needs root access over USB (root adb) that is already open. Its files stay in one
+  folder on the goggles until `end` removes them.
 - **DJI Goggles 2:** `try` and `end` only. You need your own root access, and after every power-on the radio chip has
   to be brought up from a PC with a step from another project (OpenDJI).
 
