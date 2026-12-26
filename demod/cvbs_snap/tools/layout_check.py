@@ -14,6 +14,8 @@ PAIRINGS = {
     "alt [0+j3],[1+j2]": ((0, 3), (1, 2)),
 }
 
+MIN_STEPS = 1 << 16  # 65536
+
 
 def lane(x, a, b):
     z = x[:, a].astype(np.float64) + 1j * x[:, b].astype(np.float64)
@@ -38,6 +40,10 @@ def stats(z):
 
 
 def main():
+    if len(sys.argv) < 2:
+        print("usage: python -P layout_check.py file.iq [file.iq ...]", file=sys.stderr)
+        return 2
+    code = 0
     for f in sys.argv[1:]:
         raw = np.fromfile(f, dtype="<i2")
         x = raw[: (len(raw) // 4) * 4].reshape(-1, 4)
@@ -47,6 +53,10 @@ def main():
         x = x[keep]
         live = np.abs(x).sum(axis=1) > 0
         x = x[live]
+        if len(x) < MIN_STEPS:
+            print("%s: recording too short: %d usable steps, need at least %d" % (f, len(x), MIN_STEPS), file=sys.stderr)
+            code = 1
+            continue
         print("==", f, "steps", len(x))
         C = np.corrcoef(x.T.astype(np.float64))
         print("   column corr:\n", np.array2string(C, precision=2))
@@ -59,7 +69,8 @@ def main():
                 r, s, h, c = stats(lane(x, a, b))
                 out.append("rho=%.3f asym=%+.1fdB hf=%.3f clk=%.1f" % (r, s, h, c))
             print("  ", name, " | ".join(out))
+    return code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
