@@ -8,7 +8,7 @@ truth, in the formats of [`../data`](../data/README.md), checked against the rea
 |---|---|
 | `gen_iq.py` | The generator: NTSC/PAL luma pattern (or 75 % colour bars), FM, two lanes with impairments, int16 `[I,Q]` / `[Ia,Qa,Ib,Qb]`, ground-truth JSON next to each file. |
 | `iq_stats.py` | The same per-lane statistics for real and synthetic files (rms, rho, image rejection, imbalance, clicks, discriminator levels, porch noise). |
-| `snap_probe.c` | Test seam: the unchanged `cvbs_snap.c` compiled in (`#include`, existing `CVBS_SNAP_HOST_DEBUG` hook), printing every H pulse the decoder found (sub-sample position) and the row it wrote, as JSON. |
+| `snap_probe.c` | Test seam: the unchanged `cvbs_snap.c` compiled in (`#include`, existing `CVBS_SNAP_HOST_DEBUG` hook), printing every H pulse the decoder found (sub-sample position), the row it wrote and the rows written this snapshot (`rows_written`), as JSON. An optional last argument dumps the picture the decoder wrote (raw uint8, `out_h` × 640) for the pixel-identity test. |
 | `real_table.py`, `compare.sh` | The comparison below. |
 | `../../tests/test_synth_iq.py` | The tests. |
 
@@ -18,6 +18,7 @@ truth, in the formats of [`../data`](../data/README.md), checked against the rea
 cc -O2 -I demod/cvbs_snap -o snap_probe demod/synth/snap_probe.c         # or: python -m ziglang cc ...
 python -X utf8 -I demod/synth/gen_iq.py /tmp/ntsc.iq --start-line 200.3   # clean NTSC snapshot, 10.93 ms
 ./snap_probe /tmp/ntsc.iq single 0 0                                       # decoder view (fs auto)
+./snap_probe /tmp/ntsc.iq single 0 0 /tmp/ntsc.raw                          # + the picture it wrote (uint8, out_h x 640)
 python -X utf8 -I demod/synth/gen_iq.py /tmp/ov.iq --layout pair --level-a 1800 --level-b 1100   # lane 0 overloaded
 python -X utf8 -I demod/synth/gen_iq.py /tmp/long.iq --layout pair --duration 1 --fs switch --scan \
     --clicks 200 --fades 3 --holes 4                                       # 1 s, rate switch, scan cycle (~180 MB)
@@ -55,10 +56,28 @@ Generated `.iq` files are not committed (root `.gitignore`).
 - **Holes** (`--holes`): spans of 256…8192 samples cut out of the stream (a time jump; the truth lists the file
   sample where it happens). **Rates**: `--fs 15.36e6 | 30.72e6 | switch` (alternate every `--switch-s` 0.25 s).
 - **Truth JSON** (`OUT.json`): arguments, rate runs, holes, standard, every line
-  `[sync_0h_sample, frame_line, field_abs, field, row, half_type, run, excused]`, the injected click times and the
+  `[sync_0h_sample, frame_line, field_abs, field, row, half_type, run, excused]`, the drawn click times and the
   state of each lane per 1 ms `[ms, state, level_db, overload]`, as applied to the samples: `level_db` is null
   while the lane is dead (no carrier) and `overload` is the same predicate that drives the sample path (never
   set while dead).
+- **Truth JSON limits** (the sidecar deliberately stops at the columns above; do not read more into it):
+  - `half_type` is the type of the line's **first half** only, and `sync_0h_sample` is the leading edge of that
+    first half. The eq/broad pulses of the vertical-sync region are half-line pulses: the ones starting on a
+    second half have no entry of their own (per NTSC frame: 36 eq/broad half-line pulses against 18 `lines`
+    entries with `half_type` 2/3; per PAL frame: 30 against 15). The lines whose halves differ, around each
+    field start — NTSC frame lines 259 normal/eq, 262 eq/broad, 265 broad/eq; PAL 2 broad/eq, 312 eq/broad,
+    622 normal/eq — are described by their first half alone.
+  - `excused = 1` marks the **neighbourhood** of a seam, not literal contact: every line whose 0H lies within
+    two line lengths before to one line length after a run boundary (hole or rate switch) is excused
+    (`-span < boundary - 0H < 2 * span`, span = samples per line of the line's run), including intact lines
+    next to a cut one. At every run boundary the FM carrier phase is re-randomised and the new phase is not in
+    the truth. The 1 ms `lane_ms` grid can skip an ms number where a hole removes a ms boundary, and one entry
+    describes the state at the ms start in the run that recorded it — an ms that straddles a seam is described
+    by its pre-seam part only.
+  - `clicks_t_s` lists the **drawn** click times, not a guarantee that each is in the file: a click inside a hole
+    span is dropped with the samples, and a click while the lane is dead (scan) is applied to a zero-amplitude
+    carrier and leaves no phase slip in the output. `test_clicks_land_at_truth_times` therefore runs without
+    holes and without the scan cycle.
 
 ## Real recordings and synthetic counterparts
 
@@ -128,7 +147,17 @@ Counterparts: `like_s8_1` level 1143, `like_s8_6` 1249, `like_s4_3` 1800, `like_
 - **Peaks of clean lanes** are higher (1798 / 2019 vs 1621 / 1727): Gaussian noise has heavier tails than the real
   receiver's.
 - **White**: the real 99th-percentile white is 115–132 IRE on s8 (OSD text), the pattern's 100 IRE gives 106.
-- **Colour bars** are generated (75 % bars, burst) but nothing checks their chroma yet; the decoder is luma-only.
+- **Colour bars** are generated (75 % bars, burst) with burst and bars on one phase reference (the subcarrier
+  axis is 0° at the start of active video; burst at 180° = −(B−Y) for NTSC, ±135° switching with V for PAL), and
+  `test_bars_burst_to_bar_phase_ntsc` / `_pal` measure the burst-to-bar phase on the discriminator against the
+  standard vector angles. Beyond that nothing checks their chroma; the decoder is luma-only, and the chroma is
+  phase-locked per line (the same phase at the same point of every line), not to one continuous subcarrier as a
+  real transmitter's (NTSC would alternate the phase at a fixed line point by 180°, PAL by ~270°).
+- **Raw dumps**: [`demod/data/raw-2026-12-11`](../data/raw-2026-12-11/README.md) holds eight short raw dumps
+  taken straight from the radio core of DJI Goggles 3 on 10–11 December 2026 (drone on and off, at the `post`
+  and `adc` taps of the receive chain, all at stock gain) for the overload-collapse question; they are uncleaned
+  ring dumps — the `adc` tap's sample rate and layout are not settled — and no comparison between them and this
+  synthetic bench has been made.
 
 ## Tests (`tests/test_synth_iq.py`)
 
@@ -138,7 +167,14 @@ every placed sync within 1 sample of the truth; the same at 30.72 MS/s in a pair
 rho of the real recordings on the right side of both thresholds; same seed → byte-identical file and truth,
 another seed → different; int16 range; scan shares 40/20/40 % and per-ms power that agrees with the truth state;
 rate switch at 0.25 / 0.5 s, holes at the recorded samples, each rate auto-detected by the decoder; clicks exactly at
-the truth times and nowhere else; colour bars keep sync.
+the truth times and nowhere else; colour bars keep sync and their burst-to-bar phase equals the standard vector angles
+for NTSC and PAL (the expected angles are derived in the test from the colour-difference coefficients, not read from
+the generator); every picture row the decoder wrote is Gray-decoded from the decoder's own OUTPUT picture (snap_probe's
+pic dump — not from the input signal, not from the decoder's row stamp) and must carry that row's own truth field/row
+code, with ≥ 95 % of the fully in-file truth lines written and the expected picture row shifted by one as a negative
+control that must match nothing; invalid `--fs` / `--duration` / `--switch-s` values are
+rejected with a clear message. A C compiler that is found but fails to build `snap_probe` FAILS the decoder tests with
+the compiler's message; they are skipped only when no C compiler exists at all.
 
 Observation from the click test: cvbs_snap's `|d| > 2.6` click flag sees only part of the injected 2π slips (about
 half on the test file): whether a slip crosses 2.6 rad/sample depends on the video level under it.
