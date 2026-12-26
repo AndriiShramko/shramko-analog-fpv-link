@@ -219,12 +219,13 @@
        "zip_sha256": "db4faf46c798f68fe7662ca1f1adfac633427033e3c5133b147cf75533b3e360",
        "entry": {"kind": "python", "path": "analog-v0.7.0-alpha/v0.7.0/analog_cli.py", "protocol": "menu-cli/1"},
        "min_ggl_version": "1.9.0",
-       "headline": "Experimental: ANALOG on DJI Goggles N3 until power-off, with Pause and Resume",
-       "status_text": "Try only: ANALOG until you switch the goggles off; End takes it off, Pause gives DJI's screen and O4 back until Resume. Built from analog-n3 / OpenDJI; we have not run it on N3 ourselves. v0.7.0 moves every write under /data/local/tmp/odji so the Shramko Goggles Link N3 button can start it.",
+       "headline": "Experimental: ANALOG on DJI Goggles N3 (01.00.0900) until power-off, with Pause and Resume",
+       "status_text": "Experimental, for DJI Goggles N3 on firmware 01.00.0900; we have not run it on an N3 ourselves. Try only: ANALOG until you switch the goggles off; End takes it off, Pause gives DJI's screen and O4 back until Resume. Built from analog-n3 / OpenDJI, receive only.",
        "limits": [
-        "Only DJI Goggles N3 on firmware 01.00.0900, with root adb already open.",
-        "No Permanent: nobody has reported a start at power-on working on 01.00.0900.",
-        "Not run on N3 by us. Tell us how it went in issue #73.",
+        "Only DJI Goggles N3 on firmware 01.00.0900.",
+        "Needs Shramko Goggles Link 1.9.0 or newer; take the newest version.",
+        "No Permanent on N3: a start at power-on is not available on 01.00.0900.",
+        "Not run on N3 by us.",
         "The files stay in /data/local/tmp/odji on the goggles until End removes them."
        ],
        "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha",
