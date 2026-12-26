@@ -164,7 +164,7 @@ def v16(doc):
     (lambda d: v16(d)['entry'].update(path='../x.py'), 'entry'),
     (lambda d: v16(d)['entry'].update(kind='exe'), 'entry'),
     (lambda d: v16(d).update(zip_sha256='A' * 64), 'zip_sha256'),
-    (lambda d: v16(d).update(status='old'), 'recommended'),
+    (lambda d: [v.update(status='old') for v in d['firmwares'][0]['versions'] if v['status'] == 'recommended'], 'recommended'),
     (lambda d: d['firmwares'][0].update(incremental='32055'), 'incremental'),
     (lambda d: d.update(type='other'), 'type'),
     (lambda d: d.update(serial=0), 'serial'),
