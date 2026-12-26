@@ -94,7 +94,7 @@ def test_empty_recording_is_skipped_with_one_line(tmp_path, capsys):
     (data / "s8_1.iq").write_bytes((DATA_DIR / "s8_1.iq").read_bytes())
     entries = gallery.build_gallery(data, tmp_path / "out")
     assert entries
-    assert all(entry.file != "empty.iq" for entry in entries)
+    assert all("empty.iq" not in entry.files for entry in entries)
     err = capsys.readouterr().err
     assert err.strip().splitlines() == ["Skipping empty recording: empty.iq"]
 
