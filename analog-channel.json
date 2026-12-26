@@ -350,10 +350,10 @@
         "pause",
         "resume"
        ],
-       "headline": "Experimental ANALOG package for DJI Goggles N3 (01.00.0900) - needs a newer Shramko Goggles Link to start",
+       "headline": "Experimental: ANALOG on DJI Goggles N3 (01.00.0900) until power-off, with Pause and Resume",
        "limits": [
-        "Only DJI Goggles N3 on firmware 01.00.0900, with root adb already open.",
-        "Does not start from Shramko Goggles Link 1.8.6 yet; a later Goggles Link version is needed.",
+        "Only DJI Goggles N3 on firmware 01.00.0900.",
+        "Needs Shramko Goggles Link 1.9.0 or newer; take the newest version.",
         "No Permanent on N3: a start at power-on is not available on 01.00.0900.",
         "Not run on N3 by us.",
         "The files stay in /data/local/tmp/odji on the goggles until End removes them."
@@ -364,7 +364,7 @@
        ],
        "notes_url": "https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha",
        "status": "test",
-       "status_text": "Prepared for DJI Goggles N3 on firmware 01.00.0900; not run on an N3 by us. It does not start from Shramko Goggles Link 1.8.6 - a later Goggles Link is needed. N3 owners need not do anything. Temporary only; End removes it. Built from analog-n3 / OpenDJI, receive only.",
+       "status_text": "Experimental, for DJI Goggles N3 on firmware 01.00.0900; we have not run it on an N3 ourselves. Try only: ANALOG until you switch the goggles off; End takes it off, Pause gives DJI's screen and O4 back until Resume. Built from analog-n3 / OpenDJI, receive only.",
        "tested_live": false,
        "version": "v0.7.0-alpha",
        "writes": [
@@ -382,7 +382,7 @@
    "product": "e3t_zv300"
   }
  ],
- "published": "2026-12-24T09:39:54Z",
- "serial": 10,
+ "published": "2026-12-26T09:12:27Z",
+ "serial": 11,
  "type": "shramko-analog-channel"
 }
