@@ -428,6 +428,18 @@ def seconds_value(text):
     return v
 
 
+def dc_value(text):
+    """--dc-a / --dc-b: two finite numbers I,Q; a clear argparse error instead of a traceback in generate()
+    (issue #286). A value that starts with a minus needs the '=' form, or argparse takes it for an option."""
+    try:
+        v = [float(x) for x in text.split(",")]
+    except ValueError:
+        v = []
+    if len(v) != 2 or not all(math.isfinite(x) for x in v):
+        raise argparse.ArgumentTypeError(f"expected two numbers I,Q, like --dc-a=-40,10, got {text!r}")
+    return text
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
@@ -446,7 +458,7 @@ def main(argv=None):
         ap.add_argument(f"--cn-{ln}", type=float, default=14.5, help="C/N in the receive bandwidth, dB")
         ap.add_argument(f"--iq-amp-{ln}", type=float, default=0.1, help="static I/Q amplitude imbalance, dB")
         ap.add_argument(f"--iq-phase-{ln}", type=float, default=0.9, help="static I/Q phase imbalance, degrees")
-        ap.add_argument(f"--dc-{ln}", default=dc, help="DC I,Q in ADC counts")
+        ap.add_argument(f"--dc-{ln}", type=dc_value, default=dc, help="DC I,Q in ADC counts, like --dc-a=-40,10")
     ap.add_argument("--knee", type=float, default=1300.0, help="input rms above which the lane overloads")
     ap.add_argument("--ov-phase", type=float, default=18.0, help="phase imbalance added at the knee, deg")
     ap.add_argument("--ov-phase-slope", type=float, default=4.0, help="more phase imbalance per dB over the knee")
