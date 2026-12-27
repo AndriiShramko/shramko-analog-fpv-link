@@ -48,3 +48,13 @@ def test_long_file_after_short_one(tmp_path):
     assert "steps 102400" in r.stdout
     assert "rho=0.431 asym=-1.5dB hf=0.242 clk=38.5" in r.stdout
 
+
+def test_missing_file_is_reported_and_later_files_are_checked(tmp_path):
+    missing = tmp_path / "missing.iq"
+    r = _run(missing, LONG_IQ)
+    assert r.returncode == 1
+    assert "cannot read file" in r.stderr
+    assert "missing.iq" in r.stderr
+    assert len(r.stderr.splitlines()) == 1
+    assert "steps 102400" in r.stdout
+    assert "rho=0.431 asym=-1.5dB hf=0.242 clk=38.5" in r.stdout

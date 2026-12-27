@@ -586,11 +586,19 @@ class SnapDecoder:
 # CLI: the same contract as demod/data/decode_data.c
 # --------------------------------------------------------------------------- #
 
-def _read_iq(path):
-    """Raw signed 16-bit little-endian I/Q, exactly as fopen/fread in decode_data.c."""
+def _read_recording(path):
+    """(samples, bytes read) of a recording of signed 16-bit little-endian I/Q.
+
+    An odd last byte is left out of the samples (not an error); `steps = nb // (2 * stride)`, as in
+    decode_data.c, then leaves out any incomplete complex sample. The byte count stays the file's."""
     with open(path, "rb") as fh:
         data = fh.read()
-    return np.frombuffer(data, dtype="<i2")
+    return np.frombuffer(data[:len(data) - len(data) % 2], dtype="<i2"), len(data)
+
+
+def _read_iq(path):
+    """Raw signed 16-bit little-endian I/Q, exactly as fopen/fread in decode_data.c."""
+    return _read_recording(path)[0]
 
 
 def _write_pgm(path, luma, out_h):
@@ -628,16 +636,21 @@ def main(argv=None):
 
     lane = {"0": 0, "1": 1, "mrc": LANE_MRC, "div": LANE_DIV}[args.lane]
     fs_hint = 0 if args.fs_auto else 15360000
-    st = SnapDecoder()
+
+    # Read every recording first: one that cannot be read stops the run before any decoding.
+    recordings = []
     for i in range(0, len(args.files), 2):
         path, fmt = args.files[i], args.files[i + 1]
         stride = 4 if fmt == "pair" else 2
         try:
-            iq = _read_iq(path)
+            iq, nb = _read_recording(path)
         except OSError as exc:
             ap.error(f"cannot read input file {path!r}: {exc.strerror}")
-        nb = iq.nbytes
         steps = nb // (2 * stride)
+        recordings.append((path, nb, steps, stride, iq))
+
+    st = SnapDecoder()
+    for path, nb, steps, stride, iq in recordings:
         st.decode_i16(iq, steps, stride, lane if stride == 4 else 0, fs_hint)
         print(_summary_line(path, nb, steps, stride, st), end="")
     filled = int(np.count_nonzero(st.row_seq[:st.out_h]))

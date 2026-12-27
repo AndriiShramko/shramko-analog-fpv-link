@@ -45,7 +45,12 @@ def main():
         return 2
     code = 0
     for f in sys.argv[1:]:
-        raw = np.fromfile(f, dtype="<i2")
+        try:
+            raw = np.fromfile(f, dtype="<i2")
+        except OSError as exc:
+            print("%s: cannot read file: %s" % (f, exc.strerror or str(exc)), file=sys.stderr)
+            code = 1
+            continue
         x = raw[: (len(raw) // 4) * 4].reshape(-1, 4)
         # skip the foreign DMA window [0x28000, 0xA0000) bytes = steps [0x5000, 0x14000)
         keep = np.ones(len(x), bool)

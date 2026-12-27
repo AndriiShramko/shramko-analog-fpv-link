@@ -147,3 +147,13 @@ def test_stdlib_png_fallback_writes_valid_640x480_png(tmp_path):
         gallery.Image = orig_image
     assert (w, h) == (640, 480)
     assert _read_png_dimensions(out_png) == (640, 480)
+
+
+def test_odd_byte_recording_does_not_crash_gallery(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "s8_1.iq").write_bytes((DATA_DIR / "s8_1.iq").read_bytes() + b"\x00")
+    entries = gallery.build_gallery(data, tmp_path / "out")
+    assert entries
+    assert any("s8_1" in e.id for e in entries)
+    assert all(e.lines_written == 156 for e in entries)

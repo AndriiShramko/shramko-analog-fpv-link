@@ -15,6 +15,7 @@ comparison is skipped, the number checks still run.
 
 import importlib.util
 import os
+from pathlib import Path
 import subprocess
 import sys
 
@@ -182,6 +183,40 @@ def test_cli_accepts_valid_input(tmp_path, capsys, file_name, fmt):
     assert fm.main([str(out), os.path.join(DATA, file_name), fmt]) == 0
     assert _read_pgm(out).shape == (240, fm.W)
     assert "field rows filled" in capsys.readouterr().out
+
+
+def test_missing_second_file_fails_before_decoding_first(tmp_path, capsys):
+    first = tmp_path / "first.iq"
+    first.write_bytes(Path(DATA).joinpath("s8_1.iq").read_bytes())
+    out = tmp_path / "out.pgm"
+    with pytest.raises(SystemExit) as exc:
+        fm.main([str(out), str(first), "single", str(tmp_path / "second.iq"), "single"])
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert "cannot read input file" in captured.err
+    assert "second.iq" in captured.err
+    assert "first.iq" not in captured.out
+    assert not out.exists()
+
+
+def test_odd_byte_recording_is_decoded_like_c(tmp_path, capsys):
+    original = Path(DATA).joinpath("s8_1.iq").read_bytes()
+    even_path = tmp_path / "even.iq"
+    even_path.write_bytes(original[:-2])  # even byte count, last complete sample dropped
+    odd_path = tmp_path / "odd.iq"
+    odd_path.write_bytes(original[:-2] + b"\x00")  # odd byte count; decoder drops last byte
+    out_even = tmp_path / "out_even.pgm"
+    out_odd = tmp_path / "out_odd.pgm"
+    assert fm.main([str(out_even), str(even_path), "single"]) == 0
+    assert fm.main([str(out_odd), str(odd_path), "single"]) == 0
+    assert _read_pgm(out_even).shape == (240, fm.W)
+    assert _read_pgm(out_odd).shape == (240, fm.W)
+    assert np.array_equal(_read_pgm(out_even), _read_pgm(out_odd))
+    out = capsys.readouterr().out
+    # the summary reports the file's own size, as the C program does
+    assert "%s: %d B " % (even_path, len(original) - 2) in out
+    assert "%s: %d B " % (odd_path, len(original) - 1) in out
+    assert "field rows filled" in out
 
 
 if __name__ == "__main__":
