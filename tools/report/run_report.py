@@ -45,6 +45,14 @@ _STOP_BU_RE = re.compile(r"^STOP:\s*(.+)$")
 
 # Path and serial redaction patterns.
 _HEADER_PATH_RE = re.compile(r"(start\s*->\s*)(.+?)(\s+\[DRY\])?$")
+# A user folder with a space in its name: nothing marks where such a path ends, so hide the phrase up to its
+# last separator, and then up to the next quote, bracket, comma, colon or drive letter.
+_IN_PATH = r"(?:(?![A-Za-z]:[\\/])[^\\/\t\r\n\"'`|:]|(?<=\w)'(?=\w))"
+_SPACED_USER_PATH_RE = re.compile(
+    r"(?:[A-Za-z]:[\\/]+|/(?:mnt/)?[A-Za-z]/|/)(?:Users|home)[\\/]+"
+    rf"(?={_IN_PATH}*\\? )(?:{_IN_PATH}*[\\/]+)*(?:(?![;,()]){_IN_PATH})*",
+    re.IGNORECASE,
+)
 _WIN_DRIVE_PATH_RE = re.compile(r"[A-Za-z]:[\\/]+[^\s\"'`|;,()]+")
 _MSYS_USER_PATH_RE = re.compile(
     r"/(?:mnt/)?[A-Za-z]/Users/[^/\s\"'`|;,()]+(?:/[^\s\"'`|;,()]*)*",
@@ -107,6 +115,7 @@ def sanitize_text(text: str, folder: Optional[Path] = None) -> str:
         ):
             out = out.replace(cand, "<redacted-path>")
 
+    out = _SPACED_USER_PATH_RE.sub("<redacted-path>", out)
     out = _WIN_DRIVE_PATH_RE.sub("<redacted-path>", out)
     out = _MSYS_USER_PATH_RE.sub("<redacted-path>", out)
     out = _UNIX_HOME_PATH_RE.sub("<redacted-path>", out)
