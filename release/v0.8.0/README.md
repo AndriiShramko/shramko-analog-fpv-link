@@ -1,4 +1,23 @@
-# v0.7.0-alpha: analog on DJI Goggles 3, DJI Goggles N3 and DJI Goggles 2
+# v0.8.0-alpha: analog on DJI Goggles 3, DJI Goggles N3 and DJI Goggles 2
+
+**New in v0.8.0 (Goggles 3):**
+- **The TinkerGlass analog receiver 0.9.0**, on tinkerglass commit `0274146`, built from source. What it brings is in
+  its own README: a channel matrix, a live spectrum, recording and album, and PAL and NTSC timing that follows the
+  camera. A Permanent install of v0.7.0 or older is an earlier version of ours (`older_ours`): `remove` it, then install
+  this one.
+- **The change v0.5.4 made to the channel list is not in this build:** while a search runs, the joystick does not move
+  over the list; BACK works.
+- **Two goggles on one PC:** `--goggles <name on USB>` (for example `Goggles3-XXXXXXXXXXXXXX`) says which ones to use. A
+  Goggles 3 and an Integra report the same serial number to adb, so the serial cannot tell them apart. When there is any
+  doubt the command refuses and changes nothing.
+- **A lock left by a session that was cut off no longer blocks the next one.** Busy means that session still works.
+- **Not run on goggles yet.** What is checked so far is checked on a PC: the build, the install plan and the commands.
+  "Checked on real goggles" below is about earlier versions.
+
+**Goggles N3 in v0.8.0:** unchanged, the Try of v0.7.0 (`models/n3/README.md`), still not verified by us. The analog
+receiver 0.9.0 also has a build for the N3, and its authors fly it there. This package does not install it: on the N3
+it can only be installed for good, and that install goes through a command injection in a DJI service, which this package
+does not use. If you want it on your N3, use tinkerglass' own web app and its instructions.
 
 **New in v0.7.0 (Goggles N3):**
 - **The N3 experimental Try now launches from the Shramko Goggles Link panel.** Every N3 write moved under
@@ -71,8 +90,7 @@ This release puts **ANALOG** in the goggles' *Select Aircraft* list (*Status > S
 You pick ANALOG or your O4 in the goggles themselves. The engine is [tinkerglass](https://github.com/tinkerglass-org/tinkerglass)
 by Zuim with its analog mod by MacieGx, network mod by dmitrii-galantsev and screen-cast mod by rodrigoniebla-cyber
 (AGPL-3.0-or-later), from the pinned bundle in `menu/`: upstream commit
-90f9dfc, built from source, with our change to the analog mod's channel list (modified by Andrii Shramko on 2026-12-14, see
-`menu/goggles-mods/dist-tinkerglass/README.md`).
+0274146 with analog 0.9.0, built from source (see `menu/goggles-mods/dist-tinkerglass/README.md`).
 
 ## Two modes
 
@@ -108,7 +126,7 @@ of the two start files is refused when they already hold a tinkerglass start, an
 
 ## Run it
 
-Unzip, open PowerShell in `analog-v0.5.4-alpha\v0.5.4`, then:
+Unzip, open PowerShell in `analog-v0.8.0-alpha\v0.8.0`, then:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status               # read-only
@@ -151,9 +169,9 @@ Both need the Permanent mode; the Temporary one is ended with `end`.
 ## tinkerglass' USB mode and Shramko Goggles Link
 
 tinkerglass has its own USB mode for its web app and PC Display: when it is on, the Permanent mode's start at
-power-on switches the goggles' USB to tinkerglass' layout (bcdDevice 0x0540, its control and video interfaces next to
-ADB). In that layout any program on the PC can also write or delete files on the goggles (all but `/system` and
-`/vendor`) through tinkerglass' link, with no pairing, and Shramko Goggles Link stops on such goggles, so the two do
+power-on switches the goggles' USB to tinkerglass' layout (bcdDevice 0x0542, its control interfaces next to ADB). In
+that layout any program on the PC can also write or delete files on the goggles and run commands there as root
+through tinkerglass' link, with no pairing, and Shramko Goggles Link stops on such goggles, so the two do
 not fight over one USB. **`install` leaves the mode off**: ANALOG stays in Select Aircraft and Goggles Link works with
 the goggles. `usb-on` turns it on from the next power-on, `usb-off` turns it off again; neither changes the USB of the
 current power-on. `status --json` reports it as `"tinkerglass_usb": {"now": ..., "at_power_on": ...}`.
@@ -201,7 +219,7 @@ are never rebooted by this script. Report what you saw:
 ## Licences
 
 `analog_cli.py`, `analog_menu.ps1`, `analog_menu.sh` and `menu/orchestrator/` are AGPL-3.0-or-later (`LICENSE`). The tinkerglass bundle is
-AGPL-3.0-or-later; its source is the commit named in `menu/goggles-mods/dist-tinkerglass/README.md` with the patch
-file next to it (modified by Andrii Shramko on 2026-12-14). See `NOTICE.md`.
+AGPL-3.0-or-later; its source is the two commits named in `menu/goggles-mods/dist-tinkerglass/README.md`. See
+`NOTICE.md`.
 DJI is a trademark of its owner. This project is independent and unofficial and is not affiliated with, authorized or
 endorsed by DJI.
