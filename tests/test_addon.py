@@ -348,6 +348,99 @@ def test_a_version_that_has_a_borrowed_change():
         assert len(receipt["borrowed"]) == 2 and not receipt["already_in_upstream"]
 
 
+def test_a_borrowed_change_that_was_taken_back():
+    """In the version's history, but gone from its files: that is no fix we have. The port stops and says so."""
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+        addon = port.Addon(folder)
+        old = THEIRS["view/view.c"]
+        two = old.replace("return grow(1);", "return grow(2);")
+        three = two.replace("grow(2);", "grow(2) + grow(3);")
+        for text, what in ((two, "view: grow by two"), (three, "view: and by three")):
+            port.take("https://example.invalid/fork", commit(repo, {"view/view.c": text}, what), "MIT", "", repo, addon, quiet)
+        first, second = addon.patches()
+
+        def port_to(where):
+            files, sha = port.read_tree(repo, where)
+            tree = Path(tempfile.mkdtemp(prefix="tree-", dir=tmp))
+            port.make(addon, files, tree, port.choose(addon, None), {"repo": "x", "commit": where, "tree": sha}, quiet, lambda older: port.has(repo, where, older))
+            return (tree / "view/view.c").read_text()
+        assert "return grow(2) + grow(3);" in port_to(git(repo, "rev-parse", "HEAD"))
+        half = commit(repo, {"view/view.c": two}, "Revert the second")
+        said = stops(lambda: port_to(half), second.name + ": its commit is in the history of this version, but its lines are not in the files", "taken back there?")
+        assert first.name not in said
+        none = commit(repo, {"view/view.c": old}, "Revert the first too")
+        stops(lambda: port_to(none), first.name + ": its commit is in the history", second.name + ": its commit is in the history")
+        # a person has read why, and wants them all the same
+        for p in (first, second):
+            p.write_bytes(p.read_bytes().replace(b"\nShramko-Licence:", b"\nShramko-Again: they took it back for another reason\nShramko-Licence:"))
+        assert "return grow(2) + grow(3);" in port_to(none) and "return grow(2) + grow(3);" in port_to(half)
+
+
+def test_a_borrowed_change_brings_only_plain_files():
+    """A link in a patch would let the port write through it, to any file of the person."""
+    head = ("From %s Mon Sep 17 00:00:00 2001\nFrom: X <see the source commit>\nSubject: [PATCH] nice\n\nShramko-Source: https://example.invalid/x\n"
+            "Shramko-Commit: %s\nShramko-Licence: MIT\n---\n\n") % ("1" * 40, "1" * 40)
+    new = "diff --git a/%s b/%s\nnew file mode %s\nindex 0000000..1111111\n--- /dev/null\n+++ b/%s\n@@ -0,0 +1 @@\n+%s\n\\ No newline at end of file\n"
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+        mine = tmp / "mine.txt"
+        mine.write_text("the person's own file\n")
+        patch = folder / "borrowed/0001-nice.patch"
+        for mode, name in (("120000", port.RECEIPT), ("120000", "view/shramko_config.h"), ("160000", "view/other")):
+            patch.write_bytes((head + new % (name, name, mode, name, mine.as_posix())).encode())
+            stops(lambda: ported(tmp, repo, folder), "0001-nice.patch: only plain files are taken, not mode " + mode)
+        patch.write_bytes((head + "diff --git a/view/view.h b/view/view.h\nold mode 100644\nnew mode 120000\n--- a/view/view.h\n+++ b/view/view.h\n@@ -1 +1 @@\n-int grow(int n);\n+x\n").encode())
+        stops(lambda: ported(tmp, repo, folder), "not mode 120000")
+        assert mine.read_text() == "the person's own file\n"
+        patch.write_bytes((head + new % ("tools/new.sh", "tools/new.sh", "100755", "tools/new.sh", "x")).encode())      # the control: a plain one goes in
+        assert (ported(tmp, repo, folder)[0] / "tools/new.sh").read_text() == "x"
+
+
+def test_force_replaces_only_what_the_port_made():
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+
+        def made():
+            return ported(tmp, repo, folder)[0]
+        out = tmp / "out"
+        port.swap_in(made(), out, False)
+        stops(lambda: port.swap_in(made(), out, False), "is not empty")
+        (out / "old").write_text("x")
+        port.swap_in(made(), out, True)
+        assert not (out / "old").exists() and (out / port.RECEIPT).is_file()
+        mine = tmp / "mine"
+        for extra in ({}, {"tg_contract.h": "\n"}, {port.RECEIPT: "{}\n", ".git/HEAD": "x\n"}):
+            put(mine, dict({"mod.json": "{}", "my-work.c": "int x;\n"}, **extra))
+            stops(lambda: port.swap_in(made(), mine, True), "it is not replaced")
+            assert (mine / "my-work.c").is_file()
+
+
+def test_names_in_mod_json_stay_in_the_folder():
+    """A fork's mod.json names the programs, and build.py writes files of these names."""
+    with Temp() as tmp:
+        for kind, name in (("images", "../../outside.bin"), ("images", "/outside.bin"), ("bins", "../outside"), ("bins", "a/b"), ("images", "c:x"),
+                           ("images", ".."), ("images", "obj"), ("images", "")):
+            spec = {"bins": {}, "images": {}}
+            spec[kind] = {name: {"src": "x.c", "ld": "x.ld", "max": 1} if kind == "images" else {"src": ["x.c"]}}
+            put(tmp / "tree", {"mod.json": json.dumps({"build": spec}), "x.c": "\n"})
+            try:
+                build.build(tmp / "tree", tmp, tmp / "a/b/out", tmp)
+            except build.BuildError as e:
+                assert "is no name for a program" in str(e), e
+            else:
+                raise AssertionError("%s %r was taken" % (kind, name))
+        assert not (tmp / "a").exists()
+
+
+def test_newer_headers_are_asked_for():
+    def told(want, pinned="1.6.0"):
+        return port.sdk_too_old({"mod.json": ("100644", json.dumps({"sdk": want} if want else {}).encode())}, {"version": pinned})
+    assert "asks for SDK ^1.9.0" in told("^1.9.0") and "pins the headers of 1.6.0" in told("^1.9.0")
+    assert told("^1.6.1") and told("^2.0.0") and told(">=1.10.0")
+    assert not told("^1.5.0") and not told("^1.6.0") and not told(None) and not told("^1.9.0", "1.10.0")
+
+
 def test_a_borrowed_change_of_the_contract_changes_both_files():
     addon, files, _ = pinned()
     contract = files["contract.json"][1].decode("utf-8")
@@ -386,6 +479,13 @@ def pinned():
     return _pinned["addon"], _pinned["files"], _pinned["sdk"]
 
 
+def test_the_pinned_headers_are_the_version_they_are_said_to_be():
+    addon, files, _ = pinned()
+    headers = port.sdk_files(addon.pin["sdk"])
+    assert '#define TG_SDK_VERSION "%s"' % addon.pin["sdk"]["version"] in headers["tg_contract.h"][1].decode("utf-8")
+    assert port.sdk_too_old(files, addon.pin["sdk"]) is None
+
+
 def test_pinned_receiver_takes_our_add_on():
     addon, files, _ = pinned()
     with Temp() as tmp:
@@ -396,6 +496,12 @@ def test_pinned_receiver_takes_our_add_on():
         for name, (_, data) in files.items():
             text = (tree / name).read_bytes()
             ours = b"".join(l for l in text.splitlines(True) if b"/* shramko-addon: " not in l)
+            if name == "mod.json":      # tells what the tap opens, at the end of its list, and nothing else is changed
+                said, theirs = json.loads(text), json.loads(data)
+                more = said["capabilities"][len(theirs["capabilities"]):]
+                assert more == [addon.features["tap"]["capability"]]
+                assert (tmp / "0" / name).read_bytes() == data, "mod.json changes without the feature"
+                ours = text.replace((",\n    " + json.dumps(more[0])).encode(), b"")
             assert ours == data, "%s: more than our marked lines changed" % name
         # and with the borrowed changes only files that they name change besides
         for p in (tmp / "borrowed", tmp / "bare"):

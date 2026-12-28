@@ -8,9 +8,11 @@ for the goggles' display. Linux and gcc only (memfd, unix sockets); elsewhere it
 - a reader gets every field, whole and in order, also when the receiver itself is too slow to show them all, and its lines
   are those the scaler was given;
 - a reader can neither write to the memory nor cut it, there is one at a time, and a foreign user is not let in;
-- the channel menu during a search.
+- the tap alone, under stress, with a full line, without descriptors, and with its name taken;
+- the channel menu during a search, and the recorder that does not want to stop.
 
-Each of these has a negative control: a receiver that was broken on purpose has to fail the same check.
+Each of these has a negative control: a receiver, or our code, that was broken on purpose has to fail the same check. The tests
+of the tap alone, of the menu and of the recorder are small; the others build whole receivers and play recordings.
 
 Run: python3 -X utf8 -I -m pytest -q tests/test_addon_tap.py   (or, without pytest: python3 -X utf8 -I tests/test_addon_tap.py)
 """
@@ -45,8 +47,15 @@ def sh(*cmd, **kw):
     return text
 
 
-class Lab:
-    """Receivers built from one tree, each in a folder of its own, and the recordings."""
+def swap(tree, file, old, new):
+    """Breaks our code in one place."""
+    text = (tree / file).read_text("utf-8")
+    assert text.count(old) == 1, "%s: %r is there %d times" % (file, old, text.count(old))
+    (tree / file).write_text(text.replace(old, new), "utf-8")
+
+
+class Trees:
+    """The pinned receiver with our add-on and without it, and the platform's headers."""
 
     def __init__(self, tmp):
         self.tmp = tmp
@@ -59,11 +68,40 @@ class Lab:
         port.make_sdk(addon, self.sdk, [], addon.pin["receiver"], True)
         for t in (self.tree, self.plain):
             shutil.copytree(base.ADDON / "test", t / "shramko_test")
-        for name in ("make_recording", "tap_reader", "tap_unit"):
-            sh("gcc", "-O2", "-std=gnu11", "-Wall", "-Wextra", "-Wno-unused-function", "-DCVBS_OUT_YUV", "-I", self.sdk, "-I", self.tree / "gen", "-o", tmp / name,
-               self.tree / "shramko_test" / (name + ".c"), "-lm", "-lpthread")
-        self.objects = {}
         self.name = "shramko-addon-test-%d" % os.getpid()       # not the real one: another test on this PC may use that
+        self.breaks = 0
+
+    def program(self, name, source, tree=None, edit=None, more=(), flags=("-O1", "-g", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=all")):
+        """A program of addon/test with the files of ours it includes. edit: (file, old, new), our code broken on purpose."""
+        tree = tree or self.tree
+        if edit:
+            broken = self.tmp / ("tree-" + name)
+            shutil.copytree(tree, broken, ignore=shutil.ignore_patterns("docs", "assets", "hook"))
+            swap(broken, *edit)
+            tree = broken
+        sh("gcc", "-std=gnu11", *flags, "-DCVBS_OUT_YUV", "-I", self.sdk, "-I", tree / "gen", "-I", tree, "-o", self.tmp / name,
+           tree / "shramko_test" / (source + ".c"), *[tree / m for m in more], "-lm", "-lpthread", "-ldl")
+        return self.tmp / name
+
+    def broken(self, source, edits, flags=("-O0", "-w"), more=()):
+        """[(what is broken, the program)], for every (what, file, old, new)."""
+        jobs = []
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            for what, *change in edits:
+                self.breaks += 1
+                jobs.append((what, pool.submit(self.program, "broken%d" % self.breaks, source, edit=change, flags=flags, more=more)))
+        return [(what, job.result()) for what, job in jobs]
+
+
+class Lab:
+    """Receivers built from one tree, each in a folder of its own, and the recordings."""
+
+    def __init__(self, t):
+        self.tmp, self.tree, self.plain, self.sdk, self.name = t.tmp, t.tree, t.plain, t.sdk, t.name
+        tmp = self.tmp
+        for name in ("make_recording", "tap_reader"):
+            t.program(name, name, flags=("-O2", "-Wall", "-Wextra", "-Wno-unused-function"))
+        self.objects = {}
         self.original = self.receiver("original", tree=self.plain)
         self.ours = self.receiver("ours")
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
@@ -84,10 +122,8 @@ class Lab:
         if edit:
             broken = self.tmp / ("tree-" + name)
             shutil.copytree(tree, broken)
-            for file, old, new in edit:
-                text = (broken / file).read_text("utf-8")
-                assert text.count(old) == 1, "%s: %r is there %d times" % (file, old, text.count(old))
-                (broken / file).write_text(text.replace(old, new), "utf-8")
+            for e in edit:
+                swap(broken, *e)
             tree = broken
         src = [p.relative_to(tree).as_posix() for p in sorted((tree / "view").glob("*.c"))] + ["capture.c", "shramko_test/goggles_fake.c"]
         defines = tuple(defines) + ('SHRAMKO_TAP_NAME="%s"' % self.name,)
@@ -98,7 +134,7 @@ class Lab:
         return self.tmp / name
 
 
-def lab():
+def trees():
     if not _made:
         if not sys.platform.startswith("linux"):
             skip("needs Linux (memfd, unix sockets); here it is %s" % sys.platform)
@@ -106,9 +142,15 @@ def lab():
             skip("needs gcc")
         import atexit
         t = Temp()
-        _made["tmp"] = t
-        _made["lab"] = Lab(t.__enter__())
         atexit.register(t.__exit__)
+        _made["trees"] = Trees(t.__enter__())
+    return _made["trees"]
+
+
+def lab():
+    t = trees()
+    if "lab" not in _made:
+        _made["lab"] = Lab(t)
     return _made["lab"]
 
 
@@ -236,8 +278,9 @@ def test_the_pictures_are_the_originals():
         first = next((i for i in range(n) if frames[i] != want[i]), None)
         assert first is None, "%s: picture %d of %d is another one" % (name, first, n)
         print("%s: %d pictures, each the original's byte for byte" % (name, n))
-    for name, why in (("no memfd", "this kernel has no memfd_create"), ("no sealing", "this kernel cannot seal the memory's size"), ("the name is taken", "another program has its name")):
-        assert "tap: off, %s; the video is not affected" % why in got[name][1], got[name][1]
+    for name, why in (("no memfd", "off, this kernel has no memfd_create"), ("no sealing", "off, this kernel cannot seal the memory's size"),
+                      ("the name is taken", "another program has its name, waiting until it is free")):
+        assert "tap: %s; the video is not affected" % why in got[name][1], got[name][1]
     # the controls: one grey value changed in what the scaler gets is found; and a receiver that believes what stands in the
     # shared memory is brought down by the rubbish
     bad = l.receiver("scribbles", edit=[("view/view.c", COPY, COPY + "    if (V.lines <= 100 && lines > 100) V.f->y[100][300] ^= 128;\n")])
@@ -396,8 +439,81 @@ def test_the_decoder_only_rings():
     assert mine.count("write(") == 1
 
 
+TAP = "view/shramko_tap.c"
+ODD = "    __atomic_store_n(&s->turn, ++T.turn[i], __ATOMIC_RELAXED);      /* odd: being written */\n"
+FENCE = "    __atomic_thread_fence(__ATOMIC_RELEASE);\n"
+LINES = "    memcpy(s + 1, out_y, (size_t)T.lines * SHRAMKO_TAP_WIDTH);\n"
+EVEN = "    __atomic_store_n(&s->turn, ++T.turn[i], __ATOMIC_RELEASE);\n"
+NEWEST = "    __atomic_store_n(&((far_tap_head *)(void *)T.m)->newest, number, __ATOMIC_RELEASE);\n"
+WARN = ("-O2", "-Wall", "-Wextra", "-Wno-unused-function")
+
+
+def ends(program, *args):
+    """(exit code, what it printed)"""
+    r = subprocess.run([str(program), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    return r.returncode, r.stdout.decode("utf-8", "replace")
+
+
 def test_the_writers_alone():
-    assert "ok: 0 failures" in sh(lab().tmp / "tap_unit")
+    """Every byte, and the order of the writer's steps."""
+    t = trees()
+    code, said = ends(t.program("tap_unit", "tap_unit", flags=WARN))
+    assert code == 0 and "ok: 0 failures" in said, said
+    for what, program in t.broken("tap_unit", (
+            ("the turn is not odd while the slot is written", TAP, ODD, "    ++T.turn[i];\n"),
+            ("no fence after the odd turn", TAP, ODD + FENCE, ODD),
+            ("newest is told before the lines are there", TAP, LINES, NEWEST + LINES),
+            ("newest is told before the turn is even", TAP, EVEN + NEWEST, NEWEST + EVEN),
+            ("the even turn may overtake the lines", TAP, EVEN, EVEN.replace("RELEASE", "RELAXED")),
+            ("newest may overtake the turn", TAP, NEWEST, NEWEST.replace("RELEASE", "RELAXED")),
+            ("a number is written before the odd turn", TAP, ODD, "    s->number = number;\n" + ODD))):
+        code, said = ends(program)
+        assert code == 1 and "FAIL line" in said, "went unnoticed: %s: %s" % (what, said)
+
+
+def stress(name, edits):
+    t = trees()
+    flags = WARN + ("-Wno-unused-result", '-DSHRAMKO_TAP_NAME="%s-alone"' % t.name, "-DSHRAMKO_TAP_AGAIN_MS=200")
+    ours = t.tmp / "tap_stress"
+    if not ours.exists():
+        t.program("tap_stress", "tap_stress", flags=flags)
+    code, said = ends(ours, *name.split())
+    assert code == 0 and "ok: 0 failures" in said, said
+    print("tap alone, %s: %s" % (name, "; ".join(s for s in said.splitlines() if not s.startswith(("ok: ", "tap: "))) or "fine"))
+    for what, program in t.broken("tap_stress", edits, flags=flags):
+        code, said = ends(program, *name.split())
+        assert code == 1 and "FAIL " in said, "went unnoticed: %s: %s" % (what, said)
+
+
+def test_the_tap_under_stress():
+    """Readers that come, hang, talk, come twice and are killed, at 34 times the real pace: no field is torn, nothing is left open."""
+    half = "(size_t)T.lines * SHRAMKO_TAP_WIDTH / 2"
+    slowly = "    memcpy(s + 1, out_y, %s);\n    usleep(300);\n    memcpy((uint8_t *)(s + 1) + %s, out_y + %s, %s);\n" % (half, half, half, half)
+    between = (trees().tree / TAP).read_text("utf-8").split(ODD, 1)[1].split(LINES, 1)[0]
+    stress("run 4", [("the turn is not odd while the slot is written", TAP, ODD + between + LINES, "    ++T.turn[i];\n" + between + slowly)])
+
+
+def test_a_late_reader_is_kept():
+    stress("late", [("a full line counts as gone", TAP, "gone = errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR;", "gone = 1;")])
+
+
+def test_nothing_is_written_when_the_reader_has_left():
+    stress("leaves", [("the decoder is not told", TAP, "            __atomic_store_n(&T.on, 0, __ATOMIC_RELEASE);\n            close(p[2].fd);", "            close(p[2].fd);")])
+
+
+def test_no_busy_loop_at_a_door_that_cannot_be_opened():
+    stress("spin", [("it tries again at once", TAP, "            else if (s == FAILED) { p[0].fd = -1; shut = now_ms() + REST_MS; }\n", "")])
+
+
+def test_every_descriptor_is_closed_in_other_programs():
+    stress("fds", [("the " + what, TAP, old, new) for what, old, new in (
+        ("memory's", "MFD_CLOEXEC | MFD_ALLOW_SEALING);", "MFD_ALLOW_SEALING);"), ("reader's memory's", "O_RDONLY | O_CLOEXEC", "O_RDONLY"),
+        ("bell's", "EFD_NONBLOCK | EFD_CLOEXEC", "EFD_NONBLOCK"), ("door's", "SOCK_SEQPACKET | SOCK_CLOEXEC |", "SOCK_SEQPACKET |"),
+        ("reader's line", "NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK", "NULL, NULL, SOCK_NONBLOCK"))])
+
+
+def test_the_name_is_waited_for():
+    stress("taken", [("it does not try again", TAP, "            poll(NULL, 0, SHRAMKO_TAP_AGAIN_MS);\n", "            break;\n")])
 
 
 def test_time_of_the_copy():
@@ -413,23 +529,121 @@ def test_time_of_the_copy():
 
 # ---- the menu ---------------------------------------------------------------------------------------------------------------------------
 
-def menu(program, keys, *more):
-    d = lab().tmp / ("menu%d" % len(list(lab().tmp.glob("menu[0-9]*"))))
+# band, channel, MHz, -, -, -, dBm, video
+LAST = "R 1 5658 0 0.10 0 -60 1\nR 2 5695 0 0.10 0 -55 1\nF 4 5800 0 0.10 0 -50 1\n"
+FOUND = LAST + "A 8 5725 0 0.10 0 -40 1\nE 1 5705 0 0.10 0 -45 1\n"
+FIRST = "R 1 5658 0 0.10 0 -60 1\nR 2 5695 0 0.10 0 -55 1\nF 4 5800 0 0.02 0 -90 0\n"      # one without video: the list has the row "All scanned channels"
+MENU = "view/shramko_menu.h"
+
+
+def menu(program, keys, *more, last=LAST, found=FOUND):
+    """(what the user saw after each key, the channels that were sent). last: the results before the search, found: after it."""
+    d = trees().tmp / ("menu%d" % len(list(trees().tmp.glob("menu[0-9]*"))))
     d.mkdir()
-    # band, channel, MHz, -, -, -, dBm, video
-    (d / "scan-results.txt").write_text("R 1 5658 0 0.10 0 -60 1\nR 2 5695 0 0.10 0 -55 1\nF 4 5800 0 0.10 0 -50 1\n")
-    (d / "new.txt").write_text("R 1 5658 0 0.10 0 -60 1\nR 2 5695 0 0.10 0 -55 1\nF 4 5800 0 0.10 0 -50 1\nA 8 5725 0 0.10 0 -40 1\nE 1 5705 0 0.10 0 -45 1\n")
+    if last:
+        (d / "scan-results.txt").write_text(last)
+    (d / "new.txt").write_text(found)
     said = sh(program, keys, *more, env=dict(os.environ, TG_ROOT=str(d)))
     commands = (d / "analog.cmd").read_text().split("\n") if (d / "analog.cmd").exists() else []
     return [s.split(" | ", 1)[1] for s in said.splitlines()], [c for c in commands if c.startswith("set-mode")]
 
 
+def menus():
+    """(ours, the original)"""
+    t = trees()
+    if "menus" not in _made:
+        _made["menus"] = t.program("menu_ours", "menu_test"), t.program("menu_original", "menu_test", tree=t.plain)
+    return _made["menus"]
+
+
+def place(line):
+    """Where the cursor is: tab, side and cell, without the note."""
+    return re.sub(r" note=.*?(?= at=|$)", "", line)
+
+
+def grid_way(n=6000):
+    """Keys that stay in the channel grid: every direction from everywhere, back in after LEFT went out to the tabs, and OK where it
+    only turns the page."""
+    seed, way = 7, ""
+    while len(way) < n:
+        seed = (seed * 1103515245 + 12345) % 2 ** 31
+        way += ("u", "uu", "d", "d", "ddd", "ddddd", "r", "rr", "rrrr", "lR", "lR", "lRlR", "ddddr", "uuuuuuB", "rrrrrrruuuuuuud", "uuuuuulr")[(seed >> 16) % 16]
+    return way
+
+
+def grid_differs(program, original):
+    """The same keys in the grid during a search, and with the original outside of one: the first place where they part, or None."""
+    way = grid_way()
+    there = [place(s) for s in menu(original, "Flur" + way, "--entry-search")[0]]
+    here = [place(s) for s in menu(program, "luur" + way + "F", "--entry-search")[0]]
+    cells, bars = ({s for s in there[4:] if word in s} for word in (" cell ", " bar "))
+    assert len(cells) > 50 and len(bars) == 4 and any("rail" in s for s in there[4:]), "the way misses much of the grid: %d cells, %d fields of the bar" % (len(cells), len(bars))
+    for i in range(3, 4 + len(way)):
+        if here[i] != there[i]:
+            return "after %s: %s, the original: %s" % (way[max(0, i - 15):i - 3], here[i], there[i])
+    if here[-1] != there[-1]:
+        return "after the search: %s, the original: %s" % (here[-1], there[-1])
+    return None
+
+
+def first_search_differs(program, original):
+    """No results yet, the user waits on the Detected tab: the first channel, as the original shows it."""
+    want = place(menu(original, "F", "--entry-search", last="", found=FIRST)[0][-1]).replace("content", "rail")
+    for way in ("lu", "ldd", "luud"):
+        seen, _ = menu(program, way + "F", "--entry-search", last="", found=FIRST)
+        if place(seen[-1]) != want:
+            return "%s: %s, the original: %s" % (way, seen[-1], want)
+        sent = menu(program, way + "Fro", "--entry-search", last="", found=FIRST)[1]
+        if sent != ["set-mode analog band R ch 1 freq 5658"]:
+            return "%s: sent %s" % (way, sent)
+    # who really stood on the row "All scanned channels" is there again
+    seen, _ = menu(program, "luruF", "--entry-search", last=FIRST, found=FIRST)
+    if "row=All scanned channels" not in seen[-2] or place(seen[-1]) != place(seen[-2]):
+        return "the last row: %s, then %s" % (seen[-2], seen[-1])
+    return None
+
+
+def test_the_grid_during_a_search():
+    ours, original = menus()
+    parts = grid_differs(ours, original)
+    assert not parts, parts
+    # OK then tunes to the channel the original tunes to; and OK during the search leaves the cursor where it is
+    way = grid_way()
+    there = menu(original, "Flur" + way, "--entry-search")[0]
+    on_a_cell = [n for n in range(5, len(way)) if " cell " in there[3 + n]]
+    for n in on_a_cell[::len(on_a_cell) // 7]:
+        want = menu(original, "Flur" + way[:n] + "o", "--entry-search")[1]
+        assert len(want) == 1 and menu(ours, "luur" + way[:n] + "Fo", "--entry-search")[1] == want, way[:n]
+        seen, sent = menu(ours, "luur" + way[:n] + "oFo", "--entry-search")
+        assert sent == want and place(seen[4 + n]) == place(seen[3 + n]) and "note=Searching: OK works when it ends" in seen[4 + n], (seen[3 + n:], sent)
+    for what, program in trees().broken("menu_test", (
+            ("LEFT at the edge does not go to the tabs", MENU, "        else if (k == TG_UI_LEFT) v->focus = 0;\n    }\n}", "    }\n}"),
+            ("RIGHT goes left", MENU, "const int step = k == TG_UI_LEFT ? -1 : 1;", "const int step = -1;"),
+            ("LEFT goes right", MENU, "const int step = k == TG_UI_LEFT ? -1 : 1;", "const int step = 1;"),
+            ("DOWN does nothing", MENU, "if (v->mat_row < 4) {", "if (0) {"),
+            ("UP does nothing", MENU, "else { v->mat_row--;", "else {"),
+            ("UP from the first row always to the left field", MENU, "v->mat_top = v->mat_col >= 5;", "v->mat_top = 0;"),
+            ("DOWN from the bar does nothing", MENU, "if (k == TG_UI_DOWN) { v->mat_row = 0;", "if (k == TG_UI_DOWN) {"),
+            ("LEFT on the bar goes out at once", MENU, "if (v->mat_top > 0) v->mat_top = 0; else v->focus = 0;", "v->focus = 0;"),
+            ("RIGHT on the bar does not turn the page", MENU, "if (v->mat_top == 0) v->mat_top = 1; else v->page ^= 1;", "v->mat_top = 1;"),
+            ("UP on the bar turns the page", MENU, "else if (k == TG_UI_OK && v->mat_top == 1)", "else if (v->mat_top == 1)"),
+            ("OK on the bar does not turn the page", MENU, "else if (k == TG_UI_OK && v->mat_top == 1) v->page ^= 1;", ";"))):
+        assert grid_differs(program, original), "went unnoticed: " + what
+
+
+def test_the_cursor_after_a_first_search():
+    ours, original = menus()
+    parts = first_search_differs(ours, original)
+    assert not parts, parts
+    more = "g_shramko_menu.more = v->tab == TAB_DETECTED && l->more && v->det_sel == l->n;"
+    for what, program in trees().broken("menu_test", (
+            ("an empty list counts as its last row", MENU, more, "g_shramko_menu.more = v->tab == TAB_DETECTED && !on_row;"),
+            ("the last row is forgotten", MENU, more, "g_shramko_menu.more = 0;"))):
+        assert first_search_differs(program, original), "went unnoticed: " + what
+
+
 def test_the_menu_during_a_search():
-    l = lab()
-    for name, tree in (("menu_ours", l.tree), ("menu_original", l.plain)):
-        sh("gcc", "-O1", "-g", "-std=gnu11", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-I", l.sdk, "-I", tree / "gen", "-I", tree, "-o", l.tmp / name,
-           tree / "shramko_test/menu_test.c")
-    ours, original = l.tmp / "menu_ours", l.tmp / "menu_original"
+    ours, original = menus()
 
     # who does nothing sees what upstream shows, key by key
     for keys in ("..F.", "..Fdo", "b", ".", "..F.lurd"):
@@ -464,29 +678,40 @@ def test_the_menu_during_a_search():
 
 # ---- the recorder ------------------------------------------------------------------------------------------------------------------------
 
+RECORD = "view/shramko_record.h"
+
+
 def test_the_recorder_is_asked_again():
     """A recording of ours that is not stopped when analog is left; and none of the person's own is ever stopped by it."""
-    l = lab()
-
-    def built(name, tree, edit=None):
-        if edit:
-            broken = l.tmp / ("tree-" + name)
-            shutil.copytree(tree, broken)
-            file, old, new = edit
-            text = (broken / file).read_text("utf-8")
-            assert text.count(old) == 1
-            (broken / file).write_text(text.replace(old, new), "utf-8")
-            tree = broken
-        sh("gcc", "-O1", "-g", "-std=gnu11", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-I", l.sdk, "-I", tree / "gen", "-I", tree, "-o", l.tmp / name,
-           tree / "shramko_test/record_test.c", tree / "movtime.c", "-lm", "-lpthread", "-ldl")
-        return l.tmp / name
-    ours = built("record_ours", l.tree)
-    assert "ok: 0 failures" in sh(ours)
+    t, more = trees(), ("movtime.c",)
+    ours = t.program("record_ours", "record_test", more=more)
+    code, said = ends(ours)
+    assert code == 0 and "ok: 0 failures" in said, said
     # the controls: upstream asks once, and without the line in record_press() a recording of theirs would be stopped
-    assert sh(built("record_original", l.plain), "asked").split() == ["1"] and sh(ours, "asked").split() == ["4"]
-    bad = built("record_no_press", l.tree, ("record.c", "    SHRAMKO_STOP_PRESS();", "    "))
-    r = subprocess.run([str(bad)], stdout=subprocess.PIPE)
-    assert r.returncode == 1 and b"their recording goes on, although no round saw ours end" in r.stdout, r.stdout
+    original = t.program("record_original", "record_test", tree=t.plain, more=more)
+    assert ends(original, "asked")[1].split() == ["1"] and ends(ours, "asked")[1].split() == ["4"]
+    for what, program in t.broken("record_test", (
+            ("their recording goes on, although no round saw ours end", "record.c", "    SHRAMKO_STOP_PRESS();", "    "),
+            ("their recording after ours ended goes on", RECORD, "if (analog || !record_runs())", "if (analog)"),
+            ("back in analog nothing is stopped", RECORD, "if (analog || !record_runs())", "if (!record_runs())"),
+            ("refused for ever: for 5 s", RECORD, "if (now_ns(CLOCK_MONOTONIC) > until) {", "if (0) {"),
+            ("slow calls do not make it longer", RECORD, "if (now_ns(CLOCK_MONOTONIC) > until) {", "if (g_shramko_asked > 21) {")), more=more):
+        code, said = ends(program)
+        assert code == 1 and "FAIL " + what in said, "went unnoticed: %s: %s" % (what, said)
+
+
+def test_a_press_while_the_recorder_is_asked():
+    """The person ends our recording and starts their own while DJI's recorder still thinks about our stop."""
+    t, more = trees(), ("movtime.c",)
+    code, said = ends(t.program("record_press", "record_test", more=more), "press")
+    assert code == 0, said
+    answer = "#define SHRAMKO_STOP_ANSWER(r) do { if (!(r)) F_SET(g_shramko_stop, 0); } while (0)"
+    for what, program in t.broken("record_test", (
+            ("their recording is stopped after presses during the first call", RECORD, answer,
+             "#define SHRAMKO_STOP_ANSWER(r) F_SET(g_shramko_stop, (r) ? now_ns(CLOCK_MONOTONIC) + SHRAMKO_STOP_NS : 0)"),
+            ("their recording is stopped after presses during a later call", RECORD, "R.stop(R.get()) != 0) return;", "R.stop(R.get()) != 0) { F_SET(g_shramko_stop, until); return; }")), more=more):
+        code, said = ends(program, "press")
+        assert code == 1 and "FAIL " in said and what in said, "went unnoticed: %s: %s" % (what, said)
 
 
 if __name__ == "__main__":
