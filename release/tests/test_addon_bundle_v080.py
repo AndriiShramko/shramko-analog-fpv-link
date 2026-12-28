@@ -175,6 +175,10 @@ def test_the_texts_say_what_is_in_the_bundle():
         assert 'https://github.com/MacieGx' in text and 'https://github.com/MangoLambda' in text
     for n in b.EXPLAINED:
         assert n.replace('files/', '', 1).rsplit('/', 1)[-1] in dist
+    with zipfile.ZipFile(DIST / PIN['ZIP']) as z:
+        mods = [m['manifest'] for m in json.loads(z.read('bundle.json'))['mods']]
+    told = any('local socket' in c for m in mods if m['id'] == 'analog' for c in m['capabilities'])
+    assert ('does not name the local socket yet' in dist) is not told
 
 
 def test_the_package_carries_the_source_of_what_we_changed():
