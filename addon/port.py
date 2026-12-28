@@ -89,10 +89,13 @@ def find_commit(repo, ref, clone=None, lean=False):
         raise Stop("%s: a commit has to be given in full (40 characters), GitHub does not hand out short ones" % ref)
     said = ""
     for name in tries:
-        r = git("fetch", "-q", "--depth", "1", "--no-tags", *(["--filter=blob:none"] if lean else []), repo, name, cwd=store, check=False)
-        if r.returncode == 0:
-            return store, out("rev-parse", "FETCH_HEAD^{commit}", cwd=store)
-        said = r.stderr.decode("utf-8", "replace").strip()
+        for _ in range(3):
+            r = git("fetch", "-q", "--depth", "1", "--no-tags", *(["--filter=blob:none"] if lean else []), repo, name, cwd=store, check=False)
+            if r.returncode == 0:
+                return store, out("rev-parse", "FETCH_HEAD^{commit}", cwd=store)
+            said = r.stderr.decode("utf-8", "replace").strip()
+            if "couldn't find remote ref" in said or "not our ref" in said:
+                break
     raise Stop("%s: cannot fetch %s: %s" % (repo, ref, said[-300:]), code=3)
 
 
@@ -421,8 +424,13 @@ def add_own(addon, tree, on, base, part):
         if to.exists():
             bad.append("%s: upstream has a file of that name now" % f["to"])
             continue
+        data = (addon.root / f["from"]).read_bytes().replace(b"\r\n", b"\n")
+        if f.get("sha256") and hashlib.sha256(data).hexdigest() != f["sha256"]:
+            bad.append("%s is not the file it was copied from (%s). Undo the change, or copy the new version and note its commit and hash in seams.json"
+                       % (f["from"], f.get("source", "no source noted")))
+            continue
         to.parent.mkdir(parents=True, exist_ok=True)
-        to.write_bytes((addon.root / f["from"]).read_bytes().replace(b"\r\n", b"\n"))
+        to.write_bytes(data)
         put.append(f["to"])
     config = tree / addon.seams["config"][part]
     if config.exists():

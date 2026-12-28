@@ -28,10 +28,7 @@
 #include "shramko_tap.h"
 #else
 #define SHRAMKO_TAP_START()
-#define SHRAMKO_TAP_BEGIN(field, out_h, lower, slot)
-#define SHRAMKO_TAP_LINES(out_y, lines, sent)
-#define SHRAMKO_TAP_END(out_y, t_us, sent, clear)
-#define SHRAMKO_TAP_TEXT(shown, slot, text, h, width)
-#define SHRAMKO_TAP_VSYNC(t)
+#define SHRAMKO_TAP_BEGIN(out_h, lower)
+#define SHRAMKO_TAP_FIELD(out_y, number, t_us, clear)
 #endif
 #endif

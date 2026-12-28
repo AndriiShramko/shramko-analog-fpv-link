@@ -1,0 +1,471 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Tests for addon/: our changes to the TinkerGlass receiver, kept apart from its code (addon/README.md).
+
+- the porting tool on a small made-up receiver: no network needed;
+- the pinned receiver: every one of our places is there exactly once, and each check fails when it should;
+- the build for the goggles: with the add-on it compiles, without it the programs are the original, byte for byte.
+
+The pinned receiver comes from GitHub or from the cache of an earlier run; the build needs Android NDK r27d. A part that
+cannot run is skipped and says why. ADDON_REQUIRE=1 (in CI) makes a skip a failure.
+
+Run: python -X utf8 -I -m pytest -q tests/test_addon.py   (or, without pytest: python -X utf8 -I tests/test_addon.py)
+"""
+import hashlib
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ADDON = ROOT / "addon"
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location("addon_" + name, ADDON / (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+port, build = load("port"), load("build")
+
+
+class Skip(Exception):
+    pass
+
+
+def skip(why):
+    if os.environ.get("ADDON_REQUIRE"):
+        raise AssertionError("cannot run, and ADDON_REQUIRE is set: " + why)
+    try:
+        import pytest
+    except ImportError:
+        raise Skip(why) from None
+    pytest.skip(why)
+
+
+def quiet(_):
+    pass
+
+
+def stops(call, *words):
+    """The call has to stop, and its message has to name what is wrong."""
+    try:
+        call()
+    except port.Stop as e:
+        text = "\n".join(e.problems)
+        for w in words:
+            assert w in text, "the message does not say %r: %s" % (w, text)
+        return text
+    raise AssertionError("it went through, it had to stop (%s)" % ", ".join(words))
+
+
+class Temp:
+    def __enter__(self):
+        self.path = Path(tempfile.mkdtemp(prefix="addon-test-"))
+        return self.path
+
+    def __exit__(self, *_):
+        def writable(func, path, _):            # git's object files are read-only on Windows
+            os.chmod(path, 0o700)
+            func(path)
+        shutil.rmtree(self.path, onerror=writable)
+
+
+# ---- a small receiver and a small add-on ----------------------------------------------------------------------------------
+
+THEIRS = {
+    "mod.json": json.dumps({"id": "analog", "build": {"bins": {"view": {"src": ["view/*.c"]}}}}),
+    "view/view.c": '#include "view.h"\n\nstatic int lines;\n\nint grow(int n) {\n    if (n <= lines) return 0;\n    lines = n;\n    return 1;\n}\n\nint main(void) {\n    return grow(1);\n}\n',
+    "view/view.h": "int grow(int n);\n",
+    "tools/run.sh": "#!/bin/sh\n",
+}
+OUR_SEAMS = {
+    "features": {"count": {"define": "SHRAMKO_COUNT", "default": True}},
+    "config": {"receiver": "view/shramko_config.h"},
+    "files": [{"from": "src/shramko_count.h", "to": "view/shramko_count.h"}, {"from": "src/shramko_count.c", "to": "view/shramko_count.c"}],
+    "seams": [
+        {"id": "count.include", "feature": "*", "file": "view/view.c", "where": "after", "anchor": '#include "view.h"',
+         "line": '#include "shramko_count.h"  /* shramko-addon: count.include */', "why": "test"},
+        {"id": "count.grow", "feature": "count", "file": "view/view.c", "where": "before", "anchor": "    if (n <= lines) return 0;",
+         "line": "    SHRAMKO_GROW(n);  /* shramko-addon: count.grow */", "uses": ["lines", "view/view.h: grow"], "why": "test"},
+    ],
+}
+OURS = {
+    "src/shramko_count.h": '#include "shramko_config.h"\n#ifdef SHRAMKO_COUNT\nvoid shramko_grow(int n);\n#define SHRAMKO_GROW(n) shramko_grow(n)\n#else\n#define SHRAMKO_GROW(n)\n#endif\n',
+    "src/shramko_count.c": '#include "shramko_count.h"\n#ifdef SHRAMKO_COUNT\nvoid shramko_grow(int n) { (void)n; }\n#endif\n',
+}
+
+
+def put(where, files):
+    for name, text in files.items():
+        p = where / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(text.encode())
+
+
+def git(where, *args):
+    r = subprocess.run(["git", "-c", "user.name=Some One", "-c", "user.email=some.one@example.invalid", "-c", "core.autocrlf=false",
+                        "-c", "core.hooksPath=" + os.devnull, *args], cwd=where, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
+    return r.stdout.decode().strip()
+
+
+def commit(where, files, text="change"):
+    put(where, files)
+    git(where, "add", "-A")
+    git(where, "commit", "-q", "-m", text)
+    return git(where, "rev-parse", "HEAD")
+
+
+def small(tmp, theirs=THEIRS, seams=OUR_SEAMS, ours=OURS):
+    """(the receiver's repository, the add-on's folder), the add-on pinned to the receiver's commit."""
+    repo, addon = tmp / "theirs", tmp / "addon"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    head = commit(repo, theirs, "their first version")
+    pin = {"repo": "https://example.invalid/theirs", "commit": head, "tree": git(repo, "rev-parse", "HEAD^{tree}")}
+    put(addon, dict(ours, **{"upstream.json": json.dumps({"receiver": pin, "sdk": dict(pin, headers=[])}), "seams.json": json.dumps(seams)}))
+    (addon / "borrowed").mkdir()
+    return repo, addon
+
+
+def ported(tmp, repo, folder, on=None):
+    addon = port.Addon(folder)
+    files = port.pristine(addon.pin["receiver"], repo)
+    tree = Path(tempfile.mkdtemp(prefix="tree-", dir=tmp))
+    said = []
+    port.make(addon, files, tree, port.choose(addon, on), addon.pin["receiver"], said.append)
+    return tree, said
+
+
+def changed(value, path, new):
+    """A copy of a JSON value with one place changed."""
+    got = json.loads(json.dumps(value))
+    at = got
+    for k in path[:-1]:
+        at = at[k]
+    at[path[-1]] = new
+    return got
+
+
+def test_small_port_and_off():
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+        tree, _ = ported(tmp, repo, folder)
+        text = (tree / "view/view.c").read_bytes().decode()
+        assert text.replace('#include "shramko_count.h"  /* shramko-addon: count.include */\n', "").replace(
+            "    SHRAMKO_GROW(n);  /* shramko-addon: count.grow */\n", "") == THEIRS["view/view.c"], "more than our two lines changed"
+        assert text.index("SHRAMKO_GROW(n)") < text.index("if (n <= lines)")
+        assert "#define SHRAMKO_COUNT 1" in (tree / "view/shramko_config.h").read_text()
+        off, _ = ported(tmp, repo, folder, "none")
+        assert "SHRAMKO_COUNT" not in (off / "view/shramko_config.h").read_text()
+        assert json.loads((tree / port.RECEIPT).read_text())["seams"] == ["count.include", "count.grow"]
+
+
+def test_a_place_that_is_gone_twice_or_different():
+    old = THEIRS["view/view.c"]
+    line = "    if (n <= lines) return 0;\n"
+    cases = [
+        (old.replace(line, ""), "count.grow (view/view.c): its anchor is there no more"),
+        (old.replace(line, line + line), "count.grow (view/view.c): its anchor is there 2 times"),
+        (old.replace(line, "    if (n <= lines) return 0;  /* new */\n"), "no more"),
+        (old.replace(line, "        if (n <= lines) return 0;\n"), "no more"),
+        (old.replace(line, "    if (n <= lines)  return 0;\n"), "no more"),
+    ]
+    for text, word in cases:
+        with Temp() as tmp:
+            repo, folder = small(tmp, dict(THEIRS, **{"view/view.c": text}))
+            stops(lambda: ported(tmp, repo, folder), word)
+    with Temp() as tmp:
+        repo, folder = small(tmp, dict(THEIRS, **{"view/view.h": "int rise(int n);\n"}))
+        stops(lambda: ported(tmp, repo, folder), "count.grow", "view/view.h has no grow any more")
+    with Temp() as tmp:
+        repo, folder = small(tmp, {k: v for k, v in THEIRS.items() if k != "view/view.c"} | {"view/other.c": "int main(void) { return 0; }\n"})
+        stops(lambda: ported(tmp, repo, folder), "the file is gone")
+
+
+def test_windows_line_ends_stay():
+    with Temp() as tmp:
+        repo, folder = small(tmp, dict(THEIRS, **{"view/view.c": THEIRS["view/view.c"].replace("\n", "\r\n")}))
+        tree, _ = ported(tmp, repo, folder)
+        raw = (tree / "view/view.c").read_bytes()
+        assert raw.count(b"\n") == raw.count(b"\r\n") == THEIRS["view/view.c"].count("\n") + 2
+
+
+def test_own_files_have_to_be_built():
+    with Temp() as tmp:                 # a file nobody named
+        repo, folder = small(tmp, ours=dict(OURS, **{"src/forgotten.c": "int x;\n"}))
+        stops(lambda: ported(tmp, repo, folder), "src/forgotten.c is not in the build")
+    with Temp() as tmp:                 # a named file that is not there
+        repo, folder = small(tmp, ours={k: v for k, v in OURS.items() if not k.endswith(".c")})
+        stops(lambda: ported(tmp, repo, folder), "src/shramko_count.c: named in seams.json, but there is no such file")
+    with Temp() as tmp:                 # put where no program takes it
+        repo, folder = small(tmp, seams=changed(OUR_SEAMS, ("files", 1, "to"), "elsewhere/shramko_count.c"))
+        stops(lambda: ported(tmp, repo, folder), "elsewhere/shramko_count.c is not in the build")
+    with Temp() as tmp:                 # a header nothing includes
+        ours = dict(OURS, **{"src/lonely.h": "\n"})
+        seams = changed(OUR_SEAMS, ("files",), OUR_SEAMS["files"] + [{"from": "src/lonely.h", "to": "view/lonely.h"}])
+        repo, folder = small(tmp, seams=seams, ours=ours)
+        stops(lambda: ported(tmp, repo, folder), "view/lonely.h is not in the build: nothing includes it")
+    with Temp() as tmp:                 # upstream has a file of our name by now
+        repo, folder = small(tmp, dict(THEIRS, **{"view/shramko_count.h": "\n"}))
+        stops(lambda: ported(tmp, repo, folder), "view/shramko_count.h: upstream has a file of that name now")
+
+
+def test_a_copied_file_stays_what_it_was():
+    with Temp() as tmp:
+        noted = dict(OUR_SEAMS["files"][0], source="another project, count.h, commit 1234", sha256=hashlib.sha256(OURS["src/shramko_count.h"].encode()).hexdigest())
+        repo, folder = small(tmp, seams=changed(OUR_SEAMS, ("files", 0), noted))
+        ported(tmp, repo, folder)
+        put(folder, {"src/shramko_count.h": OURS["src/shramko_count.h"].replace("int n", "int  n")})
+        stops(lambda: ported(tmp, repo, folder), "src/shramko_count.h is not the file it was copied from (another project, count.h, commit 1234)")
+    # the format of the tap belongs to its reader: our copy is noted with commit and hash, and is that file
+    f = next(f for f in port.Addon().seams["files"] if f["from"] == "src/far_tap.h")
+    assert len(f["sha256"]) == 64 and "commit " in f["source"]
+    assert hashlib.sha256((ADDON / f["from"]).read_bytes().replace(b"\r\n", b"\n")).hexdigest() == f["sha256"]
+
+
+def test_seam_list_is_checked():
+    cases = [
+        (("seams", 1, "id"), "count.include", "two seams are called count.include"),
+        (("seams", 1, "line"), "    SHRAMKO_GROW(n);", "has to be one line that ends with"),
+        (("seams", 1, "line"), "    a();\n    b();  /* shramko-addon: count.grow */", "has to be one line"),
+        (("seams", 1, "where"), "near", "where is before or after"),
+        (("seams", 1, "why"), "", "no reason given"),
+        (("seams", 1, "feature"), "other", "no feature other"),
+    ]
+    for path, new, word in cases:
+        with Temp() as tmp:
+            repo, folder = small(tmp, seams=changed(OUR_SEAMS, path, new))
+            stops(lambda: ported(tmp, repo, folder), word)
+
+
+def test_only_the_pinned_files_are_used():
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+        pin = json.loads((folder / "upstream.json").read_text())
+        (folder / "upstream.json").write_text(json.dumps(changed(pin, ("receiver", "tree"), "0" * 40)))
+        stops(lambda: ported(tmp, repo, folder), "Nothing was used")
+        (folder / "upstream.json").write_text(json.dumps(changed(pin, ("receiver", "tree"), "main")))
+        stops(lambda: port.Addon(folder), "not a full hash")
+    for path in ("../out.c", "/etc/x", "a/../../b", ".git/config", "a\\b", "c:x", "a/ "):
+        stops(lambda: port.safe(path), "not written to disk")
+
+
+def test_tree_hash_is_gits():
+    with Temp() as tmp:
+        repo, folder = small(tmp, dict(THEIRS, **{"view.c": "x\n", "view-2/a": "y\n", "view/z/deep.h": "z\n"}))
+        files, tree = port.read_tree(repo, git(repo, "rev-parse", "HEAD"))
+        assert port.tree_hash(files) == tree == git(repo, "rev-parse", "HEAD^{tree}")
+        port.write_files(tmp / "copy", files)
+        assert port.tree_hash(port.read_back(tmp / "copy", files)) == tree
+        (tmp / "copy/view/view.h").write_bytes(b"int grow(int n);\r\n")
+        assert port.tree_hash(port.read_back(tmp / "copy", files)) != tree, "a changed file went unnoticed"
+
+
+def test_borrowed_changes():
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+        addon = port.Addon(folder)
+        base = addon.pin["receiver"]["commit"]
+        git(repo, "checkout", "-q", "-b", "fork")
+        better = THEIRS["view/view.c"].replace("return grow(1);", "return grow(2);")
+        taken = commit(repo, {"view/view.c": better}, "view: grow by two")
+        stops(lambda: port.take("https://example.invalid/fork", taken, "GPL-2.0-only", "", repo, addon, quiet), "GPL-2.0-only cannot be taken")
+        stops(lambda: port.take("https://example.invalid/fork", taken[:10], "MIT", "", repo, addon, quiet), "in full")
+        path = port.take("https://example.invalid/fork", taken, "MIT", "", repo, addon, quiet)
+        text = path.read_text("utf-8")
+        assert path.name == "0001-view-grow-by-two.patch" and "From: Some One <see the source commit>" in text
+        assert "@" not in text.split("\ndiff --git ")[0].replace("@@", ""), "a mail address is in the file"
+        for word in ("Shramko-Source: https://example.invalid/fork", "Shramko-Commit: " + taken, "Shramko-Licence: MIT"):
+            assert word in text
+        # it goes in before our lines do, and both are there
+        tree, said = ported(tmp, repo, folder)
+        got = (tree / "view/view.c").read_text()
+        assert "return grow(2);" in got and "SHRAMKO_GROW(n);" in got
+        assert any("grow by two" in s for s in said)
+        assert json.loads((tree / port.RECEIPT).read_text())["borrowed"][0]["commit"] == taken
+        # a version that has it by now: left out, and said
+        pin = json.loads((folder / "upstream.json").read_text())
+        newer = dict(pin["receiver"], commit=taken, tree=git(repo, "rev-parse", taken + "^{tree}"))
+        (folder / "upstream.json").write_text(json.dumps(dict(pin, receiver=newer)))
+        tree, said = ported(tmp, repo, folder)
+        assert any("has it already" in s for s in said) and (tree / "view/view.c").read_text().count("return grow(2);") == 1
+        # a version it does not fit
+        git(repo, "checkout", "-q", "-B", "other", base)
+        third = commit(repo, {"view/view.c": THEIRS["view/view.c"].replace("return grow(1);", "return grow(7);")})
+        (folder / "upstream.json").write_text(json.dumps(dict(pin, receiver=dict(newer, commit=third, tree=git(repo, "rev-parse", third + "^{tree}")))))
+        stops(lambda: ported(tmp, repo, folder), "0001-view-grow-by-two.patch does not fit")
+        # no source, no licence, a licence that cannot be combined with ours
+        (folder / "upstream.json").write_text(json.dumps(pin))
+        for a, b, word in (("Shramko-Commit: " + taken, "", "no line `Shramko-Commit:`"), ("Licence: MIT", "Licence: GPL-2.0-only", "cannot be taken"),
+                           ("b/view/view.c", "b/../view.c", "not written to disk")):
+            path.write_bytes(text.replace(a, b).encode())
+            stops(lambda: ported(tmp, repo, folder), word)
+
+
+def test_what_changed_around_our_places_is_told():
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+        addon = port.Addon(folder)
+        old = port.pristine(addon.pin["receiver"], repo)
+        new = commit(repo, {"view/view.c": THEIRS["view/view.c"].replace("    lines = n;\n", "    lines = n;\n    n++;\n")})
+        said = []
+        look = port.changed_around(addon.seams["seams"], old, port.read_tree(repo, new)[0], said.append)
+        assert "count.grow" in look and any("+    n++;" in s for s in said)
+        far = commit(repo, {"view/view.c": THEIRS["view/view.c"].replace("return grow(1);", "return grow(3);")})
+        assert port.changed_around(addon.seams["seams"][1:], old, port.read_tree(repo, far)[0], quiet) == []
+
+
+# ---- the pinned receiver ----------------------------------------------------------------------------------------------------
+
+_pinned = {}
+
+
+def pinned():
+    if not _pinned:
+        addon = port.Addon()
+        try:
+            _pinned.update(addon=addon, files=port.pristine(addon.pin["receiver"]), sdk=port.sdk_files(addon.pin["sdk"]))
+        except port.Stop as e:
+            if e.code == 3:
+                skip("the pinned receiver is not in the cache and cannot be fetched: %s" % e)
+            raise
+    return _pinned["addon"], _pinned["files"], _pinned["sdk"]
+
+
+def test_pinned_receiver_takes_our_add_on():
+    addon, files, _ = pinned()
+    with Temp() as tmp:
+        for i, on in enumerate(("none", "all", None)):
+            tree = tmp / str(i)
+            tree.mkdir()
+            port.make(addon, files, tree, port.choose(addon, on), addon.pin["receiver"], quiet)
+        for name, (_, data) in files.items():
+            text = (tree / name).read_bytes()
+            ours = b"".join(l for l in text.splitlines(True) if b"/* shramko-addon: " not in l)
+            assert addon.patches() or ours == data, "%s: more than our marked lines changed" % name
+
+
+def test_every_place_of_ours_is_guarded():
+    """The negative control, for each seam: without its anchor, or with a second one, the port stops and names it."""
+    addon, files, sdk = pinned()
+    seams = addon.seams["seams"]
+    assert len(seams) >= 10
+    for s in seams:
+        all_files = sdk if s.get("tree") == "sdk" else files
+        whole = all_files[s["file"]][1].decode("utf-8")
+        for text, word in ((whole.replace(s["anchor"] + "\n", "", 1), "no more"), (whole + "\n" + s["anchor"] + "\n", "2 times")):
+            assert text != whole, s["id"]
+            with Temp() as tmp:
+                names = {s["file"]} | {u.rpartition(": ")[0] or s["file"] for u in s.get("uses", [])}
+                port.write_files(tmp, {n: all_files[n] for n in names})
+                (tmp / s["file"]).write_bytes(text.encode("utf-8"))
+                stops(lambda: port.sew([s], tmp), "seam %s (" % s["id"], word)
+
+
+def test_contract_header_for_both_models():
+    _, files, _ = pinned()
+    contract = json.loads(files["contract.json"][1].decode("utf-8"))
+    shipped = files["gen/tg_analog_contract.h"][1]
+    ours = port.contract_header(contract, "zv902")
+    assert ours.split(b"\n")[1:] == shipped.split(b"\n")[1:], "our generator does not give the header upstream ships"
+    n3 = port.contract_header(contract, "zv300")
+    assert n3 != ours and n3.count(b"#define") == ours.count(b"#define")
+    stops(lambda: port.contract_header(contract, "zv999"), "has no value for zv999")
+    broken = dict(files, **{"gen/tg_analog_contract.h": ("100644", shipped.replace(b"331776", b"331777"))})
+    stops(lambda: port.set_platform(broken, "zv300"), "does not give the header")
+
+
+# ---- the build for the goggles --------------------------------------------------------------------------------------------------
+
+def tools():
+    t = build.ndk()
+    if not t:
+        skip("no Android NDK: set NDK to its folder")
+    return t
+
+
+def make_tree(tmp, name, on, platform="zv902"):
+    addon, files, _ = pinned()
+    files = dict(files)
+    if platform != "zv902":
+        port.set_platform(files, platform)
+    tree, sdk = tmp / name / "mod", tmp / name / "sdk"
+    for d in (tree, sdk):
+        d.mkdir(parents=True)
+    if on is None:
+        port.write_files(tree, files)
+    else:
+        port.make(addon, files, tree, port.choose(addon, on), addon.pin["receiver"], quiet)
+    port.make_sdk(addon, sdk, port.choose(addon, on) if on is not None else [], addon.pin["receiver"], on is None)
+    return tree, sdk
+
+
+def test_off_means_original():
+    """Without our features every program and every object is the same, byte for byte. The control: with them it is not."""
+    t = tools()
+    with Temp() as tmp:
+        got = {}
+        for name, on in (("pristine", None), ("off", "none"), ("on", "menu,tap")):
+            tree, sdk = make_tree(tmp, name, on)
+            got[name] = build.build(tree, sdk, tmp / name / "out", t)
+        own = {"obj/analog_view/view__shramko_tap.o"}
+        assert set(got["off"]) - set(got["pristine"]) == own
+        differ = [n for n in got["pristine"] if got["off"][n] != got["pristine"][n]]
+        assert not differ, "without our features these differ from the original: %s" % differ
+        assert {"analog_view", "radio_hook.bin", "cp_hook.bin", "obj/channels/channels.o"} <= set(got["pristine"])
+        differ = {n for n in got["pristine"] if got["on"][n] != got["pristine"][n]}
+        assert differ == {"analog_view", "obj/analog_view/view__view.o", "obj/channels/channels.o"}, "with menu and tap: %s" % sorted(differ)
+
+
+def test_all_features_and_the_other_model_compile():
+    t = tools()
+    with Temp() as tmp:
+        for name, on, platform in (("all", "all", "zv902"), ("n3", "menu,tap", "zv300")):
+            tree, sdk = make_tree(tmp, name, on, platform)
+            build.build(tree, sdk, tmp / name / "out", t)
+
+
+def test_a_broken_add_on_does_not_build():
+    """The negative control of the compile check: each of these has to fail."""
+    t = tools()
+    with Temp() as tmp:
+        tree, sdk = make_tree(tmp, "broken", "menu,tap")
+        for file, a, b in (("view/shramko_tap.h", "uint32_t number, uint64_t t_us, int clear);", "uint32_t number, int clear);"),
+                           ("view/shramko_tap.c", "#include <poll.h>\n", ""),
+                           ("view/picture.h", "#define FIELD_H  288", "#define FIELD_H  300")):      # upstream changes the field's size
+            old = (tree / file).read_bytes()
+            assert old.count(a.encode()) == 1, file
+            (tree / file).write_bytes(old.replace(a.encode(), b.encode()))
+            try:
+                build.build(tree, sdk, tmp / "out", t, only=("analog_view",))
+            except build.BuildError as e:
+                assert "shramko" in str(e)
+            else:
+                raise AssertionError("it built with a broken %s" % file)
+            (tree / file).write_bytes(old)
+
+
+def run_all(names):
+    bad = 0
+    for name, f in names.items():
+        if name.startswith("test_"):
+            try:
+                f()
+                print("ok    " + name)
+            except Skip as e:
+                print("skip  %s: %s" % (name, e))
+            except AssertionError as e:
+                bad += 1
+                print("FAIL  %s: %s" % (name, e))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(run_all(dict(globals())))

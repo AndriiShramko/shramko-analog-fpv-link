@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* shramko_tap.c: the decoded picture for another program on the goggles (layout and rules: shramko_tap_shm.h).
+/* shramko_tap.c: the decoded picture for another program on the goggles. The format is far_tap.h, which belongs to the
+ * reader (Shramko FPV AR); this is the side that writes.
  *
  * The live picture comes first:
- *  - the decoder, scaler and pacing threads only copy and store numbers. No lock, no allocation, no system call, no log.
- *    With no reader connected they load one number a field and return.
- *  - what they need to know is in T, in our own memory. Nothing is ever read back from the shared memory, so whatever a
- *    reader might do to it cannot lead the receiver astray.
+ *  - the decoder's thread copies one field, stores a few numbers and rings an eventfd: no lock of ours, no allocation, no
+ *    log, nothing that waits. With nobody connected it reads one number a field and returns. Whatever may take its time
+ *    (accept, the hello, the byte for each field) is done by a thread of normal priority.
+ *  - turn, sizes and places are kept in our own memory and never read back from the shared one: a reader that writes
+ *    into it can spoil its own picture and nothing else.
  *  - a reader gets a read-only descriptor of memory whose size is sealed. Without the seal it could cut the memory
- *    short, and our next write would end the receiver with SIGBUS, and the pilot's picture with it. So no seal, no tap:
- *    on a kernel without memfd_create or sealing the first reader is sent away, one line is logged and the thread ends.
- *  - the memory is made when the first reader comes and is never given back: a writer can never meet it unmapped. */
+ *    short, and our next write would end the receiver with SIGBUS, and the pilot's picture with it. So no seal, no tap.
+ *  - the memory stays mapped once it is there: the decoder can never meet it gone.
+ * If anything of this cannot be had, one line is logged, the tap stays off and the video runs. */
 #include "shramko_config.h"
 #ifdef SHRAMKO_TAP
 #ifndef _GNU_SOURCE
@@ -23,16 +25,15 @@
 #include <signal.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
+#include <sys/eventfd.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
-#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
-#include "tg_contract.h"
+#include "far_tap.h"
 #include "shramko_tap.h"
 
 /* bionic before API 30 has neither the function nor, in some versions, the names */
@@ -53,111 +54,79 @@
 #ifndef F_SEAL_FUTURE_WRITE
 #define F_SEAL_FUTURE_WRITE 16
 #endif
-#ifndef SHRAMKO_TAP_MEMFD               /* the tests put a number here that no kernel knows */
+/* What the tests change: kernels that lack something, and a name of their own */
+#ifndef SHRAMKO_TAP_MEMFD
 #define SHRAMKO_TAP_MEMFD SYS_memfd_create
 #endif
-
-#define READERS 4
-#define SLOTS   8                       /* the scaler's places for fields: 3 in view.c */
-
-static struct {
-    struct shramko_tap *m;              /* written once, before `readers` is ever more than 0 */
-    int readers;                        /* atomic */
-    /* the decoder's */
-    struct shramko_tap_field *f;        /* the field that comes in; NULL: nobody reads */
-    int h, lines;
-    /* written by the decoder when a field begins, read by the scaler after it ended: view.c's lock lies between */
-    struct { unsigned field; int on; } slot[SLOTS];
-} T;
-
-/* ---- the time the hooks take, for the tests ---- */
-#ifdef SHRAMKO_TAP_TIMING
-unsigned long long shramko_tap_ns, shramko_tap_text_ns;
-static unsigned long long ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (unsigned long long)t.tv_sec * 1000000000u + (unsigned long long)t.tv_nsec; }
-#define TIMED(sum, what) do { const unsigned long long t0 = ns(); what; sum += ns() - t0; } while (0)
-#else
-#define TIMED(sum, what) do { what; } while (0)
+#ifndef SHRAMKO_TAP_SEAL
+#define SHRAMKO_TAP_SEAL F_ADD_SEALS
+#endif
+#ifndef SHRAMKO_TAP_NO_WRITE
+#define SHRAMKO_TAP_NO_WRITE F_SEAL_FUTURE_WRITE
+#endif
+#ifndef SHRAMKO_TAP_NAME
+#define SHRAMKO_TAP_NAME FAR_TAP_NAME
 #endif
 
-/* ---- the writers ---- */
-/* A record changes its owner: from here on a reader of the old number knows that its copy is torn */
-static void taken(uint32_t *begun, uint32_t number)
+enum {
+    SLOTS = 3, SLOT_BYTES = (int)sizeof(far_tap_slot) + SHRAMKO_TAP_WIDTH * SHRAMKO_TAP_LINES,
+    BYTES = (int)sizeof(far_tap_head) + SLOTS * SLOT_BYTES
+};
+_Static_assert(SLOT_BYTES % 64 == 0, "the format wants slots in steps of 64 bytes");
+
+static struct {
+    uint8_t *m;                         /* written once, before `on` is ever 1 */
+    int on;                             /* atomic: a reader is there */
+    int bell;                           /* an eventfd: a field was written */
+    /* the decoder's alone */
+    int lines, lower;                   /* of the field that comes in; 0 lines: none began yet */
+    uint32_t turn[SLOTS];
+} T = { .bell = -1 };
+
+/* ---- the time a field takes, for the tests ---- */
+#ifdef SHRAMKO_TAP_TIMING
+unsigned long long shramko_tap_ns, shramko_tap_n;
+static unsigned long long ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (unsigned long long)t.tv_sec * 1000000000u + (unsigned long long)t.tv_nsec; }
+#define TIMED(what) do { const unsigned long long t0 = ns(); what; shramko_tap_ns += ns() - t0; shramko_tap_n++; } while (0)
+#else
+#define TIMED(what) do { what; } while (0)
+#endif
+
+/* ---- the decoder's thread ---- */
+void shramko_tap_begin(int out_h, int lower)
 {
-    __atomic_store_n(begun, number + 1u, __ATOMIC_RELAXED);
+    T.lines = out_h == SHRAMKO_TAP_LINES ? SHRAMKO_TAP_LINES : 240;
+    T.lower = lower != 0;
+}
+
+static void put_field(const uint8_t *out_y, uint32_t number, uint64_t t_us, int clear)
+{
+    const uint32_t i = number % SLOTS;
+    far_tap_slot *s = (far_tap_slot *)(void *)(T.m + sizeof(far_tap_head) + (size_t)i * SLOT_BYTES);
+    const uint64_t one = 1;
+    __atomic_store_n(&s->turn, ++T.turn[i], __ATOMIC_RELAXED);      /* odd: being written */
     __atomic_thread_fence(__ATOMIC_RELEASE);
+    s->number = number;
+    s->ns = (int64_t)t_us * 1000;
+    s->lines = (uint16_t)T.lines;
+    s->lower = (uint8_t)T.lower;
+    s->clear = clear != 0;
+    memcpy(s + 1, out_y, (size_t)T.lines * SHRAMKO_TAP_WIDTH);
+    __atomic_store_n(&s->turn, ++T.turn[i], __ATOMIC_RELEASE);
+    __atomic_store_n(&((far_tap_head *)(void *)T.m)->newest, number, __ATOMIC_RELEASE);
+    /* adds one to a number in the kernel; it cannot wait (EFD_NONBLOCK), and nothing hangs on whether it worked */
+    if (write(T.bell, &one, sizeof one) < 0) return;
 }
 
-void shramko_tap_begin(unsigned field, int out_h, int lower, int slot)
+void shramko_tap_field(const uint8_t *out_y, uint32_t number, uint64_t t_us, int clear)
 {
-    const int on = __atomic_load_n(&T.readers, __ATOMIC_ACQUIRE) > 0;
-    if (slot >= 0 && slot < SLOTS) { T.slot[slot].field = field; T.slot[slot].on = on; }
-    T.f = NULL;
-    if (!on) return;
-    struct shramko_tap_field *f = &T.m->field[field % SHRAMKO_TAP_FIELDS];
-    T.h = out_h == SHRAMKO_TAP_HEIGHT ? SHRAMKO_TAP_HEIGHT : 240;
-    T.lines = 0;
-    taken(&f->begun, field);
-    __atomic_store_n(&f->lines, 0u, __ATOMIC_RELAXED);
-    __atomic_store_n(&f->state, 0u, __ATOMIC_RELAXED);
-    __atomic_store_n(&f->line_us, 0, __ATOMIC_RELAXED);
-    __atomic_store_n(&f->end_us, 0, __ATOMIC_RELAXED);
-    f->height = (uint32_t)T.h;
-    f->lower = lower != 0;
-    __atomic_store_n(&f->valid, field + 1u, __ATOMIC_RELEASE);
-    __atomic_store_n(&T.m->newest, field + 1u, __ATOMIC_RELEASE);
-    T.f = f;
+    if (!__atomic_load_n(&T.on, __ATOMIC_ACQUIRE) || !T.lines) return;
+    TIMED(put_field(out_y, number, t_us, clear));
 }
 
-static void lines_copy(const uint8_t *out_y, int lines, double sent)
-{
-    if (lines > T.h) lines = T.h;
-    if (lines <= T.lines) return;
-    memcpy(T.f->y[T.lines], out_y + (size_t)T.lines * SHRAMKO_TAP_WIDTH, (size_t)(lines - T.lines) * SHRAMKO_TAP_WIDTH);
-    T.lines = lines;
-    __atomic_store_n(&T.f->line_us, (int64_t)sent, __ATOMIC_RELAXED);
-    __atomic_store_n(&T.f->lines, (uint32_t)lines, __ATOMIC_RELEASE);
-}
-
-void shramko_tap_lines(const uint8_t *out_y, int lines, double sent)
-{
-    if (!T.f) return;
-    TIMED(shramko_tap_ns, lines_copy(out_y, lines, sent));
-}
-
-void shramko_tap_end(const uint8_t *out_y, uint64_t t_us, double sent, int clear)
-{
-    if (!T.f) return;
-    TIMED(shramko_tap_ns, lines_copy(out_y, T.h, sent));
-    __atomic_store_n(&T.f->end_us, (int64_t)t_us, __ATOMIC_RELAXED);
-    __atomic_store_n(&T.f->state, SHRAMKO_TAP_ENDED | (clear ? SHRAMKO_TAP_CLEAR : 0u), __ATOMIC_RELEASE);
-    T.f = NULL;
-}
-
-static void text_copy(unsigned field, const uint8_t *text, int h, int width)
-{
-    struct shramko_tap_text *r = &T.m->text[field % SHRAMKO_TAP_FIELDS];
-    taken(&r->begun, field);
-    r->height = (uint32_t)h;
-    r->cols = (uint32_t)(width / OSD_BLOCK);
-    memcpy(r->map, text, (size_t)h * SHRAMKO_TAP_COLS);
-    __atomic_store_n(&r->valid, field + 1u, __ATOMIC_RELEASE);
-    __atomic_store_n(&T.m->newest_text, field + 1u, __ATOMIC_RELEASE);
-}
-
-void shramko_tap_text(int shown, unsigned slot, const uint8_t *text, int h, int width)
-{
-    if (!shown || slot >= SLOTS || !T.slot[slot].on || h < 1 || h > SHRAMKO_TAP_HEIGHT || width / OSD_BLOCK > SHRAMKO_TAP_COLS) return;
-    TIMED(shramko_tap_text_ns, text_copy(T.slot[slot].field, text, h, width));
-}
-
-void shramko_tap_vsync(double t_us)
-{
-    if (__atomic_load_n(&T.readers, __ATOMIC_ACQUIRE) > 0) __atomic_store_n(&T.m->vsync_us, (int64_t)t_us, __ATOMIC_RELAXED);
-}
-
-/* ---- the thread that waits for readers, at normal priority ---- */
-/* The memory: the read-only descriptor for the readers, or -1 with the reason */
-static int memory(const char **why)
+/* ---- the thread that keeps the door, at normal priority ---- */
+/* The memory, still without its pages: a descriptor that can write (*rw) and one that cannot, or -1 with the reason */
+static int memory(int *rw, const char **why)
 {
     char self[40];
     void *m = MAP_FAILED;
@@ -165,33 +134,62 @@ static int memory(const char **why)
     const int fd = (int)syscall(SHRAMKO_TAP_MEMFD, "shramko-tap", MFD_CLOEXEC | MFD_ALLOW_SEALING);
     if (fd < 0) { *why = "this kernel has no memfd_create"; return -1; }
     *why = "no memory";
-    if (ftruncate(fd, sizeof(struct shramko_tap)) < 0) goto out;
-    m = mmap(NULL, sizeof(struct shramko_tap), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (ftruncate(fd, BYTES) < 0) goto out;
+    m = mmap(NULL, BYTES, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (m == MAP_FAILED) goto out;
-    memset(m, 0, sizeof(struct shramko_tap));       /* every page is there before the decoder writes */
-    if (mlock(m, sizeof(struct shramko_tap)) < 0) fprintf(stderr, "tap: the memory is not locked: %s\n", strerror(errno));
     *why = "this kernel cannot seal the memory's size";
-    /* Writing through a descriptor opened again is forbidden too where the kernel knows how (5.1, Android's 4.14 and
-     * 4.19). Where it does not, a reader with our uid could spoil the picture other readers get, but not ours. */
-    if (fcntl(fd, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_GROW) < 0) goto out;
-    fcntl(fd, F_ADD_SEALS, F_SEAL_FUTURE_WRITE);
-    if (fcntl(fd, F_ADD_SEALS, F_SEAL_SEAL) < 0) goto out;
+    /* Writing through a descriptor that is opened again is forbidden too where the kernel knows how (5.1, Android's 4.14
+     * and 4.19). Where it does not, a reader with our uid can spoil what it reads itself, see above. */
+    if (fcntl(fd, SHRAMKO_TAP_SEAL, F_SEAL_SHRINK | F_SEAL_GROW) < 0) goto out;
+    fcntl(fd, SHRAMKO_TAP_SEAL, SHRAMKO_TAP_NO_WRITE);
+    if (fcntl(fd, SHRAMKO_TAP_SEAL, F_SEAL_SEAL) < 0) goto out;
     *why = "the memory cannot be opened read-only";
     snprintf(self, sizeof self, "/proc/self/fd/%d", fd);
     ro = open(self, O_RDONLY | O_CLOEXEC);
 out:
-    close(fd);                          /* the only descriptor that could write */
-    if (ro < 0) { if (m != MAP_FAILED) munmap(m, sizeof(struct shramko_tap)); return -1; }
+    if (ro < 0) {
+        close(fd);
+        if (m != MAP_FAILED) munmap(m, BYTES);
+        return -1;
+    }
     T.m = m;
-    T.m->magic = SHRAMKO_TAP_MAGIC; T.m->version = SHRAMKO_TAP_VERSION; T.m->size = sizeof(struct shramko_tap);
+    *rw = fd;
     return ro;
+}
+
+/* The pages, when the first reader is there: asked for here, where a failure is an answer. The decoder would get SIGBUS. */
+static int pages(int *rw)
+{
+    if (*rw < 0) return 0;
+    if (fallocate(*rw, 0, 0, BYTES) < 0) return -1;
+    memset(T.m, 0, BYTES);
+    if (mlock(T.m, BYTES) < 0) fprintf(stderr, "tap: the memory is not locked: %s\n", strerror(errno));
+    close(*rw);                         /* the only descriptor that could write */
+    *rw = -1;
+    return 0;
+}
+
+static int door(const char **why)
+{
+    struct sockaddr_un a = { .sun_family = AF_UNIX };
+    const size_t n = sizeof SHRAMKO_TAP_NAME - 1;
+    _Static_assert(sizeof SHRAMKO_TAP_NAME < sizeof a.sun_path, "the name is too long");
+    memcpy(a.sun_path + 1, SHRAMKO_TAP_NAME, n);        /* after a zero byte: no file */
+    const int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    if (s >= 0 && bind(s, (struct sockaddr *)&a, (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + n)) == 0 && listen(s, 4) == 0) return s;
+    *why = errno == EADDRINUSE ? "another program has its name" : strerror(errno);
+    if (s >= 0) close(s);
+    return -1;
 }
 
 static int greet(int s, int ro)
 {
-    struct shramko_tap_hello hello = { SHRAMKO_TAP_MAGIC, SHRAMKO_TAP_VERSION, sizeof(struct shramko_tap), 0 };
+    /* written anew for every reader: the one before may have spoiled it */
+    *(far_tap_head *)(void *)T.m = (far_tap_head){ FAR_TAP_MAGIC, FAR_TAP_VERSION, sizeof(far_tap_head), SLOTS, SLOT_BYTES, sizeof(far_tap_slot),
+                                                   SHRAMKO_TAP_WIDTH, SHRAMKO_TAP_LINES, 0xffffffffu, { 0 } };
+    far_tap_hello hello = { FAR_TAP_MAGIC, FAR_TAP_VERSION, BYTES, 0 };
     struct iovec v = { &hello, sizeof hello };
-    union { char b[CMSG_SPACE(sizeof(int))]; struct cmsghdr align; } c;
+    union { struct cmsghdr align; char b[CMSG_SPACE(sizeof(int))]; } c;
     memset(&c, 0, sizeof c);
     struct msghdr m = { .msg_iov = &v, .msg_iovlen = 1, .msg_control = c.b, .msg_controllen = sizeof c.b };
     struct cmsghdr *h = CMSG_FIRSTHDR(&m);
@@ -200,75 +198,62 @@ static int greet(int s, int ro)
     return sendmsg(s, &m, MSG_DONTWAIT | MSG_NOSIGNAL) == (ssize_t)sizeof hello ? 0 : -1;
 }
 
-static int door(void)
+/* Somebody at the door: the line to the new reader, or -1 */
+static int let_in(int listener, int taken, int ro, int *rw)
 {
-    struct sockaddr_un a = { .sun_family = AF_UNIX };
-    struct stat st;
-    const char *root = getenv("TG_RUN_ROOT");       /* as screen.c and hud.c find the folder */
-    if (!root || !*root) root = TG_PATH_RUN;
-    if (snprintf(a.sun_path, sizeof a.sun_path, "%s/%s", root, SHRAMKO_TAP_SOCKET) >= (int)sizeof a.sun_path) return -1;
-    if (lstat(a.sun_path, &st) == 0 && S_ISSOCK(st.st_mode)) unlink(a.sun_path);        /* of a receiver that is gone */
-    const int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-    if (s < 0) return -1;
-    if (fchmod(s, 0600) < 0 || bind(s, (struct sockaddr *)&a, sizeof a) < 0 || chmod(a.sun_path, 0600) < 0 || listen(s, READERS) < 0) {
-        const int e = errno;
-        close(s);
-        errno = e;
-        return -1;
-    }
-    return s;
-}
-
-/* A new reader: its socket, or -1. -2: there will be no tap in this run. */
-static int let_in(int listener, int full, int *ro)
-{
+    static int told;
     struct ucred who = { 0, (uid_t)-1, (gid_t)-1 };
     socklen_t n = sizeof who;
-    const char *why = "";
     const int s = accept4(listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
     if (s < 0) return -1;
     if (getsockopt(s, SOL_SOCKET, SO_PEERCRED, &who, &n) < 0 || who.uid != geteuid()) {
-        fprintf(stderr, "tap: a reader of uid %d is refused\n", (int)who.uid);
-        close(s);
-        return -1;
-    }
-    if (full) { close(s); return -1; }
-    if (*ro < 0 && (*ro = memory(&why)) < 0) {
-        fprintf(stderr, "tap: off, %s; the picture is not affected\n", why);
-        close(s);
-        return -2;
-    }
-    if (greet(s, *ro) < 0) { close(s); return -1; }
-    return s;
+        if (!told++) fprintf(stderr, "tap: a reader of uid %d is refused (said once)\n", (int)who.uid);
+    } else if (!taken && pages(rw) < 0) fprintf(stderr, "tap: no memory for a reader: %s\n", strerror(errno));
+    else if (!taken && greet(s, ro) == 0) return s;
+    close(s);
+    return -1;
 }
 
-static void *listener(void *arg)
+static void *keeper(void *arg)
 {
     (void)arg;
-    struct pollfd p[1 + READERS];
-    int n = 0, ro = -1;                 /* readers in p[1..n] */
-    p[0] = (struct pollfd){ .fd = door(), .events = POLLIN };
-    if (p[0].fd < 0) { fprintf(stderr, "tap: off, no socket: %s\n", strerror(errno)); return NULL; }
-    for (;;) {
-        if (poll(p, (nfds_t)n + 1, -1) < 0) { if (errno == EINTR) continue; break; }
-        /* Nothing is expected from a reader: gone or talking, it is let go */
-        for (int i = n; i > 0; i--) if (p[i].revents) {
-            __atomic_sub_fetch(&T.readers, 1, __ATOMIC_ACQ_REL);
-            close(p[i].fd);
-            p[i] = p[n--];
+    const char *why = "";
+    int rw = -1, listener = -1;
+    const int ro = memory(&rw, &why);
+    if (ro >= 0) {
+        T.bell = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+        if (T.bell < 0) why = "no eventfd";
+        else listener = door(&why);
+    }
+    if (listener < 0) {
+        fprintf(stderr, "tap: off, %s; the video is not affected\n", why);
+        if (rw >= 0) close(rw);
+        if (ro >= 0) close(ro);
+        return NULL;                    /* nothing was ever `on`: the decoder does not look at the rest */
+    }
+    struct pollfd p[3] = { { listener, POLLIN, 0 }, { T.bell, POLLIN, 0 }, { -1, POLLIN, 0 } };     /* p[2]: the reader, -1: none */
+    while (!(p[0].revents & ~POLLIN)) {
+        if (poll(p, 3, -1) < 0) { if (errno == EINTR) { p[0].revents = 0; continue; } break; }
+        int gone = p[2].fd >= 0 && p[2].revents;        /* nothing is expected from a reader: gone or talking, it is let go */
+        if (p[1].revents) {
+            uint64_t n;
+            if (read(T.bell, &n, sizeof n) == (ssize_t)sizeof n && p[2].fd >= 0 && !gone && send(p[2].fd, "", 1, MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
+                gone = errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR;       /* a full line is no error: the reader is late */
         }
-        if (p[0].revents & ~POLLIN) break;
-        if (p[0].revents) {
-            const int s = let_in(p[0].fd, n == READERS, &ro);
-            if (s == -2) break;
-            if (s >= 0) {
-                p[++n] = (struct pollfd){ .fd = s, .events = POLLIN };
-                __atomic_add_fetch(&T.readers, 1, __ATOMIC_ACQ_REL);
-            }
+        if (gone) {
+            __atomic_store_n(&T.on, 0, __ATOMIC_RELEASE);
+            close(p[2].fd);
+            p[2].fd = -1;
+        }
+        if (p[0].revents & POLLIN) {
+            const int s = let_in(listener, p[2].fd >= 0, ro, &rw);
+            if (s >= 0) { p[2].fd = s; __atomic_store_n(&T.on, 1, __ATOMIC_RELEASE); }
         }
     }
-    __atomic_store_n(&T.readers, 0, __ATOMIC_RELEASE);
-    for (int i = 0; i <= n; i++) close(p[i].fd);
+    __atomic_store_n(&T.on, 0, __ATOMIC_RELEASE);
+    if (p[2].fd >= 0) close(p[2].fd);
+    close(listener);
+    fprintf(stderr, "tap: off, its socket failed; the video is not affected\n");
     return NULL;
 }
 
@@ -285,7 +270,8 @@ void shramko_tap_start(void)
     pthread_attr_setschedparam(&a, &normal);
     sigfillset(&all);                   /* the receiver's signals stay with its own threads */
     pthread_sigmask(SIG_BLOCK, &all, &old);
-    if (pthread_create(&t, &a, listener, NULL) != 0) fprintf(stderr, "tap: off, no thread\n");
+    if (pthread_create(&t, &a, keeper, NULL) != 0) fprintf(stderr, "tap: off, no thread; the video is not affected\n");
+    else pthread_setname_np(t, "shramko-tap");
     pthread_sigmask(SIG_SETMASK, &old, NULL);
     pthread_attr_destroy(&a);
 }

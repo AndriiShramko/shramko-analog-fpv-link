@@ -38,7 +38,7 @@ Features (`--features tap,menu`, `all` or `none`; without the option those marke
 | Feature | What it does |
 |---|---|
 | `menu` | The channel menu stays usable during the ~13 s of a search. Upstream takes only BACK in that time. |
-| `tap` | Another program on the goggles can read the decoded picture from shared memory. `src/shramko_tap_shm.h` is the whole contract for it. |
+| `tap` | Another program on the goggles can read each decoded field from shared memory. `src/far_tap.h` is the whole contract. It is a copy: the reader (Shramko FPV AR) owns the format, and the port stops when our copy differs from the noted hash. |
 | `standalone` | `analog_view` without TinkerGlass on the goggles, as in release v0.4. Not for the mod. |
 
 ## Take a new TinkerGlass version
