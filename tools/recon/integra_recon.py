@@ -122,10 +122,11 @@ IFACE_SIGNATURES = [
 UNIT_ID_RE = re.compile(r"(?<![0-9A-Za-z])[0-9A-Za-z]{10,}(?![0-9A-Za-z])")
 
 # A real Integra reports its USB product as 'e3t-<unit id>'. Whatever follows 'e3t-' identifies one
-# unit and is masked, whatever it is made of (digits only, letters only, or mixed; any length).
+# unit and is masked, whatever it is made of (digits only, letters only, or mixed, also with hyphens;
+# any length), up to the last letter or digit before a space.
 # Note: only the hyphen form 'e3t-' is a unit id; 'e3t_<model>' (e.g. e3t_zv902) is a model code the
 # identity gate must still read, so it is deliberately not matched here.
-E3T_UNIT_RE = re.compile(r"(?<![0-9A-Za-z])e3t-([0-9A-Za-z]+)", re.I)
+E3T_UNIT_RE = re.compile(r"(?<![0-9A-Za-z])e3t-(\S*[0-9A-Za-z])", re.I)
 
 # getprop keys whose values identify one unit and must be masked.
 SERIAL_PROP_RE = re.compile(r"serial|(^|\.)sn$|uuid|\.mac|_mac|macaddr|bt\.addr|wifi\.addr|imei", re.I)

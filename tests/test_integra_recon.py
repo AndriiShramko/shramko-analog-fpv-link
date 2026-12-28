@@ -224,7 +224,7 @@ def test_plain_words_are_not_masked():
     assert m.text("RNDIS Communications Control") == "RNDIS Communications Control"
 
 
-@pytest.mark.parametrize("unit", ["03074512", "SYNTHUNIT", "SYNTH9ID"])  # digits only, letters only, eight chars (mixed)
+@pytest.mark.parametrize("unit", ["12345678", "SYNTHUNIT", "SYNTH9ID", "SYNTH-12-34"])  # digits, letters, mixed, hyphens
 def test_e3t_unit_id_is_masked_whatever_its_characters(unit):
     # The 'e3t-<unit id>' USB product carries a per-unit id even when it is short, all digits, or all
     # letters; the old 10+-mixed rule let those through. All of these are made up.
@@ -232,6 +232,12 @@ def test_e3t_unit_id_is_masked_whatever_its_characters(unit):
     m.add_embedded(f"e3t-{unit}")
     assert m.text(f"e3t-{unit}") == f"e3t-<unit-id masked, {len(unit)} chars>"
     assert unit not in m.text(f"e3t-{unit}")
+
+
+def test_e3t_unit_id_is_found_without_the_punctuation_after_it():
+    m = ir.Masker()
+    m.add_embedded("DJI e3t-SYNTH-12-34, RNDIS")
+    assert m.text("unit SYNTH-12-34 on hub 1") == "unit <unit-id masked, 11 chars> on hub 1"
 
 
 def test_e3t_model_code_is_not_masked_as_a_unit_id():
