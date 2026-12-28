@@ -346,10 +346,16 @@ class Adb:
         self._run(['kill-server'], timeout=20, targeted=False)
 
 
+# B-051: right after a power-on the root shell of adb is refused by both reads. Their errors are kept (2>&1): a
+# refusal is an answer, see _sel_words.
+SEL_READ = 'getenforce 2>&1; cat /sys/fs/selinux/enforce 2>&1'
+_SEL_DENIED = re.compile(r'.*(?:\bgetenforce\b|/sys/fs/selinux/enforce\b).*: permission denied', re.I)
+
+
 def _selinux_is_permissive(adb):
-    out = adb.shell('getenforce 2>/dev/null; cat /sys/fs/selinux/enforce 2>/dev/null')
+    out = adb.shell(SEL_READ)
     _LAST['sel'] = out          # C5: the raw answer, for the log of selinux_permissive (nothing more is asked)
-    return 'permissive' in out.lower() or out.strip().endswith('0')
+    return 'permissive' in _sel_words(out)
 
 
 _SEL_WORDS = {'enforcing': 'enforcing', '1': 'enforcing', 'permissive': 'permissive', '0': 'permissive'}
@@ -381,8 +387,13 @@ SILENT_BLOCK_TEXT = ('SELinux: the goggles stopped answering right after the one
 
 
 def _sel_words(out):
-    """The SELinux words in an answer, whole lines only (as selinux_read): a set, empty when nothing was said."""
-    return {_SEL_WORDS[w] for w in (ln.strip().lower() for ln in (out or '').splitlines()) if w in _SEL_WORDS}
+    """The SELinux words in an answer, whole lines only (as selinux_read): a set, empty when nothing was said.
+
+    "Permission denied" for getenforce or for the enforce file counts as 'enforcing' (B-051): SELinux refuses only
+    while it enforces, and root is refused by nothing else there. It never counts as permissive."""
+    lines = [ln.strip() for ln in (out or '').splitlines()]
+    seen = {_SEL_WORDS[w.lower()] for w in lines if w.lower() in _SEL_WORDS}
+    return seen | ({'enforcing'} if any(_SEL_DENIED.fullmatch(w) for w in lines) else set())
 
 
 def _raw(out):
@@ -392,14 +403,14 @@ def _raw(out):
 
 def selinux_read(adb):
     """'permissive', 'enforcing' or None (doubt), from the same read-only command as _selinux_is_permissive.
-    Whole lines only (A6): `Enforcing`/`Permissive` from getenforce, `1`/`0` from the enforce file; never a
-    suffix test on output that may carry adb's own error text. No recognised line, or lines that disagree,
-    give None: an unreadable state is never taken for enforcing."""
+    Whole lines only (A6): `Enforcing`/`Permissive` from getenforce, `1`/`0` from the enforce file, and SELinux' own
+    refusal of either (enforcing, B-051); never a suffix test on output that may carry adb's own error text. No
+    recognised line, or lines that disagree, give None: silence is never taken for enforcing."""
     try:
-        out = adb.shell('getenforce 2>/dev/null; cat /sys/fs/selinux/enforce 2>/dev/null')
+        out = adb.shell(SEL_READ)
     except Exception:  # noqa: BLE001 - no answer is doubt
         return None
-    seen = {_SEL_WORDS[w] for w in (ln.strip().lower() for ln in (out or '').splitlines()) if w in _SEL_WORDS}
+    seen = _sel_words(out)
     return seen.pop() if len(seen) == 1 else None
 
 

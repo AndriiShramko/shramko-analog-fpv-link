@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# analog_menu.sh - Shramko Analog FPV Link v0.7.0-alpha: analog in the goggles' own menu, DJI Goggles 3, 01.00.1600.
+# analog_menu.sh - Shramko Analog FPV Link v0.8.0-alpha: analog in the goggles' own menu, DJI Goggles 3, 01.00.1600.
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 #   bash analog_menu.sh status                     read-only: what of ours is on the goggles
@@ -11,7 +11,7 @@
 #   bash analog_menu.sh pause --accept-risk        Permanent: DJI's screen and O4 now; ANALOG comes back with resume
 #   bash analog_menu.sh resume --accept-risk       start the paused Permanent again from this PC
 #
-# The engine is tinkerglass (AGPL-3.0-or-later, commit 90f9dfc built from source, with analog, network and screencast mods
+# The engine is tinkerglass (AGPL-3.0-or-later, commit 0274146 built from source, with analog, network and screencast mods
 # and our patch of the analog mod's channel list, modified 2026-12-14, see menu/goggles-mods/dist-tinkerglass/README.md), pinned by SHA-256 in
 # menu/orchestrator/analog_menu.py; every file inside the zip is checked too. The Python code in menu/ is
 # Shramko Goggles Link's analog menu module (branch feat/analog-menu-switch, commit fcaca3a), the code that was
@@ -22,7 +22,7 @@
 # Env: ANALOG_PY (python), ANALOG_ADB (adb), ANALOG_GGL_SETUP (Goggles Link installer), ANALOG_LOCK, ANALOG_OUT.
 export MSYS_NO_PATHCONV=1
 unset SHRAMKO_GOGGLES                       # the bus-name pick of Goggles Link needs its USB modules; not shipped here
-VERSION=v0.7.0-alpha
+VERSION=v0.8.0-alpha
 REL=$(cd "$(dirname "${BASH_SOURCE[0]}")" && { pwd -W 2>/dev/null || pwd; })
 MENU=$REL/menu/orchestrator/analog_menu.py
 LOCK=${ANALOG_LOCK:-${TMP:-/tmp}/shramko-analog-goggles.lock}   # the same lock as v0.3.1 and v0.4: one session per goggles
@@ -71,7 +71,8 @@ fi
 say() { echo "$(date +%T) $*"; [ -n "${O:-}" ] && echo "$(date +%T) $*" >> "$O/timeline.txt"; }
 refuse() { say "REFUSED: $*"; free_lock; exit 3; }
 take_lock() { mkdir "$LOCK" 2> /dev/null || { echo "REFUSED: another session holds $LOCK ($(cut -c1-90 "$LOCK/owner" 2> /dev/null)); if none runs, delete that folder"; exit 3; }
-  echo "analog $VERSION $CMD, pid $$, $(date '+%F %T')" > "$LOCK/owner"; HAVE_LOCK=1; }
+  # Git Bash numbers its processes itself: write the Windows number, or every reader takes this session for ended
+  echo "analog $VERSION $CMD, pid $(cat /proc/$$/winpid 2> /dev/null || echo $$), $(date '+%F %T')" > "$LOCK/owner"; HAVE_LOCK=1; }
 free_lock() { [ "$HAVE_LOCK" = 1 ] || return 0; rm -f "$LOCK/owner"; rmdir "$LOCK" 2> /dev/null; HAVE_LOCK=0; }
 trap free_lock EXIT
 

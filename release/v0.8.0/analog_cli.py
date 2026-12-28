@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""analog_cli.py - Shramko Analog FPV Link v0.7.0-alpha: analog in DJI Goggles 3's own menu (firmware 01.00.1600),
+"""analog_cli.py - Shramko Analog FPV Link v0.8.0-alpha: analog in DJI Goggles 3's own menu (firmware 01.00.1600),
 plus DJI Goggles N3 (firmware 01.00.0900) and DJI Goggles 2 in models/n3 and models/g2 (Permanent first, Temporary too).
 
 The model is read from the goggles (getprop ro.product.device), never from USB names: e3t_zv902 runs the Goggles 3
@@ -22,7 +22,8 @@ It is also the entry that Shramko Goggles Link runs (docs/goggles-link-contract.
 Options: --adb PATH (default: adb on PATH), --ggl-setup PATH (a Shramko Goggles Link installer, run only when its
 SHA-256 is one listed below, to turn on service mode), --out DIR (run folder), --lock DIR, --serial SERIAL,
 --expect-device SERIAL and --expect-incremental N (refuse before any change when the one adb device is another one),
---label TEXT (a run label echoed in the result and the run folder's name), --no-service-mode (when adb sees no
+--goggles NAME (with two goggles connected: the name of the ones to use as USB shows it, for example
+Goggles3-XXXXXXXXXXXXXX; also from SHRAMKO_GOGGLES), --label TEXT (a run label echoed in the result and the run folder's name), --no-service-mode (when adb sees no
 device, stop with needs_service_mode and start nothing: for a program that turns service mode on itself).
 With --json the last line of standard output is one JSON object (contract menu-cli/1); the log goes to standard error.
 Exit codes: 0 done, 1 failed (code failed or needs_power_cycle), 2 the risk was not accepted, 3 refused (nothing was
@@ -42,13 +43,13 @@ import time
 from contextlib import redirect_stdout
 from pathlib import Path
 
-VERSION = 'v0.7.0-alpha'
+VERSION = 'v0.8.0-alpha'
 FEATURES = ('ours', 'session', 'pause', 'resume')     # what a reader of the result may rely on
 PROTOCOL = 'menu-cli/1'
 # other goggles models: ro.product.device part -> (folder under models/, plain name, product)
 MODELS = {'zv300': ('n3', 'DJI Goggles N3', 'e3t_zv300'), 'zv900': ('g2', 'DJI Goggles 2', 'e3t_zv900')}
 MODEL_TIMEOUT = 900     # seconds: a Temporary start on N3 or Goggles 2 reloads the radio
-PINNED_BUNDLE = '0.5.0-dev-90f9dfc'     # the tinkerglass this package installs: any other version is not ours
+PINNED_BUNDLE = '0.5.0-dev-0274146'     # the tinkerglass this package installs: any other version is not ours
 HERE = Path(__file__).resolve().parent
 MENU_DIR = HERE / 'menu' / 'orchestrator'
 BUNDLE_DIR = HERE / 'menu' / 'goggles-mods' / 'dist-tinkerglass'
@@ -104,6 +105,7 @@ def menu_fields(j):
     return {k: v for k, v in out.items() if k in j}
 SERIAL_RE = re.compile(r'[A-Za-z0-9._:][A-Za-z0-9._:-]{0,63}')      # an adb serial we pass on; never one that starts with '-'
 INCREMENTAL_RE = re.compile(r'[0-9]{1,12}')
+BUS_NAME_RE = re.compile(r'[A-Za-z0-9._][A-Za-z0-9._ -]{0,63}')       # a name on USB, as Goggles Link prints it
 DJI_ASSISTANT = ('dji assistant 2.exe', 'djiservice.exe', 'djiservicecore.exe', 'djibrowser.exe')
 
 
@@ -206,6 +208,78 @@ def adb_devices(adb):
     return [ln.split('\t')[0] for ln in out.splitlines()[1:] if ln.endswith('\tdevice')]
 
 
+def adb_rows(adb):
+    """[(serial, transport id or None, description)] of the devices adb can talk to."""
+    rc, out = adb_cmd(adb, 'devices', '-l')
+    rows = []
+    for ln in out.splitlines()[1:] if rc == 0 else []:
+        m = re.match(r'(\S+)\s+device(?:\s+(.*))?$', ln.strip())
+        if m:
+            t = re.search(r'\btransport_id:(\d+)', m.group(2) or '')
+            rows.append((m.group(1), t.group(1) if t else None, m.group(2) or ''))
+    return rows
+
+
+def target_args(row):
+    return ['-t', row[1]] if row[1] else ['-s', row[0]]
+
+
+def choose_goggles(run, adb, devs, want):
+    """The one adb device to work on, as (serial, transport id or None). `want`: the name the goggles give themselves
+    on USB (--goggles or SHRAMKO_GOGGLES), because adb cannot tell two goggles apart: a Goggles 3 and an Integra
+    report the same serial number. adb does not say that name either, so the two lists are matched by model, and only
+    a match without any doubt is taken; the caller then checks the model and the firmware build on that very device."""
+    if not want:
+        if len(devs) != 1:
+            raise Refused('more than one adb device: leave only the DJI goggles connected, or name them with '
+                          '--goggles <their name on USB>')
+        return devs[0], None
+    sys.path.insert(0, str(MENU_DIR))
+    import device_profiles  # noqa: E402 - from menu/orchestrator, after the sums were checked
+    import usb_names  # noqa: E402
+    try:
+        bus = usb_names.goggles_on_bus()
+    except (LookupError, OSError) as e:
+        if len(devs) != 1:
+            raise Refused('more than one adb device, and the USB names cannot be read here (%s): leave only the '
+                          'goggles you want connected' % e)
+        run.say('the name %s cannot be checked on this system (%s); the one adb device is used' % (want, e))
+        return devs[0], None
+    names = ', '.join(sorted(d['name'] or 'without a name' for d in bus)) or 'none'
+    named = [d for d in bus if usb_names.matches(d['name'], want)]
+    if len(named) != 1:
+        raise Refused('%s DJI device on USB is called %s (there: %s); nothing was changed'
+                      % ('more than one' if named else 'no', want, names), code='wrong_device')
+    dev = named[0]
+    if not dev['adb']:
+        raise Refused('%s is on USB, but not in service mode (no adb); nothing was changed' % dev['name'],
+                      code='needs_service_mode')
+    rows = adb_rows(adb)
+    if sorted(r[0] for r in rows) != sorted(devs):
+        raise Refused('the adb devices changed while they were read: try again; nothing was changed')
+    if len(rows) > 1 and any(r[1] is None for r in rows) and len({r[0] for r in rows}) < len(rows):
+        raise Refused('two adb devices have the same serial number and this adb cannot address them one by one: '
+                      'leave only %s connected; nothing was changed' % dev['name'])
+    code = device_profiles.classify_usb(dev['name'], {})[0]
+    models = []
+    for r in rows:
+        rc, model = adb_cmd(adb, *target_args(r), 'shell', 'ulimit -c 0; getprop ro.product.device')
+        models.append(model.strip() if rc == 0 else '')
+    if dev['path'] and [r for r in rows if re.search(r'\busb:%s(?!\S)' % re.escape(dev['path']), r[2])]:
+        fits = [r for r in rows if re.search(r'\busb:%s(?!\S)' % re.escape(dev['path']), r[2])]     # Linux: the same path
+    else:
+        fits = [r for r, m in zip(rows, models) if code and code in m]
+        rivals = [d for d in bus if d['adb'] and device_profiles.classify_usb(d['name'], {})[0] in (code, None)]
+        if '' in models or rivals != [dev]:
+            fits = []       # a device that says nothing, or a second one of this model: no guess
+    if len(fits) != 1 or (code and code not in models[rows.index(fits[0])]):
+        raise Refused('this computer cannot tell for sure which adb device is %s (on USB: %s; adb: %s): leave only those '
+                      'goggles connected; nothing was changed' % (dev['name'], names, ', '.join(m or '?' for m in models)),
+                      code='wrong_device')
+    run.say('%s is the adb device %s (%s)' % (dev['name'], ' '.join(target_args(fits[0])), models[rows.index(fits[0])]))
+    return fits[0][0], fits[0][1] if len(rows) > 1 else None
+
+
 def pick_ggl_setup(explicit):
     cands = []
     if explicit:
@@ -279,21 +353,136 @@ def pid_alive(pid):
     return True
 
 
-def take_lock(lock, verb, again=True):
-    try:
-        lock.mkdir(parents=False)
-    except FileExistsError:
+def process_started(pid):
+    """When the living process with this number was started (epoch seconds); None when that cannot be read."""
+    if os.name == 'nt':
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        k32.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+        k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        h = k32.OpenProcess(0x1000, False, pid)         # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
         try:
-            owner = (lock / 'owner').read_text(encoding='utf-8', errors='replace')[:90].strip()
+            t = [wintypes.FILETIME() for _ in range(4)]
+            if not k32.GetProcessTimes(h, *(ctypes.byref(x) for x in t)):
+                return None
+            return ((t[0].dwHighDateTime << 32) + t[0].dwLowDateTime) / 1e7 - 11644473600
+        finally:
+            k32.CloseHandle(h)
+    try:
+        out = subprocess.run(['ps', '-o', 'lstart=', '-p', str(pid)], capture_output=True, text=True, timeout=10,
+                             env=dict(os.environ, LC_ALL='C')).stdout.strip()
+        return time.mktime(time.strptime(' '.join(out.split()), '%a %b %d %H:%M:%S %Y'))
+    except (OSError, subprocess.SubprocessError, ValueError, OverflowError):
+        return None
+
+
+def computer_started():
+    """When this computer was started (epoch seconds), None when not known (not Windows)."""
+    if os.name != 'nt':
+        return None
+    import ctypes
+    ticks = ctypes.WinDLL('kernel32').GetTickCount64
+    ticks.restype = ctypes.c_ulonglong
+    return time.time() - ticks() / 1000.0
+
+
+# The line in <lock>/owner: "analog v0.8.0-alpha install, pid 4711, 2026-12-28 10:00:00" (every version since v0.5,
+# analog_menu.sh, models/n3, models/g2 and Shramko Goggles Link write this form).
+OWNER_LINE = re.compile(r'\s*analog\S* .{1,80}?pid (\d{1,10}), (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)')
+OWNER_GRACE_S = 3.0     # a program writes its line right after it made the folder: no line for this long is nobody's
+OWNER_SLACK_S = 2.0     # the line has whole seconds
+
+
+def lock_owner(lock):
+    """(line, identity) of the lock that is there: the text of its owner file, '' when there is none or it cannot be
+    read, and what makes this very folder recognisable after a rename. (None, None): there is no lock."""
+    try:
+        st = os.stat(lock)
+    except OSError:
+        return None, None
+    try:            # versions up to v0.4 made a file of this name, not a folder
+        line = (lock if lock.is_file() else lock / 'owner').read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        line = ''
+    return line.strip()[:200], (st.st_dev, st.st_ino)
+
+
+def owner_works(line):
+    """B-124: a lock is busy only while the process its line names lives and is that same process: started no later
+    than the time in the line. Nobody's: no line, one without a process and a time, a process that ended (crash, power
+    cut, window closed), or a number the system gave to another program since."""
+    m = OWNER_LINE.match(line or '')
+    if not m:
+        return False
+    pid = int(m.group(1))
+    try:
+        wrote = time.mktime(time.strptime(m.group(2), '%Y-%m-%d %H:%M:%S'))
+    except (ValueError, OverflowError):
+        return False
+    if pid <= 0 or pid > 0xFFFFFFFF or not pid_alive(pid):
+        return False
+    started = process_started(pid)
+    if started is None:     # a living process that hides its start: another one only if the computer restarted since
+        booted = computer_started()
+        return booted is None or wrote >= booted - OWNER_SLACK_S
+    return started <= wrote + OWNER_SLACK_S
+
+
+def clear_lock(lock, identity):
+    """Take away a lock that is nobody's. Moved aside first, so of two programs that see the same leftover only one
+    clears it, and a lock another program made in the meantime is put back untouched."""
+    aside = lock.with_name('%s.left-%d-%d' % (lock.name, os.getpid(), time.monotonic_ns()))
+    try:
+        os.rename(lock, aside)
+    except OSError:
+        return
+    if lock_owner(aside)[1] != identity:
+        try:
+            os.rename(aside, lock)
         except OSError:
-            owner = '?'
-        m = re.match(r'analog \S+ \S+, pid (\d+), ', owner)
-        if again and m and not pid_alive(int(m.group(1))):     # a CLI of ours that was killed: its lock is stale
-            free_lock(lock)
-            return take_lock(lock, verb, again=False)
-        raise Refused('another session holds %s (%s); if none runs, delete that folder' % (lock, owner), code='busy')
-    (lock / 'owner').write_text('analog %s %s, pid %d, %s\n' % (VERSION, verb, os.getpid(),
-                                                                  time.strftime('%Y-%m-%d %H:%M:%S')), encoding='utf-8')
+            pass
+        return
+    try:
+        if aside.is_file():
+            aside.unlink()
+        else:
+            free_lock(aside)
+    except OSError:
+        pass
+
+
+def take_lock(lock, verb):
+    """Make the lock folder with our line in it, or Refused('busy') while another session works (owner_works)."""
+    t0 = time.monotonic()
+    while True:
+        try:
+            lock.mkdir(parents=False)
+            break
+        except FileExistsError:
+            line, identity = lock_owner(lock)
+            if owner_works(line):
+                raise Refused('another session holds %s (%s): wait until it has ended' % (lock, line[:90]), code='busy')
+            waited = time.monotonic() - t0
+            if line == '' and waited < OWNER_GRACE_S:       # perhaps made this moment: its line may still come
+                time.sleep(0.2)
+                continue
+            if identity is not None:
+                clear_lock(lock, identity)
+            if waited > 3 * OWNER_GRACE_S:
+                raise Refused('the lock %s of a session that ended cannot be removed (%s): delete that folder'
+                              % (lock, line[:90] or 'no owner'), code='busy')
+            time.sleep(0.05)
+    try:
+        (lock / 'owner').write_text('analog %s %s, pid %d, %s\n' % (VERSION, verb, os.getpid(),
+                                                                    time.strftime('%Y-%m-%d %H:%M:%S')), encoding='utf-8')
+    except OSError as e:        # never leave a folder without a line behind
+        free_lock(lock)
+        raise Refused('the lock %s could not be written (%s); nothing was changed' % (lock, e.strerror or e))
 
 
 def free_lock(lock):
@@ -452,6 +641,7 @@ def main(argv=None):
     ap.add_argument('--serial')
     ap.add_argument('--expect-device')
     ap.add_argument('--expect-incremental')
+    ap.add_argument('--goggles', default=os.environ.get('SHRAMKO_GOGGLES', '').strip() or None)
     ap.add_argument('--label', default='')
     ap.add_argument('--no-service-mode', action='store_true')
     ap.add_argument('--channel', default=None)      # N3 and Goggles 2 only: the analog channel to start on (R1..)
@@ -467,6 +657,9 @@ def main(argv=None):
         if v is not None and not SERIAL_RE.fullmatch(v):
             print('--%s: 1 to 64 of A-Z a-z 0-9 . _ : -, not starting with -' % name.replace('_', '-'), file=sys.stderr)
             return 64
+    if a.goggles is not None and not BUS_NAME_RE.fullmatch(a.goggles):
+        print('--goggles: 1 to 64 of A-Z a-z 0-9 . _ - and blanks, not starting with -', file=sys.stderr)
+        return 64
     if a.expect_incremental is not None and not INCREMENTAL_RE.fullmatch(a.expect_incremental):
         print('--expect-incremental: 1 to 12 digits', file=sys.stderr)
         return 64
@@ -522,24 +715,27 @@ def main(argv=None):
             raise Refused('DJI Assistant 2 or its DJIService is running: close DJI Assistant 2 first; never start this '
                           'during a firmware update; nothing was changed')
         devs = bring_up_adb(run, a.adb, a.ggl_setup, service_mode=not a.no_service_mode)
-        if len(devs) != 1:
-            raise Refused('more than one adb device: leave only the DJI goggles connected')
-        if not SERIAL_RE.fullmatch(devs[0]):
-            raise Refused('the adb device has a serial number this program does not pass on: %r' % devs[0][:64],
+        serial, transport = choose_goggles(run, a.adb, devs, a.goggles)
+        to = ['-t', transport] if transport else ['-s', serial]
+        if not SERIAL_RE.fullmatch(serial):
+            raise Refused('the adb device has a serial number this program does not pass on: %r' % serial[:64],
                           code='not_goggles3')
-        if a.serial and devs[0] != a.serial:
-            raise Refused('the adb device is %s, not %s' % (devs[0], a.serial), code='wrong_device')
-        if a.expect_device and devs[0] != a.expect_device:
-            raise Refused('the adb device is %s, not the expected %s: nothing was changed' % (devs[0], a.expect_device),
+        if a.serial and serial != a.serial:
+            raise Refused('the adb device is %s, not %s' % (serial, a.serial), code='wrong_device')
+        if a.expect_device and serial != a.expect_device:
+            raise Refused('the adb device is %s, not the expected %s: nothing was changed' % (serial, a.expect_device),
                           code='wrong_device')
-        rc, model = adb_cmd(a.adb, '-s', devs[0], 'shell', 'ulimit -c 0; getprop ro.product.device')
+        rc, model = adb_cmd(a.adb, *to, 'shell', 'ulimit -c 0; getprop ro.product.device')
         other = next((v for k, v in MODELS.items() if rc == 0 and k in model), None)
         if other is not None:
-            return finish(run_model(run, a, verb, other, devs[0], out_dir, result))
+            if transport:       # its module asks adb by serial number only
+                raise Refused('%s and other goggles are connected: leave only the %s connected; nothing was changed'
+                              % (other[1], other[1]))
+            return finish(run_model(run, a, verb, other, serial, out_dir, result))
         result['model'] = 'e3t_zv902' if rc == 0 and 'zv902' in model else None
         if rc != 0 or 'zv902' not in model:
             raise Refused('the adb device is not a DJI Goggles 3 (e3t_zv902)', code='not_goggles3')
-        rc, inc = adb_cmd(a.adb, '-s', devs[0], 'shell', 'ulimit -c 0; getprop ro.build.version.incremental')
+        rc, inc = adb_cmd(a.adb, *to, 'shell', 'ulimit -c 0; getprop ro.build.version.incremental')
         result['firmware'] = inc.strip() if rc == 0 else None
         if a.expect_incremental and result['firmware'] != a.expect_incremental:
             raise Refused('the goggles have firmware build %s, not the expected %s: nothing was changed'
@@ -547,13 +743,15 @@ def main(argv=None):
 
         def settle(st):
             """The power fields from a status result, with the USB layout read from the goggles themselves."""
-            rc_u, cfg = adb_cmd(a.adb, '-s', devs[0], 'shell', 'ulimit -c 0; getprop sys.usb.config')
+            rc_u, cfg = adb_cmd(a.adb, *to, 'shell', 'ulimit -c 0; getprop sys.usb.config')
             usb, stock, needs = power_fields(st, cfg.strip() if rc_u == 0 else None)
             result.update(tinkerglass_usb=usb, stock_now=stock, needs_power_cycle=needs)
             if isinstance(st, dict):
                 result.update(ours=st.get('ours'), ours_reason=st.get('ours_reason'), session=st.get('session'))
-        base = [menu_cmd, '--adb', a.adb, '--serial=' + devs[0],
-                '--zip', str(BUNDLE_DIR / 'tinkerglass-0.5.0-dev-90f9dfc-shramko1.zip')]
+        base = [menu_cmd, '--adb', a.adb, '--serial=' + serial,
+                '--zip', str(BUNDLE_DIR / 'tinkerglass-0.5.0-dev-0274146-zv902-shramko2.zip')]
+        if transport:       # in base[1:] too: every call of analog_menu.py goes to this one device
+            base += ['--transport', transport]
         if verb == 'end':       # end only a Temporary (or what one left); a Permanent install is removed by remove
             rc, st, err = run_menu(run, ['status'] + base[1:])
             if rc != 0:

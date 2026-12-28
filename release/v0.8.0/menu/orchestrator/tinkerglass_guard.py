@@ -3,8 +3,8 @@
 
 tinkerglass (https://github.com/tinkerglass-org/tinkerglass, AGPL-3.0-or-later) is a mod platform for DJI
 Goggles 3 that the user installs from its own web app. While its session runs, the goggles are in tinkerglass'
-USB mode: the same VID:PID 2CA3:0020, bcdDevice 0x0541 (upstream #190 restored RNDIS and the SD card; legacy
-tinkerglass used 0x0540), and its own control and video interfaces (class ff, subclass 0x54)
+USB mode: the same VID:PID 2CA3:0020, bcdDevice 0x0542 (0x0541 from upstream #190 on, 0x0540 before it), and its
+own interfaces (class ff, subclass 0x54: control, and up to 0x0541 one for video)
 that Windows binds to WinUSB under one device-interface GUID. On such goggles an adb enable (DUML) would switch
 that USB mode off, and our receiver would be installed next to tinkerglass' mods. The two must never act on the
 same goggles, so the install path stops before its first adb query or DUML packet (reach_service_mode).
@@ -12,24 +12,24 @@ same goggles, so the install path stops before its first adb query or DUML packe
 present() says, read-only, whether such goggles are on USB:
 - Windows: SetupAPI lists the present device interfaces under tinkerglass' GUID. Nothing is opened.
   And, driver-independent (integration M2): a present USB node whose PnP hardware ID is
-  USB\\VID_2CA3&PID_0020&REV_0541 (or REV_0540 for legacy tinkerglass) (winpnp.usb_nodes), so goggles whose WinUSB binding is missing, still installing
+  USB\\VID_2CA3&PID_0020&REV_0542 (or an older one of MODE_BCDS) (winpnp.usb_nodes), so goggles whose WinUSB binding is missing, still installing
   or replaced are stopped too. Either check hitting is a hit.
 - elsewhere: the bcdDevice of the goggles the launcher already opened (PyUSB's cached device descriptor, no transfer;
   integration M1). Only when that cannot be read: PyUSB's device list through the launcher's own libusb-1.0 backend
-  (goggles_usb.libusb1_backend, so a Mac without Homebrew is read too), a 2CA3:0020 device with bcdDevice 0x0541 or 0x0540.
+  (goggles_usb.libusb1_backend, so a Mac without Homebrew is read too), a 2CA3:0020 device with a bcdDevice of MODE_BCDS.
   Nothing is claimed.
 It never raises. A check that cannot read says so in one log line and the other check decides; when no check can
 read, one log line says so and the path goes on as it did before this guard ("could not look" is never silent).
 
-The values are tinkerglass' contract (contract/device.json `usb`): bcdDevice 0x0541 at commit 90f9dfc (#190
-restored RNDIS and the SD card), 0x0540 before it. Measured live 2026-12-05 on a Goggles 3 with firmware 01.00.1600
+The values are tinkerglass' contract (contract/device.json `usb`): bcdDevice 0x0542 at commit 0274146 (one
+control interface fewer, no video one), 0x0541 at 90f9dfc (#190), 0x0540 before it. Measured live 2026-12-05 on a Goggles 3 with firmware 01.00.1600
 and tinkerglass 0.1.1 (then 0x0540): the interfaces were listed under this GUID.
 """
 import sys
 
 VID, PID = 0x2CA3, 0x0020
-MODE_BCD = 0x0541
-MODE_BCDS = (0x0541, 0x0540)   # #190 (RNDIS restored) and legacy tinkerglass: the guard stops on either
+MODE_BCD = 0x0542
+MODE_BCDS = (0x0542, 0x0541, 0x0540)   # 0274146, 90f9dfc (#190) and legacy: the guard stops on each
 TG_GUID = '{FB3E79DB-1002-4C4B-8308-ED6AE1D27E4A}'
 
 # Text (analog menu, 13.12): the way out is this program's own Analog panel (tinkerglass' analog, installed by it), not
@@ -147,7 +147,7 @@ def detect(platform=None, windows_paths=None, devices=None, hardware_ids=None, g
         rev_wants = ['vid_%04x&pid_%04x&rev_%04x' % (VID, PID, b) for b in MODE_BCDS]
         checks = [("interfaces under tinkerglass' GUID",
                    lambda: any(guid_want in p.lower() for p in (windows_paths or _windows_paths)())),
-                  ('PnP hardware ID REV_0541/REV_0540',
+                  ('PnP hardware ID REV_0542/0541/0540',
                    lambda: any(rw in h.lower() for h in (hardware_ids or _hardware_ids)() for rw in rev_wants))]
     else:
         checks = [('USB device list',

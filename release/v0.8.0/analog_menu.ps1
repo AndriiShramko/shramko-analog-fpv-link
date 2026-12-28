@@ -1,4 +1,4 @@
-# analog_menu.ps1 - Shramko Analog FPV Link v0.7.0-alpha for Windows without Git Bash or Python (PowerShell 5.1).
+# analog_menu.ps1 - Shramko Analog FPV Link v0.8.0-alpha for Windows without Git Bash or Python (PowerShell 5.1).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 #   powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status
@@ -33,10 +33,10 @@ $Verbs = @('status', 'try', 'end', 'install', 'remove', 'boot-off', 'boot-on', '
 function Say([string]$t) { if ($Json) { [Console]::Error.WriteLine($t) } else { Write-Host $t } }
 function Fail([string]$t, [int]$code = 3) {
   if ($Json) {
-    $o = [ordered]@{ contract = 1; protocol = 'menu-cli/1'; version = 'v0.7.0-alpha'; verb = $Verb; ok = $false;
+    $o = [ordered]@{ contract = 1; protocol = 'menu-cli/1'; version = 'v0.8.0-alpha'; verb = $Verb; ok = $false;
                      code = 'refused'; text = $t; state = $null; run_dir = $null; result = $null;
                      tinkerglass_usb = $null; stock_now = $null; needs_power_cycle = $null; firmware = $null;
-                     pinned_bundle = '0.5.0-dev-90f9dfc'; label = $null; ours = $null; ours_reason = $null;
+                     pinned_bundle = '0.5.0-dev-0274146'; label = $null; ours = $null; ours_reason = $null;
                      session = $null; was_running = $null; mode_kept = $null;
                      features = @('ours', 'session', 'pause', 'resume') }
     Write-Output ($o | ConvertTo-Json -Compress)

@@ -5,7 +5,7 @@ with firmware 01.00.1600 (ANALOG becomes one more aircraft in the stock Select A
 tinkerglass (https://github.com/tinkerglass-org/tinkerglass, AGPL-3.0-or-later, by Zuim; the analog mod by MacieGx, the network mod by dmitrii-galantsev, the screen-cast mod by rodrigoniebla-cyber;
 based on toolya https://toolya.dev and natartos by grom-labs) is installed from the bundle pinned in
 goggles-mods/dist-tinkerglass/. This module ports the host side of upstream's install (host/core/src/plan.ts,
-install.ts, tgd.ts, bundle.ts at commit 90f9dfc); every write on the goggles goes through tinkerglass' own `tgd`
+install.ts, tgd.ts, bundle.ts at commit 0274146); every write on the goggles goes through tinkerglass' own `tgd`
 (it writes /vendor/tinkerglass, /data/tinkerglass and the two trigger files in /cache/upgrade_test), plus our backup
 and the copy of tgd in /data/shramko-analog (owned by root, mode 0700, in /data where only root and system may add
 or rename entries; v0.5.1 and older kept them in /data/local/tmp, open to all, which is now only read). It never writes /system, never touches this program's own
@@ -41,8 +41,8 @@ import deploy_goggles3  # noqa: E402
 import tinkerglass_guard  # noqa: E402
 from _paths import resource_path  # noqa: E402
 
-PINNED_ZIP = 'tinkerglass-0.5.0-dev-90f9dfc-shramko1.zip'
-PINNED_SHA256 = '2835bee65aaefd9d156c448282d31ef7e1736f65df821dd9070e2970eca6e784'
+PINNED_ZIP = 'tinkerglass-0.5.0-dev-0274146-zv902-shramko2.zip'
+PINNED_SHA256 = '713040ce6bc7d184a10679515cb8bcb389a4abbfb74eff5814c45da96263138b'
 MENU_FW = ('10.00.67.17', '38460')            # ro.dji.build.version, ro.build.version.incremental of 01.00.1600
 PC_FW = {'32055': '01.00.1400'}               # incremental -> firmware where the analog is run from the PC
 FIRMWARE_MENU = '01.00.1600'
@@ -50,8 +50,9 @@ RELEASES_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/release
 
 # contract/device.json of the pinned tinkerglass
 PLATFORM = 'zv902'
-SDK = '1.4.0'
+SDK = '1.6.0'
 INDEX_FORMAT = 1
+MAX_FILES, MAX_PATH = 512, 200
 # The mods this package installs (plan.ts resolveSelection adds the core modules): analog gives
 # ANALOG in Select Aircraft, network + screencast give Screen Cast / LiveView over the tinkerglass USB mode.
 INSTALL_MODS = ('analog', 'network', 'screencast')
@@ -84,6 +85,7 @@ STOCK_SERVICES = ('dji_glasses', 'dji_sdrs_agent')   # DJI's screen program and 
 STOCK_WAIT_S = 15
 CORE_ORDER = ['core.display', 'core.menu']
 NO_TGD = 'TG_NO_TGD'
+TGD_RC = 'TG_RC='                             # our shell's line after tgd's answer: the exit code of tgd
 
 ULIMIT = 'ulimit -c 0; '
 SLEEP = time.sleep
@@ -203,6 +205,8 @@ def verify_bundle(zip_path):
             raise ValueError('unlisted file %s' % extra[0])
         if meta.get('schema') != 2 or meta.get('name') != 'tinkerglass':
             raise ValueError('unsupported bundle format')
+        if meta.get('platform') != PLATFORM:        # since SDK 1.5 upstream builds one bundle per goggles model
+            raise ValueError('it is built for %s, not for %s' % (meta.get('platform'), PLATFORM))
     except AnalogMenuError:
         raise
     except Exception as e:  # noqa: BLE001
@@ -399,6 +403,11 @@ def _plan(bundle, mods, firmware, boot_start):
     settings = settings_text(chosen).encode('utf-8')
     files.append(('menu', menu, '0644', 'file', _sha(menu), len(menu)))
     files.append(('settings', settings, '0644', 'file', _sha(settings), len(settings)))
+    for m in chosen:        # each mod's own manifest, as JSON.stringify writes it (core.link reads it)
+        man = json.dumps(m['manifest'], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        files.append(('manifests/%s.json' % m['manifest']['id'], man, '0644', 'file', _sha(man), len(man)))
+    if len(files) > MAX_FILES or any(len(f[0]) > MAX_PATH for f in files):
+        raise AnalogMenuError('this selection does not fit the file list of the goggles; nothing was changed')
     files.sort(key=lambda f: _path_key(f[0]))
     ident = _sha(''.join('%s %s\n' % (f[0], f[4]) for f in files).encode('utf-8'))[:8]
 
@@ -436,14 +445,44 @@ def _json_line(out):
     return None
 
 
-def tgd(adb, args, binary=TGD, timeout=90):
-    """`<binary> <args>`; the one JSON line it prints. {'ok': False, 'error': ...} when there is none."""
-    out = sh(adb, '%s %s 2>&1' % (binary, args), timeout=timeout)
+def tgd_answer(name, out):
+    """What tgd said, as a dict with 'ok' (and 'error' when it is False). Two languages: up to the tinkerglass of this
+    package's v0.7.0 (90f9dfc) every command ends with one JSON object; since then a command says one line of text and
+    the exit code decides (0 done, 1 failed, 2 wrong use, 3 partly done), which our shell adds as TG_RC=<n>. Both are
+    read, because status, pause, boot-off, usb-off and remove run the tgd that is on the goggles."""
     j = _json_line(out)
-    name = args.split(' ')[0]
-    if j is None:
-        return {'ok': False, 'error': 'tgd %s: no answer (%s)' % (name, out.strip()[-200:] or 'empty')}
-    return j
+    if isinstance(j, dict) and isinstance(j.get('ok'), bool):
+        return j
+    said, rc = [], None
+    for ln in out.splitlines():
+        m = re.fullmatch(re.escape(TGD_RC) + r'(\d{1,3})', ln.strip())
+        if m:
+            rc = int(m.group(1))
+        elif ln.strip():
+            said.append(ln.strip())
+    if rc is None or (rc in (126, 127) or rc > 128):    # the shell stopped before tgd, could not run it, or it died
+        return {'ok': False, 'error': 'tgd %s: no answer (%s)' % (name, ' '.join(said)[-200:] or 'empty')}
+    text = said[-1] if said else ''
+    r = {'ok': rc == 0, 'rc': rc, 'text': text}
+    if rc:
+        r['error'] = text or 'tgd %s failed (exit code %d)' % (name, rc)
+        return r
+    if name == 'commit':
+        m = re.match(r'installed (\S+)( in RAM)? \(install id ([0-9a-f]{32}), ', text)
+        if m:
+            r.update(dir=m.group(1), ram=bool(m.group(2)), install_id=m.group(3))
+    elif name == 'settle':
+        m = re.search(r'; boot start (armed|off)$', text)
+        r['boot'] = m.group(1) if m else None
+    elif name == 'uninstall':
+        m = re.search(r'; (\d+) version\(s\) still in use ', text)
+        r['left'] = int(m.group(1)) if m else 0
+    return r
+
+
+def tgd(adb, args, binary=TGD, timeout=90):
+    """`<binary> <args>` on the goggles, answered as tgd_answer says."""
+    return tgd_answer(args.split(' ')[0], sh(adb, '%s %s 2>&1; echo %s$?' % (binary, args, TGD_RC), timeout=timeout))
 
 
 def tgd_ok(adb, args, binary=TGD, timeout=90):
@@ -453,12 +492,51 @@ def tgd_ok(adb, args, binary=TGD, timeout=90):
     return r
 
 
+_YES_NO = {'yes': True, 'no': False}
+
+
+def status_from_text(out):
+    """The `name: value` lines of a newer tgd's status as the dict an older one printed as JSON, or None when they are
+    not all there and well formed (a guess here could call a running session stopped). The JSON object that follows them
+    is upstream's word to its own older web app ("needs a newer ..."), not an answer to us."""
+    v = {}
+    for ln in out.splitlines():
+        m = re.fullmatch(r'([a-z_]+):(?: (.*))?', ln.strip())
+        if m:
+            v.setdefault(m.group(1), (m.group(2) or '').strip())
+    att = re.fullmatch(r'(\d+) of (\d+)', v.get('attempts', ''))
+    usb = re.match(r'(on|off) at boot start, (active|not active) now', v.get('usb', ''))
+    flags = {k: _YES_NO.get(v.get(k)) for k in ('installed', 'ram', 'armed', 'disabled')}
+    if not att or not usb or None in flags.values() or not v.get('session'):
+        return None
+    dash = {k: None if v.get(k) in ('-', '', None) else v[k] for k in ('version', 'dir', 'build', 'build_installed',
+                                                                      'stock_ui', 'last_boot', 'last_crash')}
+    mods = []
+    for part in ([] if v.get('mods') in ('-', '', None) else v['mods'].split(', ')):
+        m = re.fullmatch(r'(\S+) (\S+)( \(core\))?', part)
+        if not m:
+            return None
+        mods.append({'id': m.group(1), 'version': m.group(2), 'kind': 'core' if m.group(3) else 'mod'})
+    session = {'running': v['session'] != '-', 'info': None, 'health': None if v.get('health') in ('-', None) else v['health']}
+    if v['session'] not in ('-', 'running'):
+        m = re.fullmatch(r'(\w+), tgd (\d+) \((.*)\), ui (-?\d+), (healthy|not yet healthy), dir (\S+)', v['session'])
+        if not m:
+            return None
+        session['info'] = 'mode=%s tgd=%s ui=%s healthy=%d dir=%s' % (m.group(1), m.group(2), m.group(4),
+                                                                      m.group(5) == 'healthy', m.group(6))
+    return dict(flags, ok=True, version=dash['version'], dir=dash['dir'], mods=mods, attempts=int(att.group(1)),
+                attempts_max=int(att.group(2)), usb={'enabled': usb.group(1) == 'on', 'active': usb.group(2) == 'active'},
+                build={'current': dash['build'], 'installed': dash['build_installed']}, session=session,
+                stock_ui=dash['stock_ui'], last_boot=dash['last_boot'], last_crash=dash['last_crash'],
+                boot_trigger=_YES_NO.get(v.get('boot_trigger')))
+
+
 def tgd_status(adb):
-    """The tgd status JSON, or None when tinkerglass is not installed."""
+    """The status of the installed tgd as a dict, or None when tinkerglass is not installed."""
     out = sh(adb, 'if [ -x %s ]; then %s status 2>&1; else echo %s; fi' % (shq(TGD), shq(TGD), NO_TGD))
     if NO_TGD in out:
         return None
-    j = _json_line(out)
+    j = status_from_text(out) or _json_line(out)
     if j is None or not j.get('ok'):
         raise AnalogMenuError('tinkerglass on the goggles gave no usable status (%s)' % ((j or {}).get('error') or out.strip()[-120:]))
     return j
@@ -842,7 +920,7 @@ def _install(adb, zip_path, arm, backup_dir, log):
         if not r.get('ok') or r.get('boot') != want:
             raise AnalogMenuError('tinkerglass started well but was not settled: %s' % (r.get('error') or 'boot setting not confirmed'))
         # tinkerglass' USB mode is on by default; with it on, any program on the PC may write or delete files on the
-        # goggles through its link (WriteFile: all but /system and /vendor, no pairing), /cache/upgrade_test included.
+        # goggles and run root commands there through its link (no pairing), /cache/upgrade_test included.
         # Off until the user asks for it with usb-on. A boot start is the only thing that enters it, so this power-on
         # never had it.
         u = tgd(adb, 'usb off')
@@ -1105,10 +1183,9 @@ def boot_on(adb, log=None):
 
 def usb_mode(adb, on, log=None):
     """tinkerglass' own USB mode, from the next power-on (`tgd usb on|off`). With it on, a power-on start switches the
-    goggles' USB to tinkerglass' layout (bcdDevice 0x0541: RNDIS and the SD card as DJI's stock mode, then its control
-    and video interfaces next to ADB; tinkerglass restored RNDIS in upstream #190), which its web
-    app and PC Display use and Shramko Goggles Link stops on; through it any program on the PC may also write files on
-    the goggles. Install leaves it off. With it off, USB stays as DJI sets it; ANALOG stays in
+    goggles' USB to tinkerglass' layout (bcdDevice 0x0542: RNDIS and the SD card as DJI's stock mode, then its two
+    control interfaces next to ADB), which its web app and Screen Cast use and Shramko Goggles Link stops on;
+    through it any program on the PC may also write files on the goggles and run commands there as root. Install leaves it off. With it off, USB stays as DJI sets it; ANALOG stays in
     Select Aircraft either way. The USB of this power-on does not change."""
     def go():
         tgd_ok(adb, 'usb %s' % ('on' if on else 'off'))
@@ -1289,6 +1366,7 @@ def build_parser():
     ap.add_argument('--zip', help='the pinned tinkerglass bundle (default: the one that came with the program)')
     ap.add_argument('--backup-dir', help='where the backup of the goggles state goes on this PC')
     ap.add_argument('--serial')
+    ap.add_argument('--transport', type=int, help='adb transport id: with two goggles connected, whose serials are equal')
     ap.add_argument('--adb')
     ap.add_argument('--accept-risk', action='store_true',
                     help='you have read docs/analog-menu.md: this writes to the goggles')
@@ -1305,6 +1383,8 @@ def main(argv=None, connect_fn=None, out=print):
             adb = connect(a.adb, a.serial, out, enable_service_mode=default_service_mode())
         else:
             adb = connect_fn(a.adb, a.serial, out)
+        if a.transport is not None:     # every later command goes to this one device, whatever its serial is
+            adb.transport = str(a.transport)
         c = a.command
         if c == 'route':
             res = route(adb)
