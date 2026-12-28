@@ -14,9 +14,29 @@ is public. What you can do about it: "Screen Cast: who can see your picture" in 
   (merge of #290; SDK 1.6.0).
 - **Analog mod:** <https://github.com/tinkerglass-org/tinkerglass-mod-analog>, tag v0.9.0, commit
   `bae86d2436886f311a7defcb132ba024c169c86f`.
-- **Built from source by Andrii Shramko on 2026-12-28.** No program in it is changed. Two things differ from a plain
-  upstream build, and neither is code: `bundle.json` carries a fixed build time, and the list of screenshots (`images`)
-  is left out of the analog mod's `mod.json`, because a local build would put 6.5 MB of pictures on the goggles.
+- **Built from source, and the analog mod modified by Andrii Shramko on 2026-12-28.** What is changed is the next section. Two
+  more things differ from a plain upstream build, and neither is code: `bundle.json` carries a fixed build time, and the list
+  of screenshots (`images`) is left out of the analog mod's `mod.json`, because a local build would put 6.5 MB of pictures on
+  the goggles.
+
+## What we changed in the analog mod
+
+The core, `network` and `screencast` are upstream's, byte for byte. In the analog mod four programs differ from the same build
+without our layer, and the two lists that name them. The build script makes both bundles and stops at any other difference.
+
+| File in `mods/analog/` | Why it differs |
+|---|---|
+| `analog.so` | Four fixes by [MacieGx](https://github.com/MacieGx): goggles switched off in analog wait at the next start until DJI's screen knows its aircraft (`88b1fb8`, `b966e4a`, `74724da`, `d75c5ed`). Two more of his: frame times of recordings (`ed20b4e`, `d76a018`). Ours: DJI's recorder is asked again when it does not stop as analog is left |
+| `bin/channels` | Ours: the joystick works while a search runs |
+| `bin/analog_view` | By TheHotseat ([MangoLambda](https://github.com/MangoLambda)): bounds of packed radio frames (`badbb84`). Ours: another program on the goggles can read the decoded picture through the local socket `shramko-fpv-ar-tap` |
+| `assets/radio_hook.bin` | The same fix by TheHotseat, on the radio's side |
+| `release.json`, and `bundle.json` of the zip | They name the files above with size and SHA-256 |
+
+The mod's own description in `mod.json` does not name the local socket yet; the README at the top of the package does.
+
+**The source** is upstream's commit above with `tinkerglass-mod-analog-0.9.0-shramko.patch` from this folder. The same comes from the
+folder `addon/` of <https://github.com/AndriiShramko/shramko-analog-fpv-link> at the commit `ADDON_COMMIT` in `bundle_pin.py`:
+there each borrowed fix is a file of its own with its author, commit and licence. All of it is AGPL-3.0-or-later.
 
 ## Why this commit
 
@@ -27,11 +47,13 @@ commit. Its USB mode reports bcdDevice 0x0542 (0x0541 in v0.6.1 and v0.7.0) and 
 
 ## Build it yourself
 
-    python -X utf8 release/build_bundle_v0.8.0.py --mod-dir <the mod at v0.9.0> --ndk <NDK r27b> --node <Node 24.24.0> --out <folder>
+    python -X utf8 release/build_bundle_v0.8.0.py --ndk <NDK r27b> --node <Node 24.24.0> --out <folder>
 
-The script (in the repository) compares the mod and the finished zip with `bundle_pin.py` and writes nothing when one
-differs. It checks out the platform commit in a new folder and builds with Android NDK r27b
-(`27.1.12297006`), Node 24.24.0, pnpm 12.23.0 and `SOURCE_DATE_EPOCH=1797808452`, the time of the commit. Two builds in
+The script (in the repository, with the folder `addon/` of the commit above) makes the mod tree with `addon/port.py`. A tree you
+give it with `--mod-dir` is made a second time and has to be the same. It compares the tree and the finished zip with
+`bundle_pin.py` and writes no bundle when one differs. It checks out the platform commit in a new folder and builds with
+Android NDK r27b
+(`27.1.12297006`), the platform's own SDK 1.6.0 headers, Node 24.24.0, pnpm 12.23.0 and `SOURCE_DATE_EPOCH=1797808452`, the time of the commit. Two builds in
 different folders gave the same bytes. Upstream makes one bundle per goggles model since SDK 1.5; the script also
 builds the one for Goggles N3 (`zv300`), which this package does not carry or install.
 
@@ -45,7 +67,7 @@ byte for byte, as upstream's own planner makes for this bundle.
 
 AGPL-3.0-or-later (`LICENSE.tinkerglass`). tinkerglass is by Zuim and is based on toolya (https://toolya.dev) and
 natartos by grom-labs. The analog mod is by MacieGx with yi5, LAP87 and its contributors, the network mod by
-dmitrii-galantsev, the screen-cast mod by rodrigoniebla-cyber.
+dmitrii-galantsev, the screen-cast mod by rodrigoniebla-cyber. The changes above are by MacieGx, TheHotseat and Andrii Shramko.
 
 **Attribution** (NOTICE section 7(b) of upstream, kept as asked): **toolya — https://toolya.dev**. See
 `NOTICE.tinkerglass` and `../../../NOTICE.md`. Not affiliated with DJI.

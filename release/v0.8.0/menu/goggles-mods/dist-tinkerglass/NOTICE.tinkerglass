@@ -1,10 +1,12 @@
 ===============================================================================
 Built from source by Andrii Shramko on 2026-12-28 at tinkerglass commit
 0274146026e1a9c7ed356454fd2ff2709ceb27d8 with the analog mod v0.9.0
-(bae86d2436886f311a7defcb132ba024c169c86f). No program is changed. The list of
-screenshots is left out of the analog mod's mod.json, and the build time in
-bundle.json is fixed. See README.md. The notices below are upstream's, kept
-whole.
+(bae86d2436886f311a7defcb132ba024c169c86f). The analog mod was modified by
+Andrii Shramko on 2026-12-28: our add-on and seven fixes by MacieGx and
+TheHotseat, all of it in tinkerglass-mod-analog-0.9.0-shramko.patch. The core
+and the other mods are not changed. The list of screenshots is left out of the
+analog mod's mod.json, and the build time in bundle.json is fixed. See
+README.md. The notices below are upstream's, kept whole.
 ===============================================================================
 
 tinkerglass — mod platform for DJI Goggles 3

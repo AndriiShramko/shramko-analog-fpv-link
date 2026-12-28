@@ -1,18 +1,38 @@
 # v0.8.0-alpha: analog on DJI Goggles 3, DJI Goggles N3 and DJI Goggles 2
 
-**New in v0.8.0 (Goggles 3):**
-- **The TinkerGlass analog receiver 0.9.0**, on tinkerglass commit `0274146`, built from source. What it brings is in
-  its own README: a channel matrix, a live spectrum, recording and album, and PAL and NTSC timing that follows the
-  camera. A Permanent install of v0.7.0 or older is an earlier version of ours (`older_ours`): `remove` it, then install
-  this one.
-- **The change v0.5.4 made to the channel list is not in this build:** while a search runs, the joystick does not move
-  over the list; BACK works.
+**Not run on goggles yet.** Everything below about v0.8.0 is checked on a PC only. "Checked on real goggles" further down is
+about earlier versions.
+
+**New in v0.8.0 for Goggles 3, from the TinkerGlass receiver 0.9.0** (v0.7.0 had 0.3.2):
+- **All channels on one page.** The menu opens on a grid of bands and channels, at your last channel, without a search first.
+- **Live Spectrum:** a search that goes on and on and marks the cleanest channel.
+- **The antennas in the headband are used too.** The left and the right antenna each come from the fold-out one or the one in
+  the headband, whichever adds more.
+- **A weak picture is calmer:** less grain and fewer false colours, with softer detail. A strong picture stays as it was.
+- **Recordings keep every field:** 59.94 a second with NTSC and 50 with PAL. v0.7.0 recorded 29.97 with NTSC.
+- **The screen keeps step with the camera** by a small change of its clock.
+
+**New in v0.8.0 for Goggles 3, from us and from fixes we took over:**
+- **The joystick works while a search runs**, for the ~13 s it takes: over the channels, the tabs and the last results. OK
+  waits for the end and says so. (Ours, as since v0.5.4.)
+- **Switched off in analog, then on again:** in 0.9.0 the menu could stay dead after the next power-on, OK opened nothing.
+  Analog now waits until DJI's screen knows its aircraft. (By MacieGx.)
+- **Leaving analog while it records:** if DJI's recorder refuses to stop, it is asked again for 5 seconds. Before, the
+  recording could run on into O4. A recording you start yourself is left alone. (Ours.)
+- **Long recordings** play at the right speed also when single frames were lost on the way. (By MacieGx.)
+- **The size of each packet from the radio is checked** before it is used. (By TheHotseat.)
+- **Another program on the goggles can read the picture** while analog is on. See "Another program can read the picture".
+  (Ours.)
+
+**Not proven yet on goggles:** that this version starts, gives a picture and leaves DJI's menu as it was; every point of the
+two lists above; how much of the processor the reading by another program takes; the delay from camera to eye.
+
+**New in v0.8.0 in the commands:**
+- A Permanent install of v0.7.0 or older is an earlier version of ours (`older_ours`): `remove` it, then install this one.
 - **Two goggles on one PC:** `--goggles <name on USB>` (for example `Goggles3-XXXXXXXXXXXXXX`) says which ones to use. A
   Goggles 3 and an Integra report the same serial number to adb, so the serial cannot tell them apart. When there is any
   doubt the command refuses and changes nothing.
 - **A lock left by a session that was cut off no longer blocks the next one.** Busy means that session still works.
-- **Not run on goggles yet.** What is checked so far is checked on a PC: the build, the install plan and the commands.
-  "Checked on real goggles" below is about earlier versions.
 
 **Goggles N3 in v0.8.0:** unchanged, the Try of v0.7.0 (`models/n3/README.md`), still not verified by us. The analog
 receiver 0.9.0 also has a build for the N3, and its authors fly it there. This package does not install it: on the N3
@@ -90,7 +110,8 @@ This release puts **ANALOG** in the goggles' *Select Aircraft* list (*Status > S
 You pick ANALOG or your O4 in the goggles themselves. The engine is [tinkerglass](https://github.com/tinkerglass-org/tinkerglass)
 by Zuim with its analog mod by MacieGx, network mod by dmitrii-galantsev and screen-cast mod by rodrigoniebla-cyber
 (AGPL-3.0-or-later), from the pinned bundle in `menu/`: upstream commit
-0274146 with analog 0.9.0, built from source (see `menu/goggles-mods/dist-tinkerglass/README.md`).
+0274146 with analog 0.9.0, our add-on and fixes by MacieGx and TheHotseat, built from source (see
+`menu/goggles-mods/dist-tinkerglass/README.md`).
 
 ## Two modes
 
@@ -210,6 +231,17 @@ Three things, all in the goggles' memory. Nothing of it is written to storage, a
 - **Memory:** it looks for its own radio buffers in the goggles' free memory. It only reads there.
 - **The recorder:** while it records, one instruction in DJI's running recorder is changed, so that every field is kept.
 
+## Another program can read the picture
+
+While analog is on, the receiver offers its decoded picture to one other program on the goggles through a local socket named
+`shramko-fpv-ar-tap`. It is made for Shramko FPV AR, and any other program can use it too.
+
+- Only a program that already runs on the goggles, as the same user as the receiver, is let in. Nothing goes out over USB or
+  Wi-Fi by this.
+- It can read only: half pictures of 640 by 240 or 288 dots, grey, without colour or sound.
+- As long as no program reads, nothing is copied. There is no switch for it in the menu.
+- The receiver never waits for the reader. If the reader hangs or crashes, your picture goes on (tested on a PC).
+
 ## Checked on real goggles
 
 DJI Goggles 3, firmware 01.00.1600, 13 December 2026. Proof: frames read from the goggles' display, not camera shots.
@@ -251,7 +283,7 @@ are never rebooted by this script. Report what you saw:
 ## Licences
 
 `analog_cli.py`, `analog_menu.ps1`, `analog_menu.sh` and `menu/orchestrator/` are AGPL-3.0-or-later (`LICENSE`). The tinkerglass bundle is
-AGPL-3.0-or-later; its source is the two commits named in `menu/goggles-mods/dist-tinkerglass/README.md`. See
-`NOTICE.md`.
+AGPL-3.0-or-later; its source is the two commits named in `menu/goggles-mods/dist-tinkerglass/README.md` and the patch next to
+that file. See `NOTICE.md`.
 DJI is a trademark of its owner. This project is independent and unofficial and is not affiliated with, authorized or
 endorsed by DJI.
