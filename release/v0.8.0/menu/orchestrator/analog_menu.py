@@ -938,7 +938,7 @@ def _install(adb, zip_path, arm, backup_dir, log):
         want = 'armed' if arm else 'off'
         if not r.get('ok') or r.get('boot') != want:
             raise AnalogMenuError("installed and running, with tinkerglass' own USB mode off, but its start at power-on "
-                                  'was not set (%s): switch the goggles off and on, then run %s'
+                                  'is not confirmed (%s): switch the goggles off and on, then run %s'
                                   % (r.get('error') or 'no confirmation', 'boot-on' if arm else 'boot-off'))
         _say(log, 'Installed and running; it %s at power-on; its own USB mode is off.'
              % ('starts' if arm else 'does not start'))
