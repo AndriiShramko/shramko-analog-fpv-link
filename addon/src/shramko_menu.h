@@ -19,7 +19,7 @@ static void shramko_menu_grid(view_t *v, int k)
         if (k == TG_UI_DOWN) { v->mat_row = 0; matrix_snap_tunable(v->page, &v->mat_row, &v->mat_col); }
         else if (k == TG_UI_LEFT) { if (v->mat_top > 0) v->mat_top = 0; else v->focus = 0; }
         else if (k == TG_UI_RIGHT) { if (v->mat_top == 0) v->mat_top = 1; else v->page ^= 1; }
-        else if (v->mat_top == 1) v->page ^= 1; /* OK on the bands: only another page of the list */
+        else if (k == TG_UI_OK && v->mat_top == 1) v->page ^= 1; /* OK on the bands: only another page of the list */
         return;
     }
     const int step = k == TG_UI_LEFT ? -1 : 1;
@@ -57,7 +57,7 @@ static int shramko_menu_key(view_t *v, const list_t *l, int k)
     g_shramko_menu.focus = v->focus;
     g_shramko_menu.band = on_row ? l->row[v->det_sel].band : -1;
     g_shramko_menu.ch = on_row ? l->row[v->det_sel].ch : -1;
-    g_shramko_menu.more = v->tab == TAB_DETECTED && !on_row;
+    g_shramko_menu.more = v->tab == TAB_DETECTED && l->more && v->det_sel == l->n;
     /* the Search tab shows the search itself; elsewhere the head of the page has to */
     v->note = v->tab == TAB_SEARCH && k != TG_UI_OK ? NULL : SHRAMKO_BUSY;
     v->failed = 0;
