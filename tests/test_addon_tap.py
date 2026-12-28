@@ -537,6 +537,7 @@ def test_time_of_the_copy():
 LAST = "R 1 5658 0 0.10 0 -60 1\nR 2 5695 0 0.10 0 -55 1\nF 4 5800 0 0.10 0 -50 1\n"
 FOUND = LAST + "A 8 5725 0 0.10 0 -40 1\nE 1 5705 0 0.10 0 -45 1\n"
 FIRST = "R 1 5658 0 0.10 0 -60 1\nR 2 5695 0 0.10 0 -55 1\nF 4 5800 0 0.02 0 -90 0\n"      # one without video: the list has the row "All scanned channels"
+NO_VIDEO = "R 1 5658 0 0.02 0 -90 0\nR 2 5695 0 0.02 0 -90 0\nF 4 5800 0 0.02 0 -90 0\n"   # a camera that was off: only that row
 MENU = "view/shramko_menu.h"
 
 
@@ -591,15 +592,20 @@ def grid_differs(program, original):
 
 
 def first_search_differs(program, original):
-    """No results yet, the user waits on the Detected tab: the first channel, as the original shows it."""
-    want = place(menu(original, "F", "--entry-search", last="", found=FIRST)[0][-1]).replace("content", "rail")
-    for way in ("lu", "ldd", "luud"):
-        seen, _ = menu(program, way + "F", "--entry-search", last="", found=FIRST)
-        if place(seen[-1]) != want:
-            return "%s: %s, the original: %s" % (way, seen[-1], want)
-        sent = menu(program, way + "Fro", "--entry-search", last="", found=FIRST)[1]
-        if sent != ["set-mode analog band R ch 1 freq 5658"]:
-            return "%s: sent %s" % (way, sent)
+    """No results yet, or a last search that found no video, and the user waits on the Detected tab: the first channel, as the
+    original shows it. After such a search the list has one row, "All scanned channels", and RIGHT goes to it."""
+    for last, ways in (("", ("lu", "ldd", "luud")), (NO_VIDEO, ("lu", "ldd", "luud", "lur", "lurd"))):
+        first = place(menu(original, "F", "--entry-search", last=last, found=FIRST)[0][-1])
+        assert first.startswith("Detected content row=R1"), first
+        for way in ways:
+            inside = "r" in way
+            want = first if inside else first.replace("content", "rail")
+            seen, _ = menu(program, way + "F", "--entry-search", last=last, found=FIRST)
+            if place(seen[-1]) != want:
+                return "%s after %r: %s, the original: %s" % (way, last, seen[-1], want)
+            sent = menu(program, way + ("Fo" if inside else "Fro"), "--entry-search", last=last, found=FIRST)[1]
+            if sent != ["set-mode analog band R ch 1 freq 5658"]:
+                return "%s after %r: sent %s" % (way, last, sent)
     # who really stood on the row "All scanned channels" is there again
     seen, _ = menu(program, "luruF", "--entry-search", last=FIRST, found=FIRST)
     if "row=All scanned channels" not in seen[-2] or place(seen[-1]) != place(seen[-2]):
@@ -639,9 +645,10 @@ def test_the_cursor_after_a_first_search():
     ours, original = menus()
     parts = first_search_differs(ours, original)
     assert not parts, parts
-    more = "g_shramko_menu.more = v->tab == TAB_DETECTED && l->more && v->det_sel == l->n;"
+    more = "g_shramko_menu.more = v->tab == TAB_DETECTED && l->n && l->more && v->det_sel == l->n;"
     for what, program in trees().broken("menu_test", (
             ("an empty list counts as its last row", MENU, more, "g_shramko_menu.more = v->tab == TAB_DETECTED && !on_row;"),
+            ("a list with no other row counts as its last row", MENU, more, "g_shramko_menu.more = v->tab == TAB_DETECTED && l->more && v->det_sel == l->n;"),
             ("the last row is forgotten", MENU, more, "g_shramko_menu.more = 0;"))):
         assert first_search_differs(program, original), "went unnoticed: " + what
 

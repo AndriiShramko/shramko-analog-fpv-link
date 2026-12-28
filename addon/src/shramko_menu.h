@@ -57,7 +57,8 @@ static int shramko_menu_key(view_t *v, const list_t *l, int k)
     g_shramko_menu.focus = v->focus;
     g_shramko_menu.band = on_row ? l->row[v->det_sel].band : -1;
     g_shramko_menu.ch = on_row ? l->row[v->det_sel].ch : -1;
-    g_shramko_menu.more = v->tab == TAB_DETECTED && l->more && v->det_sel == l->n;
+    /* a choice only with channels above it: alone in the list (nothing found last time) the cursor has no other place */
+    g_shramko_menu.more = v->tab == TAB_DETECTED && l->n && l->more && v->det_sel == l->n;
     /* the Search tab shows the search itself; elsewhere the head of the page has to */
     v->note = v->tab == TAB_SEARCH && k != TG_UI_OK ? NULL : SHRAMKO_BUSY;
     v->failed = 0;
