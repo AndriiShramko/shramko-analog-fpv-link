@@ -48,6 +48,18 @@ without_label:
 \tret
 """
 
+LOOP_WITH_EXIT_IN_THE_MIDDLE = """\
+f:
+.LBB0_1:
+\tldr\tw9, [x0], #4
+\tcbz\tw9, .LBB0_3
+// %bb.2:
+\tsubs\tx1, x1, #1
+\tb.ne\t.LBB0_1
+.LBB0_3:
+\tret
+"""
+
 FORWARD_JUMP_ONLY = """\
 f:
 \tcbz\tx0, .LBB0_2
@@ -103,6 +115,17 @@ def test_both_loops_in_one_file(tmp_path):
     assert lines[1].startswith("without_label ")
     assert ".LBB1_1...LBB1_1" in lines[1]
     assert "insns=   3" in lines[1]
+
+
+def test_loop_with_exit_in_the_middle(tmp_path):
+    s = tmp_path / "early_exit.s"
+    s.write_text(LOOP_WITH_EXIT_IN_THE_MIDDLE, encoding="utf-8")
+    r = _run(s)
+    assert r.returncode == 0
+    lines = r.stdout.splitlines()
+    assert len(lines) == 1
+    assert ".LBB0_1...LBB0_1" in lines[0]
+    assert "insns=   4" in lines[0]
 
 
 def test_forward_jump_is_not_a_loop(tmp_path):

@@ -37,9 +37,12 @@ for ln in lines:
         insn = s.split('//')[0].strip()
         cur[2].append(insn)
         if BRANCH_RE.match(insn):
-            cur = None
+            cur = (func, cur[1], [])  # a jump ends the block; the code after it goes on under the same label
+            blocks.append(cur)
 
-idx = {(b[0], b[1]): i for i, b in enumerate(blocks)}
+idx = {}
+for i, b in enumerate(blocks):
+    idx.setdefault((b[0], b[1]), i)  # a jump to a label goes to its first block
 found = 0
 for i, (fn, lab, ins) in enumerate(blocks):
     if want and not any(w in (fn or '') for w in want):
