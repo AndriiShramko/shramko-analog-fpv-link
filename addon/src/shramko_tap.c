@@ -11,7 +11,8 @@
  *  - a reader gets a read-only descriptor of memory whose size is sealed. Without the seal it could cut the memory
  *    short, and our next write would end the receiver with SIGBUS, and the pilot's picture with it. So no seal, no tap.
  *  - the memory stays mapped once it is there: the decoder can never meet it gone.
- * If anything of this cannot be had, one line is logged, the tap stays off and the video runs. */
+ * If anything of this cannot be had, one line is logged, the tap stays off and the video runs. Only a name that another
+ * program has (an old receiver that is still ending) is waited for. */
 #include "shramko_config.h"
 #ifdef SHRAMKO_TAP
 #ifndef _GNU_SOURCE
@@ -63,6 +64,9 @@
 #endif
 #ifndef SHRAMKO_TAP_NO_WRITE
 #define SHRAMKO_TAP_NO_WRITE F_SEAL_FUTURE_WRITE
+#endif
+#ifndef SHRAMKO_TAP_AGAIN_MS
+#define SHRAMKO_TAP_AGAIN_MS 3000       /* between two tries to get the name */
 #endif
 #ifndef SHRAMKO_TAP_NAME
 #define SHRAMKO_TAP_NAME FAR_TAP_NAME
@@ -125,6 +129,15 @@ void shramko_tap_field(const uint8_t *out_y, uint32_t number, uint64_t t_us, int
 }
 
 /* ---- the thread that keeps the door, at normal priority ---- */
+enum { TAKEN = -2, FAILED = -2, REST_MS = 1000 };
+
+static int64_t now_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
 /* The memory, still without its pages: a descriptor that can write (*rw) and one that cannot, or -1 with the reason */
 static int memory(int *rw, const char **why)
 {
@@ -169,6 +182,7 @@ static int pages(int *rw)
     return 0;
 }
 
+/* The socket readers come to, -1 with the reason, or TAKEN */
 static int door(const char **why)
 {
     struct sockaddr_un a = { .sun_family = AF_UNIX };
@@ -177,9 +191,10 @@ static int door(const char **why)
     memcpy(a.sun_path + 1, SHRAMKO_TAP_NAME, n);        /* after a zero byte: no file */
     const int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
     if (s >= 0 && bind(s, (struct sockaddr *)&a, (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + n)) == 0 && listen(s, 4) == 0) return s;
-    *why = errno == EADDRINUSE ? "another program has its name" : strerror(errno);
+    const int e = errno;
+    *why = strerror(e);
     if (s >= 0) close(s);
-    return -1;
+    return e == EADDRINUSE ? TAKEN : -1;
 }
 
 static int greet(int s, int ro)
@@ -198,14 +213,17 @@ static int greet(int s, int ro)
     return sendmsg(s, &m, MSG_DONTWAIT | MSG_NOSIGNAL) == (ssize_t)sizeof hello ? 0 : -1;
 }
 
-/* Somebody at the door: the line to the new reader, or -1 */
+/* Somebody at the door: the line to the new reader, -1 when it was sent away, FAILED when it still stands there */
 static int let_in(int listener, int taken, int ro, int *rw)
 {
-    static int told;
+    static int told, failed;
     struct ucred who = { 0, (uid_t)-1, (gid_t)-1 };
     socklen_t n = sizeof who;
     const int s = accept4(listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
-    if (s < 0) return -1;
+    if (s < 0) {
+        if (!failed++) fprintf(stderr, "tap: a reader cannot be let in now: %s (said once)\n", strerror(errno));
+        return FAILED;
+    }
     if (getsockopt(s, SOL_SOCKET, SO_PEERCRED, &who, &n) < 0 || who.uid != geteuid()) {
         if (!told++) fprintf(stderr, "tap: a reader of uid %d is refused (said once)\n", (int)who.uid);
     } else if (!taken && pages(rw) < 0) fprintf(stderr, "tap: no memory for a reader: %s\n", strerror(errno));
@@ -218,12 +236,15 @@ static void *keeper(void *arg)
 {
     (void)arg;
     const char *why = "";
-    int rw = -1, listener = -1;
+    int rw = -1, listener = -1, waited = 0;
     const int ro = memory(&rw, &why);
     if (ro >= 0) {
         T.bell = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
         if (T.bell < 0) why = "no eventfd";
-        else listener = door(&why);
+        else while ((listener = door(&why)) == TAKEN) {
+            if (!waited++) fprintf(stderr, "tap: another program has its name, waiting until it is free; the video is not affected\n");
+            poll(NULL, 0, SHRAMKO_TAP_AGAIN_MS);
+        }
     }
     if (listener < 0) {
         fprintf(stderr, "tap: off, %s; the video is not affected\n", why);
@@ -231,9 +252,13 @@ static void *keeper(void *arg)
         if (ro >= 0) close(ro);
         return NULL;                    /* nothing was ever `on`: the decoder does not look at the rest */
     }
+    if (waited) fprintf(stderr, "tap: on, its name is free now\n");
     struct pollfd p[3] = { { listener, POLLIN, 0 }, { T.bell, POLLIN, 0 }, { -1, POLLIN, 0 } };     /* p[2]: the reader, -1: none */
-    while (!(p[0].revents & ~POLLIN)) {
-        if (poll(p, 3, -1) < 0) { if (errno == EINTR) { p[0].revents = 0; continue; } break; }
+    int64_t shut = 0;                   /* p[0].fd is -1 until then: who cannot be let in would wake us without end */
+    for (;;) {
+        if (p[0].fd < 0 && now_ms() >= shut) p[0].fd = listener;
+        if (poll(p, 3, p[0].fd < 0 ? REST_MS : -1) < 0) { if (errno == EINTR) continue; break; }
+        if (p[0].revents & ~POLLIN) break;
         int gone = p[2].fd >= 0 && p[2].revents;        /* nothing is expected from a reader: gone or talking, it is let go */
         if (p[1].revents) {
             uint64_t n;
@@ -248,6 +273,7 @@ static void *keeper(void *arg)
         if (p[0].revents & POLLIN) {
             const int s = let_in(listener, p[2].fd >= 0, ro, &rw);
             if (s >= 0) { p[2].fd = s; __atomic_store_n(&T.on, 1, __ATOMIC_RELEASE); }
+            else if (s == FAILED) { p[0].fd = -1; shut = now_ms() + REST_MS; }
         }
     }
     __atomic_store_n(&T.on, 0, __ATOMIC_RELEASE);
