@@ -80,11 +80,9 @@ class Elf:
                     if slot in s.got2sym:
                         s.plt[a] = s.got2sym[slot]
                 a += 4
-        s.addr2name = {}
-        for x in s.syms:
-            if x['shndx'] and x['value'] and (x['info'] & 0xF) == 2:
-                s.addr2name[x['value']] = x['name']
-        s.sym2addr = {v: k for k, v in s.addr2name.items()}
+        s.funcs = [(x['name'], x['value']) for x in s.syms if x['shndx'] and x['value'] and (x['info'] & 0xF) == 2]
+        s.addr2name = {a: n for n, a in s.funcs}
+        s.sym2addr = dict(s.funcs)  # every exported name: two names can share one address
         s.funcs_sorted = sorted(s.addr2name)
 
     def insn(s, va):
@@ -313,7 +311,7 @@ def resolve_call_targets(e, spec):
     for target in spec.split(','):
         if target in exported or target in imported:
             tset.update(a for a, n in e.plt.items() if n == target)
-            tset.update(a for a, n in e.addr2name.items() if n == target)
+            tset.update(a for n, a in e.funcs if n == target)
         elif _HEX_ADDR_RE.fullmatch(target):
             addr = int(target, 16)
             if _in_file(e, addr):

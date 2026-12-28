@@ -70,20 +70,21 @@ def _build_tiny_elf(path: Path) -> Path:
     )
     plt = _plt_stub(PLT_VA, GOT_VA)
 
-    dynstr, dyn_off = _make_strtab(["start", "add", "feed", "ext_imp", "unused_imp"])
+    dynstr, dyn_off = _make_strtab(["start", "fade", "add", "feed", "ext_imp", "unused_imp"])
     # ELF64 Sym: st_name (I), st_info (B), st_other (B), st_shndx (H), st_value (Q), st_size (Q)
     # STB_GLOBAL (1) << 4 | STT_FUNC (2) == 0x12
     # Section index 1 is .text; 0 is SHN_UNDEF.
     dynsym = b"".join([
         struct.pack("<IBBHQQ", 0, 0, 0, 0, 0, 0),
         struct.pack("<IBBHQQ", dyn_off["start"], 0x12, 0, 1, START_VA, 16),
+        struct.pack("<IBBHQQ", dyn_off["fade"], 0x12, 0, 1, ADD_VA, 8),  # second name of add
         struct.pack("<IBBHQQ", dyn_off["add"], 0x12, 0, 1, ADD_VA, 8),
         struct.pack("<IBBHQQ", dyn_off["feed"], 0x12, 0, 1, FEED_VA, 8),
         struct.pack("<IBBHQQ", dyn_off["ext_imp"], 0x12, 0, 0, 0, 0),
         struct.pack("<IBBHQQ", dyn_off["unused_imp"], 0x12, 0, 0, 0, 0),
     ])
-    # .rela.plt entry pointing GOT_VA to dynsym index 4 (ext_imp)
-    rela_plt = struct.pack("<QQq", GOT_VA, (4 << 32) | 1026, 0)
+    # .rela.plt entry pointing GOT_VA to dynsym index 5 (ext_imp)
+    rela_plt = struct.pack("<QQq", GOT_VA, (5 << 32) | 1026, 0)
 
     shstrtab, sh_off = _make_strtab(
         [".text", ".plt", ".dynsym", ".dynstr", ".rela.plt", ".shstrtab"]
@@ -207,6 +208,18 @@ def test_func_resolves_hex_like_function_names_before_addresses(tiny_lib: Path) 
         "1008: bl ext_imp",
         "100c: ret",
     ]
+
+
+def test_two_names_at_one_address_are_both_found(tiny_lib: Path) -> None:
+    # fade and add share 0x1010; C++ libraries often export one constructor under two names.
+    func_res = _run("func", str(tiny_lib), "fade", "2")
+    assert func_res.returncode == 0, func_res.stderr
+    assert func_res.stdout.splitlines() == ["1010: movz x0, #0x11  ; =0x11", "1014: ret"]
+
+    calls_res = _run("calls", str(tiny_lib), "fade")
+    assert calls_res.returncode == 0, calls_res.stderr
+    assert calls_res.stdout == _run("calls", str(tiny_lib), "add").stdout
+    assert len(calls_res.stdout.splitlines()) == 1
 
 
 def test_func_accepts_hex_address_with_and_without_0x(tiny_lib: Path) -> None:
