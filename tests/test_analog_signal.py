@@ -21,6 +21,8 @@ acquires NTSC lines just as it does PAL's.
 
 Run:  python -X utf8 -I -m pytest -q tests/test_analog_signal.py
 """
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -105,6 +107,64 @@ def test_add_noise_keeps_the_format_and_is_seeded():
     again = analog_signal.add_noise(clean, FS, 30.0, seed=7)
     assert np.array_equal(noisy, again)          # same seed -> identical
     assert not np.array_equal(noisy, clean)      # noise actually changed it
+
+
+# --- CLI input checks: refuse settings that would make a broken recording --------------
+
+def _main_code(args):
+    """Run analog_signal.main(args) quietly and return its exit code."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            return analog_signal.main(args)
+        except SystemExit as e:
+            return e.code
+
+
+def _assert_refused(args, output):
+    assert _main_code(args) == 2
+    assert not os.path.exists(output)
+
+
+def test_main_refuses_amplitude_above_int16_range():
+    with tempfile.TemporaryDirectory() as d:
+        output = os.path.join(d, "out.iq")
+        _assert_refused(["pal", "--amplitude", "40000", "-o", output], output)
+
+
+def test_main_refuses_zero_amplitude():
+    with tempfile.TemporaryDirectory() as d:
+        output = os.path.join(d, "out.iq")
+        _assert_refused(["pal", "--amplitude", "0", "-o", output], output)
+
+
+def test_main_refuses_deviation_above_half_sample_rate():
+    with tempfile.TemporaryDirectory() as d:
+        output = os.path.join(d, "out.iq")
+        _assert_refused(["pal", "--deviation", "9e6", "-o", output], output)
+
+
+def test_main_refuses_zero_sample_rate():
+    with tempfile.TemporaryDirectory() as d:
+        output = os.path.join(d, "out.iq")
+        _assert_refused(["pal", "--fs", "0", "-o", output], output)
+
+
+def test_main_refuses_missing_output_folder():
+    with tempfile.TemporaryDirectory() as d:
+        output = os.path.join(d, "missing", "out.iq")
+        _assert_refused(["pal", "-o", output], output)
+
+
+def test_main_accepts_usual_settings_with_plain_output_name():
+    with tempfile.TemporaryDirectory() as d:
+        old = os.getcwd()
+        os.chdir(d)
+        try:
+            assert _main_code(["pal", "-o", "out.iq"]) == 0
+            assert os.path.getsize("out.iq") == 2 * analog_signal.PAL.frame_samples * 2
+        finally:
+            os.chdir(old)
 
 
 # --- the decoder seam: analog_signal I/Q through the real cvbs_snap decoder ------------
