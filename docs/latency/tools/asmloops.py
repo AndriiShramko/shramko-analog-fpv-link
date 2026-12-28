@@ -5,9 +5,19 @@ and notable instructions.  usage: asmloops.py file.s [func_substr ...]"""
 import re
 import sys
 
+BRANCH_RE = re.compile(r'^(b\.\w+|b|cbnz|cbz|tbnz|tbz)\s+.*?(\.L\w+)$')
+
+if len(sys.argv) < 2:
+    print('usage: asmloops.py file.s [func_substr ...]', file=sys.stderr)
+    sys.exit(2)
 path = sys.argv[1]
 want = sys.argv[2:]
-lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
+try:
+    with open(path, encoding='utf-8', errors='replace') as fh:
+        lines = fh.read().splitlines()
+except OSError as exc:
+    print(f'{path}: {exc.strerror or exc}', file=sys.stderr)
+    sys.exit(1)
 func = None
 blocks = []  # (func, label, [insns])
 cur = None
@@ -24,16 +34,20 @@ for ln in lines:
     if not s or s.startswith('.') or s.startswith('//') or s.startswith('@'):
         continue
     if cur is not None:
-        cur[2].append(s.split('//')[0].strip())
+        insn = s.split('//')[0].strip()
+        cur[2].append(insn)
+        if BRANCH_RE.match(insn):
+            cur = None
 
 idx = {(b[0], b[1]): i for i, b in enumerate(blocks)}
+found = 0
 for i, (fn, lab, ins) in enumerate(blocks):
     if want and not any(w in (fn or '') for w in want):
         continue
     if not ins:
         continue
     last = ins[-1]
-    m = re.match(r'^(b\.\w+|b|cbnz|cbz|tbnz|tbz)\s+.*?(\.L\w+)$', last)
+    m = BRANCH_RE.match(last)
     if not m:
         continue
     tgt = m.group(2)
@@ -52,3 +66,6 @@ for i, (fn, lab, ins) in enumerate(blocks):
             note.append(f'{key}x{c}')
     vec = sum(1 for x in body if re.search(r'\bv\d+\.(4s|8h|16b|2d|8b|4h|2s)', x))
     print(f'{fn:28s} {tgt:>10s}..{lab:<10s} insns={len(body):4d} vec_insns={vec:4d}  {" ".join(note)}')
+    found += 1
+if not found:
+    print('no loops found')
