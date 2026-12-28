@@ -181,7 +181,8 @@ class Run:
         r = self.reader("read", n, *file)
         text = r.communicate(timeout=60)[0].decode()
         assert r.returncode == 0, "the reader: %s\nthe receiver: %s" % (text, self.said())
-        return {k: int(v) for k, v in (l.split() for l in text.splitlines())}
+        told = "the receiver went\n"                    # it ended before the reader had them all: `fields` says how many
+        return {k: int(v) for k, v in (l.split() for l in text.replace(told, "").splitlines())}
 
     def said(self):
         return (self.dir / "log").read_text("utf-8", "replace")
