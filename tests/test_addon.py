@@ -10,8 +10,10 @@ cannot run is skipped and says why. ADDON_REQUIRE=1 (in CI) makes a skip a failu
 
 Run: python -X utf8 -I -m pytest -q tests/test_addon.py   (or, without pytest: python -X utf8 -I tests/test_addon.py [names of tests])
 """
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -338,10 +340,11 @@ def test_a_version_that_has_a_borrowed_change():
             assert said.count("this version has it already (%s), left out. The file can be dropped" % how) == 2, said
             text, receipt, said = port_to(first, with_history)          # only the first: the second still goes in
             assert "return grow(2) + grow(3);" in text and len(receipt["borrowed"]) == len(receipt["already_in_upstream"]) == 1, said
-        # in the history, and the lines were changed since: only the history knows. The control: without it the port stops
+        # in the history, and the lines were changed since: whether the fix is still there a person has to read
         later = commit(repo, {"view/view.c": two.replace("return grow(2);", "return grow(9);")}, "view: grow by nine")
-        text, _, said = port_to(later, True)
-        assert "return grow(9);" in text and said.count("its commit is in the history") == 2
+        said = stops(lambda: port_to(later, True), "The port cannot tell")
+        for p in addon.patches():
+            assert p.name + ": its commit is in the history of this version, but its lines are not in the files as they were" in said, said
         stops(lambda: port_to(later, False), "does not fit")
         # the version we came from has none of them
         _, receipt, _ = port_to(base, True)
@@ -371,10 +374,17 @@ def test_a_borrowed_change_that_was_taken_back():
         assert first.name not in said
         none = commit(repo, {"view/view.c": old}, "Revert the first too")
         stops(lambda: port_to(none), first.name + ": its commit is in the history", second.name + ": its commit is in the history")
+        # taken back, and a line beside it is another one now: the patch does not fit any more, and that does not mean "has it"
+        beside = commit(repo, {"view/view.c": old.replace("int main(void) {\n", "int main(void) {\n    start();\n")}, "Another line above")
+        said = stops(lambda: port_to(beside), "taken back there, or only rewritten? The port cannot tell")
+        for p in (first, second):
+            assert p.name + ": its commit is in the history of this version, but its lines are not in the files as they were" in said, said
         # a person has read why, and wants them all the same
         for p in (first, second):
             p.write_bytes(p.read_bytes().replace(b"\nShramko-Licence:", b"\nShramko-Again: they took it back for another reason\nShramko-Licence:"))
         assert "return grow(2) + grow(3);" in port_to(none) and "return grow(2) + grow(3);" in port_to(half)
+        # wanted and not adapted yet: named, not left out
+        stops(lambda: port_to(beside), first.name + " does not fit", second.name + " does not fit")
 
 
 def test_a_borrowed_change_brings_only_plain_files():
@@ -392,7 +402,28 @@ def test_a_borrowed_change_brings_only_plain_files():
             stops(lambda: ported(tmp, repo, folder), "0001-nice.patch: only plain files are taken, not mode " + mode)
         patch.write_bytes((head + "diff --git a/view/view.h b/view/view.h\nold mode 100644\nnew mode 120000\n--- a/view/view.h\n+++ b/view/view.h\n@@ -1 +1 @@\n-int grow(int n);\n+x\n").encode())
         stops(lambda: ported(tmp, repo, folder), "not mode 120000")
+        # written by hand: git reads a link in the first five all the same
+        index, through = tmp / "index", []
+        index.mkdir()
+        git(index, "init", "-q")
+        for i, line in enumerate(("new file mode 0120000", "new file mode  120000", "new file mode 120000 ", "new file mode 120000\t", "new file mode \t120000",
+                                  "new file mode 0100644", "new file mode 100644 ", "new file mode 100664", "new file mode 100644\nindex 0000000..1111111  120000")):
+            patch.write_bytes((head + (new % (port.RECEIPT, port.RECEIPT, "", port.RECEIPT, mine.as_posix())).replace("new file mode ", line)).encode())
+            if i < 5:
+                git(index, "read-tree", "--empty")
+                git(index, "apply", "--cached", str(patch))
+                assert git(index, "ls-files", "-s").startswith("120000 "), line
+            try:
+                ported(tmp, repo, folder)
+                through.append(line)
+            except port.Stop as e:
+                assert "0001-nice.patch: only plain files are taken, not mode " in str(e), e
+        assert not through, "taken: %s" % through
         assert mine.read_text() == "the person's own file\n"
+        # the author's words above the change are no modes
+        plain = new % ("tools/new.sh", "tools/new.sh", "100755", "tools/new.sh", "x")
+        patch.write_bytes((head.replace("\n\nShramko-Source", "\n\nnew mode for the menu\nindex of the bands\n\nShramko-Source") + plain).encode())
+        assert (ported(tmp, repo, folder)[0] / "tools/new.sh").read_text() == "x"
         patch.write_bytes((head + new % ("tools/new.sh", "tools/new.sh", "100755", "tools/new.sh", "x")).encode())      # the control: a plain one goes in
         assert (ported(tmp, repo, folder)[0] / "tools/new.sh").read_text() == "x"
 
@@ -439,6 +470,21 @@ def test_newer_headers_are_asked_for():
     assert "asks for SDK ^1.9.0" in told("^1.9.0") and "pins the headers of 1.6.0" in told("^1.9.0")
     assert told("^1.6.1") and told("^2.0.0") and told(">=1.10.0")
     assert not told("^1.5.0") and not told("^1.6.0") and not told(None) and not told("^1.9.0", "1.10.0")
+    silent = [want for want in ("^1.9", "^2", "2.x", ">=1.10") if not told(want)]        # the platform allows these too
+    assert not silent, "no warning for %s" % silent
+    assert not told("^1.6") and not told("^1.5") and not told("^1") and not told("1.x") and not told("*") and not told("^1.9", "1.10.0")
+
+
+def test_a_repository_with_the_receiver_in_a_subfolder():
+    """--subdir forgotten: a sentence that says so, not a crash."""
+    with Temp() as tmp:
+        git(tmp, "init", "-q", "-b", "main")
+        head = commit(tmp, dict({"mods/analog/" + n: text for n, text in THEIRS.items()}, **{"README.md": "x\n"}))
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            code = port.main(["--check", "--quiet", "--repo", "https://example.invalid/copy", "--ref", head, "--from", str(tmp)])
+        assert code == 1 and said.getvalue().startswith("STOP: there is no mod.json at the top") and "--subdir mods/analog" in said.getvalue(), said.getvalue()
+        assert port.sdk_too_old(port.read_tree(tmp, head, "mods/analog")[0], {"version": "1.6.0"}) is None       # the control: named, it is read
 
 
 def test_a_borrowed_change_of_the_contract_changes_both_files():

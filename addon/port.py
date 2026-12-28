@@ -258,9 +258,13 @@ def patch_head(path):
     files = sorted(set(re.findall(r"^\+\+\+ b/(.+?)\t?$", text, re.M)) | set(re.findall(r"^--- a/(.+?)\t?$", text, re.M)))
     if not files:
         bad.append("borrowed/%s: changes no file" % path.name)
-    modes = set(re.findall(r"^(?:new file mode|new mode|old mode|deleted file mode|index [0-9a-f]+\.\.[0-9a-f]+) (\d{6})$", text, re.M)) - {"100644", "100755"}
+    # git reads the mode as a number: with a 0, blanks or a tab around it 120000 is a link all the same. So nothing but the two
+    # modes of a plain file, written as git writes them, goes through. The text above the first change is the author's
+    first = re.search(r"^diff --git ", text, re.M)
+    modes = {mode.strip() or "(none)" for what, mode in re.findall(r"^((?:old|new|new file|deleted file) mode|index \S*)(.*)$", text[first.start() if first else 0:], re.M)
+             if mode not in (" 100644", " 100755") and (mode or what.endswith("mode"))}
     if modes:
-        bad.append("borrowed/%s: only plain files are taken, not mode %s" % (path.name, ", ".join(sorted(modes))))
+        bad.append("borrowed/%s: only plain files are taken, not mode %s. The two that are: 100644 and 100755, with one blank before and nothing behind" % (path.name, ", ".join(sorted(modes))))
     if bad:
         raise Stop(*bad)
     for f in files:
@@ -292,11 +296,12 @@ def apply(tree, patch, *how):
 
 
 def already(tree, heads, had):
-    """({file name: how we know} of the changes this version has by now, [names of those it had and took back]).
-    From its history, or, when it took one over as another commit, from its text: the last change first and each one undone in a
-    copy, because a later one may have changed lines of an earlier. In the history, not in the text, and it still fits: taken back."""
+    """({file name: how we know} of the changes this version has by now, {file name: what is wrong} of those it had, and maybe has not).
+    Its text decides, whether it took one over as the same commit or as another: the last change first and each one undone in a
+    copy, because a later one may have changed lines of an earlier. In the history and not in the text: taken back, or only
+    rewritten. Which of the two, a person has to read: a fix is never left out on a guess."""
     past = {p.name for p, h in heads if had and had(h["Shramko-Commit"])}
-    known, back = {}, []
+    known, unsure = {}, {}
     with tempfile.TemporaryDirectory(prefix="shramko-undo-") as d:
         undo, redo = Path(d) / "undo", Path(d) / "redo"
         for copy in (undo, redo):
@@ -310,11 +315,14 @@ def already(tree, heads, had):
                 known[p.name] = "its commit is in the history" if p.name in past else "its lines are there"
         for p, h in heads:
             if p.name in past and p.name not in known:
-                if apply(redo, p).returncode:
-                    known[p.name] = "its commit is in the history, its lines were changed since"
-                elif not h["again"]:
-                    back.append(p.name)
-    return known, back
+                fits = apply(redo, p).returncode == 0
+                if not h["again"]:
+                    unsure[p.name] = ("and it would still fit: taken back there? Read what they did after it. Then delete the file, or keep it with "
+                                      "a line `Shramko-Again: <why>` in its head" if fits else
+                                      "as they were, and it does not fit there now: taken back there, or only rewritten? The port cannot tell. Read what "
+                                      "they did after it. Then delete the file, or, when the fix is gone and we want it, adapt it to their new lines and "
+                                      "add a line `Shramko-Again: <why>` to its head")
+    return known, unsure
 
 
 def borrow(tree, patches, say, had=None):
@@ -322,11 +330,10 @@ def borrow(tree, patches, say, had=None):
     Returns (what was put in, what was there already)."""
     done = []
     heads = [(p, patch_head(p)) for p in patches]
-    known, back = already(tree, heads, had)
-    bad = ["borrowed/%s: its commit is in the history of this version, but its lines are not in the files and it would still fit: taken back there? "
-           "Read what they did after it. Then delete the file, or keep it with a line `Shramko-Again: <why>` in its head" % n for n in back]
+    known, unsure = already(tree, heads, had)
+    bad = ["borrowed/%s: its commit is in the history of this version, but its lines are not in the files %s" % n for n in unsure.items()]
     for p, head in heads:
-        if p.name in back:
+        if p.name in unsure:
             continue
         if p.name in known:
             say("borrowed/%s: this version has it already (%s), left out. The file can be dropped when the pin moves here." % (p.name, known[p.name]))
@@ -596,9 +603,12 @@ def make(addon, files, where, on, pin, say, had=None, patches=None, platform="zv
 
 def sdk_too_old(files, pin):
     """One sentence when this version of the receiver asks for newer headers than the pinned ones, else None."""
+    if "mod.json" not in files:
+        raise Stop("there is no mod.json at the top of what was read, so this is not the receiver. If it lies in a subfolder of that repository, "
+                   "name the folder: --subdir mods/analog")
     want = str(json.loads(files["mod.json"][1].decode("utf-8")).get("sdk", ""))
-    number = re.search(r"(\d+)\.(\d+)\.(\d+)", want)
-    if number and tuple(map(int, number.groups())) > tuple(map(int, pin["version"].split("."))):
+    number = re.search(r"(\d+)(?:\.(\d+)(?:\.(\d+))?)?", want)          # ^1.9.0, ^1.9 and ^2 are all allowed there
+    if number and tuple(int(n or 0) for n in number.groups()) > tuple(map(int, pin["version"].split("."))):
         return ("its mod.json asks for SDK %s, and upstream.json pins the headers of %s: pin newer ones, README.md says how "
                 "(\"Take a new TinkerGlass version\", 6)" % (want, pin["version"]))
     return None
