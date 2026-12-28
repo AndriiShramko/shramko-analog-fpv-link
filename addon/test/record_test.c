@@ -11,6 +11,7 @@ static char last[200];
 
 int capture_full(int on) { (void)on; return CAPTURE_OK; }
 int stock_ui_analog(void) { return analog_ui; }
+int stock_ui_post(void (*fn)(void *), void *arg) { fn(arg); return 0; }          /* upstream's record.c uses it from c9d6d80 on */
 static void *get(void) { static char rm[64]; return rm; }
 static int start(void *rm) { (void)rm; state_now = RECORDING; return 0; }
 static int stop(void *rm) { (void)rm; stops++; if (refuse) { refuse--; return -1; } state_now = STOPPING; return 0; }
