@@ -121,6 +121,12 @@ IFACE_SIGNATURES = [
 # A run of 10+ letters/digits inside a name string: possibly a unit id (see Masker.add_embedded).
 UNIT_ID_RE = re.compile(r"(?<![0-9A-Za-z])[0-9A-Za-z]{10,}(?![0-9A-Za-z])")
 
+# A real Integra reports its USB product as 'e3t-<unit id>'. Whatever follows 'e3t-' identifies one
+# unit and is masked, whatever it is made of (digits only, letters only, or mixed; any length).
+# Note: only the hyphen form 'e3t-' is a unit id; 'e3t_<model>' (e.g. e3t_zv902) is a model code the
+# identity gate must still read, so it is deliberately not matched here.
+E3T_UNIT_RE = re.compile(r"(?<![0-9A-Za-z])e3t-([0-9A-Za-z]+)", re.I)
+
 # getprop keys whose values identify one unit and must be masked.
 SERIAL_PROP_RE = re.compile(r"serial|(^|\.)sn$|uuid|\.mac|_mac|macaddr|bt\.addr|wifi\.addr|imei", re.I)
 
@@ -146,10 +152,16 @@ def _host_guard(argv: list[str]) -> None:
 
 def run_host(argv: list[str], timeout: int = 60) -> str:
     _host_guard(argv)
+    # Report the program's file name and a plain reason only. The full path can hold a user name
+    # (e.g. C:\Users\<name>\...\adb.exe), and people paste these warnings in public, so never print it.
+    name = re.split(r"[\\/]", argv[0])[-1]
     try:
         res = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        print(f"[warn] {os.path.basename(argv[0])}: {exc}")
+    except subprocess.TimeoutExpired:
+        print(f"[warn] {name}: no answer in {timeout} s")
+        return ""
+    except OSError as exc:
+        print(f"[warn] {name}: {exc.strerror or exc.__class__.__name__}")
         return ""
     return res.stdout or ""
 
@@ -172,9 +184,14 @@ class Masker:
         return s
 
     def add_embedded(self, text: str | None) -> None:
-        """Unit ids hidden inside name strings (a real Integra reports its USB product as 'e3t-<unit id>'):
-        any run of 10+ letters/digits that mixes both is treated as an identifier and masked."""
-        for tok in UNIT_ID_RE.findall(text or ""):
+        """Unit ids hidden inside name strings. A real Integra reports its USB product as
+        'e3t-<unit id>': whatever follows 'e3t-' is masked, whatever it is made of (digits only,
+        letters only, or mixed). Any other run of 10+ letters/digits that mixes both is treated as an
+        identifier and masked too."""
+        text = text or ""
+        for tok in E3T_UNIT_RE.findall(text):
+            self.add(tok, "unit-id")
+        for tok in UNIT_ID_RE.findall(text):
             if re.search(r"\d", tok) and re.search(r"[A-Za-z]", tok):
                 self.add(tok, "unit-id")
 
