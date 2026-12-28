@@ -1,0 +1,87 @@
+# Our add-on to the TinkerGlass analog receiver
+
+The receiver is the work of the TinkerGlass people:
+[tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) (AGPL-3.0-or-later). We do not keep a
+changed copy of it. This folder holds only what is ours, and one command puts it on top of their files. So a new version
+of theirs, or a good change from somebody else's copy, can be taken in without redoing our work.
+
+```bash
+python addon/port.py --out DIR              # their pinned version with our add-on: a complete mod tree
+python addon/port.py --out DIR --pristine   # the same version, untouched
+```
+
+`DIR` can stand in place of the original mod in a TinkerGlass build. Python 3.9+ and git are all it needs; the files are
+fetched once and kept in `~/.cache/shramko-addon`.
+
+## How it is built
+
+| Part | What it is |
+|---|---|
+| `upstream.json` | The version we build on: repository, tag, commit and the git tree hash. The same for the platform's headers. |
+| `borrowed/*.patch` | Changes from other copies of the receiver that TinkerGlass does not have yet. One file per change, with its author, source, commit and licence. |
+| `seams.json` | Every place where we touch a file of theirs: an anchor and one line of ours after or before it, with the reason. |
+| `src/` | Our code, in files of its own. |
+| `port.py` | Puts the four together, in this order, and checks. |
+| `build.py` | Compiles the result for the goggles without the TinkerGlass platform. |
+
+The rules it keeps:
+
+- **Nothing is guessed.** An anchor has to be there exactly once, as whole lines. If it is gone or there twice, the port
+  stops, names the place and writes nothing.
+- **Off means original.** Every line we put into their files is a macro. Without our features the macros are empty, and the
+  programs are byte for byte the same as from untouched files. The test builds both and compares.
+- **Their files are checked.** The tree hash of what was downloaded has to be the pinned one.
+- **One line per place.** If a change needs more than a line in their file, the code goes into `src/` and the line calls it.
+
+Features (`--features tap,menu`, `all` or `none`; without the option those marked `default` in `seams.json`):
+
+| Feature | What it does |
+|---|---|
+| `menu` | The channel menu stays usable during the ~13 s of a search. Upstream takes only BACK in that time. |
+| `tap` | Another program on the goggles can read the decoded picture from shared memory. `src/shramko_tap_shm.h` is the whole contract for it. |
+| `standalone` | `analog_view` without TinkerGlass on the goggles, as in release v0.4. Not for the mod. |
+
+## Take a new TinkerGlass version
+
+```bash
+python addon/port.py --check --ref v0.10.0      # does it fit? prints what they changed around our lines
+python addon/port.py --pin v0.10.0              # the same, and writes it into upstream.json when it fits
+python -m pytest -q tests/test_addon.py         # compiles it, and compares "off" with the original
+```
+
+1. Read their changes first (`git diff` of the two versions). It is other people's code.
+2. A tag or a branch goes by name, a commit by its full 40 characters.
+3. `STOP: seam ...: its anchor is there no more` means they rewrote that place. Open their new file, find where the line
+   belongs now, and change `anchor` in `seams.json`. If their code does what ours did, remove the seam and our file.
+4. Read every "upstream changed the code around it", even when the port says OK. The line can stand in the right place and
+   mean something else.
+5. `borrowed/...: this version has it already`: delete that file.
+6. A new version of the headers is pinned by hand under `sdk` in `upstream.json`, when `sdk` in their `mod.json` asks for it.
+
+## Take a change from another copy
+
+```bash
+python addon/port.py --take <full commit> --repo https://github.com/<who>/<copy> --licence AGPL-3.0-or-later
+python addon/port.py --check
+```
+
+This writes `borrowed/NNNN-<subject>.patch`. Read it, check that the licence is really the one in that repository, and add
+the author to `CREDITS.md`. If the receiver lies in a subfolder there, add `--subdir mods/analog`. Licences that cannot be
+combined with ours (GPL-2.0-only, none at all) are refused. A patch has to fit exactly; if it does not, port the change by
+hand as a commit of our own and name the source in it.
+
+A whole other copy can be tried too: `python addon/port.py --check --repo URL --ref BRANCH`.
+
+## Add a change of our own
+
+1. Code goes into a new file in `src/`, with the licence line, and into `files` in `seams.json`.
+2. Each place in their files: one entry in `seams`, one line that ends with `/* shramko-addon: <id> */`, and `why`.
+   Take an anchor that says what the place is, not one that merely happens to be unique today.
+3. The line is a macro from one of our headers, empty when the feature is off.
+4. Run the tests. `port.py` stops when a file in `src/` is not named, when no program builds it, or when nothing includes it.
+
+## What to check afterwards
+
+- `python -m pytest -q tests/test_addon.py tests/test_addon_tap.py`. The first compiles for the goggles (Android NDK r27d);
+  the second runs the receiver on a made recording and needs Linux with gcc. What cannot run says so.
+- On the goggles: a picture, a search, a recording, and stop. No test here touches a radio or a panel.

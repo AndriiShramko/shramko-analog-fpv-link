@@ -1,0 +1,3 @@
+# Copied into the receiver byte for byte: never CRLF, and a patch keeps the line ends of its source.
+* text=auto eol=lf
+borrowed/*.patch -text

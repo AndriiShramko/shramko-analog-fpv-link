@@ -1,0 +1,175 @@
+{
+  "about": "Every place where our add-on touches a file of TinkerGlass, one line each. port.py stops when an anchor is not there exactly once. `uses`: names of theirs our line needs in that file.",
+  "features": {
+    "menu": {
+      "define": "SHRAMKO_MENU",
+      "default": true,
+      "about": "The channel menu stays usable while a search runs."
+    },
+    "tap": {
+      "define": "SHRAMKO_TAP",
+      "default": false,
+      "about": "Another program on the goggles can read the decoded picture. Costs nothing until one connects."
+    },
+    "standalone": {
+      "define": "SHRAMKO_STANDALONE",
+      "default": false,
+      "about": "analog_view runs without tinkerglass on the goggles, from one folder under /data/local/tmp (as in release v0.4)."
+    }
+  },
+  "config": {
+    "receiver": "view/shramko_config.h",
+    "sdk": "shramko_config.h"
+  },
+  "files": [
+    { "from": "src/shramko_addon.h", "to": "view/shramko_addon.h" },
+    { "from": "src/shramko_menu.h", "to": "view/shramko_menu.h" },
+    { "from": "src/shramko_tap.h", "to": "view/shramko_tap.h" },
+    { "from": "src/shramko_tap_shm.h", "to": "view/shramko_tap_shm.h" },
+    { "from": "src/shramko_tap.c", "to": "view/shramko_tap.c" },
+    { "from": "src/shramko_paths.h", "to": "shramko_paths.h", "tree": "sdk" }
+  ],
+  "seams": [
+    {
+      "id": "view.include",
+      "feature": "*",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "#include \"tg_contract.h\"",
+      "line": "#include \"shramko_addon.h\"  /* shramko-addon: view.include */",
+      "why": "Our lines below are macros of this header. It comes last, so it sees the receiver's own types."
+    },
+    {
+      "id": "tap.begin",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    } else g_out.late++;\n    pthread_mutex_unlock(&P.mu);",
+      "line": "    SHRAMKO_TAP_BEGIN(V.fields, D.out_h, lower, V.f ? (int)V.slot : -1);  /* shramko-addon: tap.begin */",
+      "uses": ["V.fields", "D.out_h", "V.slot", "V.f", "lower"],
+      "why": "A field begins. Here it is known whether the scaler gets it and in which slot, and the lock is given back."
+    },
+    {
+      "id": "tap.lines",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "before",
+      "anchor": "    if (!V.f || lines <= V.lines) return;",
+      "line": "    SHRAMKO_TAP_LINES(D.out_y, lines, V.sent);  /* shramko-addon: tap.lines */",
+      "uses": ["D.out_y", "V.sent"],
+      "why": "New lines are decoded. Before the return: with a slow scaler V.f is NULL, and the field would be lost to the reader too."
+    },
+    {
+      "id": "tap.end",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    pthread_cond_broadcast(&P.cv);\n    pthread_mutex_unlock(&P.mu);\n    V.f = NULL;",
+      "line": "    SHRAMKO_TAP_END(D.out_y, t_us, V.sent, clear);  /* shramko-addon: tap.end */",
+      "uses": ["D.out_y", "V.sent", "clear"],
+      "why": "The field is complete, and only now it is known whether the picture is clear. After the scaler was told, so the panel never waits for the copy."
+    },
+    {
+      "id": "tap.text",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "        } else if (b) screen_put_back(b);",
+      "line": "        SHRAMKO_TAP_TEXT(state == SHOW, i, s.text, f->h, g_width);  /* shramko-addon: tap.text */",
+      "uses": ["view/picture.h: uint8_t text[FIELD_H][PIC_WIDE / OSD_BLOCK]", "g_width", "SHOW"],
+      "why": "The scaler has marked the blocks with the flight controller's text by now, and the field is on its way to the panel."
+    },
+    {
+      "id": "tap.vsync",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "        before = t;",
+      "line": "        SHRAMKO_TAP_VSYNC(t);  /* shramko-addon: tap.vsync */",
+      "why": "When the panel's last refresh began: one number, which this thread has anyway."
+    },
+    {
+      "id": "tap.start",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    const uint64_t start = now_us();",
+      "line": "    SHRAMKO_TAP_START();  /* shramko-addon: tap.start */",
+      "why": "Starts the thread that waits for a reader. Before first_in_line(): it must not inherit the decoder's real-time priority."
+    },
+    {
+      "id": "standalone.verbs",
+      "feature": "standalone",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    if (argc == 2 && !strcmp(argv[1], \"panel\")) { const int r = screen_back() < 0; fflush(NULL); _exit(r); }    /* as at the end of main */",
+      "line": "    SHRAMKO_VERBS(argc, argv);  /* shramko-addon: standalone.verbs */",
+      "why": "`analog_view version`, which the launcher of the standalone build calls and logs."
+    },
+    {
+      "id": "screen.include",
+      "feature": "standalone",
+      "file": "view/screen.c",
+      "where": "after",
+      "anchor": "#include \"tg_contract.h\"",
+      "line": "#include \"shramko_addon.h\"  /* shramko-addon: screen.include */",
+      "why": "For the two lines below."
+    },
+    {
+      "id": "standalone.lease-take",
+      "feature": "standalone",
+      "file": "view/screen.c",
+      "where": "after",
+      "anchor": "static int lease_take(void) {",
+      "line": "    SHRAMKO_NO_LEASE(0);  /* shramko-addon: standalone.lease-take */",
+      "why": "Without tinkerglass there is no UI above us that could give the picture plane."
+    },
+    {
+      "id": "standalone.lease-give",
+      "feature": "standalone",
+      "file": "view/screen.c",
+      "where": "after",
+      "anchor": "static void lease_give(void) {",
+      "line": "    SHRAMKO_NO_LEASE();  /* shramko-addon: standalone.lease-give */",
+      "why": "The same, on the way out."
+    },
+    {
+      "id": "standalone.paths",
+      "feature": "standalone",
+      "tree": "sdk",
+      "file": "tg_contract.h",
+      "where": "before",
+      "anchor": "#endif /* TG_CONTRACT_H */",
+      "line": "#include \"shramko_paths.h\"  /* shramko-addon: standalone.paths */",
+      "why": "The standalone build keeps everything in one folder of its own. Only for a build without the platform (--sdk-out)."
+    },
+    {
+      "id": "menu.include",
+      "feature": "menu",
+      "file": "channels.c",
+      "where": "before",
+      "anchor": "static int wait_search(tg_ui *ui, const char *scan_p, const conf_t *c, const scan_t *sc, const list_t *l, view_t *v)",
+      "line": "#include \"view/shramko_menu.h\"  /* shramko-addon: menu.include */",
+      "uses": ["matrix_snap_tunable", "PAGE_BANDS", "analog_tunable", "view_t", "list_t"],
+      "why": "Our key handling uses the menu's own types and helpers, which are all defined by here."
+    },
+    {
+      "id": "menu.keys",
+      "feature": "menu",
+      "file": "channels.c",
+      "where": "after",
+      "anchor": "        int k = tg_ui_key(ui, 200);\n        if (k == TG_UI_EXIT || k == TG_UI_BACK) { v->searching = -1; return -1; }",
+      "line": "        SHRAMKO_MENU_KEYS(ui, c, sc, l, v, k);  /* shramko-addon: menu.keys */",
+      "why": "During the ~13 s of a search upstream takes only BACK; every other key was lost and the menu looked dead."
+    },
+    {
+      "id": "menu.back",
+      "feature": "menu",
+      "file": "channels.c",
+      "where": "after",
+      "anchor": "    while (!declined) {",
+      "line": "        SHRAMKO_MENU_BACK(&v, &list);  /* shramko-addon: menu.back */",
+      "why": "After a search upstream opens the results. Who moved in the meantime stays where they are, on the same channel."
+    }
+  ]
+}
