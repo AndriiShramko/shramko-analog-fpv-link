@@ -15,7 +15,7 @@ Date: 2026-12-27. Read-only, host side only. No command was run on the goggles a
 | 03-07 | ff/43/01 | vendor bulk (5 interfaces) | libusb0 |
 
 No ADB interface (ff/42/01) was listed. `adb devices` itself was not run (adb not found).
-This matches the layout already described in docs/recon/integra-recon.md.
+This matches the layout already described in `docs/recon/integra-recon.md` (branch `collab/analog-low-latency`).
 
 A first attempt saw no DJI device at all; the cause was a bad cable.
 
