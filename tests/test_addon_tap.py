@@ -14,7 +14,7 @@ for the goggles' display. Linux and gcc only (memfd, unix sockets); elsewhere it
 Each of these has a negative control: a receiver, or our code, that was broken on purpose has to fail the same check. The tests
 of the tap alone, of the menu and of the recorder are small; the others build whole receivers and play recordings.
 
-Run: python3 -X utf8 -I -m pytest -q tests/test_addon_tap.py   (or, without pytest: python3 -X utf8 -I tests/test_addon_tap.py)
+Run: python3 -X utf8 -I -m pytest -q tests/test_addon_tap.py   (or, without pytest: python3 -X utf8 -I tests/test_addon_tap.py [names of tests])
 """
 import concurrent.futures
 import importlib.util
@@ -715,4 +715,4 @@ def test_a_press_while_the_recorder_is_asked():
 
 
 if __name__ == "__main__":
-    sys.exit(base.run_all(dict(globals())))
+    sys.exit(base.run_all(dict(globals()), sys.argv[1:]))

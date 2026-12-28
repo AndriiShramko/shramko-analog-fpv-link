@@ -8,7 +8,7 @@
 The pinned receiver comes from GitHub or from the cache of an earlier run; the build needs Android NDK r27d. A part that
 cannot run is skipped and says why. ADDON_REQUIRE=1 (in CI) makes a skip a failure.
 
-Run: python -X utf8 -I -m pytest -q tests/test_addon.py   (or, without pytest: python -X utf8 -I tests/test_addon.py)
+Run: python -X utf8 -I -m pytest -q tests/test_addon.py   (or, without pytest: python -X utf8 -I tests/test_addon.py [names of tests])
 """
 import hashlib
 import importlib.util
@@ -617,10 +617,15 @@ def test_a_broken_add_on_does_not_build():
             (tree / file).write_bytes(old)
 
 
-def run_all(names):
+def run_all(names, only=()):
+    """Without pytest. only: names of tests, none of them: all."""
+    unknown = [n for n in only if n not in names]
+    if unknown:
+        print("no such test: " + ", ".join(unknown))
+        return 2
     bad = 0
     for name, f in names.items():
-        if name.startswith("test_"):
+        if name.startswith("test_") and (not only or name in only):
             try:
                 f()
                 print("ok    " + name)
@@ -633,4 +638,4 @@ def run_all(names):
 
 
 if __name__ == "__main__":
-    sys.exit(run_all(dict(globals())))
+    sys.exit(run_all(dict(globals()), sys.argv[1:]))
