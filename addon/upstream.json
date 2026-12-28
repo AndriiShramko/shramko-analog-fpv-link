@@ -2,9 +2,8 @@
   "about": "The TinkerGlass version our add-on is built on. port.py checks commit and tree before it uses a file; `port.py --pin` moves it.",
   "receiver": {
     "repo": "https://github.com/tinkerglass-org/tinkerglass-mod-analog",
-    "tag": "v0.9.0",
-    "commit": "bae86d2436886f311a7defcb132ba024c169c86f",
-    "tree": "454934100b4bdc88fad4761c0e95c8513a24230b"
+    "commit": "c9d6d805c0e6ac8094f75e99d9ac01903bcb1dbc",
+    "tree": "8c0fc5d8d74fa230923460d605f26f1988225daf"
   },
   "sdk": {
     "repo": "https://github.com/tinkerglass-org/tinkerglass",
