@@ -10,10 +10,10 @@
 #   bash analog_menu.sh boot-off --accept-risk     keep it installed, do not start it at power-on (boot-on: start again)
 #   bash analog_menu.sh pause --accept-risk        Permanent: DJI's screen and O4 now; ANALOG comes back with resume
 #   bash analog_menu.sh resume --accept-risk       start the paused Permanent again from this PC
+#   bash analog_menu.sh usb-on --accept-risk       tinkerglass' own USB mode from the next power-on (usb-off: off again)
 #
-# The engine is tinkerglass (AGPL-3.0-or-later, commit 0274146 built from source, with analog, network and screencast mods
-# and our patch of the analog mod's channel list, modified 2026-12-14, see menu/goggles-mods/dist-tinkerglass/README.md), pinned by SHA-256 in
-# menu/orchestrator/analog_menu.py; every file inside the zip is checked too. The Python code in menu/ is
+# The engine is tinkerglass (AGPL-3.0-or-later, commit 0274146 built from source, with analog, network and screencast mods,
+# see menu/goggles-mods/dist-tinkerglass/README.md), pinned by SHA-256 in menu/orchestrator/bundle_pin.py; every file inside the zip is checked too. The Python code in menu/ is
 # Shramko Goggles Link's analog menu module (branch feat/analog-menu-switch, commit fcaca3a), the code that was
 # checked on real goggles on 13.12.2026. Read README.md next to this file first.
 # Needs: DJI Goggles 3 on USB with firmware 01.00.1600; Python 3.9 or newer; adb (Android platform-tools); after a
@@ -62,6 +62,8 @@ support it. Read README.md first.
 - install runs only on goggles with nothing of tinkerglass on them; end, remove and boot-off work on any firmware.
 - pause stops the Permanent mode's session (DJI's screen and O4 come back; the start at power-on stays); resume
   starts it again from this PC, and that session ends when adb restarts or the goggles' USB layout changes.
+- usb-on: from the next power-on any program on this PC can write or delete files on the goggles and run any command
+  there as root, without pairing, until usb-off. install and boot-on leave that mode off.
 - Never use any of this while DJI Assistant 2 is open or a firmware update is running.
 If you accept this, run the same command again with --accept-risk at the end.
 RISK
@@ -70,9 +72,20 @@ fi
 
 say() { echo "$(date +%T) $*"; [ -n "${O:-}" ] && echo "$(date +%T) $*" >> "$O/timeline.txt"; }
 refuse() { say "REFUSED: $*"; free_lock; exit 3; }
-take_lock() { mkdir "$LOCK" 2> /dev/null || { echo "REFUSED: another session holds $LOCK ($(cut -c1-90 "$LOCK/owner" 2> /dev/null)); if none runs, delete that folder"; exit 3; }
-  # Git Bash numbers its processes itself: write the Windows number, or every reader takes this session for ended
-  echo "analog $VERSION $CMD, pid $(cat /proc/$$/winpid 2> /dev/null || echo $$), $(date '+%F %T')" > "$LOCK/owner"; HAVE_LOCK=1; }
+# The lock of analog_cli.py, taken by its own code (take_lock, B-124): a lock is busy while the session in it works, one
+# left by a session that was cut off is cleared. The line names this shell. Git Bash numbers its processes itself: it is
+# the Windows number, or every reader takes this session for ended.
+take_lock() { local out rc pid lock=$LOCK
+  pid=$(cat /proc/$$/winpid 2> /dev/null || echo $$)
+  command -v cygpath > /dev/null 2>&1 && lock=$(cygpath -m "$LOCK")
+  out=$($PY -X utf8 -I -c 'import pathlib, runpy, sys
+cli = runpy.run_path(sys.argv[1], run_name="analog_cli")
+try:
+    cli["take_lock"](pathlib.Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]))
+except cli["Refused"] as e:
+    sys.exit(print(e) or 3)' "$REL/analog_cli.py" "$lock" "$CMD" "$pid" 2>&1); rc=$?
+  [ "$rc" = 0 ] && { HAVE_LOCK=1; return; }
+  refuse "$(printf '%s\n' "$out" | tail -1)"; }
 free_lock() { [ "$HAVE_LOCK" = 1 ] || return 0; rm -f "$LOCK/owner"; rmdir "$LOCK" 2> /dev/null; HAVE_LOCK=0; }
 trap free_lock EXIT
 
@@ -91,14 +104,13 @@ done
 ADB=${ANALOG_ADB:-adb}
 "$ADB" version > /dev/null 2>&1 || refuse "adb not found: install Android platform-tools and put adb on PATH, or set ANALOG_ADB"
 
-take_lock
-say "Shramko Analog FPV Link $VERSION: $CMD (run folder $O)"
-
 # the pinned files on this PC, before anything else
 ( cd "$REL/menu/goggles-mods/dist-tinkerglass" && sha256sum -c --quiet SHA256SUMS.txt ) > /dev/null 2>&1 \
   || refuse "menu/goggles-mods/dist-tinkerglass: the tinkerglass zip is not the pinned one"
 ( cd "$REL" && sha256sum -c --quiet SHA256SUMS.txt ) > /dev/null 2>&1 \
   || refuse "the files of this release differ from SHA256SUMS.txt: download the release again"
+take_lock
+say "Shramko Analog FPV Link $VERSION: $CMD (run folder $O)"
 
 # service mode: adb comes up after a power-on only through Shramko Goggles Link (DUML, until power-off), or by
 # itself when the Permanent mode's USB mode runs. Only an installer with a known SHA-256 is ever run.

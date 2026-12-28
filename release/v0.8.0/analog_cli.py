@@ -18,6 +18,8 @@ It is also the entry that Shramko Goggles Link runs (docs/goggles-link-contract.
     python analog_cli.py boot-off --accept-risk [--json]  keep it installed, do not start it at power-on (boot-on: again)
     python analog_cli.py pause --accept-risk [--json]     Permanent: DJI's screen and O4 now; the start at power-on stays
     python analog_cli.py resume --accept-risk [--json]    start the paused Permanent again from this PC
+    python analog_cli.py usb-on --accept-risk [--json]    tinkerglass' own USB mode from the next power-on: any program on
+                                                          the PC can then run commands on the goggles as root (usb-off)
 
 Options: --adb PATH (default: adb on PATH), --ggl-setup PATH (a Shramko Goggles Link installer, run only when its
 SHA-256 is one listed below, to turn on service mode), --out DIR (run folder), --lock DIR, --serial SERIAL,
@@ -49,9 +51,22 @@ PROTOCOL = 'menu-cli/1'
 # other goggles models: ro.product.device part -> (folder under models/, plain name, product)
 MODELS = {'zv300': ('n3', 'DJI Goggles N3', 'e3t_zv300'), 'zv900': ('g2', 'DJI Goggles 2', 'e3t_zv900')}
 MODEL_TIMEOUT = 900     # seconds: a Temporary start on N3 or Goggles 2 reloads the radio
-PINNED_BUNDLE = '0.5.0-dev-0274146'     # the tinkerglass this package installs: any other version is not ours
 HERE = Path(__file__).resolve().parent
 MENU_DIR = HERE / 'menu' / 'orchestrator'
+
+
+def bundle_pin():
+    """The NAME = 'value' lines of menu/orchestrator/bundle_pin.py. Read as text: no other code of the package runs
+    before its sums are checked, and a missing file is reported by that check."""
+    try:
+        text = (MENU_DIR / 'bundle_pin.py').read_text(encoding='utf-8')
+    except (OSError, ValueError):
+        return {}
+    return dict(re.findall(r"^([A-Z][A-Z0-9_]*) = '([^'\\\n]*)'$", text, re.M))
+
+
+PIN = bundle_pin()
+PINNED_BUNDLE = PIN.get('VERSION')      # the tinkerglass this package installs: any other version is not ours
 BUNDLE_DIR = HERE / 'menu' / 'goggles-mods' / 'dist-tinkerglass'
 REPORT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57'
 GGL_PAGE = 'https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/'
@@ -75,9 +90,10 @@ VERBS = {
     'boot-on': ('boot-on', 'It starts at power-on again.'),
     'usb-off': ('usb-off', "From the next power-on tinkerglass' own USB mode stays off: Shramko Goggles Link works with "
                            'these goggles, and ANALOG stays in Select Aircraft.'),
-    'usb-on': ('usb-on', "From the next power-on tinkerglass' own USB mode is on again (its web app and PC Display use "
-                         'it; any program on this PC can then write files on the goggles; Shramko Goggles Link stops on '
-                         'goggles in it).'),
+    'usb-on': ('usb-on', "From the next power-on tinkerglass' own USB mode is on: any program on this PC can then write "
+                         'or delete files on the goggles and run any command there as root, without pairing. '
+                         "tinkerglass' web app and Screen Cast over USB use it; Shramko Goggles Link stops on goggles "
+                         'in it. usb-off turns it off again.'),
     'pause': ('pause', "Paused: the goggles show DJI's own screen and O4 works. The ANALOG choice and the start at "
                        'power-on stay; resume (or the next power-on) starts analog again.'),
     'resume': ('resume', 'Analog runs again: ANALOG is in Select Aircraft.'),
@@ -234,7 +250,7 @@ def choose_goggles(run, adb, devs, want):
             raise Refused('more than one adb device: leave only the DJI goggles connected, or name them with '
                           '--goggles <their name on USB>')
         return devs[0], None
-    sys.path.insert(0, str(MENU_DIR))
+    use_menu_modules()
     import device_profiles  # noqa: E402 - from menu/orchestrator, after the sums were checked
     import usb_names  # noqa: E402
     try:
@@ -456,8 +472,9 @@ def clear_lock(lock, identity):
         pass
 
 
-def take_lock(lock, verb):
-    """Make the lock folder with our line in it, or Refused('busy') while another session works (owner_works)."""
+def take_lock(lock, verb, pid=None):
+    """Make the lock folder with our line in it, or Refused('busy') while another session works (owner_works). `pid`: the
+    process that holds it, when that is not this one (analog_menu.sh)."""
     t0 = time.monotonic()
     while True:
         try:
@@ -478,7 +495,7 @@ def take_lock(lock, verb):
                               % (lock, line[:90] or 'no owner'), code='busy')
             time.sleep(0.05)
     try:
-        (lock / 'owner').write_text('analog %s %s, pid %d, %s\n' % (VERSION, verb, os.getpid(),
+        (lock / 'owner').write_text('analog %s %s, pid %d, %s\n' % (VERSION, verb, pid or os.getpid(),
                                                                     time.strftime('%Y-%m-%d %H:%M:%S')), encoding='utf-8')
     except OSError as e:        # never leave a folder without a line behind
         free_lock(lock)
@@ -513,15 +530,19 @@ def power_fields(st, usb_config):
     return {'now': now, 'at_power_on': usb['at_power_on']}, stock_now, bool(needs)
 
 
-def run_menu(run, argv):
-    """analog_menu.main in this process; returns (rc, its result dict or None, the error line or '')."""
-    # The sums cover the .py files, not a .pyc Python would prefer when its recorded size and time match: write none
-    # into the package and look for them only in a folder that no longer exists.
+def use_menu_modules():
+    """menu/orchestrator on the import path. The sums cover the .py files, not a .pyc Python would prefer when its recorded
+    size and time match: write none into the package and look for them only in a folder that no longer exists."""
     sys.dont_write_bytecode = True
     nopyc = tempfile.mkdtemp(prefix='shramko-analog-')
     sys.pycache_prefix = nopyc
     os.rmdir(nopyc)
     sys.path.insert(0, str(MENU_DIR))
+
+
+def run_menu(run, argv):
+    """analog_menu.main in this process; returns (rc, its result dict or None, the error line or '')."""
+    use_menu_modules()
     import analog_menu  # noqa: E402 - from menu/orchestrator, after the sums were checked
     said = []
 
@@ -687,7 +708,8 @@ def main(argv=None):
 
     run = Run(verb, a.json, None)
     if verb != 'status' and not a.accept_risk:
-        result.update(code='needs_risk', text='%s changes the goggles: read README.md, then add --accept-risk' % verb)
+        result.update(code='needs_risk', text='%s changes the goggles: read README.md, then add --accept-risk%s'
+                      % (verb, '. ' + done_text if verb == 'usb-on' else ''))
         return finish(2)
 
     out_dir = Path(a.out) if a.out else HERE / 'runs' / ('%s-%s%s' % (time.strftime('%Y%m%d-%H%M%S'), verb,
@@ -749,7 +771,7 @@ def main(argv=None):
             if isinstance(st, dict):
                 result.update(ours=st.get('ours'), ours_reason=st.get('ours_reason'), session=st.get('session'))
         base = [menu_cmd, '--adb', a.adb, '--serial=' + serial,
-                '--zip', str(BUNDLE_DIR / 'tinkerglass-0.5.0-dev-0274146-zv902-shramko2.zip')]
+                '--zip', str(BUNDLE_DIR / PIN['ZIP'])]
         if transport:       # in base[1:] too: every call of analog_menu.py goes to this one device
             base += ['--transport', transport]
         if verb == 'end':       # end only a Temporary (or what one left); a Permanent install is removed by remove
@@ -795,6 +817,8 @@ def main(argv=None):
         elif verb == 'remove' and (res or {}).get('compared_with_backup') is False:
             text = ('Removed: tinkerglass and its start lines are gone; no backup of this version was there to compare '
                     'the start files with.')
+        elif verb == 'boot-on':
+            text += ' ' + str((res or {}).get('usb_text') or "Run status to see tinkerglass' own USB mode.")
         result.update(ok=True, code='done', state=state, result=res, text=text)
         st = res if isinstance(res, dict) and 'tgd' in res and 'state' in res else None
         if st is None:                  # a verb that changed the goggles: read where they are now (read-only)

@@ -37,12 +37,12 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import bundle_pin  # noqa: E402
 import deploy_goggles3  # noqa: E402
 import tinkerglass_guard  # noqa: E402
 from _paths import resource_path  # noqa: E402
 
-PINNED_ZIP = 'tinkerglass-0.5.0-dev-0274146-zv902-shramko2.zip'
-PINNED_SHA256 = '713040ce6bc7d184a10679515cb8bcb389a4abbfb74eff5814c45da96263138b'
+PINNED_ZIP, PINNED_SHA256 = bundle_pin.ZIP, bundle_pin.SHA256
 MENU_FW = ('10.00.67.17', '38460')            # ro.dji.build.version, ro.build.version.incremental of 01.00.1600
 PC_FW = {'32055': '01.00.1400'}               # incremental -> firmware where the analog is run from the PC
 FIRMWARE_MENU = '01.00.1600'
@@ -78,6 +78,11 @@ OUR_DIR = OUR_PARENT + '/shramko-analog'      # ours, root 0700: the backup and 
 OLD_OUR_DIR = LOCAL_TMP + '/shramko-analog-menu'   # v0.5.1 and older: its backup is read, never written
 ANALOG_DIR = DATA_ROOT + '/data/analog'       # the analog mod's files (contract TG_PATH_ANALOG_DIR)
 ANALOG_CONF = ANALOG_DIR + '/analog.conf'     # mode=1: ANALOG is the choice at the next power-on; mode=0: O4
+# tgd's own file for its USB mode: "off", or anything else and also NO file = on. usb-on writes "on" into it, so that a
+# file that is not there means nobody ever chose the mode.
+USB_SETTING = DATA_ROOT + '/state/usb_mode'
+USB_OPENS = ('any program on this PC can then write or delete files on the goggles and run any command there as root, '
+             'without pairing')
 FLYING = ANALOG_DIR + '/flying'               # there while an O4 aircraft is armed (mods/analog/entry.c flying_step)
 HEALTH_S = 35
 UI_SETTLE_S = 15                              # TG_LIMIT_UI_SETTLE_S: a start waits until the stock UI is this old
@@ -665,7 +670,7 @@ def status(adb, zip_path=None):
 
 
 # ----------------------------------------------------------------------------------------------- SELinux (existing helpers)
-def _permissive(adb, log):
+def _permissive(adb, log, way_out=False):
     def note(line):     # the picture path's words for a state it would set back; here it stays until power-off
         if 'set back to enforcing when this run ends' in str(line):
             line = '      SELinux is already permissive (switched since the goggles were powered on).'
@@ -673,12 +678,17 @@ def _permissive(adb, log):
             log(line)
     ok = deploy_goggles3.selinux_permissive(adb, log=note)
     if not ok:
-        raise AnalogMenuError('SELinux could not be switched to permissive on these goggles; nothing was changed')
+        raise AnalogMenuError('SELinux could not be switched to permissive on these goggles; nothing was changed'
+                              + ('. After a DJI update tinkerglass does not start, so the goggles run DJI\'s own menu; '
+                                 'its files stay until a version of this program that knows this firmware removes them'
+                                 if way_out else ''))
 
 
 def _restore(adb, log):
     """No write: like tinkerglass' own host, SELinux stays permissive until the goggles are switched off (the picture
-    path's restore_enforcing expects its watchdog and would print its RECOVERY text here, which does not apply)."""
+    path's restore_enforcing expects its watchdog and would print its RECOVERY text here, which does not apply). Said
+    only where nothing starts at power-on afterwards (Try, Remove, the backup alone): with Permanent every start at
+    power-on makes SELinux permissive again."""
     _say(log, 'SELinux stays permissive until the goggles are switched off; switching them off and on sets it back.')
 
 
@@ -893,7 +903,7 @@ def _install(adb, zip_path, arm, backup_dir, log):
         raise AnalogMenuError('an earlier tinkerglass left %s on these goggles: Remove clears it; nothing else was '
                               'changed (SELinux stays permissive until the goggles are switched off)' % ', '.join(left))
     pc_dir = backup_dir or default_backup_dir()
-    backup(adb, pc_dir, log)
+    _backup(adb, pc_dir, log)       # SELinux is permissive already
     notes = ['A copy of the two start files is on this PC in %s.' % pc_dir]
     stage = '%s/%s' % (UPLOADS, uuid.uuid4())
     root, uploads = shq(DATA_ROOT), shq(UPLOADS)
@@ -907,6 +917,15 @@ def _install(adb, zip_path, arm, backup_dir, log):
     except BaseException:
         sh(adb, '[ ! -L %s ] && [ ! -L %s ] && rm -rf %s' % (root, uploads, shq(stage)))
         raise
+    # tinkerglass' USB mode opens a root shell on the goggles to every program on the PC, and to tgd no file means on. So
+    # it is closed before anything starts and before a start at power-on exists: from the commit on nothing of it runs
+    # by itself, and from the settle on the file is there. `tgd usb off` only writes that file, into the folder the
+    # commit made for its receipt; it needs no session.
+    _say(log, "Turning tinkerglass' own USB mode off...")
+    try:
+        _usb_off(adb)
+    except Exception as e:  # noqa: BLE001 - whatever stopped it, an install with the mode on must not stay
+        _take_back(adb, log, zip_path, "tinkerglass' own USB mode could not be turned off (%s)" % e)
     iid = commit.get('install_id')
     if not isinstance(iid, str) or not re.fullmatch(r'[0-9a-f]{32}', iid):
         raise AnalogMenuError('tinkerglass was committed but returned no install id; it was not started')
@@ -918,35 +937,28 @@ def _install(adb, zip_path, arm, backup_dir, log):
         r = tgd(adb, 'settle %s %s' % (receipt, 'arm' if arm else 'disarm'))
         want = 'armed' if arm else 'off'
         if not r.get('ok') or r.get('boot') != want:
-            raise AnalogMenuError('tinkerglass started well but was not settled: %s' % (r.get('error') or 'boot setting not confirmed'))
-        # tinkerglass' USB mode is on by default; with it on, any program on the PC may write or delete files on the
-        # goggles and run root commands there through its link (no pairing), /cache/upgrade_test included.
-        # Off until the user asks for it with usb-on. A boot start is the only thing that enters it, so this power-on
-        # never had it.
-        u = tgd(adb, 'usb off')
-        if not u.get('ok'):
-            why = u.get('error') or 'no answer'
-            if arm:     # the mode comes only with a start at power-on: without that start the link stays closed
-                try:
-                    tgd_ok(adb, 'disarm')
-                except Exception as e:  # noqa: BLE001 - one sentence either way
-                    raise AnalogMenuError("installed and running, but tinkerglass' own USB mode could not be turned "
-                                          'off (%s), nor its start at power-on (%s): run usb-off before the next '
-                                          'power-on' % (why, e)) from None
-                raise AnalogMenuError("installed and running, but tinkerglass' own USB mode could not be turned off "
-                                      '(%s), so it no longer starts at power-on: run usb-off, then boot-on' % why)
-            raise AnalogMenuError("installed and running, but tinkerglass' own USB mode could not be turned off (%s): "
-                                  'run usb-off before boot-on' % why)
+            raise AnalogMenuError("installed and running, with tinkerglass' own USB mode off, but its start at power-on "
+                                  'was not set (%s): switch the goggles off and on, then run %s'
+                                  % (r.get('error') or 'no confirmation', 'boot-on' if arm else 'boot-off'))
         _say(log, 'Installed and running; it %s at power-on; its own USB mode is off.'
              % ('starts' if arm else 'does not start'))
+        if arm:
+            _say(log, 'SELinux is permissive now, and again after every power-on tinkerglass starts at, until boot-off '
+                      'or remove.')
         return {'ok': True, 'dir': p['dir'], 'state': state_word(tgd_status(adb)), 'backup': pc_dir, 'notes': notes}
-    _say(log, 'It did not become healthy; taking it back...')
+    _take_back(adb, log, zip_path, 'the analog menu did not start healthy')
+
+
+def _take_back(adb, log, zip_path, why):
+    """Undo an install that has no start at power-on yet: the same removal as Remove, with its checks (only clean goggles
+    get this far). Always raises, with `why` first."""
+    _say(log, '%s; taking it back...' % (why[0].upper() + why[1:]))
     try:
-        _uninstall(adb, log, zip_path)      # the same removal as Remove, with its checks (only clean goggles get here)
+        _guard_exit(_uninstall, adb, log, zip_path)
     except AnalogMenuError as e:
-        raise AnalogMenuError('the analog menu did not start healthy, and taking it back failed (%s): press Check, then '
-                              'Remove' % e) from None
-    raise AnalogMenuError('the analog menu did not start healthy on the goggles and was taken back; they run stock')
+        raise AnalogMenuError('%s, and taking it back failed (%s). It does not start at power-on: switch the goggles off '
+                              'and on, press Check, then Remove' % (why, e)) from None
+    raise AnalogMenuError('%s, so it was taken back; the goggles run stock' % why)
 
 
 def try_ram(adb, zip_path=None, log=None):
@@ -997,6 +1009,7 @@ def _try(adb, zip_path, log):
     st = _wait_healthy(adb, log)
     if is_healthy(st):
         _say(log, 'Running until the goggles are switched off: pick ANALOG in Status > Switch.')
+        _restore(adb, log)
         return {'ok': True, 'dir': p['dir'], 'state': state_word(tgd_status(adb))}
     _say(log, 'It did not become healthy; ending it...')
     _uninstall(adb, log, zip_path)
@@ -1041,7 +1054,7 @@ def _read_manifest(adb):
 
 def _uninstall(adb, log, zip_path=None):
     route(adb)          # any Goggles 3 firmware: the way out is never gated (review M5)
-    _permissive(adb, log)
+    _permissive(adb, log, way_out=True)
     notes = []
     try:
         st, broken = tgd_status(adb), False
@@ -1078,6 +1091,10 @@ def _uninstall(adb, log, zip_path=None):
                 run = 'cp %s ./%s && chmod 700 ./%s && ./%s' % (shq(src), name, name, name)
             _say(log, 'Removing tinkerglass...')
             r = tgd(adb, 'uninstall --purge', binary=in_our_dir(run))     # settings too: back to the backup state
+            if not r.get('ok') and 'session did not stop' in str(r.get('error')):     # tgd stops it before it removes
+                raise AnalogMenuError("tinkerglass' session did not stop, so nothing was removed: %sswitch the goggles "
+                                      'off and on, then %s again' % (('', 'End') if st and st.get('ram')
+                                                                     else ('run boot-off, ', 'Remove')))
             if not r.get('ok'):
                 raise AnalogMenuError('%s is not a folder of root with mode 0700: delete it as root, then Remove again'
                                       % OUR_DIR if NOT_OUR_DIR in str(r.get('error'))
@@ -1138,7 +1155,7 @@ def _boot(adb, log, fn, menu_only=False):
         _need_menu(adb)
     else:
         route(adb)      # turning the start off is never gated by the firmware (review M5)
-    _permissive(adb, log)
+    _permissive(adb, log, way_out=not menu_only)
     if tgd_status(adb) is None:
         raise AnalogMenuError('the analog menu is not installed on these goggles')
     fn()
@@ -1164,11 +1181,20 @@ def boot_off(adb, log=None):
 
 
 def boot_on(adb, log=None):
-    """Start at power-on again."""
+    """Start at power-on again. The start is what opens tinkerglass' USB mode, so the mode is closed first unless the
+    person chose it with usb-on (an install that was cut off, or an older version's, may have left it on). The answer
+    says what the next power-on does with it ('usb_text')."""
     def go():
         st = tgd_status(adb)
         if st and st.get('ram'):
             raise AnalogMenuError('a RAM try is running: switch the goggles off and on first')
+        if ((st or {}).get('usb') or {}).get('enabled') is not False and not _usb_chosen(adb):
+            _say(log, "tinkerglass' own USB mode was on, but nobody chose it with usb-on: turning it off first...")
+            try:
+                _usb_off(adb)
+            except AnalogMenuError as e:
+                raise AnalogMenuError("tinkerglass' own USB mode could not be turned off (%s), so its start at power-on "
+                                      'was not switched on; nothing else was changed' % e) from None
         was = bool(st and st.get('disabled'))
         if was:
             tgd_ok(adb, 'safe off')
@@ -1178,18 +1204,63 @@ def boot_on(adb, log=None):
             if was:
                 tgd(adb, 'safe on')
             raise
-    return _guard_exit(_boot, adb, log, go, True)
+    return _tell_usb(_guard_exit(_boot, adb, log, go, True), log)
+
+
+def _usb_off(adb):
+    """`tgd usb off`, confirmed by a second look at its status; else AnalogMenuError."""
+    tgd_ok(adb, 'usb off')
+    if ((tgd_status(adb) or {}).get('usb') or {}).get('enabled') is not False:
+        raise AnalogMenuError('tgd does not report it as off')
+
+
+def _usb_chosen(adb):
+    """True when usb-on of this program switched the mode on (its word is in USB_SETTING). Read-only."""
+    return sh(adb, 'cat %s 2>/dev/null' % shq(USB_SETTING)).strip() == 'on'
+
+
+def _usb_remember(adb, log):
+    """Write the person's choice into tgd's own file (usb-off and Remove take it away with everything else there)."""
+    tmp = '%s.%s' % (USB_SETTING, uuid.uuid4().hex[:16])
+    sh(adb, "umask 022; [ ! -L %s ] && [ ! -L %s ] && echo on > %s && mv %s %s; sync"
+       % (shq(DATA_ROOT), shq(DATA_ROOT + '/state'), shq(tmp), shq(tmp), shq(USB_SETTING)))
+    if not _usb_chosen(adb):
+        _say(log, 'The choice could not be written down on the goggles: a later boot-on turns the USB mode off again.')
+
+
+def usb_sentence(st):
+    """What the next power-on does with tinkerglass' USB mode, from a tgd status, in one or two sentences."""
+    usb = (st or {}).get('usb') or {}
+    if usb.get('enabled') is False:
+        return "tinkerglass' own USB mode is off: at the next power-on USB stays as DJI sets it."
+    if usb.get('enabled') is not True:
+        return "Whether tinkerglass' own USB mode comes on at the next power-on could not be read: run status."
+    if usb_summary(st)['at_power_on']:
+        return "tinkerglass' own USB mode comes on at the next power-on: %s. usb-off turns it off." % USB_OPENS
+    return ("tinkerglass' own USB mode is allowed, but it comes on only with a start at power-on, and that is off now. "
+            'After boot-on: %s. usb-off turns it off.' % USB_OPENS)
+
+
+def _tell_usb(res, log):
+    res['usb_text'] = usb_sentence(res.get('tgd'))
+    _say(log, res['usb_text'])
+    return res
 
 
 def usb_mode(adb, on, log=None):
     """tinkerglass' own USB mode, from the next power-on (`tgd usb on|off`). With it on, a power-on start switches the
     goggles' USB to tinkerglass' layout (bcdDevice 0x0542: RNDIS and the SD card as DJI's stock mode, then its two
     control interfaces next to ADB), which its web app and Screen Cast use and Shramko Goggles Link stops on;
-    through it any program on the PC may also write files on the goggles and run commands there as root. Install leaves it off. With it off, USB stays as DJI sets it; ANALOG stays in
-    Select Aircraft either way. The USB of this power-on does not change."""
+    through it any program on the PC may also write files on the goggles and run any command there as root, without
+    pairing. Nothing but this call with `on` switches it on: install and boot-on turn it off. With it off, USB stays as
+    DJI sets it; ANALOG stays in Select Aircraft either way. The USB of this power-on does not change."""
     def go():
-        tgd_ok(adb, 'usb %s' % ('on' if on else 'off'))
-    return _guard_exit(_boot, adb, log, go, on)
+        if on:
+            tgd_ok(adb, 'usb on')
+            _usb_remember(adb, log)
+        else:
+            _usb_off(adb)
+    return _tell_usb(_guard_exit(_boot, adb, log, go, on), log)
 
 
 def usb_summary(st):

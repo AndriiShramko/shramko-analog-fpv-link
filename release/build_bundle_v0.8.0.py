@@ -5,9 +5,12 @@
     python -X utf8 release/build_bundle_v0.8.0.py --mod-dir <analog mod tree> --ndk <ndk r27b> --node <node 24.24.0>
                                                  --out <folder> [--platform-repo <tinkerglass clone>] [--target zv902]
 
---mod-dir is a complete tree of the analog mod (its mod.json at the top): upstream v0.9.0 as it is, or the tree that
-addon/port.py writes. Everything else is pinned here: the tinkerglass commit, the NDK, Node, the build time and the
-version text. The build runs in a new clone inside a temporary folder, so nothing left from an earlier build is used.
+--mod-dir is a complete tree of the analog mod (its mod.json at the top). It has to be the one named in
+v0.8.0/menu/orchestrator/bundle_pin.py (its commit, when it is a git checkout, and always the SHA-256 over its files), and
+the finished zip for Goggles 3 has to have the name and the SHA-256 written there; else nothing is put into --out. With
+--new-pin neither is compared: the script prints the lines a new bundle needs in that file (another mod tree, for example
+the one addon/port.py writes, with another --tag). The tinkerglass commit, the NDK, Node, the build time and the version
+text are pinned here. The build runs in a new clone inside a temporary folder, so nothing left from an earlier build is used.
 
 What this script changes in the sources before the build, and nothing else:
   1. host/cli/src/build.ts writes SOURCE_DATE_EPOCH instead of the clock into bundle.json ("built").
@@ -38,6 +41,8 @@ NODE_VERSION = 'v24.24.0'
 PNPM_VERSION = '12.23.0'
 # network and screencast declare Goggles 3 only, so the Goggles N3 bundle has the analog mod and the core
 TARGETS = {'zv902': ('analog', 'network', 'screencast'), 'zv300': ('analog',)}
+PIN_FILE = Path(__file__).resolve().parent / 'v0.8.0' / 'menu' / 'orchestrator' / 'bundle_pin.py'
+PIN_TARGET = 'zv902'                                              # the one bundle the package carries
 CLOCK_LINE = '    built: new Date().toISOString(),\n'
 CLOCK_FIXED = '    built: new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString(),\n'
 # a path of the PC that built it, in any file of the bundle
@@ -67,6 +72,32 @@ def tree_sha(folder):
         if p.is_file() and rel.split('/')[0] != '.git':
             lines.append('%s  %s\n' % (hashlib.sha256(p.read_bytes()).hexdigest(), rel))
     return hashlib.sha256(''.join(lines).encode('utf-8')).hexdigest()
+
+
+def read_pin(path=PIN_FILE):
+    """The NAME = 'value' lines of bundle_pin.py."""
+    return dict(re.findall(r"^([A-Z][A-Z0-9_]*) = '([^'\\\n]*)'$", path.read_text(encoding='utf-8'), re.M))
+
+
+def mod_commit(mod_dir):
+    """The commit of a mod tree that is a git checkout of its own, else None."""
+    return run(['git', '-C', mod_dir, 'rev-parse', 'HEAD']).strip() if (mod_dir / '.git').exists() else None
+
+
+def check_mod(mod_dir, pin):
+    """Stop unless the mod tree is the pinned one."""
+    commit, sha = mod_commit(mod_dir), tree_sha(mod_dir)
+    if commit is not None and commit != pin['MOD_COMMIT']:
+        raise Stop('--mod-dir is at commit %s, bundle_pin.py names %s' % (commit, pin['MOD_COMMIT']))
+    if sha != pin['MOD_TREE_SHA256']:
+        raise Stop('the files in --mod-dir have SHA-256 %s, bundle_pin.py names %s: another version, a changed file or '
+                   'changed line endings' % (sha, pin['MOD_TREE_SHA256']))
+
+
+def check_pin(name, sha, pin):
+    """Stop unless the finished zip is the pinned one."""
+    if (name, sha) != (pin['ZIP'], pin['SHA256']):
+        raise Stop('built %s with SHA-256 %s, bundle_pin.py names %s with %s' % (name, sha, pin['ZIP'], pin['SHA256']))
 
 
 def check_tools(ndk, node):
@@ -139,7 +170,8 @@ def main(argv=None):
     ap.add_argument('--node', type=Path, default=shutil.which('node'))
     ap.add_argument('--platform-repo', default=PLATFORM_URL, help='a clone that has the pinned commit (default: GitHub)')
     ap.add_argument('--target', choices=sorted(TARGETS), action='append', help='default: both')
-    ap.add_argument('--tag', default='shramko2', help='the end of the zip names')
+    ap.add_argument('--tag', help='the end of the zip names (default: TAG in bundle_pin.py)')
+    ap.add_argument('--new-pin', action='store_true', help='compare nothing, print the lines for bundle_pin.py')
     ap.add_argument('--store', type=Path, help='pnpm store to reuse (default: inside the temporary folder)')
     ap.add_argument('--work', type=Path, help='parent of the temporary build folder')
     a = ap.parse_args(argv)
@@ -148,6 +180,9 @@ def main(argv=None):
             raise Stop('--ndk and --node are needed')
         mod_dir, node, ndk = a.mod_dir.resolve(), Path(a.node).resolve(), Path(a.ndk).resolve()
         check_tools(ndk, node)
+        pin = read_pin()
+        if not a.new_pin:
+            check_mod(mod_dir, pin)
         a.out.mkdir(parents=True, exist_ok=True)
         log = a.out.resolve() / 'build.log'
         with tempfile.TemporaryDirectory(prefix='bundle-', dir=a.work, ignore_cleanup_errors=True) as t:
@@ -164,10 +199,17 @@ def main(argv=None):
                 if len(zips) != 1:
                     raise Stop('the build for %s wrote %d zips' % (target, len(zips)))
                 meta, files, size = check_zip(zips[0], target)
-                dst = a.out / ('tinkerglass-%s-%s-%s.zip' % (meta['version'], target, a.tag))
+                tag = a.tag or pin['TAG']
+                dst = a.out / ('tinkerglass-%s-%s-%s.zip' % (meta['version'], target, tag))
+                sha = hashlib.sha256(zips[0].read_bytes()).hexdigest()
+                if target == PIN_TARGET and not a.new_pin:
+                    check_pin(dst.name, sha, pin)
                 shutil.copyfile(zips[0], dst)
-                print('%s  %s  (%d bytes, %d files, %d bytes unpacked)' % (
-                    hashlib.sha256(dst.read_bytes()).hexdigest(), dst.name, dst.stat().st_size, files, size))
+                print('%s  %s  (%d bytes, %d files, %d bytes unpacked)' % (sha, dst.name, dst.stat().st_size, files, size))
+                if target == PIN_TARGET and a.new_pin:
+                    print('\n'.join("%s = '%s'" % kv for kv in (
+                        ('VERSION', meta['version']), ('TAG', tag), ('ZIP', dst.name), ('SHA256', sha),
+                        ('MOD_COMMIT', mod_commit(mod_dir) or pin['MOD_COMMIT']), ('MOD_TREE_SHA256', tree_sha(mod_dir)))))
     except (Stop, OSError) as e:
         print('STOPPED: %s' % e, file=sys.stderr)
         return 1
