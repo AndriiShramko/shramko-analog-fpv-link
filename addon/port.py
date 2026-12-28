@@ -323,7 +323,7 @@ def borrow(tree, patches, say, had=None):
         if before == {f: (tree / f).read_bytes() if (tree / f).is_file() else None for f in head["files"]}:
             bad.append("borrowed/%s: git said it fits, but no file changed" % p.name)
             continue
-        say("borrowed/%s: %s, by %s, %s" % (p.name, head["Shramko-Commit"][:12], head["From"].split(" <")[0], head["Shramko-Licence"]))
+        say("borrowed/%s: %s, by %s, commit %s, %s" % (p.name, re.sub(r"^\[PATCH[^\]]*\] ", "", head["Subject"]), head["From"].split(" <")[0], head["Shramko-Commit"][:12], head["Shramko-Licence"]))
         done.append({"file": p.name, "source": head["Shramko-Source"], "commit": head["Shramko-Commit"], "licence": head["Shramko-Licence"]})
     if bad:
         raise Stop(*bad)
