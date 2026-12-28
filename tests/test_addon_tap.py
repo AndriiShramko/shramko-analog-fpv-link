@@ -34,6 +34,7 @@ port, skip, Temp = base.port, base.skip, base.Temp
 
 NOT_HERE = ("view/screen.c", "view/load.c", "view/gfsk.c")      # they need the goggles: goggles_fake.c stands in
 SHOWN = 200                                                     # pictures that are compared, at least
+COPY = "    memcpy(V.f->y[V.lines], D.out_y[V.lines], n * FIELD_W);\n"     # view.c: the scaler gets new lines
 _made = {}
 
 
@@ -54,7 +55,7 @@ class Lab:
         for d in (self.tree, self.plain, self.sdk):
             d.mkdir()
         port.write_files(self.plain, files)
-        port.make(addon, files, self.tree, port.choose(addon, "menu,tap"), addon.pin["receiver"], base.quiet)
+        port.make(addon, files, self.tree, port.choose(addon, "menu,record,tap"), addon.pin["receiver"], base.quiet)
         port.make_sdk(addon, self.sdk, [], addon.pin["receiver"], True)
         for t in (self.tree, self.plain):
             shutil.copytree(base.ADDON / "test", t / "shramko_test")
@@ -69,10 +70,8 @@ class Lab:
             list(pool.map(lambda a: sh(tmp / "make_recording", *a), ((tmp / "ntsc", "ntsc", 5, 170, 200), (tmp / "pal", "pal", 4))))
 
     def obj(self, src, tree, defines=()):
-        """One object. Files that are the same in both trees are compiled once."""
-        text = (tree / src).read_bytes()
-        shared = src != "view/view.c" and "shramko" not in src and not defines and (self.plain / src).is_file() and text == (self.plain / src).read_bytes()
-        key = src if shared else (src, str(tree), text, tuple(defines))
+        """One object, compiled once for a tree."""
+        key = (src, str(tree), tuple(defines))
         if key not in self.objects:
             o = self.tmp / ("o%d.o" % len(self.objects))
             self.objects[key] = o
@@ -81,7 +80,7 @@ class Lab:
 
     def receiver(self, name, tree=None, edit=None, defines=()):
         """analog_view for this PC. edit: (file, old, new), a receiver broken on purpose."""
-        tree = tree or self.tree
+        tree = whole = tree or self.tree
         if edit:
             broken = self.tmp / ("tree-" + name)
             shutil.copytree(tree, broken)
@@ -92,7 +91,9 @@ class Lab:
             tree = broken
         src = [p.relative_to(tree).as_posix() for p in sorted((tree / "view").glob("*.c"))] + ["capture.c", "shramko_test/goggles_fake.c"]
         defines = tuple(defines) + ('SHRAMKO_TAP_NAME="%s"' % self.name,)
-        objects = [self.obj(s, tree, defines if "shramko_tap.c" in s else ()) for s in src if s not in NOT_HERE]
+        changed = {file for file, _, _ in edit or ()}
+        assert not any(f.endswith(".h") for f in changed), "a changed header: every object that includes it would have to be made again"
+        objects = [self.obj(s, tree if s in changed else whole, defines if "shramko_tap.c" in s else ()) for s in src if s not in NOT_HERE]
         sh("gcc", "-o", self.tmp / name, *objects, "-ldl", "-lm", "-lpthread")
         return self.tmp / name
 
@@ -239,7 +240,7 @@ def test_the_pictures_are_the_originals():
         assert "tap: off, %s; the video is not affected" % why in got[name][1], got[name][1]
     # the controls: one grey value changed in what the scaler gets is found; and a receiver that believes what stands in the
     # shared memory is brought down by the rubbish
-    bad = l.receiver("scribbles", edit=[("view/view.c", "        V.f->t_us = t_us;\n", "        V.f->t_us = t_us; V.f->y[100][300] ^= 128;\n")])
+    bad = l.receiver("scribbles", edit=[("view/view.c", COPY, COPY + "    if (V.lines <= 100 && lines > 100) V.f->y[100][300] ^= 128;\n")])
     assert pictures("scribbles", bad)[0][:SHOWN] != want[:SHOWN], "a changed picture went unnoticed"
     bad = l.receiver("believes", defines=writable, edit=[("view/shramko_tap.c", "sizeof(far_tap_head) + (size_t)i * SLOT_BYTES);\n    const uint64_t one", "sizeof(far_tap_head) + (size_t)i * ((far_tap_head *)(void *)T.m)->slot_bytes);\n    const uint64_t one")])
     run = Run(bad, seconds=3)
@@ -280,8 +281,7 @@ def test_the_lines_are_those_the_scaler_gets():
     """At the end of a field D.out_y still holds all of it: what the reader gets is what view.c copied into V.f->y line by
     line, byte for byte. (Not V.f->y as it is at the end: by then the scaler has mixed its lines with the last frame's.)"""
     l = lab()
-    copy = "    memcpy(V.f->y[V.lines], D.out_y[V.lines], n * FIELD_W);\n"
-    look = [("view/view.c", copy, copy + "    { void shramko_given(int, const uint8_t *, size_t); shramko_given(V.lines, D.out_y[V.lines], n * FIELD_W); }\n"),
+    look = [("view/view.c", COPY, COPY + "    { void shramko_given(int, const uint8_t *, size_t); shramko_given(V.lines, D.out_y[V.lines], n * FIELD_W); }\n"),
             ("view/view.c", "        V.f->t_us = t_us;\n", "        V.f->t_us = t_us;\n        { void shramko_whole(unsigned, const uint8_t *, int); shramko_whole(V.fields, V.f->y[0], V.f->h); }\n")]
     wrong = ("view/shramko_tap.c", "    memcpy(s + 1, out_y, (size_t)T.lines * SHRAMKO_TAP_WIDTH);\n", "    memcpy(s + 1, out_y, (size_t)T.lines * SHRAMKO_TAP_WIDTH);\n    ((uint8_t *)(s + 1))[200 * 640 + 7] ^= 1;\n")
     seen, bad = l.receiver("seen", edit=look), l.receiver("one_bit", edit=look + [wrong])
@@ -460,6 +460,33 @@ def test_the_menu_during_a_search():
     # BACK still ends the search at once, wherever one is
     seen, sent = menu(ours, "lub", "--entry-search")
     assert len(seen) == 2 and sent == menu(original, "b", "--entry-search")[1], (seen, sent)
+
+
+# ---- the recorder ------------------------------------------------------------------------------------------------------------------------
+
+def test_the_recorder_is_asked_again():
+    """A recording of ours that is not stopped when analog is left; and none of the person's own is ever stopped by it."""
+    l = lab()
+
+    def built(name, tree, edit=None):
+        if edit:
+            broken = l.tmp / ("tree-" + name)
+            shutil.copytree(tree, broken)
+            file, old, new = edit
+            text = (broken / file).read_text("utf-8")
+            assert text.count(old) == 1
+            (broken / file).write_text(text.replace(old, new), "utf-8")
+            tree = broken
+        sh("gcc", "-O1", "-g", "-std=gnu11", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-I", l.sdk, "-I", tree / "gen", "-I", tree, "-o", l.tmp / name,
+           tree / "shramko_test/record_test.c", tree / "movtime.c", "-lm", "-lpthread", "-ldl")
+        return l.tmp / name
+    ours = built("record_ours", l.tree)
+    assert "ok: 0 failures" in sh(ours)
+    # the controls: upstream asks once, and without the line in record_press() a recording of theirs would be stopped
+    assert sh(built("record_original", l.plain), "asked").split() == ["1"] and sh(ours, "asked").split() == ["4"]
+    bad = built("record_no_press", l.tree, ("record.c", "    SHRAMKO_STOP_PRESS();", "    "))
+    r = subprocess.run([str(bad)], stdout=subprocess.PIPE)
+    assert r.returncode == 1 and b"their recording goes on, although no round saw ours end" in r.stdout, r.stdout
 
 
 if __name__ == "__main__":

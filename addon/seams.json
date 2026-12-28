@@ -6,6 +6,11 @@
       "default": true,
       "about": "The channel menu stays usable while a search runs."
     },
+    "record": {
+      "define": "SHRAMKO_RECORD",
+      "default": true,
+      "about": "A recording of ours that DJI's recorder does not stop when analog is left is asked again, for 5 s."
+    },
     "tap": {
       "define": "SHRAMKO_TAP",
       "default": true,
@@ -29,6 +34,10 @@
     {
       "from": "src/shramko_menu.h",
       "to": "view/shramko_menu.h"
+    },
+    {
+      "from": "src/shramko_record.h",
+      "to": "view/shramko_record.h"
     },
     {
       "from": "src/shramko_tap.h",
@@ -176,6 +185,54 @@
       "anchor": "    while (!declined) {",
       "line": "        SHRAMKO_MENU_BACK(&v, &list);  /* shramko-addon: menu.back */",
       "why": "After a search upstream opens the results. Who moved in the meantime stays where they are, on the same channel."
+    },
+    {
+      "id": "record.include",
+      "feature": "record",
+      "file": "record.c",
+      "where": "before",
+      "anchor": "int record_press(int trigger, int long_press)",
+      "line": "#include \"view/shramko_record.h\"  /* shramko-addon: record.include */",
+      "uses": [
+        "record_runs",
+        "now_ns"
+      ],
+      "why": "Our code uses the recorder's state and helpers of this file, which are all defined by here, and the line below needs it."
+    },
+    {
+      "id": "record.press",
+      "feature": "record",
+      "file": "record.c",
+      "where": "before",
+      "anchor": "    if (!R.get || !stock_ui_analog()) return 0;",
+      "line": "    SHRAMKO_STOP_PRESS();  /* shramko-addon: record.press */",
+      "uses": [],
+      "why": "First of all, for DJI's presses in O4 too: whoever presses, or starts with the motors, decides about the recorder from now on."
+    },
+    {
+      "id": "record.answer",
+      "feature": "record",
+      "file": "record.c",
+      "where": "after",
+      "anchor": "        if (r == 0) F_SET(F.t1, now_ns(CLOCK_MONOTONIC));",
+      "line": "        SHRAMKO_STOP_ANSWER(r);  /* shramko-addon: record.answer */",
+      "uses": [
+        "R.stop"
+      ],
+      "why": "The recorder's answer to the only stop upstream asks for when analog is left; g_ours is 0 by now."
+    },
+    {
+      "id": "record.again",
+      "feature": "record",
+      "file": "record.c",
+      "where": "after",
+      "anchor": "        TG_LOG(H, TG_INFO, \"recording: stopped with analog: %d\", r);\n    }",
+      "line": "    SHRAMKO_STOP_AGAIN(analog);  /* shramko-addon: record.again */",
+      "uses": [
+        "analog",
+        "void *rm = manager();"
+      ],
+      "why": "Asks again in later rounds. Before the source calls, like the stop above and for the same reason: only they let an O4 recording begin."
     }
   ]
 }
