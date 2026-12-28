@@ -295,7 +295,7 @@ def test_borrowed_changes():
         newer = dict(pin["receiver"], commit=taken, tree=git(repo, "rev-parse", taken + "^{tree}"))
         (folder / "upstream.json").write_text(json.dumps(dict(pin, receiver=newer)))
         tree, said = ported(tmp, repo, folder)
-        assert any("has it already" in s for s in said) and (tree / "view/view.c").read_text().count("return grow(2);") == 1
+        assert any("has it already (its lines are there)" in s for s in said) and (tree / "view/view.c").read_text().count("return grow(2);") == 1
         # a version it does not fit
         git(repo, "checkout", "-q", "-B", "other", base)
         third = commit(repo, {"view/view.c": THEIRS["view/view.c"].replace("return grow(1);", "return grow(7);")})
@@ -307,6 +307,53 @@ def test_borrowed_changes():
                            ("b/view/view.c", "b/../view.c", "not written to disk")):
             path.write_bytes(text.replace(a, b).encode())
             stops(lambda: ported(tmp, repo, folder), word)
+
+
+def test_a_version_that_has_a_borrowed_change():
+    """Upstream takes a borrowed change over: the port notices and says that the file can be dropped, by the version's history
+    and, where it is there as another commit, by its text, also when a later borrowed change rewrote the same lines."""
+    with Temp() as tmp:
+        repo, folder = small(tmp)
+        addon = port.Addon(folder)
+        base = addon.pin["receiver"]["commit"]
+        two = THEIRS["view/view.c"].replace("return grow(1);", "return grow(2);")
+        first = commit(repo, {"view/view.c": two}, "view: grow by two")
+        second = commit(repo, {"view/view.c": two.replace("grow(2);", "grow(2) + grow(3);")}, "view: and by three")
+        for c in (first, second):
+            port.take("https://example.invalid/fork", c, "MIT", "", repo, addon, quiet)
+        tree, _ = ported(tmp, repo, folder)
+        assert "return grow(2) + grow(3);" in (tree / "view/view.c").read_text()
+
+        def port_to(where, with_history):
+            files, tree_sha = port.read_tree(repo, where)
+            tree = Path(tempfile.mkdtemp(prefix="tree-", dir=tmp))
+            said = []
+            had = (lambda older: port.has(repo, where, older)) if with_history else None
+            port.make(addon, files, tree, port.choose(addon, None), {"repo": "x", "commit": where, "tree": tree_sha}, said.append, had)
+            return (tree / "view/view.c").read_text(), json.loads((tree / port.RECEIPT).read_text()), "\n".join(said)
+        assert port.history("https://example.invalid/theirs", second, repo) == repo
+        for with_history, how in ((True, "its commit is in the history"), (False, "its lines are there")):
+            text, receipt, said = port_to(second, with_history)
+            assert text.count("grow(3)") == 1 and not receipt["borrowed"] and len(receipt["already_in_upstream"]) == 2
+            assert said.count("this version has it already (%s), left out. The file can be dropped" % how) == 2, said
+            text, receipt, said = port_to(first, with_history)          # only the first: the second still goes in
+            assert "return grow(2) + grow(3);" in text and len(receipt["borrowed"]) == len(receipt["already_in_upstream"]) == 1, said
+        # in the history, and the lines were changed since: only the history knows. The control: without it the port stops
+        later = commit(repo, {"view/view.c": two.replace("return grow(2);", "return grow(9);")}, "view: grow by nine")
+        text, _, said = port_to(later, True)
+        assert "return grow(9);" in text and said.count("its commit is in the history") == 2
+        stops(lambda: port_to(later, False), "does not fit")
+        # the version we came from has none of them
+        _, receipt, _ = port_to(base, True)
+        assert len(receipt["borrowed"]) == 2 and not receipt["already_in_upstream"]
+
+
+def test_a_borrowed_change_of_the_contract_changes_both_files():
+    addon, files, _ = pinned()
+    contract = files["contract.json"][1].decode("utf-8")
+    assert contract.count('"min_frames": 150') == 1
+    broken = dict(files, **{"contract.json": ("100644", contract.replace('"min_frames": 150', '"min_frames": 151').encode())})
+    stops(lambda: port.set_platform(broken, "zv902"), "touched only one of contract.json")
 
 
 def test_what_changed_around_our_places_is_told():
@@ -345,11 +392,20 @@ def test_pinned_receiver_takes_our_add_on():
         for i, on in enumerate(("none", "all", None)):
             tree = tmp / str(i)
             tree.mkdir()
-            port.make(addon, files, tree, port.choose(addon, on), addon.pin["receiver"], quiet)
+            port.make(addon, files, tree, port.choose(addon, on), addon.pin["receiver"], quiet, patches=[])
         for name, (_, data) in files.items():
             text = (tree / name).read_bytes()
             ours = b"".join(l for l in text.splitlines(True) if b"/* shramko-addon: " not in l)
-            assert addon.patches() or ours == data, "%s: more than our marked lines changed" % name
+            assert ours == data, "%s: more than our marked lines changed" % name
+        # and with the borrowed changes only files that they name change besides
+        for p in (tmp / "borrowed", tmp / "bare"):
+            p.mkdir()
+        port.make(addon, files, tmp / "borrowed", [], addon.pin["receiver"], quiet)
+        port.write_files(tmp / "bare", files)
+        port.borrow(tmp / "bare", addon.patches(), quiet)
+        for p in (q for q in (tmp / "bare").rglob("*") if q.is_file()):
+            ours = b"".join(l for l in (tmp / "borrowed" / p.relative_to(tmp / "bare")).read_bytes().splitlines(True) if b"/* shramko-addon: " not in l)
+            assert ours == p.read_bytes(), "%s: more than our marked lines and the borrowed changes" % p.name
 
 
 def test_every_place_of_ours_is_guarded():
@@ -391,43 +447,46 @@ def tools():
     return t
 
 
-def make_tree(tmp, name, on, platform="zv902"):
+def make_tree(tmp, name, on, platform="zv902", patches=None):
+    """on: the features, None for a tree without the add-on. patches: [] for one without the borrowed changes too."""
     addon, files, _ = pinned()
-    files = dict(files)
-    if platform != "zv902":
-        port.set_platform(files, platform)
     tree, sdk = tmp / name / "mod", tmp / name / "sdk"
     for d in (tree, sdk):
         d.mkdir(parents=True)
     if on is None:
         port.write_files(tree, files)
+        port.borrow(tree, addon.patches() if patches is None else patches, quiet)
     else:
-        port.make(addon, files, tree, port.choose(addon, on), addon.pin["receiver"], quiet)
+        port.make(addon, files, tree, port.choose(addon, on), addon.pin["receiver"], quiet, patches=patches, platform=platform)
     port.make_sdk(addon, sdk, port.choose(addon, on) if on is not None else [], addon.pin["receiver"], on is None)
     return tree, sdk
 
 
 def test_off_means_original():
-    """Without our features every program and every object is the same, byte for byte. The control: with them it is not."""
+    """Without our features every program and every object is the same, byte for byte: as upstream's own files give, and with
+    the borrowed changes as those files with only these changes. The control: with our features it is not."""
     t = tools()
     with Temp() as tmp:
         got = {}
-        for name, on in (("pristine", None), ("off", "none"), ("on", "menu,tap")):
-            tree, sdk = make_tree(tmp, name, on)
-            got[name] = build.build(tree, sdk, tmp / name / "out", t)
-        own = {"obj/analog_view/view__shramko_tap.o"}
-        assert set(got["off"]) - set(got["pristine"]) == own
-        differ = [n for n in got["pristine"] if got["off"][n] != got["pristine"][n]]
-        assert not differ, "without our features these differ from the original: %s" % differ
-        assert {"analog_view", "radio_hook.bin", "cp_hook.bin", "obj/channels/channels.o"} <= set(got["pristine"])
-        differ = {n for n in got["pristine"] if got["on"][n] != got["pristine"][n]}
-        assert differ == {"analog_view", "obj/analog_view/view__view.o", "obj/channels/channels.o"}, "with menu and tap: %s" % sorted(differ)
+        for name, on, patches in (("original", None, []), ("off", "none", []), ("borrowed", None, None), ("borrowed, off", "none", None), ("on", "menu,record,tap", None)):
+            folder = name.replace(", ", "-")
+            tree, sdk = make_tree(tmp, folder, on, patches=patches)
+            got[name] = build.build(tree, sdk, tmp / folder / "out", t)
+        for off, bare in (("off", "original"), ("borrowed, off", "borrowed")):
+            assert set(got[off]) - set(got[bare]) == {"obj/analog_view/view__shramko_tap.o"}
+            differ = [n for n in got[bare] if got[off][n] != got[bare][n]]
+            assert not differ, "without our features these differ from %s: %s" % (bare, differ)
+        assert {"analog_view", "radio_hook.bin", "cp_hook.bin", "obj/channels/channels.o", "obj/preload/record.o"} <= set(got["original"])
+        differ = {n for n in got["borrowed"] if got["on"][n] != got["borrowed"][n]}
+        assert differ == {"analog_view", "obj/analog_view/view__view.o", "obj/channels/channels.o", "obj/preload/record.o"}, "with our features: %s" % sorted(differ)
+        told = {n for n in got["original"] if got["borrowed"][n] != got["original"][n]}
+        print("the borrowed changes give other bytes in: %s" % (", ".join(sorted(told)) or "nothing"))
 
 
 def test_all_features_and_the_other_model_compile():
     t = tools()
     with Temp() as tmp:
-        for name, on, platform in (("all", "all", "zv902"), ("n3", "menu,tap", "zv300")):
+        for name, on, platform in (("all", "all", "zv902"), ("n3", "menu,record,tap", "zv300")):
             tree, sdk = make_tree(tmp, name, on, platform)
             build.build(tree, sdk, tmp / name / "out", t)
 

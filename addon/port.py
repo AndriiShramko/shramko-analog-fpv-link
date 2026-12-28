@@ -265,34 +265,69 @@ def patch_head(path):
     return dict(got, files=files)
 
 
-def borrow(tree, patches, say):
-    """git apply without any fuzz. A change the upstream has by now is left out, and said."""
-    done, bad = [], []
-    env = {"GIT_CEILING_DIRECTORIES": str(tree.parent), "GIT_DIR": os.devnull}
-    env.pop("GIT_DIR")                      # `git apply` works outside a repository; the ceiling keeps it out of one around us
-    for p in patches:
-        head = patch_head(p)
+def history(repo, commit, clone=None):
+    """A git store with every commit before this one, without their files. None: it cannot be had now."""
+    if clone:
+        return Path(clone) if out("rev-parse", "--is-shallow-repository", cwd=clone) == "false" else None
+    store = cache_dir() / (hashlib.sha256(repo.encode()).hexdigest()[:16] + ".history.git")
+    if not (store / "HEAD").exists():
+        store.mkdir(parents=True, exist_ok=True)
+        git("init", "-q", "--bare", ".", cwd=store)
+    if not have(store, commit) and git("fetch", "-q", "--filter=tree:0", "--no-tags", repo, commit, cwd=store, check=False).returncode:
+        return None
+    return store
 
-        def run(*more):
-            return git("apply", "--whitespace=nowarn", *more, str(p.resolve()), cwd=tree, check=False, env=env)
+
+def has(store, commit, older):
+    """Is `older` part of the history of `commit`?"""
+    return git("merge-base", "--is-ancestor", older, commit, cwd=store, check=False, env={"GIT_NO_LAZY_FETCH": "1"}).returncode == 0
+
+
+def apply(tree, patch, *how):
+    # `git apply` works outside a repository: the ceiling keeps it out of one around us
+    return git("apply", "--whitespace=nowarn", *how, str(patch.resolve()), cwd=tree, check=False, env={"GIT_CEILING_DIRECTORIES": str(tree.parent)})
+
+
+def already(tree, heads, had):
+    """{file name: how we know} of the changes this version has by now: from its history, or, when it took one over as another
+    commit, from its text. The last change first and each one undone in a copy: a later one may have changed lines of an earlier."""
+    known = {p.name: "its commit is in the history" for p, h in heads if had and had(h["Shramko-Commit"])}
+    with tempfile.TemporaryDirectory(prefix="shramko-undo-") as d:
+        copy = Path(d) / "tree"
+        for f in {f for _, h in heads for f in h["files"]}:
+            if (tree / f).is_file():
+                (copy / f).parent.mkdir(parents=True, exist_ok=True)
+                (copy / f).write_bytes((tree / f).read_bytes())
+        copy.mkdir(exist_ok=True)
+        for p, _ in reversed(heads):
+            if apply(copy, p, "--reverse").returncode == 0:         # all of it or nothing
+                known.setdefault(p.name, "its lines are there")
+    return known
+
+
+def borrow(tree, patches, say, had=None):
+    """The borrowed changes, in order, without any fuzz. One that the version has by now is left out, and said.
+    Returns (what was put in, what was there already)."""
+    done, bad = [], []
+    heads = [(p, patch_head(p)) for p in patches]
+    known = already(tree, heads, had)
+    for p, head in heads:
+        if p.name in known:
+            say("borrowed/%s: this version has it already (%s), left out. The file can be dropped when the pin moves here." % (p.name, known[p.name]))
+            continue
         before = {f: (tree / f).read_bytes() if (tree / f).is_file() else None for f in head["files"]}
-        r = run("--check")
+        r = apply(tree, p)
         if r.returncode:
-            if run("--check", "--reverse").returncode == 0:
-                say("borrowed/%s: this version has it already, left out. Delete the file when the pin moves here." % p.name)
-                continue
             bad.append("borrowed/%s does not fit: %s" % (p.name, r.stderr.decode("utf-8", "replace").strip().replace("\n", " | ")[:300]))
             continue
-        run()
-        after = {f: (tree / f).read_bytes() if (tree / f).is_file() else None for f in head["files"]}
-        if after == before:
+        if before == {f: (tree / f).read_bytes() if (tree / f).is_file() else None for f in head["files"]}:
             bad.append("borrowed/%s: git said it fits, but no file changed" % p.name)
             continue
-        say("borrowed/%s: %s, %s, %s" % (p.name, head["Subject"], head["Shramko-Source"], head["Shramko-Licence"]))
+        say("borrowed/%s: %s, by %s, %s" % (p.name, head["Shramko-Commit"][:12], head["From"].split(" <")[0], head["Shramko-Licence"]))
         done.append({"file": p.name, "source": head["Shramko-Source"], "commit": head["Shramko-Commit"], "licence": head["Shramko-Licence"]})
     if bad:
         raise Stop(*bad)
-    return done
+    return done, sorted(known)
 
 
 # ---- our places in their files --------------------------------------------------------------------------------------------
@@ -483,7 +518,8 @@ def set_platform(files, platform):
     contract = json.loads(files["contract.json"][1].decode("utf-8"))
     shipped = files[path][1]
     if contract_header(contract, "zv902").split(b"\n")[1:] != shipped.split(b"\n")[1:]:
-        raise Stop("contract.json: our generator does not give the header upstream ships for zv902 any more (host/cli/src/gen.ts changed?)")
+        raise Stop("contract.json: our generator does not give the header upstream ships for zv902 any more. Either their generator changed "
+                   "(host/cli/src/gen.ts), or a borrowed change touched only one of contract.json and gen/tg_analog_contract.h")
     head, _, rest = contract_header(contract, platform).partition(b"\n")
     files[path] = (files[path][0], shipped.split(b"\n")[0] + b"\n" + rest)
 
@@ -504,17 +540,22 @@ def choose(addon, wanted):
     return [f for f in addon.features if f in names]
 
 
-def make(addon, files, where, on, pin, say):
-    """The ported tree from pristine files, in an empty folder."""
+def make(addon, files, where, on, pin, say, had=None, patches=None, platform="zv902"):
+    """The ported tree from pristine files, in an empty folder. patches: None for all that are in borrowed/."""
     write_files(where, files)
-    borrowed = borrow(where, addon.patches(), say)
+    borrowed, known = borrow(where, addon.patches() if patches is None else patches, say, had)
+    both = ("contract.json", "gen/tg_analog_contract.h")
+    if (borrowed or platform != "zv902") and all(n in files for n in both):
+        now = read_back(where, {n: files[n] for n in both})     # after the borrowed changes: they may touch the contract
+        set_platform(now, platform)
+        write_files(where, now)
     seams = [s for s in addon.seams["seams"] if s.get("tree", "receiver") == "receiver"]
     sew(seams, where)
     add_own(addon, where, on, "TinkerGlass analog mod %s (%s)" % (pin.get("tag") or pin["commit"][:12], pin["commit"]), "receiver")
     say("%d seams, %d own files, features: %s" % (len(seams), sum(f.get("tree", "receiver") == "receiver" for f in addon.seams["files"]), ", ".join(on) or "none"))
     receipt = {"about": "TinkerGlass analog mod with the Shramko add-on, made by addon/port.py of shramko-analog-fpv-link",
                "upstream": {k: pin[k] for k in ("repo", "tag", "commit", "tree") if pin.get(k)},
-               "features": on, "borrowed": borrowed, "seams": [s["id"] for s in seams]}
+               "platform": platform, "features": on, "borrowed": borrowed, "already_in_upstream": known, "seams": [s["id"] for s in seams]}
     (where / RECEIPT).write_text(json.dumps(receipt, indent=2) + "\n", "utf-8", newline="\n")
 
 
@@ -578,6 +619,7 @@ def main(argv=None):
     how = ap.add_argument_group("how")
     how.add_argument("--pristine", action="store_true", help="the untouched receiver, no add-on")
     how.add_argument("--features", metavar="LIST", help="comma list, `all` or `none` (default: those marked default in seams.json)")
+    how.add_argument("--no-borrowed", action="store_true", help="without the changes in borrowed/ (with --features none: the original again)")
     how.add_argument("--platform", choices=("zv902", "zv300"), default="zv902", help="zv902 Goggles 3 (as upstream ships it), zv300 Goggles N3")
     how.add_argument("--sdk-out", metavar="DIR", help="also write the platform's headers, flat, for a build without the platform")
     how.add_argument("--ref", help="another tag, branch or full commit instead of the pin")
@@ -622,8 +664,9 @@ def main(argv=None):
             pin, files = addon.pin["receiver"], pristine(addon.pin["receiver"], a.clone)
         say("receiver: %s %s, commit %s, tree %s, %d files" % (pin["repo"], pin.get("tag", ""), pin["commit"], pin["tree"], len(files)))
         if a.platform != "zv902":
-            set_platform(files, a.platform)
             say("contract header written for %s" % a.platform)
+            if a.pristine:
+                set_platform(files, a.platform)
         dest = Path(a.out).resolve() if a.out else None
         made = Path(tempfile.mkdtemp(prefix=".shramko-port-", dir=dest.parent if dest and dest.parent.is_dir() else None))
         (made / "tree").mkdir()
@@ -632,7 +675,15 @@ def main(argv=None):
             if a.platform == "zv902" and tree_hash(read_back(made / "tree", files)) != pin["tree"]:
                 raise Stop("what was written is not the pristine tree")
         else:
-            make(addon, files, made / "tree", on, pin, say)
+            patches, had = [] if a.no_borrowed else addon.patches(), None
+            if patches:
+                store = history(pin["repo"], pin["commit"], a.clone)
+                if store:
+                    def had(older):
+                        return has(store, pin["commit"], older)
+                else:
+                    say("the history of this version cannot be had now: only its text says whether a borrowed change is in it")
+            make(addon, files, made / "tree", on, pin, say, had, patches, a.platform)
         if a.sdk_out or a.check or a.pin:
             (made / "sdk").mkdir()
             make_sdk(addon, made / "sdk", on, pin, a.pristine, a.sdk_from)

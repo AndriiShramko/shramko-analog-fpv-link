@@ -29,7 +29,8 @@ The rules it keeps:
 - **Nothing is guessed.** An anchor has to be there exactly once, as whole lines. If it is gone or there twice, the port
   stops, names the place and writes nothing.
 - **Off means original.** Every line we put into their files is a macro. Without our features the macros are empty, and the
-  programs are byte for byte the same as from untouched files. The test builds both and compares.
+  programs are byte for byte the same as from untouched files. The test builds both and compares, with the borrowed changes on
+  both sides and without them. `--features none --no-borrowed` gives the original.
 - **Their files are checked.** The tree hash of what was downloaded has to be the pinned one.
 - **One line per place.** If a change needs more than a line in their file, the code goes into `src/` and the line calls it.
 
@@ -38,6 +39,7 @@ Features (`--features tap,menu`, `all` or `none`; without the option those marke
 | Feature | What it does |
 |---|---|
 | `menu` | The channel menu stays usable during the ~13 s of a search. Upstream takes only BACK in that time. |
+| `record` | When analog is left and DJI's recorder refuses to stop our recording, it is asked again for 5 s. Upstream asks once, and the recording runs on into O4. |
 | `tap` | Another program on the goggles can read each decoded field from shared memory. `src/far_tap.h` is the whole contract. It is a copy: the reader (Shramko FPV AR) owns the format, and the port stops when our copy differs from the noted hash. |
 | `standalone` | `analog_view` without TinkerGlass on the goggles, as in release v0.4. Not for the mod. |
 
@@ -55,7 +57,8 @@ python -m pytest -q tests/test_addon.py         # compiles it, and compares "off
    belongs now, and change `anchor` in `seams.json`. If their code does what ours did, remove the seam and our file.
 4. Read every "upstream changed the code around it", even when the port says OK. The line can stand in the right place and
    mean something else.
-5. `borrowed/...: this version has it already`: delete that file.
+5. `borrowed/...: this version has it already`: delete that file. The port looks into the version's history, and into its text
+   for a change they took over as another commit.
 6. A new version of the headers is pinned by hand under `sdk` in `upstream.json`, when `sdk` in their `mod.json` asks for it.
 
 ## Take a change from another copy
@@ -67,8 +70,9 @@ python addon/port.py --check
 
 This writes `borrowed/NNNN-<subject>.patch`. Read it, check that the licence is really the one in that repository, and add
 the author to `CREDITS.md`. If the receiver lies in a subfolder there, add `--subdir mods/analog`. Licences that cannot be
-combined with ours (GPL-2.0-only, none at all) are refused. A patch has to fit exactly; if it does not, port the change by
-hand as a commit of our own and name the source in it.
+combined with ours (GPL-2.0-only, none at all) are refused. A patch has to fit exactly. If it does not, look first whether it
+builds on an earlier commit there, and take that one too: patches go in by their number. Only then adapt it: change the context,
+keep the author, and say what you changed in a line `Shramko-Adapted: ...` in the head of the file.
 
 A whole other copy can be tried too: `python addon/port.py --check --repo URL --ref BRANCH`.
 
