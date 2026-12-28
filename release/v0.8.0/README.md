@@ -30,8 +30,8 @@ does not use. If you want it on your N3, use tinkerglass' own web app and its in
 **New in v0.6.1 (Goggles 3):**
 - **Screen Cast / LiveView to a PC.** The tinkerglass bundle now carries the `network` and `screencast` mods as well
   as `analog`, so the goggles' own Screen Cast (and tinkerglass' LiveView) can send the screen to a PC. It is off
-  until you turn it on in the goggles' menu; with it on, the goggles switch to tinkerglass' USB mode at the next
-  power-on. Analog alone does not change the USB mode.
+  until you turn it on in the goggles' menu. Turning it on does not switch the USB mode: read "Screen Cast: who can see
+  your picture" below first.
 - **New tinkerglass base.** The bundle is built from source at upstream commit `90f9dfc`, which restores the RNDIS
   USB mode and the SD card (upstream #190) that Screen Cast needs. It is byte-reproducible; see
   `menu/goggles-mods/dist-tinkerglass/README.md`. A Permanent install that v0.5.4-v0.6.0 made is an earlier version
@@ -105,8 +105,14 @@ by Zuim with its analog mod by MacieGx, network mod by dmitrii-galantsev and scr
 Both modes set SELinux to permissive until the goggles are switched off; Permanent sets it again at every power-on it
 starts at, until `boot-off` or `remove`. Firmware 01.00.1400 has no menu mode: its Temporary mode is
 [v0.4.1](../v0.4/README.md), run from a PC. On any other firmware `try`, `install` and `boot-on` refuse and change
-nothing, while `status`, `end`, `remove` and `boot-off` still work: the way out never depends on the firmware. Going
-back to an older firmware for analog is not needed and not advised.
+nothing, while `status`, `end`, `remove` and `boot-off` are not refused on any firmware. Going back to an older firmware
+for analog is not needed and not advised.
+
+One limit of `remove` and `boot-off`: they need SELinux permissive. While Permanent runs it is. When Permanent does not run,
+for example after a DJI update, they have to find one address in the goggles' memory first. If they do not find exactly
+one, they stop and change nothing. The goggles stay usable: after a DJI update tinkerglass does not start, so you have
+DJI's own menu, and its files stay in `/vendor/tinkerglass` until a version of this package that knows the new firmware
+removes them. Tell us in issue #57.
 
 `install` runs only on clean goggles: it refuses when tinkerglass is already there (a `try`, an install, one you put
 there yourself) or when an earlier one left a folder or a start line; `end` or `remove` clears those first. The backup
@@ -121,7 +127,8 @@ of the two start files is refused when they already hold a tinkerglass start, an
   run `analog_cli.py`. `analog_menu.sh` (Git Bash, Mac, Linux) still works as in v0.5.0.
 - After a power-on the goggles have no adb. The script then runs the Shramko Goggles Link installer from your
   Downloads folder to turn on service mode until power-off (versions 1.6.6 to 1.7.0, checked by SHA-256; download:
-  <https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/>). While the Permanent mode runs, adb is there by itself.
+  <https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/>). This is so with Permanent too: it does not bring adb. Only
+  tinkerglass' USB mode (`usb-on`) has adb by itself.
 - An analog 5.8 GHz camera or drone to look at.
 
 ## Run it
@@ -166,19 +173,42 @@ whether the ANALOG choice is kept (`mode_kept`).
 
 Both need the Permanent mode; the Temporary one is ended with `end`.
 
+## Screen Cast: who can see your picture
+
+Screen Cast in the goggles' menu starts the picture stream. It does not switch the USB mode.
+
+- **Over the USB cable** it needs tinkerglass' USB mode. Only `usb-on` turns that on, and it opens more than the picture:
+  read the next section first.
+- **Over Wi-Fi** you switch on Network, then Screen Cast. The goggles then make a hotspot named `tinkerglass`. Its default
+  password is `tinkerglass`, and that is public. While both are on, anyone near you who joins it can watch your live
+  picture, with no other password. They can watch only.
+- **What you can do.** Leave Network off when you do not need it: it is off after an install and after every power-on. Or
+  set your own hotspot password, or `Join` with your home Wi-Fi (then everyone on that Wi-Fi can watch). The goggles have
+  no keyboard, so names and passwords are set in tinkerglass' web app, over its USB mode: `usb-on`, set it, `usb-off`.
+
 ## tinkerglass' USB mode and Shramko Goggles Link
 
-tinkerglass has its own USB mode for its web app and PC Display: when it is on, the Permanent mode's start at
+tinkerglass has its own USB mode for its web app and Screen Cast over the cable: when it is on, the Permanent mode's start at
 power-on switches the goggles' USB to tinkerglass' layout (bcdDevice 0x0542, its control interfaces next to ADB). In
-that layout any program on the PC can also write or delete files on the goggles and run commands there as root
+that layout any program on the PC can also write or delete files on the goggles and run any command there as root
 through tinkerglass' link, with no pairing, and Shramko Goggles Link stops on such goggles, so the two do
-not fight over one USB. **`install` leaves the mode off**: ANALOG stays in Select Aircraft and Goggles Link works with
-the goggles. `usb-on` turns it on from the next power-on, `usb-off` turns it off again; neither changes the USB of the
-current power-on. `status --json` reports it as `"tinkerglass_usb": {"now": ..., "at_power_on": ...}`.
+not fight over one USB. **Only `usb-on` turns the mode on.** `install` turns it off before anything starts, and takes
+itself back if it cannot; `boot-on` turns it off too, unless you chose it with `usb-on`, and says what the next power-on
+does. So ANALOG stays in Select Aircraft and Goggles Link works with the goggles. `usb-on` counts from the next power-on,
+`usb-off` turns it off again; neither changes the USB of the current power-on. `status --json` reports it as `"tinkerglass_usb": {"now": ..., "at_power_on": ...}`.
 
 With the Permanent mode installed, Shramko Goggles Link 1.7.0 takes SELinux and the goggles' screen program for its
 own when it starts its PC screen mode. After you use it, switch the goggles off and on: ANALOG then works fully again.
 Later Goggles Link versions pause tinkerglass first and resume it afterwards.
+
+## What the receiver changes while it runs
+
+Three things, all in the goggles' memory. Nothing of it is written to storage, and all of it is gone after a power-off:
+
+- **The panel's clock:** it is moved a little (at most 250 parts per million), so that the screen keeps step with the
+  camera.
+- **Memory:** it looks for its own radio buffers in the goggles' free memory. It only reads there.
+- **The recorder:** while it records, one instruction in DJI's running recorder is changed, so that every field is kept.
 
 ## Checked on real goggles
 
@@ -210,7 +240,9 @@ to the stock DJI menu by itself (tinkerglass `docs/safety.md`, its recovery ladd
 2. After 2 boots in a row that never became healthy, the start at power-on pauses by itself.
 3. In tinkerglass' code, tapping BACK again and again from power-on until about 25 s in makes that boot stock DJI
    only. This was not tried on goggles here.
-4. With the USB cable: `boot-off` or `remove`.
+4. With the USB cable: `boot-off` or `remove`. If `remove` says that the session did not stop, nothing was removed: run
+   `boot-off`, switch the goggles off and on, then `remove`.
+5. An `install` that was cut off (cable, power, a closed window): run `status`, then `remove`, then `install` again.
 
 Nothing is written to `/system`, the bootloader, the boot slot, raw partitions or the radio firmware, and the goggles
 are never rebooted by this script. Report what you saw:

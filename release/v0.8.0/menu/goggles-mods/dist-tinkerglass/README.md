@@ -2,10 +2,14 @@
 
 The tinkerglass bundle that "Analog in the goggles' own menu" installs on DJI Goggles 3 with firmware 01.00.1600. It
 carries three mods next to the core: **analog** 0.9.0 (ANALOG as one more aircraft in the stock Select Aircraft menu),
-**network** 0.3.0 and **screencast** 0.5.0 (Screen Cast / LiveView to a PC over tinkerglass' own USB mode).
+**network** 0.3.0 and **screencast** 0.5.0 (Screen Cast / LiveView to a PC).
 
-- **Bundle:** `tinkerglass-0.5.0-dev-0274146-zv902-shramko2.zip`, SHA-256
-  `713040ce6bc7d184a10679515cb8bcb389a4abbfb74eff5814c45da96263138b`, 763525 bytes (see `SHA256SUMS.txt`).
+Screen Cast does not switch the USB mode. Over the USB cable it needs tinkerglass' USB mode, which only `usb-on` turns on.
+With Network and Screen Cast both on, anyone who joins the goggles' hotspot sees the live picture, and its default password
+is public. What you can do about it: "Screen Cast: who can see your picture" in the README at the top of the package.
+
+- **Bundle:** the zip in this folder. Its name, its SHA-256 and the mod it is built from are in
+  `../../orchestrator/bundle_pin.py`, the one place that names them; `SHA256SUMS.txt` here has the same SHA-256.
 - **Platform:** <https://github.com/tinkerglass-org/tinkerglass/commit/0274146026e1a9c7ed356454fd2ff2709ceb27d8>
   (merge of #290; SDK 1.6.0).
 - **Analog mod:** <https://github.com/tinkerglass-org/tinkerglass-mod-analog>, tag v0.9.0, commit
@@ -25,14 +29,15 @@ commit. Its USB mode reports bcdDevice 0x0542 (0x0541 in v0.6.1 and v0.7.0) and 
 
     python -X utf8 release/build_bundle_v0.8.0.py --mod-dir <the mod at v0.9.0> --ndk <NDK r27b> --node <Node 24.24.0> --out <folder>
 
-The script (in the repository) checks out the platform commit in a new folder and builds with Android NDK r27b
+The script (in the repository) compares the mod and the finished zip with `bundle_pin.py` and writes nothing when one
+differs. It checks out the platform commit in a new folder and builds with Android NDK r27b
 (`27.1.12297006`), Node 24.24.0, pnpm 12.23.0 and `SOURCE_DATE_EPOCH=1797808452`, the time of the commit. Two builds in
 different folders gave the same bytes. Upstream makes one bundle per goggles model since SDK 1.5; the script also
 builds the one for Goggles N3 (`zv300`), which this package does not carry or install.
 
 ## Checks before anything is installed
 
-`menu/orchestrator/analog_menu.py` refuses any other zip (its `PINNED_SHA256` is the value above, in the code, never
+`menu/orchestrator/analog_menu.py` refuses any other zip (the SHA-256 is in the code, in `bundle_pin.py`, and is never
 read from this folder) and compares every file inside with `bundle.json`. The list of files it installs is the same,
 byte for byte, as upstream's own planner makes for this bundle.
 
