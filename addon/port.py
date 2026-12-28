@@ -258,11 +258,14 @@ def patch_head(path):
     files = sorted(set(re.findall(r"^\+\+\+ b/(.+?)\t?$", text, re.M)) | set(re.findall(r"^--- a/(.+?)\t?$", text, re.M)))
     if not files:
         bad.append("borrowed/%s: changes no file" % path.name)
+    modes = set(re.findall(r"^(?:new file mode|new mode|old mode|deleted file mode|index [0-9a-f]+\.\.[0-9a-f]+) (\d{6})$", text, re.M)) - {"100644", "100755"}
+    if modes:
+        bad.append("borrowed/%s: only plain files are taken, not mode %s" % (path.name, ", ".join(sorted(modes))))
     if bad:
         raise Stop(*bad)
     for f in files:
         safe(f)
-    return dict(got, files=files)
+    return dict(got, files=files, again=bool(re.search(r"^Shramko-Again: *\S", head, re.M)))
 
 
 def history(repo, commit, clone=None):
@@ -289,29 +292,42 @@ def apply(tree, patch, *how):
 
 
 def already(tree, heads, had):
-    """{file name: how we know} of the changes this version has by now: from its history, or, when it took one over as another
-    commit, from its text. The last change first and each one undone in a copy: a later one may have changed lines of an earlier."""
-    known = {p.name: "its commit is in the history" for p, h in heads if had and had(h["Shramko-Commit"])}
+    """({file name: how we know} of the changes this version has by now, [names of those it had and took back]).
+    From its history, or, when it took one over as another commit, from its text: the last change first and each one undone in a
+    copy, because a later one may have changed lines of an earlier. In the history, not in the text, and it still fits: taken back."""
+    past = {p.name for p, h in heads if had and had(h["Shramko-Commit"])}
+    known, back = {}, []
     with tempfile.TemporaryDirectory(prefix="shramko-undo-") as d:
-        copy = Path(d) / "tree"
-        for f in {f for _, h in heads for f in h["files"]}:
-            if (tree / f).is_file():
-                (copy / f).parent.mkdir(parents=True, exist_ok=True)
-                (copy / f).write_bytes((tree / f).read_bytes())
-        copy.mkdir(exist_ok=True)
+        undo, redo = Path(d) / "undo", Path(d) / "redo"
+        for copy in (undo, redo):
+            copy.mkdir()
+            for f in {f for _, h in heads for f in h["files"]}:
+                if (tree / f).is_file():
+                    (copy / f).parent.mkdir(parents=True, exist_ok=True)
+                    (copy / f).write_bytes((tree / f).read_bytes())
         for p, _ in reversed(heads):
-            if apply(copy, p, "--reverse").returncode == 0:         # all of it or nothing
-                known.setdefault(p.name, "its lines are there")
-    return known
+            if apply(undo, p, "--reverse").returncode == 0:         # all of it or nothing
+                known[p.name] = "its commit is in the history" if p.name in past else "its lines are there"
+        for p, h in heads:
+            if p.name in past and p.name not in known:
+                if apply(redo, p).returncode:
+                    known[p.name] = "its commit is in the history, its lines were changed since"
+                elif not h["again"]:
+                    back.append(p.name)
+    return known, back
 
 
 def borrow(tree, patches, say, had=None):
     """The borrowed changes, in order, without any fuzz. One that the version has by now is left out, and said.
     Returns (what was put in, what was there already)."""
-    done, bad = [], []
+    done = []
     heads = [(p, patch_head(p)) for p in patches]
-    known = already(tree, heads, had)
+    known, back = already(tree, heads, had)
+    bad = ["borrowed/%s: its commit is in the history of this version, but its lines are not in the files and it would still fit: taken back there? "
+           "Read what they did after it. Then delete the file, or keep it with a line `Shramko-Again: <why>` in its head" % n for n in back]
     for p, head in heads:
+        if p.name in back:
+            continue
         if p.name in known:
             say("borrowed/%s: this version has it already (%s), left out. The file can be dropped when the pin moves here." % (p.name, known[p.name]))
             continue
@@ -482,6 +498,24 @@ def add_own(addon, tree, on, base, part):
             raise Stop(*bad)
 
 
+def tell(addon, tree, on):
+    """The mod's own description says what a feature opens to others: its `capability`, as one more line at the end of the
+    list in mod.json. Without such a feature the file stays as it is."""
+    lines = [addon.features[f]["capability"] for f in on if addon.features[f].get("capability")]
+    if not lines:
+        return
+    path = tree / "mod.json"
+    text = path.read_bytes().decode("utf-8")
+    man = json.loads(text)
+    last = json.dumps(man["capabilities"][-1], ensure_ascii=False) if man.get("capabilities") else ""
+    if not last or text.count(last + "\n  ]") != 1:
+        raise Stop("mod.json: the end of its list of capabilities is not where it was, so the line about %s has no place" % ", ".join(on))
+    path.write_bytes(text.replace(last + "\n  ]", ",\n    ".join([last] + [json.dumps(l, ensure_ascii=False) for l in lines]) + "\n  ]").encode("utf-8"))
+    man["capabilities"] += lines
+    if json.loads(path.read_text("utf-8")) != man:
+        raise Stop("mod.json: more than its list of capabilities would change")
+
+
 # ---- the contract header of another platform -----------------------------------------------------------------------------------
 
 def contract_header(contract, platform, ident="analog"):
@@ -552,6 +586,7 @@ def make(addon, files, where, on, pin, say, had=None, patches=None, platform="zv
     seams = [s for s in addon.seams["seams"] if s.get("tree", "receiver") == "receiver"]
     sew(seams, where)
     add_own(addon, where, on, "TinkerGlass analog mod %s (%s)" % (pin.get("tag") or pin["commit"][:12], pin["commit"]), "receiver")
+    tell(addon, where, on)
     say("%d seams, %d own files, features: %s" % (len(seams), sum(f.get("tree", "receiver") == "receiver" for f in addon.seams["files"]), ", ".join(on) or "none"))
     receipt = {"about": "TinkerGlass analog mod with the Shramko add-on, made by addon/port.py of shramko-analog-fpv-link",
                "upstream": {k: pin[k] for k in ("repo", "tag", "commit", "tree") if pin.get(k)},
@@ -559,18 +594,31 @@ def make(addon, files, where, on, pin, say, had=None, patches=None, platform="zv
     (where / RECEIPT).write_text(json.dumps(receipt, indent=2) + "\n", "utf-8", newline="\n")
 
 
+def sdk_too_old(files, pin):
+    """One sentence when this version of the receiver asks for newer headers than the pinned ones, else None."""
+    want = str(json.loads(files["mod.json"][1].decode("utf-8")).get("sdk", ""))
+    number = re.search(r"(\d+)\.(\d+)\.(\d+)", want)
+    if number and tuple(map(int, number.groups())) > tuple(map(int, pin["version"].split("."))):
+        return ("its mod.json asks for SDK %s, and upstream.json pins the headers of %s: pin newer ones, README.md says how "
+                "(\"Take a new TinkerGlass version\", 6)" % (want, pin["version"]))
+    return None
+
+
 def make_sdk(addon, where, on, pin, plain, clone=None):
     write_files(where, sdk_files(addon.pin["sdk"], clone))
     if not plain:
         sew([s for s in addon.seams["seams"] if s.get("tree") == "sdk"], where)
         add_own(addon, where, on, "", "sdk")
+    (where / RECEIPT).write_text(json.dumps({"about": "headers of TinkerGlass, written by addon/port.py of shramko-analog-fpv-link",
+                                             "sdk": {k: addon.pin["sdk"][k] for k in ("repo", "version", "commit") if addon.pin["sdk"].get(k)}}, indent=2) + "\n", "utf-8", newline="\n")
 
 
 def swap_in(made, dest, force):
     if dest.exists() and any(dest.iterdir()):
-        ours = (dest / "mod.json").is_file() or (dest / "tg_contract.h").is_file()
-        if not force or not ours or (dest / ".git").exists():
-            raise Stop("%s is not empty%s" % (dest, "" if force else " (--force replaces a tree this tool wrote)"), code=2)
+        ours = (dest / RECEIPT).is_file() and not (dest / RECEIPT).is_symlink() and not (dest / ".git").exists()
+        if not force or not ours:
+            raise Stop("%s is not empty%s" % (dest, " (--force replaces a folder in which this tool left its %s)" % RECEIPT if not force else
+                                              ", and it is not replaced: there is no %s of this tool in it, or it is a git folder. An untouched tree has none; delete it yourself" % RECEIPT), code=2)
         shutil.rmtree(dest)
     elif dest.exists():
         dest.rmdir()
@@ -628,7 +676,7 @@ def main(argv=None):
     how.add_argument("--from", dest="clone", metavar="CLONE", help="read a local clone instead of the network; the hashes are checked all the same")
     how.add_argument("--sdk-from", metavar="CLONE", help="the same for the platform's headers")
     how.add_argument("--licence", help="with --take: the SPDX name of the source's licence")
-    how.add_argument("--force", action="store_true", help="replace what an earlier run wrote")
+    how.add_argument("--force", action="store_true", help="replace what an earlier run wrote (it left " + RECEIPT + " there)")
     how.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
     if sum(map(bool, (a.out, a.check, a.pin, a.take))) != 1:
@@ -667,6 +715,9 @@ def main(argv=None):
             say("contract header written for %s" % a.platform)
             if a.pristine:
                 set_platform(files, a.platform)
+        old_sdk = sdk_too_old(files, addon.pin["sdk"])
+        if old_sdk:
+            print("WARNING: " + old_sdk, file=sys.stderr)       # with --quiet too
         dest = Path(a.out).resolve() if a.out else None
         made = Path(tempfile.mkdtemp(prefix=".shramko-port-", dir=dest.parent if dest and dest.parent.is_dir() else None))
         (made / "tree").mkdir()

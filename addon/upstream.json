@@ -8,9 +8,10 @@
   },
   "sdk": {
     "repo": "https://github.com/tinkerglass-org/tinkerglass",
-    "about": "SDK 1.5.0, the version the receiver's mod.json asks for (^1.5.0). Headers only, for building without the platform.",
-    "commit": "005a1ac6e55083cebb944cb948c9ed686b5b8647",
-    "tree": "ff10224c2b9226c7191cde862836654a8747b415",
+    "about": "The platform our package is built on. Its SDK serves the receiver, whose mod.json asks for ^1.5.0. Headers only, for building without the platform.",
+    "version": "1.6.0",
+    "commit": "0274146026e1a9c7ed356454fd2ff2709ceb27d8",
+    "tree": "26613a0d261e6ae2d30057913f0add9534a901dc",
     "headers": [
       "device/sdk/*.h",
       "device/lib/ui/*.h",

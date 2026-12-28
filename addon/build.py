@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -69,6 +70,9 @@ def build(tree, sdk, dest, tools, defines=(), only=None, jobs=4, extra_src=()):
     units = {n: u for n, u in spec.get("bins", {}).items() if only is None or n in only}
     if only is None and spec.get("preload"):
         units["preload"] = spec["preload"]
+    for name in [*units, *spec.get("images", {})]:      # they become files and folders in dest
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name == "obj":
+            raise BuildError("mod.json: %r is no name for a program" % name)
     dest.mkdir(parents=True, exist_ok=True)
     where = ["-ffile-prefix-map=%s=mod" % tree, "-ffile-prefix-map=%s=mod" % tree.as_posix(), "-ffile-prefix-map=%s=sdk" % sdk.as_posix()]
     inc = ["-I", sdk, "-I", tree / "gen"]

@@ -39,7 +39,7 @@ Features (`--features tap,menu`, `all` or `none`; without the option those marke
 | Feature | What it does |
 |---|---|
 | `menu` | The channel menu stays usable during the ~13 s of a search. Upstream takes only BACK in that time. |
-| `record` | When analog is left and DJI's recorder refuses to stop our recording, it is asked again for 5 s. Upstream asks once, and the recording runs on into O4. |
+| `record` | When analog is left and DJI's recorder refuses to stop our recording, it is asked again for 5 s, or until somebody presses. Upstream asks once, and the recording runs on into O4. |
 | `tap` | Another program on the goggles can read each decoded field from shared memory. `src/far_tap.h` is the whole contract. It is a copy: the reader (Shramko FPV AR) owns the format, and the port stops when our copy differs from the noted hash. |
 | `standalone` | `analog_view` without TinkerGlass on the goggles, as in release v0.4. Not for the mod. |
 
@@ -58,8 +58,17 @@ python -m pytest -q tests/test_addon.py         # compiles it, and compares "off
 4. Read every "upstream changed the code around it", even when the port says OK. The line can stand in the right place and
    mean something else.
 5. `borrowed/...: this version has it already`: delete that file. The port looks into the version's history, and into its text
-   for a change they took over as another commit.
-6. A new version of the headers is pinned by hand under `sdk` in `upstream.json`, when `sdk` in their `mod.json` asks for it.
+   for a change they took over as another commit. `STOP: ... taken back there?` means the commit is in their history, but the
+   change is gone from the files: read why they took it back. Delete the file, or keep it with a line `Shramko-Again: <why>`
+   in its head.
+6. `WARNING: its mod.json asks for SDK ...`: newer headers are pinned by hand, under `sdk` in `upstream.json`. This prints the
+   commit and the tree hash of a tag, a branch or a commit of the platform, and then its SDK version:
+
+   ```bash
+   git clone --filter=tree:0 --no-checkout https://github.com/tinkerglass-org/tinkerglass platform
+   git -C platform log -1 --format="commit %H%ntree   %T" <tag, origin/branch or commit>
+   git -C platform grep -h "define TG_SDK_VERSION" <the same> -- device/sdk/tg_contract.h
+   ```
 
 ## Take a change from another copy
 
@@ -74,7 +83,10 @@ combined with ours (GPL-2.0-only, none at all) are refused. A patch has to fit e
 builds on an earlier commit there, and take that one too: patches go in by their number. Only then adapt it: change the context,
 keep the author, and say what you changed in a line `Shramko-Adapted: ...` in the head of the file.
 
-A whole other copy can be tried too: `python addon/port.py --check --repo URL --ref BRANCH`.
+A whole other copy can be tried too: `python addon/port.py --check --repo URL --ref BRANCH`. Before you compile one, read its
+`mod.json`: the `cflags` in it go to your compiler as they are.
+
+`--force` writes over an earlier result. It replaces only a folder with our `shramko-addon.json` in it, so never one of yours.
 
 ## Add a change of our own
 
