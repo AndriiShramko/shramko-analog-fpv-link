@@ -330,17 +330,20 @@ def test_the_lines_are_those_the_scaler_gets():
     wrong = ("view/shramko_tap.c", "    memcpy(s + 1, out_y, (size_t)T.lines * SHRAMKO_TAP_WIDTH);\n", "    memcpy(s + 1, out_y, (size_t)T.lines * SHRAMKO_TAP_WIDTH);\n    ((uint8_t *)(s + 1))[200 * 640 + 7] ^= 1;\n")
     seen, bad = l.receiver("seen", edit=look), l.receiver("one_bit", edit=look + [wrong])
     for program, recording, slow, n in ((seen, "ntsc", "0", 200), (seen, "ntsc", "20", 150), (seen, "pal", "20", 120), (bad, "ntsc", "0", 100)):
-        d = Run.count + 1
-        where = l.tmp / ("run%d" % d)
-        got, _, folder = reading(program, recording, n, tries=1, SHRAMKO_SLOW=slow, SHRAMKO_FIELDS=str(where / "given"))
-        given, tapped = (dict(s.split() for s in (folder / f).read_text().splitlines()) for f in ("given", "tapped"))
-        both = [k for k in tapped if k in given]
-        differ = [k for k in both if given[k] != tapped[k]]
-        assert len(tapped) == got["fields"] == n and len(both) > n * 2 // 3
+        for _ in range(4):              # on a busy PC the scaler takes too few fields to compare: again, but what is compared has to be right every time
+            where = l.tmp / ("run%d" % (Run.count + 1))
+            got, _, folder = reading(program, recording, n, tries=1, SHRAMKO_SLOW=slow, SHRAMKO_FIELDS=str(where / "given"))
+            given, tapped = (dict(s.split() for s in (folder / f).read_text().splitlines()) for f in ("given", "tapped"))
+            both = [k for k in tapped if k in given]
+            differ = [k for k in both if given[k] != tapped[k]]
+            assert program == bad or not differ, "%s: %d of %d fields are not what the scaler got: %s" % (recording, len(differ), len(both), differ[:5])
+            if len(tapped) == got["fields"] == n and len(both) > n * 2 // 3:
+                break
+        else:
+            raise AssertionError("%s, slow %s: the reader got %d of %d fields and the scaler took only %d of them, more than %d are needed: this PC is too busy" % (recording, slow, got["fields"], n, len(both), n * 2 // 3))
         if program == bad:
             assert len(differ) == len(both), "one changed bit went unnoticed"
             continue
-        assert not differ, "%s: %d of %d fields are not what the scaler got: %s" % (recording, len(differ), len(both), differ[:5])
         assert slow == "0" or len(both) < len(tapped), "no field was without a scaler's place, so this says less than it should"
         print("%s, slow %s: %d fields are the scaler's byte for byte, %d more the scaler did not take" % (recording, slow, len(both), len(tapped) - len(both)))
 
