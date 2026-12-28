@@ -1,0 +1,42 @@
+===============================================================================
+MODIFIED VERSION
+Modified by Andrii Shramko on 2026-12-14. Built from source at tinkerglass commit
+90f9dfc94f486417ef50e165d5603a19f1b03ce4 (which contains upstream #190, the
+RNDIS/SD-card USB restore that Screen Cast needs). The one change: in the analog
+mod's channel list (mods/analog/channels.c) the joystick
+moves over the list while a search runs, OK shows "Searching: OK works when it
+ends", and after the search the selection stays on the same channel when the
+new list has it (or on the All channels row). The change is
+tinkerglass-90f9dfc-shramko1-menu-search-nav.patch in this folder. The bundle
+carries the analog, network and screencast mods and the core. See README.md for
+the reproducible build (byte-identical twice). The notices below are upstream's,
+kept whole.
+===============================================================================
+
+tinkerglass — mod platform for DJI Goggles 3
+Copyright (c) 2026 Zuim
+
+tinkerglass is based on two AGPL-3.0 projects by grom-labs and keeps their notices:
+
+-------------------------------------------------------------------------------
+toolya — https://toolya.dev
+Copyright (c) 2026 grom-labs
+
+Additional terms under section 7(b) of the GNU Affero General Public License v3
+(they apply to toolya and to every work based on it):
+
+  You must preserve the attribution "toolya — https://toolya.dev" and this NOTICE file
+  in all copies and modified versions you distribute or make available over a network,
+  and in the Appropriate Legal Notices of the program (the `--version` output of the CLI
+  and the "about"/footer area of the web interface), if it displays them.
+-------------------------------------------------------------------------------
+natartos
+Copyright (c) 2026 grom-labs
+
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+-------------------------------------------------------------------------------
+
+Licensed under the GNU Affero General Public License v3.0 or later. See LICENSE.
+
+Not affiliated with, authorized, or endorsed by DJI. DJI, Goggles 3, and related
+product names are trademarks of SZ DJI Technology Co., Ltd.

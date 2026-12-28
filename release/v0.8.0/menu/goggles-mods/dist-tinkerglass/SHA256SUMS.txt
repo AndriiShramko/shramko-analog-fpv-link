@@ -1,0 +1,2 @@
+2835bee65aaefd9d156c448282d31ef7e1736f65df821dd9070e2970eca6e784 *tinkerglass-0.5.0-dev-90f9dfc-shramko1.zip
+9a0812e3199a1b701b899018e3569d348ae661549ae19c62c44381116b531493 *tinkerglass-90f9dfc-shramko1-menu-search-nav.patch
