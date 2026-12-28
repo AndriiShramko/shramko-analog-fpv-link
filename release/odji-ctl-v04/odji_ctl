@@ -1,0 +1,160 @@
+#!/bin/sh
+# odji_ctl — the goggles controller for the v0.4 (colour) analog release. Migration step 0: the scaffold and the
+# `boot` verb (the endorsed, rule-2-safe power-on entry), the kill switch and the state records. No radio code yet:
+# start/stop/scan/selftest are contract stubs that never touch the radio. SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Design: docs/tasks/goggles-controller-spec.md (branch task/goggles-controller), section 8.3 (the `boot` verb) and
+# section 12 (migration step 0). Rules from issue #76 honoured here: rule 2 (boot only checks state, never touches the
+# radio), rule 3 (the per-boot_id loop guard), rule 6 (a power cycle lands on DIGITAL_STOCK). The boot counter, the
+# once-per-boot .boot_id and the DISABLED file follow AnalG3N's One-Click Permanent Install.
+#
+# Run on the goggles as:  sh /data/local/tmp/odji/odji_ctl <verb>
+# On the host (tests) $ROOT points at a temporary folder, so ctl/ lives on the host:
+#   ODJI_ROOT=/tmp/odji ODJI_BOOT_ID_FILE=/tmp/bootid sh odji_ctl boot
+# POSIX sh only (mksh on the goggles); the host tests run it under dash/busybox ash and under bash.
+#
+# Verbs (the one contract every caller uses; see the spec section 3):
+#   boot     the power-on entry only: boot counter, kill switch, clears records of other boots. NEVER touches radio.
+#   enable   the inverse of the kill switch: removes DISABLED and resets boot_count.
+#   alive    the PC heartbeat for the dead-man watchdog: touches ctl/alive.
+#   status   prints the state record and the last verdict. Never changes state.
+#   start / stop / scan / selftest   step-0 stubs: they record the intent and report that the radio path is not wired
+#            yet (migration steps 2-7). They never send a radio command.
+
+ROOT="${ODJI_ROOT:-/data/local/tmp/odji}"
+CTL="$ROOT/ctl"
+
+# The current power-on's id. On the goggles this is the kernel's; the host tests point ODJI_BOOT_ID_FILE at a file so
+# they can simulate consecutive boots. (spec 8.3 step 1: /proc/sys/kernel/random/boot_id.)
+cur_boot_id() {
+    if [ -n "${ODJI_BOOT_ID_FILE:-}" ] && [ -r "${ODJI_BOOT_ID_FILE}" ]; then
+        cat "${ODJI_BOOT_ID_FILE}"
+    elif [ -r /proc/sys/kernel/random/boot_id ]; then
+        cat /proc/sys/kernel/random/boot_id
+    else
+        echo unknown-boot-id
+    fi
+}
+
+mkdir_ctl() {
+    mkdir -p "$CTL" 2>/dev/null || true
+}
+
+rd() { # rd <file> [default] — read one ctl record, or the default when it is absent
+    if [ -r "$CTL/$1" ]; then cat "$CTL/$1"; else echo "${2-}"; fi
+}
+
+# Charger boot mode: on the goggles this is a boot prop; step 0 has no radio/adb path wired, so the host test hook
+# ODJI_CHARGER=1 stands in for it. A charger boot skips the hook (spec 8.3 step 3).
+is_charger_boot() {
+    [ "${ODJI_CHARGER:-0}" = 1 ]
+}
+
+# Clear the records of other boots (spec 8.3 step 4): a record whose boot_id is not the current one is stale. The
+# state goes back to DIGITAL_STOCK; a stale touched / lock / stop.req is removed. No radio command is sent here.
+clear_stale_records() {
+    cur="$1"
+    # `touched` carries the boot_id of the boot that last touched the radio.
+    if [ -e "$CTL/touched" ]; then
+        tb="$(rd touched)"
+        if [ "$tb" != "$cur" ]; then
+            rm -f "$CTL/touched"
+        fi
+    fi
+    # The session lock and a pending stop request belong to one boot; a leftover from another boot is stale.
+    if [ -d "$CTL/lock" ]; then
+        lb="$(rd lock/boot_id)"
+        [ "$lb" != "$cur" ] && rm -rf "$CTL/lock"
+    fi
+    if [ -e "$CTL/stop.req" ]; then
+        sb="$(rd stop.req)"
+        [ "$sb" != "$cur" ] && rm -f "$CTL/stop.req"
+    fi
+    echo DIGITAL_STOCK > "$CTL/state"
+}
+
+# The `boot` verb — the only thing a power-on hook may call (spec 8.3). In this order, and it never touches the radio.
+verb_boot() {
+    mkdir_ctl
+    # 1. Once per boot: a record from this same boot_id does nothing.
+    cur="$(cur_boot_id)"
+    prev="$(rd .boot_id)"
+    if [ -n "$prev" ] && [ "$cur" = "$prev" ]; then
+        exit 0
+    fi
+    echo "$cur" > "$CTL/.boot_id"
+    # 2. Counter first: consecutive unclean boots. At 3 the kill switch trips and we stop (no time window).
+    cnt="$(rd boot_count 0)"
+    case "$cnt" in ''|*[!0-9]*) cnt=0 ;; esac
+    cnt=$((cnt + 1))
+    echo "$cnt" > "$CTL/boot_count"
+    if [ "$cnt" -ge 3 ]; then
+        echo "$cur" > "$CTL/DISABLED"
+        exit 0
+    fi
+    # 3. The kill switch, or a charger boot: stay out.
+    if [ -f "$CTL/DISABLED" ]; then
+        exit 0
+    fi
+    if is_charger_boot; then
+        exit 0
+    fi
+    # 4. Clear the records of other boots; this power-on starts from stock.
+    clear_stale_records "$cur"
+    # 5. The idle supervisor for the menu is a skeleton in step 0 (no radio, never analog); it is started here once it
+    #    exists. 6. The supervisor marks the boot clean (boot_count = 0) after a healthy run — also a later step, so in
+    #    step 0 the counter only comes back down through `enable`.
+    exit 0
+}
+
+# `enable` — the inverse of the kill switch (spec 3): removes DISABLED and resets boot_count.
+verb_enable() {
+    mkdir_ctl
+    rm -f "$CTL/DISABLED"
+    echo 0 > "$CTL/boot_count"
+    exit 0
+}
+
+# `alive` — the PC heartbeat for the dead-man watchdog: touches ctl/alive (spec 3). No state change otherwise.
+verb_alive() {
+    mkdir_ctl
+    date '+%s' > "$CTL/alive" 2>/dev/null || echo 1 > "$CTL/alive"
+    exit 0
+}
+
+# `status` — print the state record and the last verdict; never changes state (spec 3).
+verb_status() {
+    mkdir_ctl
+    echo "state=$(rd state DIGITAL_STOCK)"
+    echo "boot_count=$(rd boot_count 0)"
+    echo "boot_id=$(rd .boot_id)"
+    if [ -f "$CTL/DISABLED" ]; then echo "kill_switch=DISABLED"; else echo "kill_switch=off"; fi
+    echo "verdict=$(rd verdict NONE)"
+    exit 0
+}
+
+# The step-0 stubs: they acknowledge the verb and report that the radio path is not wired yet. They never send a radio
+# command, so they are safe on an untouched pair of goggles (rule 6: a power cycle lands on stock).
+verb_stub() {
+    mkdir_ctl
+    echo "odji_ctl $1: step 0 scaffold — the radio path is not wired yet (migration steps 2-7); nothing was touched."
+    exit 0
+}
+
+verb="${1:-}"; shift 2>/dev/null || true
+case "$verb" in
+    boot)     verb_boot ;;
+    enable)   verb_enable ;;
+    alive)    verb_alive ;;
+    status)   verb_status ;;
+    start)    verb_stub start ;;
+    stop)     verb_stub stop ;;
+    scan)     verb_stub scan ;;
+    selftest) verb_stub selftest ;;
+    ''|-h|--help|help)
+        sed -n '2,30p' "$0"
+        exit 64 ;;
+    *)
+        echo "odji_ctl: unknown verb '$verb' (see help)" >&2
+        exit 64 ;;
+esac
