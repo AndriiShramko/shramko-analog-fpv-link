@@ -19,7 +19,7 @@ fetched once and kept in `~/.cache/shramko-addon`.
 |---|---|
 | `upstream.json` | The version we build on: repository, tag, commit and the git tree hash. The same for the platform's headers. |
 | `borrowed/*.patch` | Changes from other copies of the receiver that TinkerGlass does not have yet. One file per change, with its author, source, commit and licence. |
-| `seams.json` | Every place where we touch a file of theirs: an anchor and one line of ours after or before it, with the reason. |
+| `seams.json` | Every place where we touch their code: an anchor and one line of ours after or before it, with the reason. And, as `capability`, what a feature opens to other programs: with `tap` one line about it goes into the list in their `mod.json`. |
 | `src/` | Our code, in files of its own. |
 | `port.py` | Puts the four together, in this order, and checks. |
 | `build.py` | Compiles the result for the goggles without the TinkerGlass platform. |
@@ -28,7 +28,7 @@ The rules it keeps:
 
 - **Nothing is guessed.** An anchor has to be there exactly once, as whole lines. If it is gone or there twice, the port
   stops, names the place and writes nothing.
-- **Off means original.** Every line we put into their files is a macro. Without our features the macros are empty, and the
+- **Off means original.** Every line we put into their code is a macro or includes one of our headers. Without our features the macros are empty, and the
   programs are byte for byte the same as from untouched files. The test builds both and compares, with the borrowed changes on
   both sides and without them. `--features none --no-borrowed` gives the original.
 - **Their files are checked.** The tree hash of what was downloaded has to be the pinned one.
@@ -57,10 +57,10 @@ python -m pytest -q tests/test_addon.py         # compiles it, and compares "off
    belongs now, and change `anchor` in `seams.json`. If their code does what ours did, remove the seam and our file.
 4. Read every "upstream changed the code around it", even when the port says OK. The line can stand in the right place and
    mean something else.
-5. `borrowed/...: this version has it already`: delete that file. The port looks into the version's history, and into its text
-   for a change they took over as another commit. `STOP: ... taken back there?` means the commit is in their history, but the
-   change is gone from the files: read why they took it back. Delete the file, or keep it with a line `Shramko-Again: <why>`
-   in its head.
+5. `borrowed/...: this version has it already`: its lines are in their files, delete ours. `STOP: ... taken back there` means the
+   commit is in their history, but its lines are not in the files as they were. The port does not guess whether the fix is
+   gone or only rewritten: read what they did after it. Then delete the file, or keep it, adapted when it no longer fits, with a
+   line `Shramko-Again: <why>` in its head.
 6. `WARNING: its mod.json asks for SDK ...`: newer headers are pinned by hand, under `sdk` in `upstream.json`. This prints the
    commit and the tree hash of a tag, a branch or a commit of the platform, and then its SDK version:
 
@@ -86,7 +86,8 @@ keep the author, and say what you changed in a line `Shramko-Adapted: ...` in th
 A whole other copy can be tried too: `python addon/port.py --check --repo URL --ref BRANCH`. Before you compile one, read its
 `mod.json`: the `cflags` in it go to your compiler as they are.
 
-`--force` writes over an earlier result. It replaces only a folder with our `shramko-addon.json` in it, so never one of yours.
+`--force` writes over an earlier result. It replaces only a folder with our `shramko-addon.json` in it, and all of that folder:
+what you changed in it is lost.
 
 ## Add a change of our own
 
