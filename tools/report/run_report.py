@@ -49,7 +49,7 @@ _HEADER_PATH_RE = re.compile(r"(start\s*->\s*)(.+?)(\s+\[DRY\])?$")
 # last separator, and then up to the next quote, bracket, comma, colon or drive letter.
 _IN_PATH = r"(?:(?![A-Za-z]:[\\/])[^\\/\t\r\n\"'`|:]|(?<=\w)'(?=\w))"
 _SPACED_USER_PATH_RE = re.compile(
-    r"(?:[A-Za-z]:[\\/]+|/(?:mnt/)?[A-Za-z]/|/)(?:Users|home)[\\/]+"
+    r"(?:[A-Za-z]:[\\/]+|/(?:mnt/)?[A-Za-z]/|[\\/])(?:Users|home)[\\/]+"
     rf"(?={_IN_PATH}*\\? )(?:{_IN_PATH}*[\\/]+)*(?:(?![;,()]){_IN_PATH})*",
     re.IGNORECASE,
 )
@@ -115,16 +115,19 @@ def sanitize_text(text: str, folder: Optional[Path] = None) -> str:
         ):
             out = out.replace(cand, "<redacted-path>")
 
+    # Numbers named by a word go before the paths: a path rule can take the word and leave the number.
+    # A number right before a path takes the drive letter with it; the first path rule also starts at \Users.
+    out = _ADB_S_RE.sub(r"\1<redacted-serial>", out)
+    out = _SERIAL_KV_RE.sub(r"\1\2<redacted-serial>", out)
+    out = _SERIAL_PHRASE_RE.sub(r"\1<redacted-serial>", out)
+
     out = _SPACED_USER_PATH_RE.sub("<redacted-path>", out)
     out = _WIN_DRIVE_PATH_RE.sub("<redacted-path>", out)
     out = _MSYS_USER_PATH_RE.sub("<redacted-path>", out)
     out = _UNIX_HOME_PATH_RE.sub("<redacted-path>", out)
     out = _TILDE_PATH_RE.sub("<redacted-path>", out)
 
-    out = _ADB_S_RE.sub(r"\1<redacted-serial>", out)
     out = _ADB_DEVICES_RE.sub(r"<redacted-serial>\2", out)
-    out = _SERIAL_KV_RE.sub(r"\1\2<redacted-serial>", out)
-    out = _SERIAL_PHRASE_RE.sub(r"\1<redacted-serial>", out)
     out = _MASKED_X_SERIAL_RE.sub("<redacted-serial>", out)
     out = _ALNUM_SERIAL_RE.sub("<redacted-serial>", out)
     out = _HEX_SERIAL_RE.sub("<redacted-serial>", out)

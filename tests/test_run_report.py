@@ -284,6 +284,20 @@ def test_words_after_a_path_without_spaces_stay(line: str, expected: str):
     assert run_report.sanitize_text(line) == expected
 
 
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        (r"open C:\Users\John Smith\log serial: ABC123", "open <redacted-path>: <redacted-serial>"),
+        (r"C:\Users\John Smith\log serial number = 'ABC123'", "<redacted-path>"),
+        (r'C:\Users\John Smith\log adb -s "AB12CD" shell', "<redacted-path>"),
+        (r"C:\Users\John\tools\adb -s AB12CD shell", "<redacted-path> -s <redacted-serial> shell"),
+        (r"serial: AB12CD:C:\Users\John Smith\log", "serial: <redacted-serial><redacted-path>"),
+    ],
+)
+def test_serial_after_a_user_path_stays_hidden(line: str, expected: str):
+    assert run_report.sanitize_text(line) == expected
+
+
 def test_cli_invocation_and_missing_folder(tmp_path: Path):
     run_dir = _write_run(
         tmp_path / "cli_run",
