@@ -55,6 +55,9 @@ READ_ONLY_PLAN = [
 # Read-only verbs the plan is allowed to start a command with. A guard, not the source of truth.
 ALLOWED_FIRST_TOKENS = {"getprop", "cat", "dmesg", "ls", "sha256sum", "echo"}
 
+# How a line begins when adb itself failed. On Windows adb puts its file name in front.
+ADB_FAILURE = re.compile(r"error:|(?i:adb(?:\.exe)?):")
+
 
 def _guard(cmd: str) -> None:
     first = cmd.strip().split()[0]
@@ -75,14 +78,17 @@ def run_adb(adb: str, serial: str, shell_cmd: str, timeout: int = 60) -> str:
         raise SystemExit("adb could not be started; no report was written.")
 
     # adb's own failure lines (e.g. "error: device offline", "adb: error: device
-    # unauthorized") are fatal: the device did not answer, so stop instead of writing
-    # a report that looks like a real result. A command the device itself refuses
-    # (e.g. "dmesg: klogctl: Permission denied") does not begin with these prefixes and
-    # is normal, so the run keeps going.
-    for line in ((res.stdout or "") + "\n" + (res.stderr or "")).splitlines():
+    # unauthorized", on Windows "adb.exe: device offline") are fatal: the device did not
+    # answer, so stop instead of writing a report that looks like a real result. A command
+    # the device itself refuses (e.g. "dmesg: klogctl: Permission denied") does not begin
+    # with these prefixes and is normal, so the run keeps going. adb writes these lines to
+    # stderr; stdout is what the goggles say, and a kernel log may hold any words.
+    for line in (res.stderr or "").splitlines():
         stripped = line.strip()
-        if stripped.startswith("error:") or stripped.startswith("adb:"):
-            raise SystemExit(f"{stripped}; no report was written.")
+        if ADB_FAILURE.match(stripped):
+            # adb may name the device by its serial number; people post this line.
+            reason = stripped.replace(serial, "<serial>")
+            raise SystemExit(f"{reason}; no report was written.")
 
     return (res.stdout or "") + (("\n[stderr]\n" + res.stderr) if res.stderr.strip() else "")
 

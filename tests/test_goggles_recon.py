@@ -116,6 +116,48 @@ def test_device_refused_command_is_normal_and_keeps_going():
     assert "Permission denied" in result
 
 
+def test_windows_adb_line_stops_and_names_reason():
+    # On Windows adb begins its own lines with its file name.
+    for line in ("adb.exe: device offline", "adb.exe: no devices/emulators found",
+                 "ADB.EXE: device unauthorized."):
+        with mock.patch.object(recon.subprocess, "run", return_value=_fake(stderr=line)):
+            with pytest.raises(SystemExit) as exc:
+                recon.run_adb("adb", "e3t_zv902", "dmesg")
+        assert line in str(exc.value)
+        assert "no report was written" in str(exc.value)
+
+
+def test_goggles_log_line_that_begins_like_an_adb_error_is_normal():
+    out = "sprd-dma: ready\nerror: -110 while reading the tuner\nadb: function bound\n"
+    with mock.patch.object(recon.subprocess, "run", return_value=_fake(stdout=out)):
+        assert recon.run_adb("adb", "e3t_zv902", "dmesg") == out
+
+
+def test_reason_does_not_show_the_serial_number():
+    with mock.patch.object(recon.subprocess, "run",
+                           return_value=_fake(stderr="error: device 'MADEUP123' not found")):
+        with pytest.raises(SystemExit) as exc:
+            recon.run_adb("adb", "MADEUP123", "dmesg")
+    assert "MADEUP123" not in str(exc.value)
+    assert "not found" in str(exc.value)
+
+
+def test_cable_loose_half_way_leaves_no_report(tmp_path, monkeypatch):
+    # Three good answers, then the cable comes loose: the whole program, with a made-up adb.
+    answers = [_fake("e3t_zv902\n"), _fake("text\n"), _fake("text\n")]
+
+    def run(argv, **kwargs):
+        return answers.pop(0) if answers else _fake(stderr="adb.exe: device offline\n")
+
+    monkeypatch.setattr(recon.subprocess, "run", run)
+    monkeypatch.setattr(recon.sys, "argv", ["goggles_recon.py", "--serial", "MADEUP123",
+                                            "--adb", "made-up-adb", "--out", str(tmp_path / "out")])
+    with pytest.raises(SystemExit) as exc:
+        recon.main()
+    assert "device offline" in str(exc.value)
+    assert not (tmp_path / "out" / "recon-report.json").exists()
+
+
 if __name__ == "__main__":
     test_words_containing_hint_substrings_do_not_count()
     test_real_iq_path_is_counted_and_note_names_it()
@@ -127,4 +169,7 @@ if __name__ == "__main__":
     test_no_answer_in_time_stops_no_report()
     test_adb_cannot_start_has_no_path()
     test_device_refused_command_is_normal_and_keeps_going()
+    test_windows_adb_line_stops_and_names_reason()
+    test_goggles_log_line_that_begins_like_an_adb_error_is_normal()
+    test_reason_does_not_show_the_serial_number()
     print("OK")
