@@ -113,6 +113,39 @@ def test_dead_section(tmp_path: Path):
     assert res.broken[0].link == "sub.md#non-existent"
 
 
+def test_wrong_letter_case_is_reported(tmp_path: Path):
+    _write_files(
+        tmp_path,
+        {
+            "README.md": (
+                "# Home\n\n"
+                "Wrong file case: [Guide](docs/Guide.md).\n"
+                "Wrong folder case: [Guide](Docs/guide.md).\n"
+                "Wrong self case: [self](Readme.md#home).\n"
+                "Good: [Guide](docs/guide.md#getting-started).\n"
+            ),
+            "docs/guide.md": (
+                "# Guide\n\n"
+                "## Getting Started\n\n"
+                "Good with parent: [root](../README.md#home).\n"
+            ),
+        },
+    )
+
+    res = check_links.check_repo(tmp_path)
+    reasons = {item.link: item.reason for item in res.broken}
+    assert len(res.broken) == 3
+    assert reasons["docs/Guide.md"] == (
+        "upper or lower case differs, the file is docs/guide.md"
+    )
+    assert reasons["Docs/guide.md"] == (
+        "upper or lower case differs, the file is docs/guide.md"
+    )
+    assert reasons["Readme.md#home"] == (
+        "upper or lower case differs, the file is README.md"
+    )
+
+
 def test_ignores_code_blocks_and_inline_code(tmp_path: Path):
     _write_files(
         tmp_path,

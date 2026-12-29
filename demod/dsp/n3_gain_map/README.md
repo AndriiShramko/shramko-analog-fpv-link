@@ -55,7 +55,7 @@ something else is left alone.
 It completes the N3 gain path (#73, mapped in #230): `n3_agc_step` (#231) is the loop that
 decides the index from the signal level; `n3_gain_map` is what makes that index real on the
 radio — the register codes, the request word and the template rewrite that survives L1C. This
-repo's existing gain counterpart is [`release/v0.2/rx_gain.py`](../../release/v0.2/rx_gain.py),
+repo's existing gain counterpart is [`release/v0.2/rx_gain.py`](../../../release/v0.2/rx_gain.py),
 which re-implements AnalG3N's receiver gain for the **Goggles 3** RF chips; that table does not
 transfer to the N3 (analog-n3 measured it: the G3 `g_g3_gain_r25` "~44 dB span" table does not
 apply, and the N3's CH1 gain register sits after the noise-setting stage), so there is no

@@ -337,6 +337,44 @@ def _line_starts(text: str) -> list[int]:
     return starts
 
 
+def _case_only_difference(root_resolved: Path, rel_target: Path) -> Optional[str]:
+    """Return the on-disk relative path when `rel_target` differs from the real names
+    in the folders only by letter case, else None.
+
+    Walks every path component against the actual directory entries
+    (case-insensitively) instead of asking the filesystem, so the answer is identical
+    on Windows, macOS and Linux — GitHub serves files case-sensitively, so a link whose
+    case does not match the real file is dead even where a local filesystem forgives it.
+    """
+    current = root_resolved
+    real_parts: list[str] = []
+    differed = False
+    for part in rel_target.parts:
+        if not current.is_dir():
+            return None
+        try:
+            names = {p.name: p for p in current.iterdir()}
+        except OSError:
+            return None
+        if part in names:
+            current = names[part]
+            real_parts.append(part)
+            continue
+        lowered = part.casefold()
+        for name, entry in names.items():
+            if name.casefold() == lowered:
+                current = entry
+                real_parts.append(name)
+                differed = True
+                break
+        else:
+            # No entry at all: leave the normal "does not exist" reporting alone.
+            return None
+    if not differed:
+        return None
+    return "/".join(real_parts)
+
+
 def check_repo(root: Path) -> CheckResult:
     root_resolved = root.resolve()
     md_files = list_markdown_files(root_resolved)
@@ -419,10 +457,22 @@ def check_repo(root: Path) -> CheckResult:
                 continue
 
             try:
-                target_resolved.relative_to(root_resolved)
+                rel_target_path = target_resolved.relative_to(root_resolved)
             except ValueError:
                 broken.append(
                     BrokenLink(rel_src, lineno, link, "path escapes repository root")
+                )
+                continue
+
+            case_diff = _case_only_difference(root_resolved, rel_target_path)
+            if case_diff is not None:
+                broken.append(
+                    BrokenLink(
+                        rel_src,
+                        lineno,
+                        link,
+                        f"upper or lower case differs, the file is {case_diff}",
+                    )
                 )
                 continue
 
