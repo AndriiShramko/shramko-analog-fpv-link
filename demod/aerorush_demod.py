@@ -21,9 +21,10 @@ Textbook NTSC-over-FM chain (quadrature discriminator, 3.579545 MHz chroma notch
 sync-tip line lock, back-porch black clamp). Decodes real FPV captures into a readable field (OSD,
 crosshair and scene legible).
 
-v0.1 scope / what is NOT done yet (see ROADMAP.md): colour, two-antenna diversity/MRC, weak-signal
-PLL lock, multi-snapshot field assembly, real-time + Android (NDK) port. v0.1 is one snapshot ->
-one partial field, monochrome.
+Status (see ROADMAP.md): FM/NTSC luma, sync recovery, colour (demodulate_color) and two-antenna
+diversity *selection* (demodulate_diversity*) are implemented and tested here. What is NOT done yet:
+true per-line MRC combining (the diversity here is selection-based), weak-signal PLL lock,
+multi-snapshot field assembly, and the real-time + Android (NDK) port.
 
 Dependencies: numpy.
 """
