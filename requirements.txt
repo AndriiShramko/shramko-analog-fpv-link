@@ -1,0 +1,7 @@
+# What the PC decoder and the tests need. PC only: nothing here goes to the goggles.
+#   python -m pip install -r requirements.txt
+# Python 3.11 or newer. These exact versions were run on Windows 10 with Python 3.11.9.
+numpy==2.4.6
+pytest==9.2.0
+# The C compiler (zig cc). It stays inside this Python environment. gcc or clang are not needed.
+ziglang==0.17.1
