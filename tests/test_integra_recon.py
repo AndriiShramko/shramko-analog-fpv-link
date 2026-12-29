@@ -234,9 +234,10 @@ def test_e3t_unit_id_is_masked_whatever_its_characters(unit):
     assert unit not in m.text(f"e3t-{unit}")
 
 
-def test_e3t_unit_id_is_found_without_the_punctuation_after_it():
+@pytest.mark.parametrize("product", ["DJI e3t-SYNTH-12-34, RNDIS", "e3t-SYNTH-12-34,RNDIS"])
+def test_e3t_unit_id_is_found_without_what_follows_it(product):
     m = ir.Masker()
-    m.add_embedded("DJI e3t-SYNTH-12-34, RNDIS")
+    m.add_embedded(product)
     assert m.text("unit SYNTH-12-34 on hub 1") == "unit <unit-id masked, 11 chars> on hub 1"
 
 

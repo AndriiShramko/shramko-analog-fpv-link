@@ -123,7 +123,7 @@ UNIT_ID_RE = re.compile(r"(?<![0-9A-Za-z])[0-9A-Za-z]{10,}(?![0-9A-Za-z])")
 
 # A real Integra reports its USB product as 'e3t-<unit id>'. Whatever follows 'e3t-' identifies one
 # unit and is masked, whatever it is made of (digits only, letters only, or mixed, also with hyphens;
-# any length), up to the last letter or digit before a space.
+# four or more characters, see Masker.add), up to the last letter or digit before a space.
 # Note: only the hyphen form 'e3t-' is a unit id; 'e3t_<model>' (e.g. e3t_zv902) is a model code the
 # identity gate must still read, so it is deliberately not matched here.
 E3T_UNIT_RE = re.compile(r"(?<![0-9A-Za-z])e3t-(\S*[0-9A-Za-z])", re.I)
@@ -192,6 +192,8 @@ class Masker:
         text = text or ""
         for tok in E3T_UNIT_RE.findall(text):
             self.add(tok, "unit-id")
+            # 'e3t-<unit id>,RNDIS': the id can also stand alone elsewhere, so mask it without the rest too.
+            self.add(re.split(r"[^0-9A-Za-z-]", tok)[0], "unit-id")
         for tok in UNIT_ID_RE.findall(text):
             if re.search(r"\d", tok) and re.search(r"[A-Za-z]", tok):
                 self.add(tok, "unit-id")
