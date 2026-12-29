@@ -356,10 +356,19 @@ use, and where it is here.
 **Read [SAFETY.md](SAFETY.md) (why this should not be able to brick your goggles, and what I cannot promise) and
 [DISCLAIMER.md](DISCLAIMER.md) (no warranty, your risk, not DJI) before you run anything.**
 
-Nothing in this repo changes the goggles' `/system`, `/vendor`, bootloader or radio firmware. What runs on the
-goggles today is volatile: the OpenDJI hook lives in the radio core's RAM, and our decoder runs as a process from
-`/data/local/tmp/odji/`. A power cycle returns the goggles to stock behaviour; the files in that folder stay until
-you delete them. The recon tool is read-only. Our rules allow other writes on the maintainer's own test goggles only
+Nothing we release changes the goggles' `/system`, bootloader or radio firmware. What else is written depends on the
+version:
+
+- **`analog_start.sh` (firmware 01.00.1400):** nothing in `/vendor`. The OpenDJI hook lives in the radio core's RAM, and
+  our decoder runs from `/data/local/tmp/odji/`. A power cycle returns the goggles to stock behaviour; the files in that
+  folder stay until you delete them.
+- **v0.5.0 and later (firmware 01.00.1600):** `install` is permanent. It writes `/vendor/tinkerglass`,
+  `/data/tinkerglass` and two small start files, which are backed up first, and analog starts at every power-on until
+  `boot-off` or `remove`. `try` keeps its program files in memory and nothing of it runs after power-off; the folders
+  `/vendor/tinkerglass` and `/data/tinkerglass` stay until `end` or `remove`.
+  The table is in the [v0.6.0 README](release/v0.6.0/README.md).
+
+The recon tool is read-only. Our rules allow other writes on the maintainer's own test goggles only
 ([whose goggles are these?](AGENTS.md#whose-goggles-are-these)), and only after an offline copy of the original, its
 SHA-256 and a restore command are in hand
 ([FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Follow [AGENTS.md](AGENTS.md) and
