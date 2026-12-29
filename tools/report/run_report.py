@@ -46,11 +46,14 @@ _STOP_BU_RE = re.compile(r"^STOP:\s*(.+)$")
 # Path and serial redaction patterns.
 _HEADER_PATH_RE = re.compile(r"(start\s*->\s*)(.+?)(\s+\[DRY\])?$")
 # A user folder with a space in its name: nothing marks where such a path ends, so hide the phrase up to its
-# last separator, and then up to the next quote, bracket, comma, colon or drive letter.
-_IN_PATH = r"(?:(?![A-Za-z]:[\\/])[^\\/\t\r\n\"'`|:]|(?<=\w)'(?=\w))"
+# last separator, and then up to the next quote, bracket, comma, colon or drive letter. What a colon joins to it
+# without a space goes too, as in the rules below, but not a second user folder: that one is a match of its own.
+_NO_DRIVE = r"(?![A-Za-z]:[\\/])"
+_USER_DIR = r"(?:[A-Za-z]:[\\/]+|/(?:mnt/)?[A-Za-z]/|[\\/])(?:Users|home)[\\/]+"
+_IN_PATH = rf"(?:{_NO_DRIVE}[^\\/\t\r\n\"'`|:]|(?<=\w)'(?=\w))"
 _SPACED_USER_PATH_RE = re.compile(
-    r"(?:[A-Za-z]:[\\/]+|/(?:mnt/)?[A-Za-z]/|[\\/])(?:Users|home)[\\/]+"
-    rf"(?={_IN_PATH}*\\? )(?:{_IN_PATH}*[\\/]+)*(?:(?![;,()]){_IN_PATH})*",
+    rf"{_USER_DIR}(?={_IN_PATH}*\\? )(?:{_IN_PATH}*[\\/]+)*(?:(?![;,()]){_IN_PATH})*"
+    rf"(?::(?:(?!{_USER_DIR})[^\s\"'`|;,()])+)?",
     re.IGNORECASE,
 )
 _WIN_DRIVE_PATH_RE = re.compile(r"[A-Za-z]:[\\/]+[^\s\"'`|;,()]+")
@@ -63,15 +66,16 @@ _UNIX_HOME_PATH_RE = re.compile(
 )
 _TILDE_PATH_RE = re.compile(r"~[^/\s\"'`|;,()]*(?:/[^\s\"'`|;,()]*)+")
 
-_ADB_S_RE = re.compile(r"(\badb\s+-s\s+)(\S+)", re.IGNORECASE)
+# A number ends where a path begins: AB12CD:C:\Users\...
+_ADB_S_RE = re.compile(rf"(\badb\s+-s\s+)((?:{_NO_DRIVE}(?!{_USER_DIR})\S)+)", re.IGNORECASE)
 _ADB_DEVICES_RE = re.compile(r"^([A-Za-z0-9._:-]{6,})(\s+device\b)")
 _SERIAL_KV_RE = re.compile(
     r"\b(ro\.(?:boot\.)?serialno|serial(?:[_\s-]*(?:no|num|number|id))?|s/n)"
-    r"(\s*[:=]\s*)([\"']?)[A-Za-z0-9._:-]{4,}\3",
+    rf"(\s*[:=]\s*)([\"']?)(?:{_NO_DRIVE}[A-Za-z0-9._:-]){{4,}}\3",
     re.IGNORECASE,
 )
 _SERIAL_PHRASE_RE = re.compile(
-    r"\b((?:device|goggles|usb)\s+serial\s+)([A-Za-z0-9._:-]{6,})\b",
+    rf"\b((?:device|goggles|usb)\s+serial\s+)((?:{_NO_DRIVE}[A-Za-z0-9._:-]){{6,}})\b",
     re.IGNORECASE,
 )
 _MASKED_X_SERIAL_RE = re.compile(r"\bX{8,}\b")
@@ -116,7 +120,7 @@ def sanitize_text(text: str, folder: Optional[Path] = None) -> str:
             out = out.replace(cand, "<redacted-path>")
 
     # Numbers named by a word go before the paths: a path rule can take the word and leave the number.
-    # A number right before a path takes the drive letter with it; the first path rule also starts at \Users.
+    # They run again after the paths, for a number that ends only where a hidden path begins.
     out = _ADB_S_RE.sub(r"\1<redacted-serial>", out)
     out = _SERIAL_KV_RE.sub(r"\1\2<redacted-serial>", out)
     out = _SERIAL_PHRASE_RE.sub(r"\1<redacted-serial>", out)
@@ -127,7 +131,10 @@ def sanitize_text(text: str, folder: Optional[Path] = None) -> str:
     out = _UNIX_HOME_PATH_RE.sub("<redacted-path>", out)
     out = _TILDE_PATH_RE.sub("<redacted-path>", out)
 
+    out = _ADB_S_RE.sub(r"\1<redacted-serial>", out)
     out = _ADB_DEVICES_RE.sub(r"<redacted-serial>\2", out)
+    out = _SERIAL_KV_RE.sub(r"\1\2<redacted-serial>", out)
+    out = _SERIAL_PHRASE_RE.sub(r"\1<redacted-serial>", out)
     out = _MASKED_X_SERIAL_RE.sub("<redacted-serial>", out)
     out = _ALNUM_SERIAL_RE.sub("<redacted-serial>", out)
     out = _HEX_SERIAL_RE.sub("<redacted-serial>", out)

@@ -292,6 +292,11 @@ def test_words_after_a_path_without_spaces_stay(line: str, expected: str):
         (r'C:\Users\John Smith\log adb -s "AB12CD" shell', "<redacted-path>"),
         (r"C:\Users\John\tools\adb -s AB12CD shell", "<redacted-path> -s <redacted-serial> shell"),
         (r"serial: AB12CD:C:\Users\John Smith\log", "serial: <redacted-serial><redacted-path>"),
+        (r"serial: AB12CD:C:\Users\John\log", "serial: <redacted-serial><redacted-path>"),
+        (r"usb serial driver:C:\Users\John\drv\usb.inf", "usb serial <redacted-serial><redacted-path>"),
+        (r"device serial AB12CDC:\Users\John\log", "device serial <redacted-serial><redacted-path>"),
+        ("/home/bob and /Users/carol/log:1ABCDEF2345678", "<redacted-path>"),
+        ("/home/john smith/run1:/home/eve long/b", "<redacted-path>:<redacted-path>"),
     ],
 )
 def test_serial_after_a_user_path_stays_hidden(line: str, expected: str):
