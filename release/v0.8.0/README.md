@@ -101,8 +101,7 @@ bundle cannot be read". Nothing else changed.
   version left in `/data/local/tmp/shramko-analog-menu` is only read, never changed or deleted.
 
 The tinkerglass that an older version of this package installed has other files than this one, so it counts as an earlier
-version's: a Permanent one is reported as `ours` false, `ours_reason` `older_ours` (a running Temporary
-of theirs, which has no backup, as `other_tinkerglass`), and `install`, `try` and `resume` refuse it before any
+version's: a Permanent one is reported as `ours` false, `ours_reason` `older_ours` (a running Temporary of theirs, which has no backup, as `other_tinkerglass`), and `install`, `try` and `resume` refuse it before any
 change. `remove` (for a Temporary `end`, or a power-off) takes it off; then `install` or `try` puts this one on,
 after the power-off that a `remove` of a running Permanent needs anyway (see "Checked on real goggles").
 
@@ -150,9 +149,10 @@ of the two start files is refused when they already hold a tinkerglass start, an
   ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH or in `ANALOG_ADB`:
   run `analog_cli.py`. `analog_menu.sh` (Git Bash, Mac, Linux) still works as in v0.5.0.
 - After a power-on the goggles have no adb. The script then runs the Shramko Goggles Link installer from your
-  Downloads folder to turn on service mode until power-off (versions 1.6.6 to 1.7.0, checked by SHA-256; a newer one is not
-  taken: turn service mode on in Shramko Goggles Link itself then, <https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/>). This is so with Permanent too: it does not bring adb. Only
-  tinkerglass' USB mode (`usb-on`) has adb by itself.
+  Downloads folder to turn on service mode until power-off. It takes versions 1.6.6 to 1.7.0, checked by SHA-256, and none newer
+  yet. [The download page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/) offers only the newest (1.10.2 on
+  29 December 2026), so without an older one from before the command stops with `needs_service_mode` and changes nothing. This is
+  so with Permanent too: it does not bring adb. Only tinkerglass' USB mode (`usb-on`) has adb by itself.
 - An analog 5.8 GHz camera or drone to look at.
 
 ## Run it
