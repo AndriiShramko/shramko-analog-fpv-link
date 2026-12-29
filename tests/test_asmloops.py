@@ -128,6 +128,17 @@ def test_loop_with_exit_in_the_middle(tmp_path):
     assert "insns=   4" in lines[0]
 
 
+def test_two_joined_files_with_the_same_function(tmp_path):
+    # The labels repeat, so a jump must not lead into the first copy; the longer loop is the second one.
+    s = tmp_path / "joined.s"
+    s.write_text(LOOP_WITHOUT_LABEL_AFTER.replace("\tadd\tw8, w9, w8\n", "") + LOOP_WITHOUT_LABEL_AFTER, encoding="utf-8")
+    r = _run(s)
+    assert r.returncode == 0
+    lines = r.stdout.splitlines()
+    assert len(lines) == 1
+    assert "insns=   4" in lines[0]
+
+
 def test_forward_jump_is_not_a_loop(tmp_path):
     s = tmp_path / "forward.s"
     s.write_text(FORWARD_JUMP_ONLY, encoding="utf-8")

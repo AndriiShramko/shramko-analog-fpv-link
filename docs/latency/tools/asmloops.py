@@ -20,6 +20,7 @@ except OSError as exc:
     sys.exit(1)
 func = None
 blocks = []  # (func, label, [insns])
+idx = {}  # (func, label) -> its first block
 cur = None
 for ln in lines:
     s = ln.strip()
@@ -29,6 +30,7 @@ for ln in lines:
         if not name.startswith('.L'):
             func = name
         cur = (func, name, [])
+        idx[(func, name)] = len(blocks)
         blocks.append(cur)
         continue
     if not s or s.startswith('.') or s.startswith('//') or s.startswith('@'):
@@ -40,9 +42,6 @@ for ln in lines:
             cur = (func, cur[1], [])  # a jump ends the block; the code after it goes on under the same label
             blocks.append(cur)
 
-idx = {}
-for i, b in enumerate(blocks):
-    idx.setdefault((b[0], b[1]), i)  # a jump to a label goes to its first block
 found = 0
 for i, (fn, lab, ins) in enumerate(blocks):
     if want and not any(w in (fn or '') for w in want):
