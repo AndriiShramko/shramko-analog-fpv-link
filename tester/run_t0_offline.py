@@ -34,6 +34,8 @@ CASES = [
 ]
 # Combined case: s8_1 + s8_6 in one run must fill a whole field.
 COMBINED_EXPECT = "field rows filled 240/240"
+# The first `zig cc` build also builds the compiler's own libraries: minutes, 10 on a busy PC.
+BUILD_TIMEOUT_S = 1800
 
 
 def sha256_of(path):
@@ -86,12 +88,13 @@ def find_compiler():
     probe = os.path.join(tempfile.gettempdir(), "t0_probe.c")
     with open(probe, "w") as f:
         f.write("int main(void){return 0;}\n")
+    print("[build] looking for a C compiler; the first time can take 10 minutes", flush=True)
     for cmd in candidates:
         if shutil.which(cmd[0]) is None and cmd[0] != sys.executable:
             continue
         try:
             r = subprocess.run(cmd + ["-o", probe + ".exe" if os.name == "nt" else probe, probe],
-                               capture_output=True, timeout=60)
+                               capture_output=True, timeout=BUILD_TIMEOUT_S)
             if r.returncode == 0:
                 print(f"[build] compiler: {' '.join(cmd)}")
                 return cmd
@@ -105,7 +108,7 @@ def build_decode_data(compiler, out_dir):
     cmd = compiler + ["-O2", "-I", CVBS, "-o", exe,
                       os.path.join(DATA, "decode_data.c"),
                       os.path.join(CVBS, "cvbs_snap.c")]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=BUILD_TIMEOUT_S)
     if r.returncode != 0:
         print("[build] FAILED:")
         print(r.stdout)
