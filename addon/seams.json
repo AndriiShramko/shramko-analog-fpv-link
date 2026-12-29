@@ -1,0 +1,248 @@
+{
+  "about": "Every place where our add-on touches a file of TinkerGlass, one line each. port.py stops when an anchor is not there exactly once. `uses`: names of theirs our line needs in that file.",
+  "features": {
+    "menu": {
+      "define": "SHRAMKO_MENU",
+      "default": true,
+      "about": "The channel menu stays usable while a search runs."
+    },
+    "record": {
+      "define": "SHRAMKO_RECORD",
+      "default": true,
+      "about": "A recording of ours that DJI's recorder does not stop when analog is left is asked again, for 5 s."
+    },
+    "tap": {
+      "define": "SHRAMKO_TAP",
+      "default": true,
+      "about": "Another program on the goggles can read the decoded picture. Costs nothing until one connects.",
+      "capability": "lets another program on the goggles that runs as the same user read the picture through a local socket while analog is on (added by Shramko)"
+    },
+    "standalone": {
+      "define": "SHRAMKO_STANDALONE",
+      "default": false,
+      "about": "analog_view runs without tinkerglass on the goggles, from one folder under /data/local/tmp (as in release v0.4)."
+    }
+  },
+  "config": {
+    "receiver": "view/shramko_config.h",
+    "sdk": "shramko_config.h"
+  },
+  "files": [
+    {
+      "from": "src/shramko_addon.h",
+      "to": "view/shramko_addon.h"
+    },
+    {
+      "from": "src/shramko_menu.h",
+      "to": "view/shramko_menu.h"
+    },
+    {
+      "from": "src/shramko_record.h",
+      "to": "view/shramko_record.h"
+    },
+    {
+      "from": "src/shramko_tap.h",
+      "to": "view/shramko_tap.h"
+    },
+    {
+      "from": "src/far_tap.h",
+      "to": "view/far_tap.h",
+      "source": "Shramko FPV AR, goggles/layer/tap.h, commit 935c1b3ceda0fd6c4ec26aba7589dbfc5c41901b",
+      "sha256": "370d75856331e2be249bbc42d20e7914fd6b2f584dd006f4b7077a9a282c5d43"
+    },
+    {
+      "from": "src/shramko_tap.c",
+      "to": "view/shramko_tap.c"
+    },
+    {
+      "from": "src/shramko_paths.h",
+      "to": "shramko_paths.h",
+      "tree": "sdk"
+    }
+  ],
+  "seams": [
+    {
+      "id": "view.include",
+      "feature": "*",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "#include \"tg_contract.h\"",
+      "line": "#include \"shramko_addon.h\"  /* shramko-addon: view.include */",
+      "why": "Our lines below are macros of this header. It comes last, so it sees the receiver's own types."
+    },
+    {
+      "id": "tap.begin",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    const int lower = parity_next(&V.parity, D.vs_frac);",
+      "line": "    SHRAMKO_TAP_BEGIN(D.out_h, lower);  /* shramko-addon: tap.begin */",
+      "uses": [
+        "D.out_h",
+        "V.f->lower = lower"
+      ],
+      "why": "Only here it is known which half of the picture comes; the end of the field knows it no more when the scaler was too slow to take it (V.f is NULL). Stores two numbers."
+    },
+    {
+      "id": "tap.field",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    pthread_cond_broadcast(&P.cv);\n    pthread_mutex_unlock(&P.mu);\n    V.f = NULL;",
+      "line": "    SHRAMKO_TAP_FIELD(D.out_y, V.fields, t_us, clear);  /* shramko-addon: tap.field */",
+      "uses": [
+        "D.out_y",
+        "V.fields",
+        "t_us",
+        "clear"
+      ],
+      "why": "The field is whole and D.out_y still holds all of it (tests/test_addon_tap.py compares). One exception: for about 0.6 s while the camera changes from NTSC to PAL the decoder draws the top 23 to 27 lines anew after the scaler has them, so the reader's picture has the next field's lines at the top; nearly all of these fields are marked not clear, and the panel is not affected. After the scaler was told, so the panel never waits for the copy; outside of `if (V.f)`, so a reader gets the fields a slow scaler misses."
+    },
+    {
+      "id": "tap.start",
+      "feature": "tap",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    const uint64_t start = now_us();",
+      "line": "    SHRAMKO_TAP_START();  /* shramko-addon: tap.start */",
+      "why": "Starts the thread that waits for a reader. Before first_in_line(): it must not inherit the decoder's real-time priority."
+    },
+    {
+      "id": "standalone.verbs",
+      "feature": "standalone",
+      "file": "view/view.c",
+      "where": "after",
+      "anchor": "    if (argc == 2 && !strcmp(argv[1], \"panel\")) { const int r = screen_back() < 0; fflush(NULL); _exit(r); }    /* as at the end of main */",
+      "line": "    SHRAMKO_VERBS(argc, argv);  /* shramko-addon: standalone.verbs */",
+      "why": "`analog_view version`, which the launcher of the standalone build calls and logs."
+    },
+    {
+      "id": "screen.include",
+      "feature": "standalone",
+      "file": "view/screen.c",
+      "where": "after",
+      "anchor": "#include \"tg_contract.h\"",
+      "line": "#include \"shramko_addon.h\"  /* shramko-addon: screen.include */",
+      "why": "For the two lines below."
+    },
+    {
+      "id": "standalone.lease-take",
+      "feature": "standalone",
+      "file": "view/screen.c",
+      "where": "after",
+      "anchor": "static int lease_take(void) {",
+      "line": "    SHRAMKO_NO_LEASE(0);  /* shramko-addon: standalone.lease-take */",
+      "why": "Without tinkerglass there is no UI above us that could give the picture plane."
+    },
+    {
+      "id": "standalone.lease-give",
+      "feature": "standalone",
+      "file": "view/screen.c",
+      "where": "after",
+      "anchor": "static void lease_give(void) {",
+      "line": "    SHRAMKO_NO_LEASE();  /* shramko-addon: standalone.lease-give */",
+      "why": "The same, on the way out."
+    },
+    {
+      "id": "standalone.paths",
+      "feature": "standalone",
+      "tree": "sdk",
+      "file": "tg_contract.h",
+      "where": "before",
+      "anchor": "#endif /* TG_CONTRACT_H */",
+      "line": "#include \"shramko_paths.h\"  /* shramko-addon: standalone.paths */",
+      "why": "The standalone build keeps everything in one folder of its own. Only for a build without the platform (--sdk-out)."
+    },
+    {
+      "id": "menu.include",
+      "feature": "menu",
+      "file": "channels.c",
+      "where": "before",
+      "anchor": "static int wait_search(tg_ui *ui, const char *scan_p, const conf_t *c, const scan_t *sc, const list_t *l, view_t *v)",
+      "line": "#include \"view/shramko_menu.h\"  /* shramko-addon: menu.include */",
+      "uses": [
+        "matrix_snap_tunable",
+        "PAGE_BANDS",
+        "analog_tunable",
+        "view_t",
+        "list_t"
+      ],
+      "why": "Our key handling uses the menu's own types and helpers, which are all defined by here."
+    },
+    {
+      "id": "menu.keys",
+      "feature": "menu",
+      "file": "channels.c",
+      "where": "after",
+      "anchor": "        int k = tg_ui_key(ui, 200);\n        if (k == TG_UI_EXIT || k == TG_UI_BACK) { v->searching = -1; return -1; }",
+      "line": "        SHRAMKO_MENU_KEYS(ui, c, sc, l, v, k);  /* shramko-addon: menu.keys */",
+      "why": "During the ~13 s of a search upstream takes only BACK; every other key was lost and the menu looked dead."
+    },
+    {
+      "id": "menu.back",
+      "feature": "menu",
+      "file": "channels.c",
+      "where": "after",
+      "anchor": "    while (!declined) {",
+      "line": "        SHRAMKO_MENU_BACK(&v, &list);  /* shramko-addon: menu.back */",
+      "why": "After a search upstream opens the results. Who moved in the meantime stays where they are, on the same channel."
+    },
+    {
+      "id": "record.include",
+      "feature": "record",
+      "file": "record.c",
+      "where": "before",
+      "anchor": "int record_press(int trigger, int long_press)",
+      "line": "#include \"view/shramko_record.h\"  /* shramko-addon: record.include */",
+      "uses": [
+        "record_runs",
+        "now_ns"
+      ],
+      "why": "Our code uses the recorder's state and helpers of this file, which are all defined by here, and the line below needs it."
+    },
+    {
+      "id": "record.press",
+      "feature": "record",
+      "file": "record.c",
+      "where": "before",
+      "anchor": "    if (!R.get || !stock_ui_analog()) return 0;",
+      "line": "    SHRAMKO_STOP_PRESS();  /* shramko-addon: record.press */",
+      "uses": [],
+      "why": "First of all, for DJI's presses in O4 too: whoever presses, or starts with the motors, decides about the recorder from now on."
+    },
+    {
+      "id": "record.ask",
+      "feature": "record",
+      "file": "record.c",
+      "where": "before",
+      "anchor": "        const int r = R.stop(R.get());",
+      "line": "        SHRAMKO_STOP_ASK();  /* shramko-addon: record.ask */",
+      "why": "Before the call, and the only place that arms the asking: a press that comes while the call runs ends it for good."
+    },
+    {
+      "id": "record.answer",
+      "feature": "record",
+      "file": "record.c",
+      "where": "after",
+      "anchor": "        if (r == 0) F_SET(F.t1, now_ns(CLOCK_MONOTONIC));",
+      "line": "        SHRAMKO_STOP_ANSWER(r);  /* shramko-addon: record.answer */",
+      "uses": [
+        "R.stop"
+      ],
+      "why": "The recorder's answer to the only stop upstream asks for when analog is left; g_ours is 0 by now. It can only end the asking, not begin it."
+    },
+    {
+      "id": "record.again",
+      "feature": "record",
+      "file": "record.c",
+      "where": "after",
+      "anchor": "        TG_LOG(H, TG_INFO, \"recording: stopped with analog: %d\", r);\n    }",
+      "line": "    SHRAMKO_STOP_AGAIN(analog);  /* shramko-addon: record.again */",
+      "uses": [
+        "analog",
+        "void *rm = manager();"
+      ],
+      "why": "Asks again in later rounds. Before the source calls, like the stop above and for the same reason: only they let an O4 recording begin."
+    }
+  ]
+}
