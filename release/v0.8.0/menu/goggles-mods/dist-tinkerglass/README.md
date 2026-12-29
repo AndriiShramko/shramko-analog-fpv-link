@@ -32,7 +32,7 @@ without our layer, and the two lists that name them. The build script makes both
 | `assets/radio_hook.bin` | The same fix by TheHotseat, on the radio's side |
 | `release.json`, and `bundle.json` of the zip | They name the files above with size and SHA-256 |
 
-The mod's own description in `mod.json` does not name the local socket yet; the README at the top of the package does.
+The mod's own description in `mod.json` names the local socket, as its last capability.
 
 **The source** is upstream's commit above with `tinkerglass-mod-analog-0.9.0-shramko.patch` from this folder. The same comes from the
 folder `addon/` of <https://github.com/AndriiShramko/shramko-analog-fpv-link> at the commit `ADDON_COMMIT` in `bundle_pin.py`:

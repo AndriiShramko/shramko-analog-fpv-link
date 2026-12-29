@@ -1,1 +1,1 @@
-a45a766d126a6b1f19756ed624f2d873c68f953e2ab6fb9e3f2b527c960d439f *tinkerglass-0.5.0-dev-0274146-zv902-shramko3.zip
+d815b47b535608cd9e08111746b130aab2c35d2b2b07d2f35ff5a785cc8baab8 *tinkerglass-0.5.0-dev-0274146-zv902-shramko4.zip
