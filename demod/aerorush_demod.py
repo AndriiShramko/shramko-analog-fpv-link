@@ -345,14 +345,18 @@ def detect_sample_rate(iq, candidates=(7_680_000.0, 15_360_000.0, 30_720_000.0),
 
 
 def read_iq_single(path: str) -> "np.ndarray":
-    """Read a `single` recording: raw signed 16-bit LE, interleaved [I, Q]."""
+    """Read a `single` recording: raw signed 16-bit LE, interleaved [I, Q].
+    A recording cut short may end inside a sample: that last incomplete sample is left out."""
     v = np.fromfile(path, dtype="<i2").astype(np.float32)
+    v = v[:v.size - v.size % 2]
     return (v[0::2] + 1j * v[1::2]).astype(np.complex64)
 
 
 def read_iq_pair(path: str):
-    """Read a `pair` recording (two RX chains): 16-bit LE [Ia, Qa, Ib, Qb]. Returns (lane0, lane1)."""
-    v = np.fromfile(path, dtype="<i2").astype(np.float32).reshape(-1, 4)
+    """Read a `pair` recording (two RX chains): 16-bit LE [Ia, Qa, Ib, Qb]. Returns (lane0, lane1).
+    An incomplete last sample is left out, as in read_iq_single."""
+    v = np.fromfile(path, dtype="<i2").astype(np.float32)
+    v = v[:v.size - v.size % 4].reshape(-1, 4)
     za = (v[:, 0] + 1j * v[:, 1]).astype(np.complex64)
     zb = (v[:, 2] + 1j * v[:, 3]).astype(np.complex64)
     return za, zb
@@ -464,11 +468,16 @@ if __name__ == "__main__":
     ap.add_argument("--pair", action="store_true", help="two-antenna pair capture (uses diversity)")
     a = ap.parse_args()
     cfg = DemodConfig(sample_rate=a.rate)
+    try:
+        lanes = read_iq_pair(a.input) if a.pair else (read_iq_single(a.input),)
+    except OSError as exc:
+        sys.exit("%s: cannot read file: %s" % (a.input, exc.strerror or exc))
+    if lanes[0].size < 4000:                     # two lines at 30.72 MS/s, the highest rate
+        sys.exit("%s: recording is too short to hold a picture" % a.input)
     if a.pair:
-        z0, z1 = read_iq_pair(a.input)
-        fld = demodulate_diversity(z0, z1, cfg)
+        fld = demodulate_diversity(lanes[0], lanes[1], cfg)
     else:
-        fld = next(demodulate(iter([read_iq_single(a.input)]), cfg), None)
+        fld = next(demodulate(iter(lanes), cfg), None)
     if fld is None:
         sys.exit("no field decoded")
     img = (np.repeat(fld.luma, 2, axis=0) * 255).astype(np.uint8)

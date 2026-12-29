@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Unit tests for aerorush_demod.py — run on the recorded I/Q in demod/data (no hardware)."""
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -168,3 +169,31 @@ def test_perline_diversity_beats_field_select_on_split_fade():
     assert pl is not None and pl.meta["diversity"]["mode"] == "per-line"
     assert pl.meta["diversity"]["from_lane0"] > 0 and pl.meta["diversity"]["from_lane1"] > 0
     assert score(pl) >= score(sel) - 0.02   # per-line recovers at least as much as whole-field selection
+
+
+def test_recording_cut_inside_a_sample_loses_only_that_sample(tmp_path):
+    for name, read, step in (("s8_1.iq", fm_ntsc.read_iq_single, 4),
+                             ("t_a0c.iq", lambda p: fm_ntsc.read_iq_pair(p)[1], 8)):
+        with open(_find_iq(name), "rb") as fh:
+            data = fh.read(20_000 * step)
+        whole = tmp_path / ("whole_" + name)
+        whole.write_bytes(data[:-step])
+        for missing in range(1, step):
+            cut = tmp_path / ("cut_" + name)
+            cut.write_bytes(data[:-missing])
+            assert np.array_equal(read(str(cut)), read(str(whole))), (name, missing)
+
+
+def test_program_says_in_one_line_what_is_wrong_with_the_file(tmp_path):
+    empty = tmp_path / "empty.iq"
+    empty.write_bytes(b"")
+    few = tmp_path / "few.iq"
+    few.write_bytes(b"\x01\x00" * 6)
+    for path in (empty, few, tmp_path / "none.iq", tmp_path):
+        for extra in ([], ["--pair"]):
+            r = subprocess.run([sys.executable, "-X", "utf8", fm_ntsc.__file__, str(path),
+                                str(tmp_path / "out.pgm")] + extra,
+                               capture_output=True, text=True, encoding="utf-8")
+            assert r.returncode == 1 and r.stdout == ""
+            assert len(r.stderr.splitlines()) == 1 and path.name in r.stderr, r.stderr
+    assert not (tmp_path / "out.pgm").exists()
