@@ -1,0 +1,30 @@
+From 74724da9439e35e6d1802d9b87f8db25797e50bf Mon Sep 17 00:00:00 2001
+From: MacieGx <see the source commit>
+Date: Tue, 22 Dec 2026 14:25:51 +0100
+Subject: [PATCH] Poll the UI's aircraft type only after its lookup is
+ published
+
+watch_type() ran on the UI thread with plain reads of the pointers the entry worker writes. Acquiring g_looked_up first orders them, as stock_ui_type_known() already does.
+
+Shramko-Source: https://github.com/tinkerglass-org/tinkerglass-mod-analog
+Shramko-Commit: 74724da9439e35e6d1802d9b87f8db25797e50bf
+Shramko-Licence: AGPL-3.0-or-later
+---
+ stock_ui.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/stock_ui.c b/stock_ui.c
+index 64872a038f694f37484436afeca05f858bf9ec62..90e99da6521604e55e1c0c605593058cf7791a57 100644
+--- a/stock_ui.c
++++ b/stock_ui.c
+@@ -268,7 +268,9 @@ static void set_type(void *arg)
+  * and no view has the focus, so OK opens no menu (2026-12-20, analog took the radio 0.3 s before the UI asked). */
+ static void watch_type(void)
+ {
+-    if (__atomic_load_n(&g_type_known, __ATOMIC_RELAXED) || !g_product_get) return;
++    /* the entry worker writes the pointers before it publishes g_looked_up */
++    if (__atomic_load_n(&g_type_known, __ATOMIC_RELAXED) || !__atomic_load_n(&g_looked_up, __ATOMIC_ACQUIRE) || !g_product_get)
++        return;
+     void *p = g_auto_object(g_product, g_product_class);
+     const int type = p ? g_product_get(p) : 0;
+     if (!type) return;

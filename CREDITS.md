@@ -21,6 +21,10 @@ in [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discus
 | [MacieGx](https://github.com/MacieGx), [TamairNV](https://github.com/TamairNV), [wrexik](https://github.com/wrexik) and [LAP87](https://github.com/LAP87) | [tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) v0.8.1 (AGPL-3.0-or-later, parts GPL-3.0-or-later / MIT) | The N3 analog base in v0.7.0: analog receive on **four** antennas on the N3 (flown on several real N3s) and ~2 ms less on the Goggles 3. It supersedes the earlier two-antenna [analog-n3](https://github.com/TamairNV/analog-n3) (its author marked it old). We build our binaries from this source; **volatile, receive only**. We have no N3 here — not verified by us, N3 owners fly it. | [release/v0.4](release/v0.4/README.md) (#246) |
 | [unRealityWorks](https://github.com/unRealityWorks) | [OpenG2](https://github.com/unRealityWorks/OpenG2) (MIT) | The owner's own root ADB on a Goggles 2 — the way the internal-radio G2 Try reaches the goggle. We never root or downgrade the goggles; this stays the owner's own bench step. | [release/v0.6.0/models/g2](release/v0.6.0/models/g2/NOTICE.md) |
 
+[`addon/`](addon/README.md) adds our own changes to a pinned tinkerglass-mod-analog and carries fixes it does not have yet, each as a
+patch with its author and commit in [`addon/borrowed/`](addon/borrowed): at present by [MacieGx](https://github.com/MacieGx) and
+TheHotseat ([MangoLambda](https://github.com/MangoLambda)). `addon/src/far_tap.h` is from our own Shramko FPV AR.
+
 ## Ideas and methods we learned from
 
 - [juliensnz/goggles3-analog](https://github.com/juliensnz/goggles3-analog) (AGPL-3.0): the closed-loop flip test
