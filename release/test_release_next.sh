@@ -3,6 +3,7 @@
 # Runs with --dry only (no goggles or adb needed).
 export MSYS_NO_PATHCONV=1
 set -u
+export ADB_SERVER_SOCKET=tcp:192.0.2.1:5037      # no real goggles from here, see release/tests/no_goggles.py
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$HERE/next" && { pwd -W 2>/dev/null || pwd; })

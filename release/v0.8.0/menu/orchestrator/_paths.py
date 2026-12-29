@@ -4,7 +4,7 @@ When frozen (PyInstaller --onedir), bundled data lives under ``sys._MEIPASS``.
 In the dev tree it lives at its normal spot in the repo. ``resource_path()``
 maps a bundle-relative path to the right place in either mode; ``bundled_exe()``
 returns a frozen-bundled tool path, or ``None`` in the dev tree so callers keep
-their own search (adb in platform-tools, ffmpeg in Shutter Encoder).
+their own search (adb on PATH, ffmpeg in Shutter Encoder).
 
 Part of Shramko Goggles Link (AGPL-3.0-or-later).
 """
@@ -33,7 +33,7 @@ def resource_path(rel):
 def bundled_exe(name):
     """Path to a tool bundled at the ``sys._MEIPASS`` root when frozen, else None.
 
-    ``None`` lets callers fall back to their dev-tree search (platform-tools /
+    ``None`` lets callers fall back to their own search (adb on PATH, ffmpeg in
     Shutter Encoder), which only matters when running from source.
     """
     if frozen():

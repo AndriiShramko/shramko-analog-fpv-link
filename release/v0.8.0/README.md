@@ -167,8 +167,8 @@ knows a way to repair them. We have not seen this happen. It is easy to avoid:
 - Windows 10 or 11: nothing else. `analog_menu.ps1` downloads adb (Google) and an embeddable Python (python.org) once,
   from their official addresses, and checks each against the SHA-256 in `tools.json`.
 - Or any computer with Python 3.9 or newer ([python.org](https://www.python.org/downloads/)) and adb
-  ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH or in `ANALOG_ADB`:
-  run `analog_cli.py`. `analog_menu.sh` (Git Bash, Mac, Linux) takes the same commands and hands them to `analog_cli.py`.
+  ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH, or named with `--adb`
+  or `ANALOG_ADB`: run `analog_cli.py`. An adb you name is the only one it uses: when that one does not run, it stops. `analog_menu.sh` (Git Bash, Mac, Linux) takes the same commands and hands them to `analog_cli.py`.
 - After a power-on the goggles have no adb. The command then starts Shramko Goggles Link from your Downloads folder, which
   turns on service mode until power-off. It takes versions 1.6.6 to 1.10.2, the newest one that is there, and checks each
   by SHA-256: a file it does not know is never started, and from the check until it has ended no other program can change or

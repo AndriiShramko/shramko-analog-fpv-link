@@ -173,6 +173,8 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
   - the lock `%TMP%\shramko-analog-goggles.lock`. A lock left by a CLI of ours whose process is gone is taken over;
     any other one answers `busy`;
   - for every verb except `status`, that DJI Assistant 2 is not running, whatever adb sees;
+  - that the adb named with `--adb` (or `ANALOG_ADB`) runs: it is the only one used, and when it does not answer the command
+    stops with `refused`. Up to v0.7.0, `menu/orchestrator/analog_menu.py` started by itself went on to other places;
   - that exactly one adb device is connected, that it is a Goggles 3, and that it is the expected one;
   - from v0.8.0 on, for `try`, `end`, `install` and `remove`: that the goggles' battery is at 7400 mV or more (`refused`, nothing
     was changed). The voltage is the newest one in DJI's log, not older than two minutes by the goggles' own clock; the

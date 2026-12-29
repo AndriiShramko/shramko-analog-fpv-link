@@ -1522,8 +1522,8 @@ def connect(adb_path=None, serial=None, log=print, enable_service_mode=None):
         return a
     except AnalogMenuError:
         raise
-    except SystemExit as e:
-        raise AnalogMenuError(str(e.code)) from None
+    except SystemExit as e:         # no adb, or the named one does not run: before anything was changed
+        raise Refusal(str(e.code)) from None
 
 
 COMMANDS = ('route', 'status', 'backup', 'install', 'try', 'uninstall', 'boot-off', 'boot-on', 'boot-never', 'usb-off',

@@ -578,7 +578,7 @@ def main(argv=None):
         result.update(text='cannot create the run folder %s (%s)' % (out_dir, e))
         return finish(1)
 
-    # The dispatcher already holds the goggles lock (C:/dev/.goggles-lock) and sets ANALOG_LOCK_HELD=1; do not take
+    # The dispatcher already holds the goggles lock (its --lock) and sets ANALOG_LOCK_HELD=1; do not take
     # our own lock then (one USB owner). Standalone, we take it ourselves.
     lock_held = os.environ.get('ANALOG_LOCK_HELD') == '1'
     lock = Path(a.lock)

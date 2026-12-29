@@ -122,6 +122,8 @@ def _site():
 # The Windows installer puts adb.exe next to the program (packaging/ShramkoGogglesLink-Setup.spec); other systems
 # take adb from their own platform-tools, so a frozen build there names no bundled adb in its message.
 BUNDLES_ADB = os.name == 'nt'
+NAMED_ADB_TEXT = ('the adb named with %s does not run (%s). No other adb is tried in its place and nothing was changed: '
+                  'correct that name, or leave it out to use the adb on PATH')
 BUNDLED_ADB_TEXT = ('The adb.exe that came with the program could not run (%s): %s. Restore it from your antivirus '
                     'quarantine or reinstall Shramko Goggles Link from the project page, %s; the program folder may need an antivirus '
                     'exception.')
@@ -146,15 +148,24 @@ def _adb_fails(c):
 
 
 def find_adb(explicit=None, log=print):
-    """The first adb that answers `adb version`, in the order --adb, SHRAMKO_ADB, the bundled one (frozen build),
-    the dev tree's platform-tools, Homebrew (macOS only), PATH. None answers: the reason per candidate goes to `log`
-    (the run log through the launcher's Tee) and SystemExit ends with one line; when the bundled adb.exe was
-    expected, that line names its path, why it failed and what to do."""
+    """The adb to use. One that somebody named is the only one: --adb, or else ANALOG_ADB, or else SHRAMKO_ADB. When it does
+    not answer `adb version`, SystemExit says so and no other one is tried: another adb can reach goggles that this
+    command was never meant for (on 29.12.2026 a test installed on real goggles that way).
+
+    Only when none is named: the first that answers of the bundled one (frozen build), Homebrew (macOS only) and PATH.
+    None answers: the reason per candidate goes to `log` (the run log through the launcher's Tee) and SystemExit ends with
+    one line; when the bundled adb.exe was expected, that line names its path, why it failed and what to do."""
+    for label, c in (('--adb', explicit), ('ANALOG_ADB', os.environ.get('ANALOG_ADB') or None),
+                     ('SHRAMKO_ADB', os.environ.get('SHRAMKO_ADB') or None)):
+        if c is not None:
+            why = _adb_fails(c) if c else 'the name is empty'
+            if why is None:
+                return c
+            raise SystemExit(NAMED_ADB_TEXT % (label, why))
     bundled = bundled_exe('adb.exe')
     tried = []
     mac = [('Homebrew', c) for c in HOMEBREW_ADB] if sys.platform == 'darwin' else []
-    for label, c in [('--adb', explicit), ('SHRAMKO_ADB', os.environ.get('SHRAMKO_ADB')), ('bundled', bundled),
-                     ('platform-tools', r'C:\dev\_tools\platform-tools\adb.exe'), *mac, ('PATH', 'adb')]:
+    for label, c in [('bundled', bundled), *mac, ('PATH', 'adb')]:
         if not c:
             continue
         why = _adb_fails(c)
