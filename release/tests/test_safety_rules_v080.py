@@ -37,6 +37,7 @@ class Stock(Goggles):
         super().__init__(**k)
         self.battery, self.firmware, self.model, self.owners = battery, firmware, model, owners or {}
         self.bad_copy, self.bad_pull, self.leaves, self.vendor_open = bad_copy, bad_pull, leaves, vendor_open
+        self.flying, self.dji = False, 'running'    # an O4 aircraft was armed; what init says of DJI's two services
         self.answers = answers or {}        # tgd's command -> (exit code, its line), None: no answer comes
         self.files, self.events = dict(START_FILES), []
 
@@ -68,6 +69,10 @@ class Stock(Goggles):
             if name.group(1) == 'commit' and (answer is None or answer[0] == 3):
                 self._commit([])            # it does its work, whatever is heard of it
             return 'adb timed out after 90 s' if answer is None else '%s\nTG_RC=%d\n' % (answer[1], answer[0])
+        if cmd.startswith('getprop init.svc.'):
+            return self.dji + '\n'
+        if cmd.endswith('echo FLYING'):
+            return 'FLYING\n' if self.flying else ''
         if cmd.startswith('getprop '):
             return {'ro.product.device': self.model, 'ro.dji.build.version': self.firmware[0],
                     'ro.build.version.incremental': self.firmware[1]}.get(cmd.split()[1], '') + '\n'
@@ -466,6 +471,51 @@ def test_a_person_reads_the_risks_first(whole):
     cli, run = whole
     rc, out, _ = run(Stock(), 'install', as_json=False)
     assert rc == 2 and out.startswith(cli.RISK_NOTICE) and 'STOPPED: install changes the goggles' in out
+
+
+# ------------------------------------------------------------------------------------------------ end, pause and resume
+def permanent(running=False, **k):
+    """Goggles with our Permanent install, its backup and a start at power-on."""
+    g = Stock(**k)
+    g.dir, g.data, g.armed, g.usb, g.running = 'v1-ab', True, True, 'off', running
+    g.files[OURS + '/backup/manifest.json'], g.ours = b'{}', {OURS, OURS + '/backup'}
+    return g
+
+
+def test_end_never_takes_a_permanent_install_off(whole):
+    _cli, run = whole
+    g = permanent(running=True)
+    rc, answer, _ = run(g, 'end', '--accept-risk')
+    assert (rc, answer['code']) == (3, 'refused') and 'use remove' in answer['text']
+    assert g.changes() == [] and g.dir and g.running
+
+
+def test_pause_is_done_only_when_djis_programs_run_again(whole):
+    _cli, run = whole
+    g = permanent(running=True)
+    rc, answer, _ = run(g, 'pause', '--accept-risk')
+    assert rc == 0 and answer['was_running'] is True and g.log == ['stop'] and g.armed and not g.running
+    g = permanent(running=True)
+    g.dji = 'stopped'
+    rc, answer, _ = run(g, 'pause', '--accept-risk')
+    assert (rc, answer['code'], answer['ok']) == (1, 'needs_power_cycle', False)
+    assert 'switch the goggles off and on' in answer['text']
+
+
+def test_resume_does_not_start_while_an_o4_aircraft_is_armed(whole):
+    _cli, run = whole
+    g = permanent()
+    g.flying = True
+    rc, answer, _ = run(g, 'resume', '--accept-risk')
+    assert (rc, answer['code']) == (3, 'o4_armed') and g.changes() == [] and not g.running
+
+
+def test_a_resume_that_is_not_healthy_is_stopped_again(whole):
+    _cli, run = whole
+    g = permanent(unhealthy=True)
+    rc, answer, _ = run(g, 'resume', '--accept-risk')
+    assert rc == 1 and 'did not become healthy' in answer['text'] and "DJI's screen and O4 run" in answer['text']
+    assert g.log == ['start', 'stop'] and not g.running and g.armed
 
 
 # ------------------------------------------------------------------------------------------------ the package itself
