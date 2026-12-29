@@ -50,12 +50,12 @@ run on ours, and we post the output in the issue.
 
 **2. Colour ([#20](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/20)).**
 - **Known:** in `s8_1` and `s8_6` the burst window shows a tone at 3.58 MHz, +10 to +12 dB over its neighbours (a quick check, to confirm). The stream is an int8 discriminator output at 15.36 MS/s, so 3.58 MHz fits; v0.2's smoothing along the line may cut it.
-- **Start from:** [`demod/fm_ntsc.py`](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/collab/analog-low-latency/demod/fm_ntsc.py) and [demod/data](../../demod/data/README.md).
+- **Start from:** [`demod/fm_ntsc.py`](../../demod/fm_ntsc.py) and [demod/data](../../demod/data/README.md).
 - **Done:** colour PNGs, the effect of int8 and of the smoothing on chroma, and the cost per field.
 
 **3. Automatic gain ([#33](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/33)).**
 - **Known:** stock gain at 30-50 cm gives 26.5 % noisy lines; gain index 0 gives 0.8 %. At 3-5 m: 16.7 % at stock, 0.4 % at index 0. Index 9 changed the register but not the level. A gain change is about 210-225 register writes.
-- **Start from:** the table in the issue and the overload measure in [`demod/dsp/antsel`](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/collab/analog-low-latency/demod/dsp/antsel/README.md).
+- **Start from:** the table in the issue and the overload measure in [`demod/dsp/antsel`](../../demod/dsp/antsel/README.md).
 - **Done:** a controller that does not hunt, on a simulator with several unknown gain maps, plus the hardware sweep we should run.
 
 **4. Two antennas combined ([#34](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/34)).**

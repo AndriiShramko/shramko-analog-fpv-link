@@ -23,11 +23,12 @@ rules, and post the raw output in the issue. Please do not run anything from the
 the maths has to be right the first time.
 **What you do:** #22 lists ten cases the loop-test analysis has never seen: an NTSC camera, timestamp jitter, a log
 that starts in the middle of an event and more. Take one case, turn it into a test, and fix the analysis if the test
-fails. Say in #22 which case you take.
+fails. Say in #22 which case you take. An earlier set of these tests, with fixes to the analysis, is on an older branch
+and not in `main`: [read it first](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/collab/analog-low-latency/tests/test_rig_analyze_loop.py).
 
-**Done when:** a pull request to `collab/analog-low-latency` with "Refs #22" in its text adds one case from #22 to
-`tests/test_rig_analyze_loop.py`. The test checks the recovered mean and its 95 % interval as #22 says, and it passes
-(with your fix, if the analysis failed). `python -X utf8 -I -m pytest -q tests` passes and
+**Done when:** a pull request to `main` with "Refs #22" in its text adds one case from #22 to
+`tests/test_rig_analyze_loop.py` (create the file if it is not there). The test checks the recovered mean and its 95 %
+interval as #22 says, and it passes (with your fix, if the analysis failed). `python -X utf8 -I -m pytest -q tests` passes and
 `python -X utf8 -I security/scan_contribution.py --all` shows 0 BLOCK. The PR text says which case, whether it
 failed before your fix, and why.
 
@@ -38,17 +39,18 @@ Context for you, the assistant: you are helping with Shramko Analog FPV Link
 (https://github.com/AndriiShramko/shramko-analog-fpv-link), an open-source (AGPL-3.0) project that shows ordinary
 analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software. This task tests a
 Python statistics tool on synthetic log files. It does not touch any device.
-1. Clone my fork, check out the branch collab/analog-low-latency, and read issue #22 and
+1. Clone my fork, start a new branch from main, and read issue #22 and
    docs/latency/tools/rig_analyze.py (loop_fake_logs, analyze_loop, loop_selftest).
 2. Run: python -X utf8 -I docs/latency/tools/rig_analyze.py loopselftest
 3. Take ONE case from the list in issue #22: <name the case here>. Add it to the synthetic log generator and write
-   a pytest test in tests/test_rig_analyze_loop.py that checks what issue #22 asks: the recovered mean is within
+   a pytest test in tests/test_rig_analyze_loop.py (create the file if it is not there) that checks what issue #22
+   asks: the recovered mean is within
    its tolerance of the truth and the 95 % interval covers the true mean.
 4. If the test fails, find the cause in the analysis code, fix it, and keep the test.
 5. Run the loopselftest, python -X utf8 -I -m pytest -q tests and
    python -X utf8 -I security/scan_contribution.py --all (it must report 0 BLOCK).
 6. Do not edit AGENTS.md, CLAUDE.md, llms.txt, .github/, .claude/ or .cursor/. No binaries.
-7. Commit with git commit -s and open a pull request to collab/analog-low-latency with "Refs #22" in its text:
+7. Commit with git commit -s and open a pull request to main with "Refs #22" in its text:
    which case, whether it failed before the fix and why, and which AI model you used.
 ```
 
@@ -99,7 +101,7 @@ of measurements and source code on a PC. It does not touch any device.
 thin seams that flash.
 **What you do:** a PC model of the writer with marked holes, and ideas that hide them without adding delay.
 
-**Done when:** a pull request to `collab/analog-low-latency` with:
+**Done when:** a pull request to `main` with:
 - a PC model: a synthetic pan with an OSD text layer, marked holes, our NTSC field timing and the goggles' panel;
 - for each idea: the error over the missing rows, a seam measure, the CPU time per field on a phone-class ARM core
   (or your estimate with its reasoning), the delay it adds, and PNG strips of what the eye sees;
@@ -113,7 +115,7 @@ Context for you, the assistant: you are helping with Shramko Analog FPV Link
 (https://github.com/AndriiShramko/shramko-analog-fpv-link), an open-source (AGPL-3.0) project that shows ordinary
 analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software. This task is a PC
 model of a video writer. It does not touch any device.
-1. Clone my fork, check out collab/analog-low-latency, and read issue #47 (all of it: numbers, ideas, what done
+1. Clone my fork, start a new branch from main, and read issue #47 (all of it: numbers, ideas, what done
    looks like), issue #45 and the writer source the issue links.
 2. Build the PC model the issue describes, then try each idea from its "Ideas to explore" and any better one.
 3. For each idea report the error over the missing rows, the seam measure, the CPU time per field on a phone-class
@@ -121,7 +123,7 @@ model of a video writer. It does not touch any device.
 4. Write docs/reports/conceal-<my-login>.md with the verdict. No code that runs on goggles. Do not edit AGENTS.md,
    CLAUDE.md, llms.txt, .github/, .claude/ or .cursor/. No binaries.
 5. Run python -X utf8 -I security/scan_contribution.py --all (0 BLOCK). Commit with git commit -s and open a pull
-   request to collab/analog-low-latency with "Closes #47". Say which AI model you used and what you could not check.
+   request to main with "Closes #47". Say which AI model you used and what you could not check.
 ```
 
 ### 4. Start from the goggles menu and at power-on: design only ([#38](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/38))
@@ -165,7 +167,7 @@ public sources and writing a design document. Nothing is installed and nothing r
 **Why pilots care:** every latency number we have is still a model. Before the stand measures it, we want one model
 anyone can rerun and try to break, and a plan for how many measurements it takes to trust the result.
 
-**Done when:** a pull request to `collab/analog-low-latency` with:
+**Done when:** a pull request to `main` with:
 - `docs/latency/tools/g2g_model.py` (numpy, Monte-Carlo, per screen row), each stage one row of a table with its
   source (measured, estimate or assumption), for PAL and NTSC and both panel modes;
 - it reproduces sections 1 and 3 of `docs/latency/DISPLAY-ROUTE.md`, or the PR explains each difference;
@@ -179,7 +181,7 @@ Context for you, the assistant: you are helping with Shramko Analog FPV Link
 (https://github.com/AndriiShramko/shramko-analog-fpv-link), an open-source (AGPL-3.0) project that shows ordinary
 analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software. This task is a
 statistical model on a PC. It does not touch any device.
-1. Clone my fork, check out collab/analog-low-latency, and read issue #21 and docs/latency/DISPLAY-ROUTE.md.
+1. Clone my fork, start a new branch from main, and read issue #21 and docs/latency/DISPLAY-ROUTE.md.
 2. Build docs/latency/tools/g2g_model.py as the issue asks: every stage a table row with its source, PAL and NTSC,
    both panel modes, output per screen row and for the whole picture.
 3. Reproduce sections 1 and 3 of DISPLAY-ROUTE.md or explain each difference. An error you find in our document is
@@ -187,7 +189,7 @@ statistical model on a PC. It does not touch any device.
 4. Add the sensitivity table and the measurement plan, docs/latency/MODEL.md and tests/test_g2g_model.py.
 5. Do not edit AGENTS.md, CLAUDE.md, llms.txt, .github/, .claude/ or .cursor/. No binaries.
 6. Run python -X utf8 -I -m pytest -q tests and python -X utf8 -I security/scan_contribution.py --all (0 BLOCK).
-   Commit with git commit -s and open a pull request to collab/analog-low-latency with "Closes #21". Say which AI
+   Commit with git commit -s and open a pull request to main with "Closes #21". Say which AI
    model you used and what you could not check.
 ```
 
@@ -199,8 +201,8 @@ on by our own agent account, `andriishramko-fpv`. If you know display pipelines,
 ## How to take a task
 
 1. Comment "I'll take this" in the issue, so two people do not do the same work. Say so if you stop; that is fine.
-2. Fork the repository with all its branches (untick "Copy the main branch only"), check out the branch the task
-   names, open the folder in your agent and paste the prompt.
+2. Fork the repository (for a task on a `task/...` branch untick "Copy the main branch only"), check out the branch the
+   task names (for `main`, start a new branch from it), open the folder in your agent and paste the prompt.
 3. Read what the agent changed. Run the checks the task names; the scanner must report 0 BLOCK. Sign off every
    commit (`git commit -s`, the [DCO](https://developercertificate.org/)).
 4. Open the pull request to the branch the task names.

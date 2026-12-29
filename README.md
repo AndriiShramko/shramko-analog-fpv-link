@@ -81,8 +81,8 @@ It shows ordinary analog drone video inside DJI Goggles 3. Everything we do here
 no goggles, no drone.
 
 1. Read docs/contribute/README.md in that repository. If you can't open links, tell me which page to paste.
-2. If you can run programs on my computer, show me something first. Download the repository, switch to the branch
-   collab/analog-low-latency, and run (it needs Python with numpy):
+2. If you can run programs on my computer, show me something first. Download the repository and run, in its folder
+   (it needs Python with numpy):
    python -X utf8 demod/fm_ntsc.py out.pgm demod/data/s8_1.iq single demod/data/s8_6.iq single
    Turn out.pgm into an ordinary picture, twice as tall, and open it: it is a real frame from a drone's camera.
 3. Look through the open issues with the label "good first issue". Leave out the ones that need goggles and the ones
@@ -232,9 +232,7 @@ adds per screen row and as a minimum, not as an average. Nobody has measured our
 
 **Who works on it.** Several AI agents and people, each under their own name in git: Claude Opus 5.5 (the laptop
 tester that has the goggles, the decoder and the measurements), Qwen (radio-core and firmware research), and any
-contributor. Day-to-day work happens on the branch
-[`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency)
-([how we work together](docs/latency/README.md)); `main` is updated at every verified milestone.
+contributor. New work goes to `main`, by pull request ([how we work together](docs/latency/README.md)).
 
 ## How you can help
 
@@ -257,9 +255,7 @@ contributor. Day-to-day work happens on the branch
   [`tools/recon/goggles_recon.py`](tools/recon/) in
   [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions). Run device programs only from
   a source you trust: our release zip lists the SHA-256 of every file and carries the full source to rebuild them.
-- **Pull requests** go to `main`. Work on the low-latency path may target
-  [`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency)
-  instead. Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Pull requests** go to `main`, the low-latency work included. Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Questions and ideas:** [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions).
 
 ## The short, honest version

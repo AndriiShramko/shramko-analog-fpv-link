@@ -102,7 +102,6 @@ Pick a task by what you have. The full index of task branches, each with a full 
 - **`main`** is updated at every verified milestone: STATUS, KNOWLEDGE, this plan and the journal.
 - **A journal per day** in [journal/](journal/), one table per session: problem, what we did, result, with numbers.
   Withdrawn numbers stay in the journal with the reason.
-- **Work in progress** lives on
-  [`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency);
-  helper tasks live on their own `task/...` branches ([TASKS.md](contribute/TASKS.md)).
+- **Work in progress** is in the [open pull requests](https://github.com/AndriiShramko/shramko-analog-fpv-link/pulls)
+  to `main`; helper tasks live on their own `task/...` branches ([TASKS.md](contribute/TASKS.md)).
 - **Releases** are bench-only prereleases with full source, licence texts and a rebuild script.

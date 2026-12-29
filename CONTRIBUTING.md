@@ -34,14 +34,13 @@ your own device is welcome; defeating its code signing is not.
 1. **Fork** the repo and work on a branch in your fork.
 2. Before you push, run the local check: `python -X utf8 -I security/scan_contribution.py --all` — it must be
    clean (no BLOCK). Run any unit tests too.
-3. Open a **pull request** to `main`, or, for the low-latency work, to `collab/analog-low-latency` (see
-   [docs/latency](docs/latency/README.md)). Say what you changed, and — if you tested on hardware — which goggles,
-   firmware, OS and receiver, and what you actually saw. Fill in the PR template.
+3. Open a **pull request** to `main`, the low-latency work included. Say what you changed, and — if you tested on
+   hardware — which goggles, firmware, OS and receiver, and what you actually saw. Fill in the PR template.
 4. `main` is protected. Every change goes through the safety gate in
    [SECURITY-REVIEW.md](SECURITY-REVIEW.md) (automated quarantine scan → security agent → code-review agent →
-   owner merge). Pull requests are merged only by the owner. The project's own low-latency work reaches `main`
-   from `collab/analog-low-latency` at each verified milestone, after the same two-stage review; that branch shows
-   the work in progress. Release tags/assets are made only by the owner.
+   owner merge). Pull requests are merged only by the owner. The older branch `collab/analog-low-latency` is far
+   behind `main` and is kept only for what is already open there: start nothing new on it. Release tags/assets are
+   made only by the owner.
 
 ## Rules for agent work
 
