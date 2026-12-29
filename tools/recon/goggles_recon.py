@@ -67,11 +67,24 @@ def run_adb(adb: str, serial: str, shell_cmd: str, timeout: int = 60) -> str:
     argv = [adb, "-s", serial, "shell", shell_cmd]
     try:
         res = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
-        return (res.stdout or "") + (("\n[stderr]\n" + res.stderr) if res.stderr.strip() else "")
     except subprocess.TimeoutExpired:
-        return "[timeout]"
-    except FileNotFoundError:
-        raise SystemExit(f"adb not found: {adb}")
+        raise SystemExit("adb gave no answer in time; no report was written.")
+    except OSError:
+        # adb could not be started at all (not found, or not executable). The path is
+        # often a personal folder (e.g. the person's name), so do not print it.
+        raise SystemExit("adb could not be started; no report was written.")
+
+    # adb's own failure lines (e.g. "error: device offline", "adb: error: device
+    # unauthorized") are fatal: the device did not answer, so stop instead of writing
+    # a report that looks like a real result. A command the device itself refuses
+    # (e.g. "dmesg: klogctl: Permission denied") does not begin with these prefixes and
+    # is normal, so the run keeps going.
+    for line in ((res.stdout or "") + "\n" + (res.stderr or "")).splitlines():
+        stripped = line.strip()
+        if stripped.startswith("error:") or stripped.startswith("adb:"):
+            raise SystemExit(f"{stripped}; no report was written.")
+
+    return (res.stdout or "") + (("\n[stderr]\n" + res.stderr) if res.stderr.strip() else "")
 
 
 def detect_model(adb: str, serial: str) -> str:
