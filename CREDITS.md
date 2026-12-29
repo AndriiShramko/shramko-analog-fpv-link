@@ -23,6 +23,10 @@ in [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discus
 | [MacieGx](https://github.com/MacieGx) and TheHotseat ([MangoLambda](https://github.com/MangoLambda)) | fixes in [tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) after v0.9.0 (AGPL-3.0-or-later) | Taken over as they are for v0.8.0. MacieGx: analog that was on at power-off waits for DJI's screen at the next start (`88b1fb8`, `b966e4a`, `74724da`, `d75c5ed`), and the frame times of long recordings (`ed20b4e`, `d76a018`). TheHotseat: bounds of packed radio frames (`badbb84`). | [dist-tinkerglass](release/v0.8.0/menu/goggles-mods/dist-tinkerglass/README.md) |
 | [unRealityWorks](https://github.com/unRealityWorks) | [OpenG2](https://github.com/unRealityWorks/OpenG2) (MIT) | The owner's own root ADB on a Goggles 2 — the way the internal-radio G2 Try reaches the goggle. We never root or downgrade the goggles; this stays the owner's own bench step. | [release/v0.6.0/models/g2](release/v0.6.0/models/g2/NOTICE.md) |
 
+[`addon/`](addon/README.md) adds our own changes to a pinned tinkerglass-mod-analog and carries fixes it does not have yet, each as a
+patch with its author and commit in [`addon/borrowed/`](addon/borrowed): at present by [MacieGx](https://github.com/MacieGx) and
+TheHotseat ([MangoLambda](https://github.com/MangoLambda)). `addon/src/far_tap.h` is from our own Shramko FPV AR.
+
 ## Ideas and methods we learned from
 
 - [juliensnz/goggles3-analog](https://github.com/juliensnz/goggles3-analog) (AGPL-3.0): the closed-loop flip test
