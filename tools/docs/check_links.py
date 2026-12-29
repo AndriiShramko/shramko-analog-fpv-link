@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from bisect import bisect_right
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -375,6 +376,25 @@ def _case_only_difference(root_resolved: Path, rel_target: Path) -> Optional[str
     return "/".join(real_parts)
 
 
+def _lexical_relative(root_resolved: Path, target_path: Path) -> Optional[Path]:
+    """Return `target_path` relative to `root_resolved` as written in the link.
+
+    Purely lexical — normalised for "." and ".." only — so no symlink is followed
+    and no name is rewritten to its on-disk letter case. Path.resolve() hands the
+    names back in the on-disk case on Windows (ntpath realpath goes through
+    GetFinalPathNameByHandle), which would hide a case fault from
+    _case_only_difference. None when the lexical path leaves the repository root.
+    """
+    root_norm = os.path.normpath(root_resolved)
+    target_norm = os.path.normpath(target_path)
+    if target_norm == root_norm:
+        return Path(".")
+    prefix = root_norm if root_norm.endswith(os.sep) else root_norm + os.sep
+    if not target_norm.startswith(prefix):
+        return None
+    return Path(target_norm[len(prefix) :])
+
+
 def check_repo(root: Path) -> CheckResult:
     root_resolved = root.resolve()
     md_files = list_markdown_files(root_resolved)
@@ -464,7 +484,12 @@ def check_repo(root: Path) -> CheckResult:
                 )
                 continue
 
-            case_diff = _case_only_difference(root_resolved, rel_target_path)
+            written_rel = _lexical_relative(root_resolved, target_path)
+            case_diff = (
+                _case_only_difference(root_resolved, written_rel)
+                if written_rel is not None
+                else None
+            )
             if case_diff is not None:
                 broken.append(
                     BrokenLink(
