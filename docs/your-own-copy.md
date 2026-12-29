@@ -19,8 +19,9 @@ python -m venv .venv
 .venv/Scripts/python -m ziglang cc -O2 -I demod/cvbs_snap -o ../decode_data demod/data/decode_data.c demod/cvbs_snap/cvbs_snap.c
 ```
 
-The last command builds the C decoder. The first build also builds the compiler's own libraries: on our PC it took 3
-minutes, and 10 when the PC was busy. Let it finish. Later builds take seconds.
+The last command builds the C decoder, only to try the compiler: the program lands next to your copy and nothing below
+needs it. The first build also builds the compiler's own libraries: on our PC it took 3 minutes, and 10 when the PC was
+busy. Let it finish. Later builds take seconds.
 
 These commands are for Windows (PowerShell or Git Bash). On Mac and Linux write `.venv/bin/python` instead of
 `.venv/Scripts/python`. We ran this page on Windows 10 only.
@@ -41,8 +42,11 @@ Work on a branch, so that the official version stays as it was:
 git switch -c my-fix
 ```
 
-1. **See the fault.** Run the program and look at it yourself. Write down what is wrong in one sentence.
-2. **Write a test that fails** because of this fault. Run it and see it fail.
+1. **See the fault.** Run the program and look at it yourself. Write down what is wrong in one sentence. A fault that
+   shows only at the first start of the C compiler comes back when `ZIG_GLOBAL_CACHE_DIR` and `ZIG_LOCAL_CACHE_DIR` name
+   new empty folders; do not delete the compiler's cache.
+2. **Write a test that fails** because of this fault. Name its file after the fault, and use that name wherever this page
+   says `tests/test_my_fix.py`. Run it and see it fail.
 3. **Make the smallest change** that repairs it. Nothing else in the same step.
 4. **The test passes**, and so do [the checks](#the-checks).
 5. **The person looks and says "it works".** A green test is not enough. Not yet? Back to step 1.
@@ -102,8 +106,9 @@ git commit -s -m "Decoder: make the folder for the picture"
 - **Skipped is normal here:** 3 comparisons of recordings that give no picture, 20 tests that need Linux and 1 that
   Windows cannot run. Without the Android NDK, a few tests of `addon/` are skipped too.
 - After a small change the first two checks are enough. Run all tests before you offer the fix to others.
-- The first check says `no C compiler found`, but you installed everything? The first build was not finished: run the
-  build command from [Take it and run it](#take-it-and-run-it) and wait for its end.
+- The first check says `no C compiler found`, but you installed everything? The check used to wait only 60
+  seconds for the first build. Run the build command from [Take it and run it](#take-it-and-run-it), wait for its end, and
+  run the check again.
 - To see that a red test is not yours: `git switch main`, run it there, `git switch my-fix`.
 
 ## Back to the official version
@@ -164,15 +169,16 @@ The agent offers this once, after the person has said "it works". A "no" is fina
    ```sh
    git log --format=fuller origin/main..my-fix
    git diff origin/main...my-fix
-   .venv/Scripts/python -X utf8 -I security/scan_contribution.py
+   .venv/Scripts/python -X utf8 -I security/scan_contribution.py --all
    ```
 
    Take out serial numbers, names of people and computers, folder paths, keys and raw logs. The address in the commits
-   is the `noreply` one. The scanner must say `0 BLOCK`.
+   is the `noreply` one. The scanner must say `0 BLOCK`; its `REVIEW` lines about files you did
+   not touch are normal.
 3. **Wait for a clear "yes"** before you make a fork, and again before you push. The person signs in to GitHub
    themselves; the agent never asks for a password or a code.
 4. **One fix, one pull request, to `main`.** Say what was wrong, what changed, how you checked it, with the output before
-   and after, and which AI helped. The rules: [CONTRIBUTING.md](../CONTRIBUTING.md).
+   and after, and which AI helped. Fill in the form that GitHub shows. The rules: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 No proof yet, or no wish to send code? An [issue](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new)
 that explains the fault helps just as much.
