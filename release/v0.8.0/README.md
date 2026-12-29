@@ -14,18 +14,22 @@ about earlier versions.
 
 **New in v0.8.0 for Goggles 3, from us and from fixes we took over:**
 - **The joystick works while a search runs**, for the ~13 s it takes: over the channels, the tabs and the last results. OK
-  waits for the end and says so. (Ours, as since v0.5.4.)
+  tunes nothing until the search ends, and says so. Then the mark is on the channel you moved it to, or on the best one when
+  the new list does not have yours. (Ours; v0.5.4 to v0.7.0 had it too.)
 - **Switched off in analog, then on again:** in 0.9.0 the menu could stay dead after the next power-on, OK opened nothing.
   Analog now waits until DJI's screen knows its aircraft. (By MacieGx.)
 - **Leaving analog while it records:** if DJI's recorder refuses to stop, it is asked again for 5 seconds. Before, the
-  recording could run on into O4. A recording you start yourself is left alone. (Ours.)
+  recording could run on into O4. As soon as you press Record, or DJI starts a recording with the motors, the asking ends,
+  so that it does not stop yours. (Ours.)
 - **Long recordings** play at the right speed also when single frames were lost on the way. (By MacieGx.)
 - **The size of each packet from the radio is checked** before it is used. (By TheHotseat.)
 - **Another program on the goggles can read the picture** while analog is on. See "Another program can read the picture".
   (Ours.)
 
 **Not proven yet on goggles:** that this version starts, gives a picture and leaves DJI's menu as it was; every point of the
-two lists above; how much of the processor the reading by another program takes; the delay from camera to eye.
+two lists above; how much of the processor the reading by another program takes; the delay from camera to eye; that the
+goggles answer over USB at every power-on after Screen Cast was used over the cable. With v0.6.1 they once did not, until
+they were switched off and on again.
 
 **New in v0.8.0 in the commands:**
 - A Permanent install of v0.7.0 or older is an earlier version of ours (`older_ours`): `remove` it, then install this one.
@@ -96,9 +100,8 @@ bundle cannot be read". Nothing else changed.
   (root only, mode 0700), no longer in `/data/local/tmp`, where any program could change them. A backup an older
   version left in `/data/local/tmp/shramko-analog-menu` is only read, never changed or deleted.
 
-The tinkerglass bundle installed on the goggles is the one of v0.5.0 to v0.5.3 with one file changed, the analog
-mod's `channels` program. Its files differ, so this version takes a tinkerglass that v0.5.3 or older installed for
-an earlier version's: a Permanent one is reported as `ours` false, `ours_reason` `older_ours` (a running Temporary
+The tinkerglass that an older version of this package installed has other files than this one, so it counts as an earlier
+version's: a Permanent one is reported as `ours` false, `ours_reason` `older_ours` (a running Temporary
 of theirs, which has no backup, as `other_tinkerglass`), and `install`, `try` and `resume` refuse it before any
 change. `remove` (for a Temporary `end`, or a power-off) takes it off; then `install` or `try` puts this one on,
 after the power-off that a `remove` of a running Permanent needs anyway (see "Checked on real goggles").
@@ -147,8 +150,8 @@ of the two start files is refused when they already hold a tinkerglass start, an
   ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH or in `ANALOG_ADB`:
   run `analog_cli.py`. `analog_menu.sh` (Git Bash, Mac, Linux) still works as in v0.5.0.
 - After a power-on the goggles have no adb. The script then runs the Shramko Goggles Link installer from your
-  Downloads folder to turn on service mode until power-off (versions 1.6.6 to 1.7.0, checked by SHA-256; download:
-  <https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/>). This is so with Permanent too: it does not bring adb. Only
+  Downloads folder to turn on service mode until power-off (versions 1.6.6 to 1.7.0, checked by SHA-256; a newer one is not
+  taken: turn service mode on in Shramko Goggles Link itself then, <https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/>). This is so with Permanent too: it does not bring adb. Only
   tinkerglass' USB mode (`usb-on`) has adb by itself.
 - An analog 5.8 GHz camera or drone to look at.
 
@@ -239,15 +242,17 @@ While analog is on, the receiver offers its decoded picture to one other program
 - Only a program that already runs on the goggles, as the same user as the receiver, is let in. Nothing goes out over USB or
   Wi-Fi by this.
 - It can read only: half pictures of 640 by 240 or 288 dots, grey, without colour or sound.
-- As long as no program reads, nothing is copied. There is no switch for it in the menu.
+- One program at a time. As long as none reads, nothing is copied. There is no switch for it in the menu.
+- If another program already uses that name, the receiver tries again every 3 seconds until it is free. Your picture does not
+  wait for it.
 - The receiver never waits for the reader. If the reader hangs or crashes, your picture goes on (tested on a PC).
 
 ## Checked on real goggles
 
-DJI Goggles 3, firmware 01.00.1600, 13 December 2026. Proof: frames read from the goggles' display, not camera shots.
-The checks below were made with v0.5.0 and v0.5.1, whose code on the goggles' side `try`, `end`, `install` and the
-start at power-on share with this release; the runs of v0.5.2 itself (`status`, `install`, `pause`, `resume`,
-`remove`) are in its release notes.
+**None of this was done with v0.8.0:** its tinkerglass, its receiver and part of the commands are newer than what was checked.
+
+DJI Goggles 3, firmware 01.00.1600, 13 December 2026, v0.5.0 and v0.5.1. Proof: frames read from the goggles' display, not
+camera shots. The runs of v0.5.2 (`status`, `install`, `pause`, `resume`, `remove`) are in its release notes.
 
 - **Permanent:** after a power-off and on, the goggles started it by themselves; *Status > Switch > ANALOG* found the
   drone on R1 5658 MHz and showed its picture; picking O4 Air Unit Pro brought the digital link back. `remove` left
@@ -255,12 +260,12 @@ start at power-on share with this release; the runs of v0.5.2 itself (`status`, 
 - **Temporary:** ANALOG was in Select Aircraft while it ran. After a power-off and on, nothing of it ran or started,
   the start files were stock, and the two folders above were there; `end` deleted them. `end` on a running session
   left nothing behind.
-- **This package** (the files in this zip, run with `analog_menu.sh`): on one boot `try`, `end`, `install`, the
+- **The package of that time**, run with `analog_menu.sh`: on one boot `try`, `end`, `install`, the
   refusals over Permanent (`try`, `end`, `install`) and over a running `try` (`install`), and `remove`; after `remove`
   the start files were stock and nothing was left. Then `install`, a power-off and on: Permanent started by itself.
   `remove` on that boot took the start off; the version that ran stays in `/vendor/tinkerglass`, with no start file,
-  until the next power-off, and `try` and `install` refuse until then. After the next power-on `remove` clears it. The code in `menu/` is the same that was checked above (Shramko Goggles Link, branch
-  `feat/analog-menu-switch`, commit `fcaca3a`; two docstrings have a serial number masked).
+  until the next power-off, and `try` and `install` refuse until then. After the next power-on `remove` clears it. The code in `menu/`
+  was the one of Shramko Goggles Link, branch `feat/analog-menu-switch`, commit `fcaca3a`; v0.8.0 changed it (`NOTICE.md`).
 
 ## If something goes wrong
 

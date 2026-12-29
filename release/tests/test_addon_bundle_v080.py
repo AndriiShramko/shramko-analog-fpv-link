@@ -168,7 +168,7 @@ def test_the_texts_say_what_is_in_the_bundle():
         assert not re.search(r'no program (in it )?is changed', text, re.I) and 'is not in this build' not in text
     assert 'built from their source without a change' not in credits
     for text in (dist, *notices):
-        assert re.search(r'modified by Andrii Shramko on 2026-12-28', text, re.I)
+        assert re.search(r'modified by Andrii Shramko on 2026-12-28 and 2026-12-29', text, re.I)
     for text in (readme, dist):
         assert '`shramko-fpv-ar-tap`' in text and 'local socket' in text
     for text in (dist, notices[0], credits):
@@ -179,6 +179,24 @@ def test_the_texts_say_what_is_in_the_bundle():
         mods = [m['manifest'] for m in json.loads(z.read('bundle.json'))['mods']]
     told = any('local socket' in c for m in mods if m['id'] == 'analog' for c in m['capabilities'])
     assert ('does not name the local socket yet' in dist) is not told
+
+
+def test_the_readme_does_not_lend_v080_the_checks_of_older_versions():
+    text = flat('README.md')
+    head, checked = text.split('## Checked on real goggles')
+    assert '**Not run on goggles yet.**' in head and checked.strip().startswith('**None of this was done with v0.8.0:**')
+    assert 'the files in this zip' not in checked and 'is the same that was checked above' not in checked
+
+
+def test_package_and_source_are_one_commit():
+    """addon/ here is the one the bundle was built from: nobody can change it without a new bundle."""
+    def git(*args):
+        return subprocess.run(['git', '-C', str(RELEASE.parent), *args], capture_output=True, text=True)
+    pinned = git('rev-parse', '--verify', '--quiet', PIN['ADDON_COMMIT'] + ':addon')
+    if pinned.returncode:
+        pytest.skip('the commit of the pin is not in this clone')
+    assert git('rev-parse', 'HEAD:addon').stdout == pinned.stdout
+    assert git('status', '--porcelain', '--', 'addon').stdout == ''
 
 
 def test_the_package_carries_the_source_of_what_we_changed():

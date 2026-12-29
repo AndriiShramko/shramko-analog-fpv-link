@@ -14,7 +14,7 @@ is public. What you can do about it: "Screen Cast: who can see your picture" in 
   (merge of #290; SDK 1.6.0).
 - **Analog mod:** <https://github.com/tinkerglass-org/tinkerglass-mod-analog>, tag v0.9.0, commit
   `bae86d2436886f311a7defcb132ba024c169c86f`.
-- **Built from source, and the analog mod modified by Andrii Shramko on 2026-12-28.** What is changed is the next section. Two
+- **Built from source, and the analog mod modified by Andrii Shramko on 2026-12-28 and 2026-12-29.** What is changed is the next section. Two
   more things differ from a plain upstream build, and neither is code: `bundle.json` carries a fixed build time, and the list
   of screenshots (`images`) is left out of the analog mod's `mod.json`, because a local build would put 6.5 MB of pictures on
   the goggles.
@@ -26,11 +26,11 @@ without our layer, and the two lists that name them. The build script makes both
 
 | File in `mods/analog/` | Why it differs |
 |---|---|
-| `analog.so` | Four fixes by [MacieGx](https://github.com/MacieGx): goggles switched off in analog wait at the next start until DJI's screen knows its aircraft (`88b1fb8`, `b966e4a`, `74724da`, `d75c5ed`). Two more of his: frame times of recordings (`ed20b4e`, `d76a018`). Ours: DJI's recorder is asked again when it does not stop as analog is left |
+| `analog.so` | Four fixes by [MacieGx](https://github.com/MacieGx): goggles switched off in analog wait at the next start until DJI's screen knows its aircraft (`88b1fb8`, `b966e4a`, `74724da`, `d75c5ed`). Two more of his: frame times of recordings (`ed20b4e`, `d76a018`). Ours: DJI's recorder is asked again, for 5 s or until somebody presses, when it does not stop as analog is left |
 | `bin/channels` | Ours: the joystick works while a search runs |
 | `bin/analog_view` | By TheHotseat ([MangoLambda](https://github.com/MangoLambda)): bounds of packed radio frames (`badbb84`). Ours: another program on the goggles can read the decoded picture through the local socket `shramko-fpv-ar-tap` |
 | `assets/radio_hook.bin` | The same fix by TheHotseat, on the radio's side |
-| `release.json`, and `bundle.json` of the zip | They name the files above with size and SHA-256 |
+| `release.json`, and `bundle.json` of the zip | They name the files above with size and SHA-256, and the mod's capabilities, one line more than upstream's |
 
 The mod's own description in `mod.json` names the local socket, as its last capability.
 
@@ -53,7 +53,7 @@ The script (in the repository, with the folder `addon/` of the commit above) mak
 give it with `--mod-dir` is made a second time and has to be the same. It compares the tree and the finished zip with
 `bundle_pin.py` and writes no bundle when one differs. It checks out the platform commit in a new folder and builds with
 Android NDK r27b
-(`27.1.12297006`), the platform's own SDK 1.6.0 headers, Node 24.24.0, pnpm 12.23.0 and `SOURCE_DATE_EPOCH=1797808452`, the time of the commit. Two builds in
+(`27.1.12297006`), the platform's own SDK 1.6.0 headers (`addon/upstream.json` names the same ones for the add-on's own tests), Node 24.24.0, pnpm 12.23.0 and `SOURCE_DATE_EPOCH=1797808452`, the time of the commit. Two builds in
 different folders gave the same bytes. Upstream makes one bundle per goggles model since SDK 1.5; the script also
 builds the one for Goggles N3 (`zv300`), which this package does not carry or install.
 
