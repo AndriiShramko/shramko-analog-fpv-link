@@ -87,8 +87,9 @@ is layered on purpose: each layer assumes the previous one may have missed somet
 
 ## The one hard rule: the goggles stay working
 
-Writing to the device and bypassing a firmware signature are both allowed when the goal needs it
-(see [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). The rule that is NOT
+Writing to the device and bypassing a firmware signature, when the goal needs it, are for the
+maintainer's own test goggles only ([whose goggles are these?](AGENTS.md#whose-goggles-are-these); see
+[docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). The rule that is NOT
 negotiable is reversibility: before any write there must be an offline copy of the original, its
 SHA-256, and a written restore command. A pull request that touches the device without that is
 rejected, because the owner must never end up with a bricked pair of goggles.
