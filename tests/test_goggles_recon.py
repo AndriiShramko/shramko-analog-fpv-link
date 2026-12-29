@@ -119,7 +119,7 @@ def test_device_refused_command_is_normal_and_keeps_going():
 def test_windows_adb_line_stops_and_names_reason():
     # On Windows adb begins its own lines with its file name.
     for line in ("adb.exe: device offline", "adb.exe: no devices/emulators found",
-                 "ADB.EXE: device unauthorized."):
+                 "ADB.EXE: device unauthorized.", "adb-35.exe: device offline"):
         with mock.patch.object(recon.subprocess, "run", return_value=_fake(stderr=line)):
             with pytest.raises(SystemExit) as exc:
                 recon.run_adb("adb", "e3t_zv902", "dmesg")
@@ -156,6 +156,19 @@ def test_cable_loose_half_way_leaves_no_report(tmp_path, monkeypatch):
         recon.main()
     assert "device offline" in str(exc.value)
     assert not (tmp_path / "out" / "recon-report.json").exists()
+
+
+def test_an_older_report_does_not_pass_for_a_run_that_stopped(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "recon-report.json").write_text("older", encoding="utf-8")
+    monkeypatch.setattr(recon.subprocess, "run", lambda argv, **kwargs: _fake(stderr="error: device offline\n"))
+    monkeypatch.setattr(recon.sys, "argv", ["goggles_recon.py", "--serial", "MADEUP123",
+                                            "--adb", "made-up-adb", "--out", str(out)])
+    with pytest.raises(SystemExit):
+        recon.main()
+    assert not (out / "recon-report.json").exists()
+    assert (out / "recon-report-old.json").read_text(encoding="utf-8") == "older"
 
 
 if __name__ == "__main__":

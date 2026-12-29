@@ -55,8 +55,8 @@ READ_ONLY_PLAN = [
 # Read-only verbs the plan is allowed to start a command with. A guard, not the source of truth.
 ALLOWED_FIRST_TOKENS = {"getprop", "cat", "dmesg", "ls", "sha256sum", "echo"}
 
-# How a line begins when adb itself failed. On Windows adb puts its file name in front.
-ADB_FAILURE = re.compile(r"error:|(?i:adb(?:\.exe)?):")
+# How a line begins when adb itself failed: "error:" or its own file name (adb, adb.exe, adb-35.exe).
+ADB_FAILURE = re.compile(r"error:|(?i:adb(?:[-_.][^\s:]*)?):")
 
 
 def _guard(cmd: str) -> None:
@@ -82,7 +82,7 @@ def run_adb(adb: str, serial: str, shell_cmd: str, timeout: int = 60) -> str:
     # answer, so stop instead of writing a report that looks like a real result. A command
     # the device itself refuses (e.g. "dmesg: klogctl: Permission denied") does not begin
     # with these prefixes and is normal, so the run keeps going. adb writes these lines to
-    # stderr; stdout is what the goggles say, and a kernel log may hold any words.
+    # stderr, so stdout is not looked at: a kernel log may hold any words.
     for line in (res.stderr or "").splitlines():
         stripped = line.strip()
         if ADB_FAILURE.match(stripped):
@@ -152,6 +152,12 @@ def main() -> int:
         raise SystemExit("a real run needs --serial (get it from `adb devices` after Shramko Goggles Link enabled root).")
     adb = shutil.which(args.adb) or args.adb
 
+    # This run may stop half way. An older result in the same folder must not pass for its own.
+    report_path = os.path.join(args.out, "recon-report.json")
+    if os.path.exists(report_path):
+        os.replace(report_path, os.path.join(args.out, "recon-report-old.json"))
+        print("\nThe folder held an older report. It is now recon-report-old.json.")
+
     model = detect_model(adb, args.serial)
     if model != "e3t_zv902" and not args.force_model:
         raise SystemExit(f"device model is {model!r}, not Goggles 3 (e3t_zv902). Refusing. Use --force-model for your own unit.")
@@ -170,7 +176,7 @@ def main() -> int:
         "model": model,
         "decision_point_1": summarize(collected),
     }
-    with open(os.path.join(args.out, "recon-report.json"), "w", encoding="utf-8") as fh:
+    with open(report_path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2)
     print(f"\nWrote read-only recon to {args.out}. Review and strip serials before sharing.")
     print(json.dumps(report["decision_point_1"], ensure_ascii=False, indent=2))
