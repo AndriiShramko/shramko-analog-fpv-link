@@ -174,8 +174,11 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
     any other one answers `busy`;
   - for every verb except `status`, that DJI Assistant 2 is not running, whatever adb sees;
   - that exactly one adb device is connected, that it is a Goggles 3, and that it is the expected one;
+  - from v0.8.0 on, for `try`, `end`, `install` and `remove`: that the goggles' battery is at 30 % or more (`refused`, nothing
+    was changed). When the level cannot be read, a log line says so and the command goes on;
   - service mode: only when adb sees nothing and `--no-service-mode` is not given, through a Shramko Goggles Link
-    installer checked by SHA-256: 1.6.6 to 1.7.0, and from v0.8.0 on 1.6.6 to 1.10.2, the newest one there.
+    installer checked by SHA-256: 1.6.6 to 1.7.0, and from v0.8.0 on 1.6.6 to 1.10.2, the newest one there. From v0.8.0
+    on it holds the file open from the check until the installer has ended, so on Windows nobody can exchange it.
 - Output: log lines on stderr. The last stdout line is one JSON object:
   `{"contract", "protocol", "version", "verb", "ok", "code", "text", "state", "run_dir", "result", "tinkerglass_usb",
   "stock_now", "needs_power_cycle", "firmware", "pinned_bundle", "label"}`, and from v0.5.2 also `"ours",
@@ -209,6 +212,29 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
   - `features`: the words of this version, as in its channel entry.
   - Exit codes: 0 done, 1 failed (also `needs_power_cycle`), 2 needs_risk, 3 refused, 64 usage.
 - Each run leaves `result.json` and its log in `run_dir`.
+
+### While the goggles must stay on (v0.8.0 and later)
+
+`try`, `end`, `install` and `remove` write to `/vendor`, where DJI's own start files are too. Goggles that lose power just then
+may never start again, and nobody knows a way to repair them. So the pilot has to know when not to switch them off.
+
+- **Before the command:** the answer `needs_risk` of these four verbs says in `text` that the goggles have to be charged to at
+  least half first. The program shows that before the pilot agrees.
+- **While it runs:** log lines on standard error are `HH:MM:SS <text>`. The program reads them as they come, and shows the
+  text of these three where the pilot sees it:
+
+  | the text begins with | meaning |
+  |---|---|
+  | `KEEP THE GOGGLES ON` | from now on the goggles must not be switched off or unplugged |
+  | `OVER` | the writing has ended. The command itself may still work: wait for its result |
+  | `NOT SURE THAT IT IS OVER` | the goggles did not confirm it: leave them on and connected for one more minute |
+
+  `install` says the first two twice. A command that is cut off between them can leave the goggles writing.
+- **The program never ends the command by itself** between `KEEP THE GOGGLES ON` and one of the other two, and its own window
+  does not close without a question meanwhile.
+- This is new for Shramko Goggles Link. A version that does not look for these lines yet still works: the pilot then has
+  only the text of `needs_risk` and the log.
+- `status` says in `text` when `/vendor` is still open for writing; `result.tgd.vendor_ro` is false then.
 
 ### Pause and resume (v0.5.2, features `pause` and `resume`)
 
@@ -266,7 +292,8 @@ without service mode, so the CLI still works.
 
 In that layout any program on the PC can also write or delete files on the goggles through tinkerglass' link
 (everything except `/system` and `/vendor`, `/cache/upgrade_test` included), with no pairing. So `install` turns the
-USB mode off itself, after a healthy start; only `usb-on` turns it on, and its result text says what that opens.
+USB mode off itself, after a healthy start (from v0.8.0 on before anything starts); only `usb-on` turns it on, and its result
+text says what that opens.
 
 Order agreed on 13 December 2026:
 1. **Permanent from the program is `install`.** It leaves tinkerglass' USB mode off (`tinkerglass_usb.at_power_on`

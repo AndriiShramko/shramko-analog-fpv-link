@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline checks of the installers release/v0.8.0 may start for service mode: which file is taken, how it is started and
-what its exit code means. The installers here are a few bytes of text; none is ever started, and adb is not used.
+what its exit code means. The installers here are a few bytes of text, or a small program of Windows (hostname.exe); no
+installer is ever started, and adb is not used.
 Run: python -X utf8 -m pytest -q release/tests/test_goggles_link_installers_v080.py"""
 import hashlib
 import importlib.util
@@ -23,6 +24,15 @@ def load_cli(path=CLI):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def picked(cli, explicit=None):
+    """pick_ggl_setup's answer as (path, version, names), with the file let go again."""
+    held, names = cli.pick_ggl_setup(explicit)
+    if held is None:
+        return None, None, names
+    with held:
+        return Path(held.path), held.version, names
 
 
 def body(version):
@@ -60,6 +70,9 @@ class Log:
         self.lines.append(text)
 
 
+windows = pytest.mark.skipif(os.name != 'nt', reason='the installers are Windows programs; only there they are held')
+
+
 # --------------------------------------------------------------------------------------------------- the list itself
 def test_the_list_goes_from_the_newest_version_to_the_oldest_and_has_todays():
     setups = load_cli().GGL_SETUPS
@@ -82,7 +95,7 @@ def test_only_one_file_of_the_package_holds_the_list():
 @pytest.mark.parametrize('version', ['1.6.6', '1.8.5', '1.10.2'])
 def test_a_listed_file_is_taken(cli, tmp_path, version):
     f = put(tmp_path, version)
-    assert cli.pick_ggl_setup(None) == (f, version, [])
+    assert picked(cli) == (f, version, [])
 
 
 def test_the_newest_listed_one_is_taken_whatever_the_files_are_called(cli, tmp_path):
@@ -90,36 +103,32 @@ def test_the_newest_listed_one_is_taken_whatever_the_files_are_called(cli, tmp_p
     put(tmp_path, '1.7.0', name=NAME % '9.9.9')
     newest = put(tmp_path, '1.10.2', name='ShramkoGogglesLink-Setup (3).exe')
     put(tmp_path, '1.11.0')                     # newer still, and not listed
-    assert cli.pick_ggl_setup(None) == (newest, '1.10.2', [])
+    assert picked(cli) == (newest, '1.10.2', [])
 
 
 @pytest.mark.parametrize('data', [b'another program', body('1.10.2')[:-1], body('1.10.2') + b'\0', b''],
                          ids=['renamed', 'cut off', 'changed', 'empty'])
 def test_a_file_with_only_the_name_of_a_listed_one_is_refused(cli, tmp_path, data):
     put(tmp_path, '1.10.2', data)
-    assert cli.pick_ggl_setup(None) == (None, None, [NAME % '1.10.2'])
+    assert picked(cli) == (None, None, [NAME % '1.10.2'])
 
 
 def test_the_named_file_goes_by_its_sha256_too(cli, tmp_path):
     here, elsewhere = put(tmp_path, '1.10.2'), tmp_path / 'my own name.exe'
     elsewhere.write_bytes(body('1.8.0'))
-    assert cli.pick_ggl_setup(str(elsewhere)) == (elsewhere, '1.8.0', [])
+    assert picked(cli, str(elsewhere)) == (elsewhere, '1.8.0', [])
     elsewhere.write_bytes(b'another program')
-    assert cli.pick_ggl_setup(str(elsewhere)) == (here, '1.10.2', [])      # never the named one
+    assert picked(cli, str(elsewhere)) == (here, '1.10.2', [])      # never the named one
     here.unlink()
-    assert cli.pick_ggl_setup(str(elsewhere)) == (None, None, ['my own name.exe'])
+    assert picked(cli, str(elsewhere)) == (None, None, ['my own name.exe'])
 
 
-def test_a_file_that_cannot_be_read_is_not_taken(cli, tmp_path, monkeypatch):
-    held, good = put(tmp_path, '1.10.2'), put(tmp_path, '1.8.0')
-    real = cli.sha256_file
-
-    def sha256_file(p):
-        if Path(p) == held:
-            raise PermissionError(13, 'in use')
-        return real(p)
-    monkeypatch.setattr(cli, 'sha256_file', sha256_file)
-    assert cli.pick_ggl_setup(None) == (good, '1.8.0', [])
+@windows
+def test_a_file_that_is_still_being_written_is_not_taken(cli, tmp_path):
+    loading, good = put(tmp_path, '1.10.2'), put(tmp_path, '1.8.0')
+    with open(loading, 'r+b'):
+        assert picked(cli) == (good, '1.8.0', [])
+    assert picked(cli) == (loading, '1.10.2', [])
 
 
 # --------------------------------------------------------------------------------------------------- how it is started
@@ -147,7 +156,8 @@ def test_the_taken_file_is_started_once_with_the_reading_options_and_no_keyboard
     got, starts, waits, log = started(cli, monkeypatch, [[], [], ['SERIAL']])
     assert got == ['SERIAL'] and len(starts) == 1 and len(waits) == 1
     cmd, kw = starts[0]
-    assert cmd == [str(f), '--cli', '--scan-report', '--no-update-check']
+    assert cmd[1:] == ['--cli', '--scan-report', '--no-update-check'] and os.path.samefile(cmd[0], f)
+    assert os.path.isabs(cmd[0]) and kw['executable'] == cmd[0]         # by its full path: nothing is searched for
     assert kw['stdin'] == subprocess.DEVNULL        # its questions go into a log: nobody would see them
     assert 'Goggles Link 1.10.2' in log.lines[0]
 
@@ -191,60 +201,96 @@ def test_from_inside_goggles_link_no_installer_is_looked_for_or_started(cli, tmp
     assert cli.bring_up_adb(Log(), 'adb', None) == ['SERIAL']           # adb is there already: nothing to turn on
 
 
-# --------------------------------------------------------------------------------------------------- analog_menu.sh
-def find_bash():
-    """Git Bash on Windows (a bare `bash` can be WSL's), else the bash on PATH."""
-    if os.name != 'nt':
-        return shutil.which('bash')
-    git = shutil.which('git')
-    for root in Path(git).resolve().parents if git else ():
-        for sub in ('bin', 'usr/bin'):
-            if (root / sub / 'bash.exe').is_file():
-                return str(root / sub / 'bash.exe')
-    return None
+# ---------------------------------------------------------------------- the file that is checked is the file that starts
+LISTED, OTHER = body('1.10.2'), b'another program'
 
 
-BASH = find_bash()
+def start_after(cli, monkeypatch, explicit, between):
+    """bring_up_adb with `between` done after the check and before the start: (the program Windows is told to start, its
+    bytes at that moment, what `between` was refused)."""
+    seen, refused = [], []
+
+    class Hook(Log):
+        def say(self, text):
+            for do in between:
+                try:
+                    do()
+                except OSError as e:
+                    refused.append(e)
+
+    def run(cmd, **kw):
+        seen.append((kw.get('executable') or cmd[0], Path(kw.get('executable') or cmd[0]).read_bytes()))
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(cli.subprocess, 'run', run)
+    answers = [[], ['SERIAL']]
+    monkeypatch.setattr(cli, 'adb_devices', lambda adb: answers.pop(0))
+    assert cli.bring_up_adb(Hook(), 'adb', explicit) == ['SERIAL'] and len(seen) == 1
+    return Path(seen[0][0]), seen[0][1], refused
 
 
-@pytest.mark.skipif(BASH is None, reason='needs bash')
-def test_the_shell_script_takes_the_same_file(tmp_path):
-    text = (PKG / 'analog_menu.sh').read_text(encoding='utf-8')
-    function = text[text.index('pick_gl() {'):text.index('if ! adb_up; then')]
-    source = CLI.read_text(encoding='utf-8')
-    begin = source.index('GGL_SETUPS = {')
-    end = source.index('}\n', begin) + 2
-    (tmp_path / 'analog_cli.py').write_text(source[:begin] + 'GGL_SETUPS = %r\n' % made_up_list() + source[end:],
-                                            encoding='utf-8')
-    (tmp_path / 'pick.sh').write_text('REL=%s\nPY="%s"\n%s\nif pick_gl; then echo "$GL_VERSION|$SETUP"; '
-                                      'else echo "none|${UNLISTED:-}"; fi\n'
-                                      % (tmp_path.as_posix(), Path(sys.executable).as_posix(), function),
-                                      encoding='utf-8', newline='\n')
-    (tmp_path / 'Downloads').mkdir()
-    env = dict(os.environ, USERPROFILE=str(tmp_path), HOME=str(tmp_path), MSYS_NO_PATHCONV='1')
-    env.pop('ANALOG_GGL_SETUP', None)
+@windows
+@pytest.mark.parametrize('how', ['written over', 'exchanged', 'deleted', 'its folder renamed'])
+def test_a_checked_installer_cannot_be_exchanged_before_the_start(cli, tmp_path, monkeypatch, how):
+    f, other = put(tmp_path, '1.10.2'), tmp_path / 'other.exe'
+    other.write_bytes(OTHER)
 
-    def ask(**more):
-        r = subprocess.run([BASH, (tmp_path / 'pick.sh').as_posix()], env=dict(env, **more), capture_output=True,
-                           text=True, encoding='utf-8', timeout=60)
-        return r.stdout.strip()
-    assert ask() == 'none|'
-    put(tmp_path, '1.11.0')
-    assert ask() == 'none|' + NAME % '1.11.0'
-    put(tmp_path, '1.9.1')
-    newest = put(tmp_path, '1.10.2')
-    assert ask() == '1.10.2|' + newest.as_posix()
-    own = tmp_path / 'my own name.exe'
-    own.write_bytes(body('1.8.0'))
-    assert ask(ANALOG_GGL_SETUP=str(own)) == '1.8.0|' + own.as_posix()
+    def turn():
+        if how == 'its folder renamed':
+            os.rename(f.parent, tmp_path / 'aside')
+            f.parent.mkdir()
+        if how == 'exchanged':
+            os.replace(other, f)
+        elif how == 'deleted':
+            f.unlink()
+        else:
+            f.write_bytes(OTHER)
+    _path, data, refused = start_after(cli, monkeypatch, None, [turn])
+    assert data == LISTED and len(refused) == 1
+    f.write_bytes(OTHER)            # let go again when the installer has ended
 
 
-def test_the_shell_script_starts_it_the_same_way():
-    text = (PKG / 'analog_menu.sh').read_text(encoding='utf-8')
-    begin = text.index('  timeout 600 "$SETUP"')
-    lines = text[begin:text.index('  t0=$SECONDS', begin)].splitlines()
-    assert lines[0].split(' > ')[0] == '  timeout 600 "$SETUP" --cli --scan-report --no-update-check < /dev/null'
-    for code, words in load_cli().GGL_STOPPED.items():
-        assert '    %d) adb_up || refuse "%s";;' % (code, words) in lines
-    newest = next(iter(load_cli().GGL_SETUPS.values()))
-    assert 'save Shramko Goggles Link %s from %s in your Downloads folder' % (newest, load_cli().GGL_PAGE) in text
+def link(at, to):
+    if os.path.lexists(at):
+        os.rmdir(at) if os.name == 'nt' else os.unlink(at)
+    if os.name == 'nt':
+        real(['cmd', '/c', 'mklink', '/J', str(at), str(to)], check=True, stdout=subprocess.DEVNULL)
+    else:
+        os.symlink(to, at)
+
+
+real = subprocess.run
+
+
+def test_a_folder_link_that_is_turned_in_between_changes_nothing(cli, tmp_path, monkeypatch):
+    for name, data in (('good', LISTED), ('bad', OTHER)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / 'Setup.exe').write_bytes(data)
+    at = tmp_path / 'link'
+    link(at, tmp_path / 'good')
+    path, data, refused = start_after(cli, monkeypatch, str(at / 'Setup.exe'), [lambda: link(at, tmp_path / 'bad')])
+    assert refused == [] and (at / 'Setup.exe').read_bytes() == OTHER       # the link did turn
+    assert data == LISTED and os.path.samefile(path, tmp_path / 'good' / 'Setup.exe')
+
+
+def test_a_bare_name_is_the_file_in_this_folder_and_no_other_one(cli, tmp_path, monkeypatch):
+    for name, data in (('here', LISTED), ('on path', OTHER)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / 'MySetup.exe').write_bytes(data)
+    monkeypatch.chdir(tmp_path / 'here')
+    monkeypatch.setenv('PATH', str(tmp_path / 'on path') + os.pathsep + os.environ['PATH'])
+    path, data, _ = start_after(cli, monkeypatch, 'MySetup.exe', [lambda: os.chdir(tmp_path)])
+    assert data == LISTED and path.is_absolute() and os.path.samefile(path, tmp_path / 'here' / 'MySetup.exe')
+
+
+@windows
+def test_a_held_program_does_start(cli, tmp_path, monkeypatch):
+    f = tmp_path / 'a b & c.exe'
+    small = Path(os.environ['SystemRoot']) / 'System32' / 'HOSTNAME.EXE'
+    shutil.copyfile(small, f)
+    monkeypatch.setattr(cli, 'GGL_SETUPS', {hashlib.sha256(f.read_bytes()).hexdigest(): '1.10.2'})
+    held, _ = cli.pick_ggl_setup(str(f))
+    with held, open(tmp_path / 'log.txt', 'w') as out:
+        assert held.run(out) == real([str(small), '--cli'], capture_output=True).returncode     # it knows no options
+        with pytest.raises(OSError):
+            f.unlink()
+    f.unlink()

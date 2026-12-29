@@ -28,6 +28,7 @@ about earlier versions.
 
 **Not proven yet on goggles:** that this version starts, gives a picture and leaves DJI's menu as it was; every point of the
 two lists above; how much of the processor the reading by another program takes; the delay from camera to eye; that the
+battery level can be read (the place is the one tinkerglass reads); that the
 goggles answer over USB at every power-on after Screen Cast was used over the cable. With v0.6.1 they once did not, until
 they were switched off and on again.
 
@@ -38,6 +39,11 @@ they were switched off and on again.
   doubt the command refuses and changes nothing.
 - **A lock left by a session that was cut off no longer blocks the next one.** Busy means that session still works.
 - **Service mode with the Goggles Link you have:** versions up to 1.10.2 are taken now; v0.7.0 knew only 1.6.6 to 1.7.0.
+- **It says when the goggles must stay on**, and it stops when their battery is below 30 %. See "Keep the goggles on while it
+  writes".
+- **The same checks everywhere:** `analog_menu.sh` now only finds Python and hands the command to `analog_cli.py`. Before, it had
+  checks of its own, and three were missing.
+- **When something ends half way, the last line says what to do next.**
 
 **Goggles N3 in v0.8.0:** unchanged, the Try of v0.7.0 (`models/n3/README.md`), still not verified by us. The analog
 receiver 0.9.0 also has a build for the N3, and its authors fly it there. This package does not install it: on the N3
@@ -50,7 +56,7 @@ does not use. If you want it on your N3, use tinkerglass' own web app and its in
   so the channel entry passes the program's model check and the N3 button on firmware 01.00.0900 can start it.
   Goggles 3 and the install/remove flow are unchanged from v0.6.1. Still **experimental and not verified by us on an
   N3** — N3 owners test it (issue #73). The newer `release/next` receiver and the tinkerglass v0.8.1 zv300 port are a
-  later milestone; this fast release keeps the proven OpenDJI receiver.
+  later milestone; this fast release keeps the OpenDJI receiver.
 
 **New in v0.6.1 (Goggles 3):**
 - **Screen Cast / LiveView to a PC.** The tinkerglass bundle now carries the `network` and `screencast` mods as well
@@ -142,16 +148,31 @@ removes them. Tell us in issue #57.
 there yourself) or when an earlier one left a folder or a start line; `end` or `remove` clears those first. The backup
 of the two start files is refused when they already hold a tinkerglass start, and `remove` checks them every time.
 
+## Keep the goggles on while it writes
+
+`try`, `end`, `install` and `remove` write to the goggles' system memory (`/vendor`) for some seconds. DJI's own start files are in
+the same memory. If the goggles lose power just then, these files can be damaged. Such goggles may never start again, and nobody
+knows a way to repair them. We have not seen this happen. It is easy to avoid:
+
+- **Charge the goggles to at least half first.** Below 30 % the program stops before it changes anything. When it cannot read
+  the battery it says so and goes on: then look at the battery yourself.
+- **When you read `KEEP THE GOGGLES ON`, do not switch them off and do not unplug them** until you read `OVER`. An `install` says
+  it twice, at the beginning and near the end.
+- The goggles' screen can be black for some seconds meanwhile. That is normal. Do not switch them off because of it.
+- When you read `NOT SURE THAT IT IS OVER`, leave the goggles on and connected for one more minute.
+
 ## What you need
 
+- Goggles that are charged to at least half.
 - Windows 10 or 11: nothing else. `analog_menu.ps1` downloads adb (Google) and an embeddable Python (python.org) once,
   from their official addresses, and checks each against the SHA-256 in `tools.json`.
 - Or any computer with Python 3.9 or newer ([python.org](https://www.python.org/downloads/)) and adb
   ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH or in `ANALOG_ADB`:
-  run `analog_cli.py`. `analog_menu.sh` (Git Bash, Mac, Linux) still works as in v0.5.0.
+  run `analog_cli.py`. `analog_menu.sh` (Git Bash, Mac, Linux) takes the same commands and hands them to `analog_cli.py`.
 - After a power-on the goggles have no adb. The command then starts Shramko Goggles Link from your Downloads folder, which
   turns on service mode until power-off. It takes versions 1.6.6 to 1.10.2, the newest one that is there, and checks each
-  by SHA-256: a file it does not know is never started. The newest version is on
+  by SHA-256: a file it does not know is never started, and from the check until it has ended no other program can change or
+  exchange it. The newest version is on
   [the download page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/). If Goggles Link is open, close it first.
   The first time on a PC, Windows may ask for permission to set up the USB driver: choose Yes. With no such file the
   command stops with `needs_service_mode` and changes nothing.
@@ -176,9 +197,9 @@ powershell -ExecutionPolicy Bypass -File analog_menu.ps1 resume -AcceptRisk   # 
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 usb-off -AcceptRisk  # see "tinkerglass' USB mode" below
 ```
 
-With Python and adb already there: `python analog_cli.py status`, `python analog_cli.py try --accept-risk`, and so
+With Python and adb already there: `python -I analog_cli.py status`, `python -I analog_cli.py try --accept-risk`, and so
 on; `--json` makes the last line one JSON object (what Shramko Goggles Link reads). In Git Bash:
-`bash analog_menu.sh <command> --accept-risk` as in v0.5.0.
+`bash analog_menu.sh <command> --accept-risk`.
 
 Then in the goggles: *Status > Switch > ANALOG*, pick the band and channel of your camera. To go back to digital, pick
 your O4 in the same list. The goggles do not go to sleep by themselves in analog and the receiver has no heat limit of its
@@ -280,12 +301,15 @@ to the stock DJI menu by itself (tinkerglass `docs/safety.md`, its recovery ladd
 
 1. If the goggles' program crashes 3 times in 2 minutes, or the start is not healthy within 35 s, the stock menu
    comes back. A `try` that is not healthy is ended at once.
-2. After 2 boots in a row that never became healthy, the start at power-on pauses by itself.
+2. After 2 boots in a row that never became healthy, the start at power-on pauses by itself. A failure that comes later than
+   the health check, about 35 s after the start, does not count: then it starts again at every power-on until you use point 3
+   or 4.
 3. In tinkerglass' code, tapping BACK again and again from power-on until about 25 s in makes that boot stock DJI
    only. This was not tried on goggles here.
 4. With the USB cable: `boot-off` or `remove`. If `remove` says that the session did not stop, nothing was removed: run
    `boot-off`, switch the goggles off and on, then `remove`.
-5. An `install` that was cut off (cable, power, a closed window): run `status`, then `remove`, then `install` again.
+5. An `install` that was cut off (cable, power, a closed window) does not start at power-on. Leave the goggles on and connected
+   for a minute and run `status`. Switch the goggles off and on. Then `remove`, then `install` again.
 
 Nothing is written to `/system`, the bootloader, the boot slot, raw partitions or the radio firmware, and the goggles
 are never rebooted by this script. Report what you saw:

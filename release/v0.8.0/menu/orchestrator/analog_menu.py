@@ -89,6 +89,22 @@ UI_SETTLE_S = 15                              # TG_LIMIT_UI_SETTLE_S: a start wa
 STOCK_SERVICES = ('dji_glasses', 'dji_sdrs_agent')   # DJI's screen program and the O4 radio's service
 STOCK_WAIT_S = 15
 CORE_ORDER = ['core.display', 'core.menu']
+# These commands of tgd write to /vendor: commit, settle, uninstall, and commit --ram once, for its empty mount point
+# (install.c of the pinned tinkerglass). DJI's own start files are on the same file system, and nobody knows a way to
+# write these goggles anew. So each of them runs between KEEP_ON and one of the two lines after it (tgd_on_vendor). A
+# program that starts this one finds the lines in the log (docs/goggles-link-contract.md).
+KEEP_ON = ('KEEP THE GOGGLES ON until this log says OVER: do not switch them off and do not unplug them, because their '
+           'system memory is being written; the battery has to be well charged for this.')
+KEEP_OVER = "OVER: the goggles' system memory is closed again. Wait until this program has ended."
+KEEP_UNSURE = ('NOT SURE THAT IT IS OVER: the goggles did not confirm that their system memory is closed again. Leave '
+               'them on and connected for one more minute.')
+BATTERY_LOG = '/blackbox/system/system.log'   # DJI's log; the pinned tgd reads the level there too (state.c)
+BATTERY_MIN = 30        # percent; below it nothing is written to /vendor. Chosen with room to spare, not measured
+# what to do after an install or a try that ended half way: neither has a start at power-on then
+WAY_BACK = ('It does not start at power-on. Leave the goggles on and connected for a minute and run status, then switch '
+            'them off and on, then remove')
+TRY_BACK = ('Nothing of it starts at power-on. Leave the goggles on and connected for a minute, then switch them off and '
+            'on, then End')
 NO_TGD = 'TG_NO_TGD'
 TGD_RC = 'TG_RC='                             # our shell's line after tgd's answer: the exit code of tgd
 
@@ -466,7 +482,7 @@ def tgd_answer(name, out):
         elif ln.strip():
             said.append(ln.strip())
     if rc is None or (rc in (126, 127) or rc > 128):    # the shell stopped before tgd, could not run it, or it died
-        return {'ok': False, 'error': 'tgd %s: no answer (%s)' % (name, ' '.join(said)[-200:] or 'empty')}
+        return {'ok': False, 'silent': True, 'error': 'tgd %s: no answer (%s)' % (name, ' '.join(said)[-200:] or 'empty')}
     text = said[-1] if said else ''
     r = {'ok': rc == 0, 'rc': rc, 'text': text}
     if rc:
@@ -495,6 +511,39 @@ def tgd_ok(adb, args, binary=TGD, timeout=90):
     if not r.get('ok'):
         raise AnalogMenuError(str(r.get('error', 'tgd failed')))
     return r
+
+
+def tgd_on_vendor(adb, args, log, binary=TGD, timeout=90):
+    """A tgd command that writes to /vendor: KEEP_ON before it, and after it whether the writing has surely ended."""
+    _say(log, KEEP_ON)
+    sure = False
+    try:
+        r = tgd(adb, args, binary, timeout)
+        said = str(r.get('error') or '')
+        sure = (not r.get('silent') or NOT_OUR_DIR in said) and 'NOT read-only' not in said
+    finally:
+        _say(log, KEEP_OVER if sure else KEEP_UNSURE)
+    return r
+
+
+def battery_level(adb):
+    """The goggles' battery in percent, from the last report of the battery in DJI's log, or None when there is none to
+    read (the goggles show it nowhere else to a shell). Read-only."""
+    found = re.findall(r'real_soc:(\d{1,3})(?!\d)', sh(adb, 'tail -c 65536 %s 2>/dev/null' % shq(BATTERY_LOG)))
+    return int(found[-1]) if found and int(found[-1]) <= 100 else None
+
+
+def _need_battery(adb, log):
+    """Before the first change of a command that writes to /vendor. Not inside it: taking an install back must not stop."""
+    level = battery_level(adb)
+    if level is None:
+        _say(log, "The goggles' battery level could not be read here, so look at it yourself: it has to be at least half "
+                  'full.')
+    elif level < BATTERY_MIN:
+        raise Refusal("the goggles' battery is at %d %%: charge it to at least half first, because goggles that go off while "
+                      'their system memory is written may never start again; nothing was changed' % level)
+    else:
+        _say(log, "The goggles' battery is at %d %%." % level)
 
 
 _YES_NO = {'yes': True, 'no': False}
@@ -533,7 +582,7 @@ def status_from_text(out):
                 attempts_max=int(att.group(2)), usb={'enabled': usb.group(1) == 'on', 'active': usb.group(2) == 'active'},
                 build={'current': dash['build'], 'installed': dash['build_installed']}, session=session,
                 stock_ui=dash['stock_ui'], last_boot=dash['last_boot'], last_crash=dash['last_crash'],
-                boot_trigger=_YES_NO.get(v.get('boot_trigger')))
+                boot_trigger=_YES_NO.get(v.get('boot_trigger')), vendor_ro=_YES_NO.get(v.get('vendor_ro')))
 
 
 def tgd_status(adb):
@@ -897,6 +946,7 @@ def _install(adb, zip_path, arm, backup_dir, log):
     if left:
         raise AnalogMenuError('an earlier tinkerglass left %s on these goggles: Remove clears it; nothing was changed'
                               % ', '.join(left))
+    _need_battery(adb, log)
     _permissive(adb, log)
     left = leftovers(adb)       # now with the start files, which only a permissive shell can read
     if left:
@@ -913,7 +963,9 @@ def _install(adb, zip_path, arm, backup_dir, log):
             _say(log, 'Uploading %d files...' % len(p['files']))
             _upload(adb, stage, p, tmp)
         _say(log, 'Installing (atomic swap)...')
-        commit = tgd_ok(adb, 'commit %s' % shq(stage), binary='%s/files/bin/tgd' % stage)
+        commit = tgd_on_vendor(adb, 'commit %s' % shq(stage), log, binary='%s/files/bin/tgd' % stage)
+        if not commit.get('ok'):
+            raise AnalogMenuError('the install did not finish (%s). %s' % (commit.get('error') or 'tgd failed', WAY_BACK))
     except BaseException:
         sh(adb, '[ ! -L %s ] && [ ! -L %s ] && rm -rf %s' % (root, uploads, shq(stage)))
         raise
@@ -928,13 +980,16 @@ def _install(adb, zip_path, arm, backup_dir, log):
         _take_back(adb, log, zip_path, "tinkerglass' own USB mode could not be turned off (%s)" % e)
     iid = commit.get('install_id')
     if not isinstance(iid, str) or not re.fullmatch(r'[0-9a-f]{32}', iid):
-        raise AnalogMenuError('tinkerglass was committed but returned no install id; it was not started')
+        raise AnalogMenuError('tinkerglass was committed but returned no install id; it was not started. ' + WAY_BACK)
     receipt = '%s %s' % (shq(p['dir']), shq(iid))
     _say(log, 'Starting...')
-    tgd_ok(adb, 'start --detach', binary='runcon %s %s' % (SESSION_DOMAIN, TGD))
+    r = tgd(adb, 'start --detach', binary='runcon %s %s' % (SESSION_DOMAIN, TGD))
+    if not r.get('ok'):
+        raise AnalogMenuError('it is installed, but it could not be started (%s). %s' % (r.get('error') or 'tgd failed',
+                                                                                          WAY_BACK))
     st = _wait_healthy(adb, log)
     if is_healthy(st):
-        r = tgd(adb, 'settle %s %s' % (receipt, 'arm' if arm else 'disarm'))
+        r = tgd_on_vendor(adb, 'settle %s %s' % (receipt, 'arm' if arm else 'disarm'), log)
         want = 'armed' if arm else 'off'
         if not r.get('ok') or r.get('boot') != want:
             raise AnalogMenuError("installed and running, with tinkerglass' own USB mode off, but its start at power-on "
@@ -977,6 +1032,7 @@ def _try(adb, zip_path, log):
     if before and not before.get('ram'):
         raise Refusal('Permanent is installed on these goggles: use it, or Remove it first; nothing was changed',
                       ours=ours)
+    _need_battery(adb, log)
     _permissive(adb, log)
     if before is None:      # the start files can be read only now (review 4: so these say what did change)
         marks = trigger_marks(adb)
@@ -988,7 +1044,10 @@ def _try(adb, zip_path, log):
                                   'nothing else was changed (SELinux stays permissive until then)')
     if before and (before.get('session') or {}).get('running'):
         _say(log, 'Stopping the running tinkerglass session...')
-        tgd_ok(adb, 'stop')
+        r = tgd(adb, 'stop')
+        if not r.get('ok'):
+            raise AnalogMenuError('the temporary analog that runs did not stop (%s), so no new one was loaded: switch the '
+                                  'goggles off and on, then try again' % (r.get('error') or 'tgd failed'))
     stage = '%s/%s' % (UPLOADS, uuid.uuid4())
     root, uploads = shq(DATA_ROOT), shq(UPLOADS)
     _make_stage(adb, root, uploads, stage)
@@ -997,7 +1056,10 @@ def _try(adb, zip_path, log):
             _say(log, 'Uploading %d files...' % len(p['files']))
             _upload(adb, stage, p, tmp)
         _say(log, "Loading it into the goggles' memory...")
-        commit = tgd_ok(adb, 'commit %s --ram' % shq(stage), binary='%s/files/bin/tgd' % stage)
+        commit = tgd_on_vendor(adb, 'commit %s --ram' % shq(stage), log, binary='%s/files/bin/tgd' % stage)
+        if not commit.get('ok'):
+            raise AnalogMenuError('the temporary analog could not be loaded (%s). %s'
+                                  % (commit.get('error') or 'tgd failed', TRY_BACK))
     except BaseException:
         sh(adb, '[ ! -L %s ] && [ ! -L %s ] && rm -rf %s' % (root, uploads, shq(stage)))
         raise
@@ -1005,7 +1067,10 @@ def _try(adb, zip_path, log):
         _uninstall(adb, log, zip_path)
         raise AnalogMenuError('tinkerglass did not confirm the RAM install; it was not started and was taken back')
     _say(log, 'Starting...')
-    tgd_ok(adb, 'start --detach', binary='runcon %s %s' % (SESSION_DOMAIN, TGD))
+    r = tgd(adb, 'start --detach', binary='runcon %s %s' % (SESSION_DOMAIN, TGD))
+    if not r.get('ok'):
+        raise AnalogMenuError('the temporary analog could not be started (%s). %s' % (r.get('error') or 'tgd failed',
+                                                                                      TRY_BACK))
     st = _wait_healthy(adb, log)
     if is_healthy(st):
         _say(log, 'Running until the goggles are switched off: pick ANALOG in Status > Switch.')
@@ -1034,7 +1099,13 @@ def _wait_healthy(adb, log, timeout_s=HEALTH_S + 25):
 def uninstall(adb, log=None, zip_path=None):
     """Remove tinkerglass with its own tgd, run from a copy outside /vendor; verify; set SELinux back. zip_path: the
     pinned bundle, whose tgd clears what is left when the installed one is gone (default: default_zip())."""
-    return _guard_exit(_uninstall, adb, log, zip_path)
+    return _guard_exit(_remove, adb, log, zip_path)
+
+
+def _remove(adb, log, zip_path):
+    route(adb)
+    _need_battery(adb, log)     # the one thing that can stop the way out, and the person can change it: charge first
+    return _uninstall(adb, log, zip_path)
 
 
 def _read_manifest(adb):
@@ -1090,7 +1161,7 @@ def _uninstall(adb, log, zip_path=None):
             else:
                 run = 'cp %s ./%s && chmod 700 ./%s && ./%s' % (shq(src), name, name, name)
             _say(log, 'Removing tinkerglass...')
-            r = tgd(adb, 'uninstall --purge', binary=in_our_dir(run))     # settings too: back to the backup state
+            r = tgd_on_vendor(adb, 'uninstall --purge', log, binary=in_our_dir(run))     # settings too: as in the backup
             if not r.get('ok') and 'session did not stop' in str(r.get('error')):     # tgd stops it before it removes
                 raise AnalogMenuError("tinkerglass' session did not stop, so nothing was removed: %sswitch the goggles "
                                       'off and on, then %s again' % (('', 'End') if st and st.get('ram')
@@ -1098,7 +1169,9 @@ def _uninstall(adb, log, zip_path=None):
             if not r.get('ok'):
                 raise AnalogMenuError('%s is not a folder of root with mode 0700: delete it as root, then Remove again'
                                       % OUR_DIR if NOT_OUR_DIR in str(r.get('error'))
-                                      else str(r.get('error', 'tgd failed')))
+                                      else 'the removal did not finish (%s): leave the goggles on and connected for a '
+                                           'minute, then switch them off and on, then %s again'
+                                           % (r.get('error') or 'tgd failed', 'End' if st and st.get('ram') else 'Remove'))
         finally:
             sh(adb, 'rm -f %s/tgd.*' % OUR_DIR)      # only this module's copies of tgd (a fixed path, no quoting needed)
         left = r.get('left')
@@ -1189,7 +1262,7 @@ def boot_on(adb, log=None):
         if st and st.get('ram'):
             raise AnalogMenuError('a RAM try is running: switch the goggles off and on first')
         if ((st or {}).get('usb') or {}).get('enabled') is not False and not _usb_chosen(adb):
-            _say(log, "tinkerglass' own USB mode was on, but nobody chose it with usb-on: turning it off first...")
+            _say(log, "tinkerglass' own USB mode was on, but not by usb-on of this version: turning it off first...")
             try:
                 _usb_off(adb)
             except AnalogMenuError as e:
@@ -1367,7 +1440,10 @@ def _resume(adb, log):
     mode = analog_mode(adb)
     _permissive(adb, log)
     _say(log, 'Starting tinkerglass from this PC...')
-    tgd_ok(adb, 'start --detach', binary='runcon %s %s' % (SESSION_DOMAIN, TGD))
+    r = tgd(adb, 'start --detach', binary='runcon %s %s' % (SESSION_DOMAIN, TGD))
+    if not r.get('ok'):
+        raise AnalogMenuError('analog could not be started from this PC (%s): switch the goggles off and on, then run status'
+                              % (r.get('error') or 'tgd failed'))
     st = _wait_healthy(adb, log, HEALTH_S + UI_SETTLE_S + 25)
     kept = None if mode is None else analog_mode(adb) == mode
     if is_healthy(st):

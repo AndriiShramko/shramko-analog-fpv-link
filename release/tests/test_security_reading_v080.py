@@ -440,19 +440,41 @@ BASH = find_bash()
 needs_bash = pytest.mark.skipif(BASH is None, reason='needs bash')
 
 
-def start_sh(tmp_path):
-    """analog_menu.sh status with an adb that sees no goggles, once the file `go` is there. It ends with 3 either way."""
-    adb = tmp_path / 'adb'
-    adb.write_bytes(b'#!/bin/sh\n[ "$1" = version ] && exit 0\n'
-                    b'while [ "$1" = get-state ] && [ ! -f "$ANALOG_OUT/go" ]; do sleep 0.1; done\nexit 1\n')
-    adb.chmod(0o755)
-    out = tmp_path / 'out'
-    out.mkdir(exist_ok=True)
-    env = dict(os.environ, ANALOG_ADB=adb.as_posix(), ANALOG_OUT=out.as_posix(), ANALOG_PY=Path(sys.executable).as_posix(),
-               ANALOG_LOCK=(tmp_path / 'lock').as_posix(), USERPROFILE=str(tmp_path), HOME=str(tmp_path))
+FAKE_ADB = '''import os, sys, time
+with open(os.environ['FAKE_ADB_LOG'], 'a') as f:
+    f.write(' '.join(sys.argv[1:]) + chr(10))
+if sys.argv[1:] == ['devices']:
+    while not os.path.exists(os.environ['FAKE_ADB_GO']):
+        time.sleep(0.05)
+    print('List of devices attached')
+    if os.environ.get('FAKE_ADB_DEVICE'):
+        print(os.environ['FAKE_ADB_DEVICE'] + chr(9) + 'device')
+'''
+
+
+def fake_adb(tmp_path):
+    """(program, the environment it needs). It says what it was asked in adb.log and answers `devices` once `go` is there."""
+    (tmp_path / 'fake_adb.py').write_text(FAKE_ADB, encoding='utf-8')
+    if os.name == 'nt':
+        adb = tmp_path / 'adb.cmd'
+        adb.write_text('@"%s" -I "%s" %%*\n' % (sys.executable, tmp_path / 'fake_adb.py'), encoding='utf-8')
+    else:
+        adb = tmp_path / 'adb'
+        adb.write_text('#!/bin/sh\nexec "%s" -I "%s" "$@"\n' % (sys.executable, tmp_path / 'fake_adb.py'), encoding='utf-8')
+        adb.chmod(0o755)
+    return adb, {'FAKE_ADB_LOG': str(tmp_path / 'adb.log'), 'FAKE_ADB_GO': str(tmp_path / 'go')}
+
+
+def start_sh(tmp_path, *args, package=PKG, **more):
+    """analog_menu.sh with an adb that sees no goggles, unless FAKE_ADB_DEVICE names one, once the file `go` is there."""
+    adb, own = fake_adb(tmp_path)
+    env = dict(os.environ, ANALOG_ADB=adb.as_posix(), ANALOG_OUT=(tmp_path / 'out').as_posix(),
+               ANALOG_PY=Path(sys.executable).as_posix(), ANALOG_LOCK=(tmp_path / 'lock').as_posix(),
+               USERPROFILE=str(tmp_path), HOME=str(tmp_path), **own)
     env.pop('ANALOG_GGL_SETUP', None)
-    return subprocess.Popen([BASH, (PKG / 'analog_menu.sh').as_posix(), 'status'], env=env, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+    env.update(more)
+    return subprocess.Popen([BASH, (package / 'analog_menu.sh').as_posix(), *(args or ['status'])], env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
 
 
 def owner(pid):
@@ -470,17 +492,17 @@ def test_the_shell_menu_clears_a_lock_that_is_nobodys_and_holds_its_own(tmp_path
     sh = start_sh(tmp_path)
     try:
         t0, line = time.time(), ''
-        while sh.poll() is None and time.time() - t0 < 60 and ' status, pid ' not in line:
+        while sh.poll() is None and time.time() - t0 < 25 and ' status, pid ' not in line:
             time.sleep(0.1)
             line = cli.lock_owner(lock)[0] or ''
-        assert ' status, pid ' in line, 'the leftover lock stopped it: ' + (sh.communicate(timeout=60)[0] or '')[-300:]
+        assert ' status, pid ' in line, 'the leftover lock stopped it: %r' % line
         assert cli.owner_works(line)            # the other programs take this session for a working one
         with pytest.raises(cli.Refused, match='another session holds'):
             cli.take_lock(lock, 'install')
     finally:
-        (tmp_path / 'out' / 'go').write_text('')
-        text = sh.communicate(timeout=60)[0] if sh.stdout and not sh.stdout.closed else ''
-    assert sh.returncode == 3 and ('not in service mode' in text or 'DJI Assistant' in text), text[-300:]
+        (tmp_path / 'go').write_text('')
+        text = sh.communicate(timeout=60)[0]
+    assert sh.returncode == 3 and 'not in service mode' in text, text[-300:]
     assert not lock.exists()
 
 
@@ -490,8 +512,7 @@ def test_the_shell_menu_waits_for_a_session_that_works(tmp_path):
     lock.mkdir()
     mine = owner(os.getpid())
     (lock / 'owner').write_text(mine, encoding='utf-8')
-    (tmp_path / 'out').mkdir()
-    (tmp_path / 'out' / 'go').write_text('')
+    (tmp_path / 'go').write_text('')
     sh = start_sh(tmp_path)
     text = sh.communicate(timeout=60)[0]
     assert sh.returncode == 3 and 'another session holds' in text and 'wait until it has ended' in text, text[-300:]

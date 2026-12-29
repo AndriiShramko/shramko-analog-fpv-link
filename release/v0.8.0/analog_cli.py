@@ -7,7 +7,8 @@ The model is read from the goggles (getprop ro.product.device), never from USB n
 menu package below; e3t_zv300 and e3t_zv900 hand the same command and options to models/<n3|g2>/analog_cli_<n3|g2>.py
 (every verb; a verb a model cannot do yet is refused there before any change).
 
-The same commands as analog_menu.sh, with no Git Bash: Python 3.9 or newer (standard library only) and adb.
+Needs Python 3.9 or newer (standard library only) and adb. Every check is here: analog_menu.sh and analog_menu.ps1 only find
+Python and hand the command over.
 It is also the entry that Shramko Goggles Link runs (docs/goggles-link-contract.md, protocol menu-cli/1).
 
     python analog_cli.py status [--json]                  read-only: what of ours is on the goggles
@@ -22,7 +23,8 @@ It is also the entry that Shramko Goggles Link runs (docs/goggles-link-contract.
                                                           the PC can then run commands on the goggles as root (usb-off)
 
 Options: --adb PATH (default: adb on PATH), --ggl-setup PATH (a Shramko Goggles Link installer to turn on service mode, run
-only when its SHA-256 is one listed below; without it the newest listed one in Downloads), --out DIR (run folder), --lock
+only when its SHA-256 is one listed below; without it the newest listed one in Downloads), --out DIR (run folder, also from
+ANALOG_OUT), --lock
 DIR, --serial SERIAL,
 --expect-device SERIAL and --expect-incremental N (refuse before any change when the one adb device is another one),
 --goggles NAME (with two goggles connected: the name of the ones to use as USB shows it, for example
@@ -74,7 +76,7 @@ GGL_PAGE = 'https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/'
 # The Shramko Goggles Link installers this program may start for service mode, newest first: SHA-256 -> version. Each number
 # is the same in that project's release data and in the file itself. The options in bring_up_adb do the same in every one of
 # them: one command turns adb on until power-off, the rest only reads. Nothing on the goggles is installed, stopped or
-# removed. A new version is added here after the same reading, never by its name. analog_menu.sh reads this list.
+# removed. A new version is added here after the same reading, never by its name. This is the only list.
 GGL_SETUPS = {
     '5b9e3628502f29227c64ccdc28bfc7d1666f70db8602c9174049edce3612ade1': '1.10.2',
     '52712c59267043f2f8ccc63543ea799ab691f765bc2066e3b95d0494a18c073c': '1.10.1',
@@ -147,6 +149,29 @@ def menu_fields(j):
 SERIAL_RE = re.compile(r'[A-Za-z0-9._:][A-Za-z0-9._:-]{0,63}')      # an adb serial we pass on; never one that starts with '-'
 INCREMENTAL_RE = re.compile(r'[0-9]{1,12}')
 BUS_NAME_RE = re.compile(r'[A-Za-z0-9._][A-Za-z0-9._ -]{0,63}')       # a name on USB, as Goggles Link prints it
+WRITES_VENDOR = ('install', 'remove', 'try', 'end')     # they write to the goggles' system memory (KEEP_ON in analog_menu.py)
+CHARGE_FIRST = ('Charge the goggles to at least half first, and do not switch them off or unplug them while the program '
+                'says KEEP THE GOGGLES ON.')
+RISK_NOTICE = """RISK NOTICE. This changes your DJI goggles. It is not DJI software and DJI does not support it. Read README.md first.
+The points below are about DJI Goggles 3 with firmware 01.00.1600. DJI Goggles N3 and Goggles 2: models/n3/README.md and
+models/g2/README.md.
+- Charge the goggles to at least half first. As long as the program says KEEP THE GOGGLES ON, do not switch them off and do
+  not unplug them: DJI's own start files are in the memory that is written then, and goggles whose start files are damaged
+  may never start again.
+- try: tinkerglass is loaded into the goggles' memory; /data/tinkerglass keeps its settings until you run end or
+  remove. Switching the goggles off ends it.
+- install: tinkerglass is written to /vendor/tinkerglass and two start files in /cache/upgrade_test start it at every
+  power-on. A backup of those files is taken first, and remove checks the goggles against it.
+- SELinux is set to permissive until the goggles are switched off (the same step Shramko Goggles Link uses); with
+  install, tinkerglass sets it again at every power-on it starts at, until you run boot-off or remove.
+- install runs only on goggles with nothing of tinkerglass on them. No firmware is refused for end, remove and boot-off, but
+  when analog does not run, for example after a DJI update, they can stop without a change (README.md, "One limit of").
+- pause stops the Permanent mode's session (DJI's screen and O4 come back; the start at power-on stays); resume
+  starts it again from this PC, and that session ends when adb restarts or the goggles' USB layout changes.
+- usb-on: from the next power-on any program on this PC can write or delete files on the goggles and run any command
+  there as root, without pairing, until usb-off. install and boot-on leave that mode off.
+- Never use any of this while DJI Assistant 2 is open or a firmware update is running.
+If you accept this, run the same command again with --accept-risk at the end (-AcceptRisk with analog_menu.ps1)."""
 DJI_ASSISTANT = ('dji assistant 2.exe', 'djiservice.exe', 'djiservicecore.exe', 'djibrowser.exe')
 
 
@@ -321,31 +346,94 @@ def choose_goggles(run, adb, devs, want):
     return fits[0][0], fits[0][1] if len(rows) > 1 else None
 
 
+def open_held(path):
+    """(file, full path) of an installer. On Windows every other program can only read the file while it is open here: it
+    cannot be overwritten, renamed or deleted, nor can a folder it is in be renamed. The full path is asked from the open file
+    itself, so it has no folder link in it, and a link that is turned later changes nothing. OSError when that cannot be
+    had, for example while the file is still being written."""
+    if os.name != 'nt':         # these are Windows programs: nothing holds them here, and they do not run here either
+        return open(path, 'rb'), os.path.realpath(path)
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                                wintypes.DWORD, wintypes.HANDLE)
+    k32.GetFinalPathNameByHandleW.argtypes = (wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD)
+    h = k32.CreateFileW(os.path.abspath(path), 0x80000000, 1, None, 3, 0, None)    # read; others read only; must exist
+    if h in (None, wintypes.HANDLE(-1).value):
+        raise ctypes.WinError(ctypes.get_last_error())
+    f = os.fdopen(msvcrt.open_osfhandle(h, os.O_RDONLY), 'rb')      # closing f closes h
+    try:
+        buf = ctypes.create_unicode_buffer(32768)
+        if not 0 < k32.GetFinalPathNameByHandleW(h, buf, len(buf), 0) < len(buf):
+            raise ctypes.WinError(ctypes.get_last_error())
+        full = buf.value
+        full = '\\\\' + full[8:] if full.startswith('\\\\?\\UNC\\') else full[4:] if full.startswith('\\\\?\\') else full
+        if not os.path.samestat(os.stat(full), os.fstat(f.fileno())):
+            raise OSError('%s is another file' % full)
+    except BaseException:
+        f.close()
+        raise
+    return f, full
+
+
+class Installer:
+    """A Shramko Goggles Link installer that is held (open_held) from the reading of its SHA-256 until it has ended."""
+
+    def __init__(self, path):
+        self.file, self.path = open_held(path)
+        try:
+            h = hashlib.sha256()
+            for chunk in iter(lambda: self.file.read(1 << 20), b''):
+                h.update(chunk)
+        except BaseException:
+            self.file.close()
+            raise
+        self.version = GGL_SETUPS.get(h.hexdigest())
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.file.close()
+
+    def run(self, out):
+        """Start it by its full path and wait for its end: its exit code. No keyboard for it: what it prints goes into the
+        log, so a question would wait for a key nobody knows of."""
+        return subprocess.run([self.path, '--cli', '--scan-report', '--no-update-check'], executable=self.path,
+                              stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, timeout=600).returncode
+
+
 def pick_ggl_setup(explicit):
-    """(path, version, []) of the newest installer in GGL_SETUPS: the file of --ggl-setup when it is a listed one, else
-    from Downloads. (None, None, names) when there is none; `names`: the installers seen there that are not listed. The
-    SHA-256 alone decides, so a file that was changed, or that only has a listed one's name, is never started."""
+    """(Installer, []) with the newest version in GGL_SETUPS: the file of --ggl-setup when it is a listed one, else from
+    Downloads. It comes back held: use it with `with`. (None, names) when there is none; `names`: the installers seen there
+    that are not listed. The SHA-256 alone decides, so a file that was changed, or that only has a listed one's name, is
+    never started."""
     newest_first = list(GGL_SETUPS.values())
     dl = Path(os.environ.get('USERPROFILE') or Path.home()) / 'Downloads'
     unlisted = []
     for files in ([Path(explicit)] if explicit else [],
                   sorted(dl.glob('ShramkoGogglesLink-Setup*.exe')) if dl.is_dir() else []):
-        listed = []
+        best = None
         for f in files:
             try:
                 if not f.is_file():
                     continue
-                version = GGL_SETUPS.get(sha256_file(f))
+                one = Installer(f)
             except OSError:         # still being downloaded, or held by another program
-                version = None
-            if version:
-                listed.append((newest_first.index(version), f, version))
-            else:
                 unlisted.append(f.name)
-        if listed:
-            _, f, version = min(listed)
-            return f, version, []
-    return None, None, unlisted
+                continue
+            if one.version is None:
+                unlisted.append(f.name)
+            elif best is None or newest_first.index(one.version) < newest_first.index(best.version):
+                one, best = best, one
+            if one:
+                one.file.close()
+        if best:
+            return best, []
+    return None, unlisted
 
 
 def bring_up_adb(run, adb, ggl_setup, service_mode=True):
@@ -357,19 +445,18 @@ def bring_up_adb(run, adb, ggl_setup, service_mode=True):
     if not service_mode:
         raise Refused('adb does not see the goggles: turn on service mode first; nothing was started',
                       code='needs_service_mode')
-    setup, version, unlisted = pick_ggl_setup(ggl_setup)
+    setup, unlisted = pick_ggl_setup(ggl_setup)
     if setup is None:
         raise Refused('%sthe goggles are not in service mode: save Shramko Goggles Link %s from %s in your Downloads '
                       'folder and run this command again' % (
                           '%s is not a version this package knows, so it was not started; ' % ', '.join(unlisted[:3])
                           if unlisted else '', next(iter(GGL_SETUPS.values())), GGL_PAGE), code='needs_service_mode')
-    run.say('Shramko Goggles Link %s: turning on service mode until the goggles are switched off (up to 10 min)' % version)
     log = (run.dir / 'goggles_link.txt') if run.dir else None
     try:
-        with open(log or os.devnull, 'w', encoding='utf-8') as f:
-            # no keyboard for it: what it prints goes into the log, so a question would wait for a key nobody knows of
-            rc = subprocess.run([str(setup), '--cli', '--scan-report', '--no-update-check'], stdin=subprocess.DEVNULL,
-                                stdout=f, stderr=subprocess.STDOUT, timeout=600).returncode
+        with setup, open(log or os.devnull, 'w', encoding='utf-8') as f:
+            run.say('Shramko Goggles Link %s: turning on service mode until the goggles are switched off (up to 10 min; '
+                    'follow its window if it asks)' % setup.version)
+            rc = setup.run(f)
     except (OSError, subprocess.SubprocessError) as e:
         raise Refused('Shramko Goggles Link could not turn on service mode (%s)' % e, code='needs_service_mode')
     t0 = time.time()
@@ -451,7 +538,7 @@ def computer_started():
 
 
 # The line in <lock>/owner: "analog v0.8.0-alpha install, pid 4711, 2026-12-28 10:00:00" (every version since v0.5,
-# analog_menu.sh, models/n3, models/g2 and Shramko Goggles Link write this form).
+# models/n3, models/g2 and Shramko Goggles Link write this form).
 OWNER_LINE = re.compile(r'\s*analog\S* .{1,80}?pid (\d{1,10}), (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)')
 OWNER_GRACE_S = 3.0     # a program writes its line right after it made the folder: no line for this long is nobody's
 OWNER_SLACK_S = 2.0     # the line has whole seconds
@@ -515,9 +602,8 @@ def clear_lock(lock, identity):
         pass
 
 
-def take_lock(lock, verb, pid=None):
-    """Make the lock folder with our line in it, or Refused('busy') while another session works (owner_works). `pid`: the
-    process that holds it, when that is not this one (analog_menu.sh)."""
+def take_lock(lock, verb):
+    """Make the lock folder with our line in it, or Refused('busy') while another session works (owner_works)."""
     t0 = time.monotonic()
     while True:
         try:
@@ -538,7 +624,7 @@ def take_lock(lock, verb, pid=None):
                               % (lock, line[:90] or 'no owner'), code='busy')
             time.sleep(0.05)
     try:
-        (lock / 'owner').write_text('analog %s %s, pid %d, %s\n' % (VERSION, verb, pid or os.getpid(),
+        (lock / 'owner').write_text('analog %s %s, pid %d, %s\n' % (VERSION, verb, os.getpid(),
                                                                     time.strftime('%Y-%m-%d %H:%M:%S')), encoding='utf-8')
     except OSError as e:        # never leave a folder without a line behind
         free_lock(lock)
@@ -698,7 +784,7 @@ def main(argv=None):
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--adb', default=os.environ.get('ANALOG_ADB') or 'adb')
     ap.add_argument('--ggl-setup', default=os.environ.get('ANALOG_GGL_SETUP'))
-    ap.add_argument('--out')
+    ap.add_argument('--out', default=os.environ.get('ANALOG_OUT') or None)
     ap.add_argument('--lock', default=os.environ.get('ANALOG_LOCK') or
                     os.path.join(os.environ.get('TMP') or os.environ.get('TEMP') or '/tmp',
                                  'shramko-analog-goggles.lock'))
@@ -752,7 +838,9 @@ def main(argv=None):
     run = Run(verb, a.json, None)
     if verb != 'status' and not a.accept_risk:
         result.update(code='needs_risk', text='%s changes the goggles: read README.md, then add --accept-risk%s'
-                      % (verb, '. ' + done_text if verb == 'usb-on' else ''))
+                      % (verb, '. ' + done_text if verb == 'usb-on' else '. ' + CHARGE_FIRST if verb in WRITES_VENDOR else ''))
+        if not a.json:
+            print(RISK_NOTICE, flush=True)
         return finish(2)
 
     out_dir = Path(a.out) if a.out else HERE / 'runs' / ('%s-%s%s' % (time.strftime('%Y%m%d-%H%M%S'), verb,
@@ -853,6 +941,9 @@ def main(argv=None):
         state = (res or {}).get('state')
         take(res)
         text = done_text or 'State of the goggles: %s.' % state
+        if verb == 'status' and ((res or {}).get('tgd') or {}).get('vendor_ro') is False:
+            text += (" The goggles' system memory is still open for writing: leave them on and connected for a minute, then "
+                     'switch them off and on.')
         if verb == 'pause' and (res or {}).get('was_running') is False:
             text = "Nothing was running: the goggles already show DJI's own screen."
         elif verb == 'resume' and (res or {}).get('was_running') is True:
