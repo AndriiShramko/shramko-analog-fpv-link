@@ -174,8 +174,10 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
     any other one answers `busy`;
   - for every verb except `status`, that DJI Assistant 2 is not running, whatever adb sees;
   - that exactly one adb device is connected, that it is a Goggles 3, and that it is the expected one;
-  - from v0.8.0 on, for `try`, `end`, `install` and `remove`: that the goggles' battery is at 30 % or more (`refused`, nothing
-    was changed). When the level cannot be read, a log line says so and the command goes on;
+  - from v0.8.0 on, for `try`, `end`, `install` and `remove`: that the goggles' battery is at 7400 mV or more (`refused`, nothing
+    was changed). The voltage is the newest one in DJI's log, not older than two minutes by the goggles' own clock; the
+    goggles' own percentage is not used, because it stayed at 100 while the battery ran down. When there is no such voltage,
+    or it is not between 5000 and 9500 mV, a log line says that the battery could not be read and the command goes on;
   - service mode: only when adb sees nothing and `--no-service-mode` is not given, through a Shramko Goggles Link
     installer checked by SHA-256: 1.6.6 to 1.7.0, and from v0.8.0 on 1.6.6 to 1.10.2, the newest one there. From v0.8.0
     on it holds the file open from the check until the installer has ended, so on Windows nobody can exchange it.

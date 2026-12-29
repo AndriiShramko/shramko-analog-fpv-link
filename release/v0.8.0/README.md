@@ -27,8 +27,8 @@ about earlier versions.
   (Ours.)
 
 **Not proven yet on goggles:** that this version starts, gives a picture and leaves DJI's menu as it was; every point of the
-two lists above; how much of the processor the reading by another program takes; the delay from camera to eye; that the
-battery level can be read (the place is the one tinkerglass reads); that the
+two lists above; how much of the processor the reading by another program takes; the delay from camera to eye; that this
+program reads the battery's voltage and stops when it is low (another tool of ours read it from the same place); that the
 goggles answer over USB at every power-on after Screen Cast was used over the cable. With v0.6.1 they once did not, until
 they were switched off and on again.
 
@@ -39,8 +39,7 @@ they were switched off and on again.
   doubt the command refuses and changes nothing.
 - **A lock left by a session that was cut off no longer blocks the next one.** Busy means that session still works.
 - **Service mode with the Goggles Link you have:** versions up to 1.10.2 are taken now; v0.7.0 knew only 1.6.6 to 1.7.0.
-- **It says when the goggles must stay on**, and it stops when their battery is below 30 %. See "Keep the goggles on while it
-  writes".
+- **It says when the goggles must stay on**, and it stops when their battery is low. See "Keep the goggles on while it writes".
 - **The same checks everywhere:** `analog_menu.sh` now only finds Python and hands the command to `analog_cli.py`. Before, it had
   checks of its own, and three were missing.
 - **When something ends half way, the last line says what to do next.**
@@ -154,8 +153,9 @@ of the two start files is refused when they already hold a tinkerglass start, an
 the same memory. If the goggles lose power just then, these files can be damaged. Such goggles may never start again, and nobody
 knows a way to repair them. We have not seen this happen. It is easy to avoid:
 
-- **Charge the goggles to at least half first.** Below 30 % the program stops before it changes anything. When it cannot read
-  the battery it says so and goes on: then look at the battery yourself.
+- **Charge the goggles to at least half first.** When the battery is low (below 7400 mV) the program stops before it changes
+  anything. It does not trust the goggles' own percentage, because on ours that stayed at 100 while the battery ran down. When it
+  cannot read the battery it says so and goes on: then look at the battery yourself.
 - **When you read `KEEP THE GOGGLES ON`, do not switch them off and do not unplug them** until you read `OVER`. An `install` says
   it twice, at the beginning and near the end.
 - The goggles' screen can be black for some seconds meanwhile. That is normal. Do not switch them off because of it.

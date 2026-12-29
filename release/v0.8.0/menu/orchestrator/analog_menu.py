@@ -23,6 +23,7 @@ the goggles need a power-off and on).
                                         resume} ...
 """
 import argparse
+import datetime
 import hashlib
 import io
 import json
@@ -98,8 +99,16 @@ KEEP_ON = ('KEEP THE GOGGLES ON until this log says OVER: do not switch them off
 KEEP_OVER = "OVER: the goggles' system memory is closed again. Wait until this program has ended."
 KEEP_UNSURE = ('NOT SURE THAT IT IS OVER: the goggles did not confirm that their system memory is closed again. Leave '
                'them on and connected for one more minute.')
-BATTERY_LOG = '/blackbox/system/system.log'   # DJI's log; the pinned tgd reads the level there too (state.c)
-BATTERY_MIN = 30        # percent; below it nothing is written to /vendor. Chosen with room to spare, not measured
+BATTERY_LOG = '/blackbox/system/system.log'   # DJI's log: the voltage of the goggles' own battery, about once a second
+BATTERY_LINE = 'IntegratedBatteryManager: get battery dynamic info: voltage'
+# Below this many millivolts nothing is written to /vendor. The number is our choice, from one pair of goggles (Goggles 3,
+# 01.00.1600, the night of 28 to 29.12.2026, no drone, picture mostly off): at 7402 mV they still ran for more than two
+# and a half hours, down to 6988 mV. The goggles' own percentage (real_soc and percent in the same log) is used for
+# nothing: it stayed at 100 while the voltage fell from 8144 to 7430 mV.
+BATTERY_MIN_MV = 7400
+BATTERY_REAL_MV = (5000, 9500)                # outside of it the number cannot be this battery's voltage
+BATTERY_OLD_S = 120                           # an older line, by the goggles' own clock, says nothing about now
+BATTERY_AHEAD_S = 10                          # the clock is read before the log, so the line can be a little newer
 # what to do after an install or a try that ended half way: neither has a start at power-on then
 WAY_BACK = ('It does not start at power-on. Leave the goggles on and connected for a minute and run status, then switch '
             'them off and on, then remove')
@@ -526,24 +535,41 @@ def tgd_on_vendor(adb, args, log, binary=TGD, timeout=90):
     return r
 
 
-def battery_level(adb):
-    """The goggles' battery in percent, from the last report of the battery in DJI's log, or None when there is none to
-    read (the goggles show it nowhere else to a shell). Read-only."""
-    found = re.findall(r'real_soc:(\d{1,3})(?!\d)', sh(adb, 'tail -c 65536 %s 2>/dev/null' % shq(BATTERY_LOG)))
-    return int(found[-1]) if found and int(found[-1]) <= 100 else None
+def battery_mv(adb):
+    """The voltage of the goggles' own battery in mV, from the newest line about it in DJI's log; None when there is no
+    such line, when it is older than BATTERY_OLD_S by the goggles' own clock, or when it cannot be right. Read-only."""
+    out = sh(adb, "date '+%%Y-%%m-%%d %%H:%%M:%%S'; tail -c 400000 %s 2>/dev/null | grep -a %s | tail -n 1"
+             % (shq(BATTERY_LOG), shq(BATTERY_LINE)))
+    clock = re.search(r'^(\d{4})-(\d\d-\d\d \d\d:\d\d:\d\d)\s*$', out, re.M)
+    line = re.search(r'^(\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ .*%s\[(\d+)mv\]' % re.escape(BATTERY_LINE), out, re.M)
+    if not clock or not line:
+        return None
+
+    def at(year, text):
+        return datetime.datetime.strptime('%04d-%s' % (year, text), '%Y-%m-%d %H:%M:%S')
+    year = int(clock.group(1))
+    try:
+        now, written = at(year, clock.group(2)), at(year, line.group(1))
+        if (written - now).total_seconds() > BATTERY_AHEAD_S:       # the line names no year: it is from the year before
+            written = at(year - 1, line.group(1))
+    except ValueError:              # a day that this year does not have
+        return None
+    mv = int(line.group(2))
+    fresh = (now - written).total_seconds() <= BATTERY_OLD_S
+    return mv if fresh and BATTERY_REAL_MV[0] <= mv <= BATTERY_REAL_MV[1] else None
 
 
 def _need_battery(adb, log):
     """Before the first change of a command that writes to /vendor. Not inside it: taking an install back must not stop."""
-    level = battery_level(adb)
-    if level is None:
+    mv = battery_mv(adb)
+    if mv is None:
         _say(log, "The goggles' battery level could not be read here, so look at it yourself: it has to be at least half "
                   'full.')
-    elif level < BATTERY_MIN:
-        raise Refusal("the goggles' battery is at %d %%: charge it to at least half first, because goggles that go off while "
-                      'their system memory is written may never start again; nothing was changed' % level)
+    elif mv < BATTERY_MIN_MV:
+        raise Refusal("the goggles' battery is low (%d mV): charge it to at least half first, because goggles that go off "
+                      'while their system memory is written may never start again; nothing was changed' % mv)
     else:
-        _say(log, "The goggles' battery is at %d %%." % level)
+        _say(log, "The goggles' battery is charged enough (%d mV)." % mv)
 
 
 _YES_NO = {'yes': True, 'no': False}
