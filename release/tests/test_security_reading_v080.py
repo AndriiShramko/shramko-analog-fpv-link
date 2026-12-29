@@ -480,7 +480,7 @@ def test_the_shell_menu_clears_a_lock_that_is_nobodys_and_holds_its_own(tmp_path
     finally:
         (tmp_path / 'out' / 'go').write_text('')
         text = sh.communicate(timeout=60)[0] if sh.stdout and not sh.stdout.closed else ''
-    assert sh.returncode == 3 and ('no adb' in text or 'DJI Assistant' in text), text[-300:]
+    assert sh.returncode == 3 and ('not in service mode' in text or 'DJI Assistant' in text), text[-300:]
     assert not lock.exists()
 
 

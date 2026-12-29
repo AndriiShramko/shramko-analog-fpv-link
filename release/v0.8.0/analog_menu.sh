@@ -17,7 +17,7 @@
 # Shramko Goggles Link's analog menu module (branch feat/analog-menu-switch, commit fcaca3a), the code that was
 # checked on real goggles on 13.12.2026. Read README.md next to this file first.
 # Needs: DJI Goggles 3 on USB with firmware 01.00.1600; Python 3.9 or newer; adb (Android platform-tools); after a
-# power-on without adb, the Shramko Goggles Link installer (1.6.6 to 1.7.0, any of them, in Downloads) turns on
+# power-on without adb, a Shramko Goggles Link installer in Downloads (1.6.6 to 1.10.2, the newest is taken) turns on
 # service mode. Close DJI Assistant 2 first.
 # Env: ANALOG_PY (python), ANALOG_ADB (adb), ANALOG_GGL_SETUP (Goggles Link installer), ANALOG_LOCK, ANALOG_OUT.
 export MSYS_NO_PATHCONV=1
@@ -114,23 +114,30 @@ say "Shramko Analog FPV Link $VERSION: $CMD (run folder $O)"
 
 # service mode: adb comes up after a power-on only through Shramko Goggles Link (DUML, until power-off), or by
 # itself when the Permanent mode's USB mode runs. Only an installer with a known SHA-256 is ever run.
-GL_SHAS=" def2c05aae8268c81945357067b5f7dfd152e72080079b6617139e07a189a385 e119ffd98f3e390a42ee9ca41394797732043e6ac9144e1855ece0ce5396c282 e626dfc34b201c2f2a1e6c541932721c6ea1f68e726e9b1f2b7e46d4ea1c7908 628d84fab3d82a7c6810d8bead8bd10c0e16954f705e8230e22a59d52f8dd50b e8395676cd386c727aff69f3b5ea3103268f485db393d58b432500df0dabad2f "
 adb_up() { [ "$("$ADB" get-state 2> /dev/null | tr -d '\r')" = device ]; }
-# the DJI programs Shramko Goggles Link 1.6.6 to 1.7.0 would close (orchestrator/winpnp.py DJI_PROCESS_NAMES)
+# the DJI programs Shramko Goggles Link 1.6.6 to 1.7.0 would close and later ones stop at (winpnp.py DJI_PROCESS_NAMES)
 assistant_open() { command -v tasklist > /dev/null 2>&1 && tasklist 2> /dev/null | tr -d '\r' \
   | grep -qiE '^(dji assistant 2|djiservice|djiservicecore|djibrowser)\.exe '; }
-pick_gl() { local f h d="${USERPROFILE:-$HOME}/Downloads"
-  for f in "${ANALOG_GGL_SETUP:-}" "$d"/ShramkoGogglesLink-Setup*.exe; do
-    [ -f "$f" ] || continue
-    h=$(sha256sum < "$f" | cut -d' ' -f1)
-    case "$GL_SHAS" in *" $h "*) SETUP=$f; return 0;; esac
-  done
-  return 1; }
+# analog_cli.py's own choice and list (pick_ggl_setup): the SHA-256 decides, the newest listed one is taken
+pick_gl() { local out given=${ANALOG_GGL_SETUP:-}
+  [ -n "$given" ] && command -v cygpath > /dev/null 2>&1 && given=$(cygpath -m "$given")
+  out=$($PY -X utf8 -I -c 'import runpy, sys
+cli = runpy.run_path(sys.argv[1], run_name="analog_cli")
+f, version, unlisted = cli["pick_ggl_setup"](sys.argv[2] or None)
+if f is None:
+    sys.exit(print(", ".join(unlisted[:3])) or 1)
+sys.stdout.buffer.write(("%s\n%s\n" % (version, f.as_posix())).encode("utf-8"))' "$REL/analog_cli.py" "$given" 2> /dev/null) \
+    || { UNLISTED=$(printf '%s' "$out" | tr -d '\r'); return 1; }
+  GL_VERSION=$(printf '%s\n' "$out" | sed -n 1p); SETUP=$(printf '%s\n' "$out" | sed -n 2p); [ -n "$SETUP" ]; }
 if ! adb_up; then
-  assistant_open && refuse "DJI Assistant 2 or its DJIService is running: close DJI Assistant 2 first (Shramko Goggles Link would close it, and that can cut a firmware update off)"
-  pick_gl || refuse "no adb, and no Shramko Goggles Link installer (1.6.6 to 1.7.0) with a known SHA-256 in Downloads: download it from https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/ or set ANALOG_GGL_SETUP"
-  say "Shramko Goggles Link: turning on service mode, until the goggles are switched off (up to 10 min; follow its window if it asks)"
-  timeout 600 "$SETUP" --cli --scan-report --no-update-check > "$O/goggles_link.txt" 2>&1
+  assistant_open && refuse "DJI Assistant 2 or its DJIService is running: close DJI Assistant 2 first (an older Shramko Goggles Link would close it, and that can cut a firmware update off)"
+  pick_gl || refuse "${UNLISTED:+$UNLISTED is not a version this package knows, so it was not started; }the goggles are not in service mode: save Shramko Goggles Link 1.10.2 from https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/ in your Downloads folder and run this command again"
+  say "Shramko Goggles Link $GL_VERSION: turning on service mode, until the goggles are switched off (up to 10 min; follow its window if it asks)"
+  timeout 600 "$SETUP" --cli --scan-report --no-update-check < /dev/null > "$O/goggles_link.txt" 2>&1
+  case $? in
+    3) adb_up || refuse "Shramko Goggles Link is already open: close it and run this command again";;
+    4) adb_up || refuse "DJI Assistant 2 is open: close it (never during a firmware update) and run this command again";;
+  esac
   t0=$SECONDS
   until adb_up; do [ $((SECONDS - t0)) -ge 180 ] && refuse "no adb device 3 min after Shramko Goggles Link (see $O/goggles_link.txt)"; sleep 5; done
 fi

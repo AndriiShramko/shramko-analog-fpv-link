@@ -21,8 +21,9 @@ It is also the entry that Shramko Goggles Link runs (docs/goggles-link-contract.
     python analog_cli.py usb-on --accept-risk [--json]    tinkerglass' own USB mode from the next power-on: any program on
                                                           the PC can then run commands on the goggles as root (usb-off)
 
-Options: --adb PATH (default: adb on PATH), --ggl-setup PATH (a Shramko Goggles Link installer, run only when its
-SHA-256 is one listed below, to turn on service mode), --out DIR (run folder), --lock DIR, --serial SERIAL,
+Options: --adb PATH (default: adb on PATH), --ggl-setup PATH (a Shramko Goggles Link installer to turn on service mode, run
+only when its SHA-256 is one listed below; without it the newest listed one in Downloads), --out DIR (run folder), --lock
+DIR, --serial SERIAL,
 --expect-device SERIAL and --expect-incremental N (refuse before any change when the one adb device is another one),
 --goggles NAME (with two goggles connected: the name of the ones to use as USB shows it, for example
 Goggles3-XXXXXXXXXXXXXX; also from SHRAMKO_GOGGLES), --label TEXT (a run label echoed in the result and the run folder's name), --no-service-mode (when adb sees no
@@ -70,14 +71,38 @@ PINNED_BUNDLE = PIN.get('VERSION')      # the tinkerglass this package installs:
 BUNDLE_DIR = HERE / 'menu' / 'goggles-mods' / 'dist-tinkerglass'
 REPORT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57'
 GGL_PAGE = 'https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/'
-# Shramko Goggles Link installers 1.6.6 to 1.7.0, the same list as v0.5/analog_menu.sh and oneclick-v0.4 tools.json
-GGL_SHAS = frozenset((
-    'def2c05aae8268c81945357067b5f7dfd152e72080079b6617139e07a189a385',
-    'e119ffd98f3e390a42ee9ca41394797732043e6ac9144e1855ece0ce5396c282',
-    'e626dfc34b201c2f2a1e6c541932721c6ea1f68e726e9b1f2b7e46d4ea1c7908',
-    '628d84fab3d82a7c6810d8bead8bd10c0e16954f705e8230e22a59d52f8dd50b',
-    'e8395676cd386c727aff69f3b5ea3103268f485db393d58b432500df0dabad2f',
-))
+# The Shramko Goggles Link installers this program may start for service mode, newest first: SHA-256 -> version. Each number
+# is the same in that project's release data and in the file itself. The options in bring_up_adb do the same in every one of
+# them: one command turns adb on until power-off, the rest only reads. Nothing on the goggles is installed, stopped or
+# removed. A new version is added here after the same reading, never by its name. analog_menu.sh reads this list.
+GGL_SETUPS = {
+    '5b9e3628502f29227c64ccdc28bfc7d1666f70db8602c9174049edce3612ade1': '1.10.2',
+    '52712c59267043f2f8ccc63543ea799ab691f765bc2066e3b95d0494a18c073c': '1.10.1',
+    'ea7c436b0c852f622365a63a60b1f16eeeaf6b942f15e1444135dc340b373da0': '1.10.0',
+    'ee2c622e56492d1e68c2898a8e5ebc6bd411e69fb3565457e15cc573340df5e7': '1.9.1',
+    '5e2dd28d51b30647dec5ba287c8c4d0b50de8b5148e68e8f04e9bdd98d4133c1': '1.9.0',
+    '2dbec323b0c7b37a2436dd0e5d0b91159872fd0efc302c90f5dd2f470c116238': '1.8.7',
+    'ef794bf61fff4725e7de568a63c835e4fb41e953f8a765d87a76cebe260bbc60': '1.8.6',
+    '89596b0535470b809d88601f584075ae2e515dfb7337ebaa7690cd5d08c60bc5': '1.8.5',
+    '38627e78379853060f509dc2262619b6d410c840bf40a9ef1c1eb7001988d099': '1.8.4',
+    '01e42301e679fb751087eb97dfa8a58a720c8353fc887ababb7a023219018f49': '1.8.3',
+    'e16d874635e36681c577500587fa8d4e0d8535f7595cda77edda00b808fc2768': '1.8.2',
+    'cf4261a1590e5c8e2fa0a5ccb6bf5b8865af00c0862c1d314653782753950ef5': '1.8.1',
+    '968b4a97bd35c811d7a3eb9183c75f97c4ecd56984f590d4e4eb79471bbe5c70': '1.8.0',
+    'f9c49a1ba7acc3f67b5c3cfd84b44f47a7cbbf0d3b7bc20f5c14f92e642254b7': '1.7.3',
+    'c0d45a90bf71aaf100d5ba5dfe1bfcc34c0a0c7d1be48bea9d39235db7fa3359': '1.7.2',
+    '58d34a287ac344514a3cc32bf95c001a2b45442652b233075d7663726a866bdf': '1.7.1',
+    'e8395676cd386c727aff69f3b5ea3103268f485db393d58b432500df0dabad2f': '1.7.0',
+    '628d84fab3d82a7c6810d8bead8bd10c0e16954f705e8230e22a59d52f8dd50b': '1.6.9',
+    'e626dfc34b201c2f2a1e6c541932721c6ea1f68e726e9b1f2b7e46d4ea1c7908': '1.6.8',
+    'e119ffd98f3e390a42ee9ca41394797732043e6ac9144e1855ece0ce5396c282': '1.6.7',
+    'def2c05aae8268c81945357067b5f7dfd152e72080079b6617139e07a189a385': '1.6.6',
+}
+# Goggles Link's exit codes after which waiting for adb is no use (4: from 1.7.1 on; older ones closed DJI Assistant 2)
+GGL_STOPPED = {
+    3: 'Shramko Goggles Link is already open: close it and run this command again',
+    4: 'DJI Assistant 2 is open: close it (never during a firmware update) and run this command again',
+}
 # what each command does in analog_menu.py, and the plain-words result when it is done
 VERBS = {
     'status': ('status', None),
@@ -297,16 +322,30 @@ def choose_goggles(run, adb, devs, want):
 
 
 def pick_ggl_setup(explicit):
-    cands = []
-    if explicit:
-        cands.append(Path(explicit))
+    """(path, version, []) of the newest installer in GGL_SETUPS: the file of --ggl-setup when it is a listed one, else
+    from Downloads. (None, None, names) when there is none; `names`: the installers seen there that are not listed. The
+    SHA-256 alone decides, so a file that was changed, or that only has a listed one's name, is never started."""
+    newest_first = list(GGL_SETUPS.values())
     dl = Path(os.environ.get('USERPROFILE') or Path.home()) / 'Downloads'
-    if dl.is_dir():
-        cands += sorted(dl.glob('ShramkoGogglesLink-Setup*.exe'), reverse=True)
-    for c in cands:
-        if c.is_file() and sha256_file(c) in GGL_SHAS:
-            return c
-    return None
+    unlisted = []
+    for files in ([Path(explicit)] if explicit else [],
+                  sorted(dl.glob('ShramkoGogglesLink-Setup*.exe')) if dl.is_dir() else []):
+        listed = []
+        for f in files:
+            try:
+                if not f.is_file():
+                    continue
+                version = GGL_SETUPS.get(sha256_file(f))
+            except OSError:         # still being downloaded, or held by another program
+                version = None
+            if version:
+                listed.append((newest_first.index(version), f, version))
+            else:
+                unlisted.append(f.name)
+        if listed:
+            _, f, version = min(listed)
+            return f, version, []
+    return None, None, unlisted
 
 
 def bring_up_adb(run, adb, ggl_setup, service_mode=True):
@@ -318,17 +357,19 @@ def bring_up_adb(run, adb, ggl_setup, service_mode=True):
     if not service_mode:
         raise Refused('adb does not see the goggles: turn on service mode first; nothing was started',
                       code='needs_service_mode')
-    setup = pick_ggl_setup(ggl_setup)
+    setup, version, unlisted = pick_ggl_setup(ggl_setup)
     if setup is None:
-        raise Refused('adb does not see the goggles, and no Shramko Goggles Link installer (1.6.6 to 1.7.0) with a '
-                      'known SHA-256 was found to turn on service mode: download it from %s into Downloads, '
-                      'or pass --ggl-setup' % GGL_PAGE, code='needs_service_mode')
-    run.say('Shramko Goggles Link: turning on service mode until the goggles are switched off (up to 10 min)')
+        raise Refused('%sthe goggles are not in service mode: save Shramko Goggles Link %s from %s in your Downloads '
+                      'folder and run this command again' % (
+                          '%s is not a version this package knows, so it was not started; ' % ', '.join(unlisted[:3])
+                          if unlisted else '', next(iter(GGL_SETUPS.values())), GGL_PAGE), code='needs_service_mode')
+    run.say('Shramko Goggles Link %s: turning on service mode until the goggles are switched off (up to 10 min)' % version)
     log = (run.dir / 'goggles_link.txt') if run.dir else None
     try:
         with open(log or os.devnull, 'w', encoding='utf-8') as f:
-            subprocess.run([str(setup), '--cli', '--scan-report', '--no-update-check'], stdout=f,
-                           stderr=subprocess.STDOUT, timeout=600)
+            # no keyboard for it: what it prints goes into the log, so a question would wait for a key nobody knows of
+            rc = subprocess.run([str(setup), '--cli', '--scan-report', '--no-update-check'], stdin=subprocess.DEVNULL,
+                                stdout=f, stderr=subprocess.STDOUT, timeout=600).returncode
     except (OSError, subprocess.SubprocessError) as e:
         raise Refused('Shramko Goggles Link could not turn on service mode (%s)' % e, code='needs_service_mode')
     t0 = time.time()
@@ -336,6 +377,8 @@ def bring_up_adb(run, adb, ggl_setup, service_mode=True):
         devs = adb_devices(adb) or []
         if devs:
             return devs
+        if rc in GGL_STOPPED:
+            raise Refused(GGL_STOPPED[rc], code='needs_service_mode')
         time.sleep(5)
     raise Refused('no adb device 3 minutes after Shramko Goggles Link (see %s)' % log, code='needs_service_mode')
 

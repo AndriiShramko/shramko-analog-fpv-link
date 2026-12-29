@@ -175,7 +175,7 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
   - for every verb except `status`, that DJI Assistant 2 is not running, whatever adb sees;
   - that exactly one adb device is connected, that it is a Goggles 3, and that it is the expected one;
   - service mode: only when adb sees nothing and `--no-service-mode` is not given, through a Shramko Goggles Link
-    installer 1.6.6 to 1.7.0 checked by SHA-256.
+    installer checked by SHA-256: 1.6.6 to 1.7.0, and from v0.8.0 on 1.6.6 to 1.10.2, the newest one there.
 - Output: log lines on stderr. The last stdout line is one JSON object:
   `{"contract", "protocol", "version", "verb", "ok", "code", "text", "state", "run_dir", "result", "tinkerglass_usb",
   "stock_now", "needs_power_cycle", "firmware", "pinned_bundle", "label"}`, and from v0.5.2 also `"ours",

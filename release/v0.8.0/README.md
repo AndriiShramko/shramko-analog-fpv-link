@@ -37,6 +37,7 @@ they were switched off and on again.
   Goggles 3 and an Integra report the same serial number to adb, so the serial cannot tell them apart. When there is any
   doubt the command refuses and changes nothing.
 - **A lock left by a session that was cut off no longer blocks the next one.** Busy means that session still works.
+- **Service mode with the Goggles Link you have:** versions up to 1.10.2 are taken now; v0.7.0 knew only 1.6.6 to 1.7.0.
 
 **Goggles N3 in v0.8.0:** unchanged, the Try of v0.7.0 (`models/n3/README.md`), still not verified by us. The analog
 receiver 0.9.0 also has a build for the N3, and its authors fly it there. This package does not install it: on the N3
@@ -148,11 +149,15 @@ of the two start files is refused when they already hold a tinkerglass start, an
 - Or any computer with Python 3.9 or newer ([python.org](https://www.python.org/downloads/)) and adb
   ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH or in `ANALOG_ADB`:
   run `analog_cli.py`. `analog_menu.sh` (Git Bash, Mac, Linux) still works as in v0.5.0.
-- After a power-on the goggles have no adb. The script then runs the Shramko Goggles Link installer from your
-  Downloads folder to turn on service mode until power-off. It takes versions 1.6.6 to 1.7.0, checked by SHA-256, and none newer
-  yet. [The download page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/) offers only the newest (1.10.2 on
-  29 December 2026), so without an older one from before the command stops with `needs_service_mode` and changes nothing. This is
-  so with Permanent too: it does not bring adb. Only tinkerglass' USB mode (`usb-on`) has adb by itself.
+- After a power-on the goggles have no adb. The command then starts Shramko Goggles Link from your Downloads folder, which
+  turns on service mode until power-off. It takes versions 1.6.6 to 1.10.2, the newest one that is there, and checks each
+  by SHA-256: a file it does not know is never started. The newest version is on
+  [the download page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/). If Goggles Link is open, close it first.
+  The first time on a PC, Windows may ask for permission to set up the USB driver: choose Yes. With no such file the
+  command stops with `needs_service_mode` and changes nothing.
+- Started this way, Goggles Link only turns adb on and reads. It does not touch ANALOG, tinkerglass or the goggles' screen
+  program. For 1.7.1 to 1.10.2 this is read from their code and not yet run on goggles with this package.
+- Permanent does not bring adb either: only tinkerglass' USB mode (`usb-on`) has adb by itself.
 - An analog 5.8 GHz camera or drone to look at.
 
 ## Run it
@@ -176,7 +181,8 @@ on; `--json` makes the last line one JSON object (what Shramko Goggles Link read
 `bash analog_menu.sh <command> --accept-risk` as in v0.5.0.
 
 Then in the goggles: *Status > Switch > ANALOG*, pick the band and channel of your camera. To go back to digital, pick
-your O4 in the same list. Each run keeps its log in `runs/`; the Permanent backup goes to
+your O4 in the same list. The goggles do not go to sleep by themselves in analog and the receiver has no heat limit of its
+own, so switch them off when you stop flying. Each run keeps its log in `runs/`; the Permanent backup goes to
 `~/ShramkoGogglesLink/analog-menu-backup/`. `end` refuses on a Permanent install (use `remove`); `try` refuses over a
 Permanent install. Right after `end` or `remove` the goggles' screen is black for 3 to 10 seconds while DJI's own
 screen restarts, then the stock home comes back by itself.
