@@ -117,9 +117,12 @@ def test_truncated_dtb_at_various_offsets(tmp_path: Path):
 def test_truncated_with_forged_totalsize_mid_property(tmp_path: Path):
     dtb, mid_prop_offset = _build_synthetic_dtb()
     cut = bytearray(dtb[:mid_prop_offset])
-    # Patch header totalsize to match actual short file length so parsing
-    # reaches the truncated property payload itself.
+    # Patch the header so that parsing reaches the truncated property payload itself:
+    # totalsize (4) matches the short file, off_dt_strings (12) lies inside it, and
+    # size_dt_strings (32) and size_dt_struct (36) are "not given".
     struct.pack_into(">I", cut, 4, len(cut))
+    struct.pack_into(">I", cut, 12, 40)
+    struct.pack_into(">II", cut, 32, 0, 0)
     p = tmp_path / "forged_cut.dtb"
     p.write_bytes(bytes(cut))
 
@@ -129,6 +132,7 @@ def test_truncated_with_forged_totalsize_mid_property(tmp_path: Path):
     lines = [ln for ln in res.stderr.splitlines() if ln.strip()]
     assert len(lines) == 1
     assert p.name in lines[0]
+    assert "property value" in lines[0]
 
 
 def test_non_dtb_file_reports_wrong_type(tmp_path: Path):
@@ -144,6 +148,7 @@ def test_non_dtb_file_reports_wrong_type(tmp_path: Path):
         lines = [ln for ln in res.stderr.splitlines() if ln.strip()]
         assert len(lines) == 1
         assert name in lines[0]
+        assert "not a device tree" in lines[0]
 
 
 def test_missing_file_reports_single_line_error(tmp_path: Path):
