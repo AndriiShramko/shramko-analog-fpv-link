@@ -272,8 +272,9 @@ contributor. Day-to-day work happens on the branch
   decode live drone video with our own decoder (above). The stock DUML command surface has no analog receive mode
   (verified on our goggles, see [docs/recon/](docs/recon/)), so the hook is the access key.
 - **The one hard line: the goggles must stay working.** Writing to the device and bypassing a firmware
-  signature are both allowed when the goal needs them; a change with no planned undo is not. Every write carries
-  an offline copy of the original, its SHA-256, and a restore command (see
+  signature, when the goal needs them, are for the maintainer's own test goggles only
+  ([whose goggles are these?](AGENTS.md#whose-goggles-are-these)), and never without a planned undo. Every write
+  carries an offline copy of the original, its SHA-256, and a restore command (see
   [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)).
 - **What we build:** (1) an **open FM/NTSC software demodulator** that runs on the goggles' own CPU:
   [`demod/cvbs_snap`](demod/cvbs_snap/README.md) today, the streaming [`demod/stream`](demod/stream/README.md) next;
@@ -362,9 +363,10 @@ use, and where it is here.
 Nothing in this repo changes the goggles' `/system`, `/vendor`, bootloader or radio firmware. What runs on the
 goggles today is volatile: the OpenDJI hook lives in the radio core's RAM, and our decoder runs as a process from
 `/data/local/tmp/odji/`. A power cycle returns the goggles to stock behaviour; the files in that folder stay until
-you delete them. The recon tool is read-only. Our rules allow a write when the goal needs it, but only after an
-offline copy of the original, its SHA-256 and a restore command are in hand ([AGENTS.md](AGENTS.md),
-[FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Follow [AGENTS.md](AGENTS.md) and
+you delete them. The recon tool is read-only. Our rules allow other writes on the maintainer's own test goggles only
+([whose goggles are these?](AGENTS.md#whose-goggles-are-these)), and only after an offline copy of the original, its
+SHA-256 and a restore command are in hand
+([FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Follow [AGENTS.md](AGENTS.md) and
 [SECURITY.md](SECURITY.md). Using any goggles modification can affect your DJI warranty or account; the risk is
 yours.
 

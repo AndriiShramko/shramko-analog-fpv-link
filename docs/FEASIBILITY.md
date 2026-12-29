@@ -5,8 +5,9 @@ discussion, `Ammaar-Alam/goggles-bridge`, `ggurov/dji-goggles3-display-unit`, `g
 `shramko-goggles-link` work) and FCC filings. It describes **what is possible, what is unproven, and where the
 hard wall is**, so contributors spend effort where it can pay off — and don't brick a €/$500 device chasing a
 dead end. The owner's rule for this project is stated in
-[«Where this project stops»](#where-this-project-stops): writing to the device and bypassing a firmware signature
-are both allowed, the only hard constraint is that the goggles stay bootable and working.
+[«Where this project stops»](#where-this-project-stops): on the maintainer's own test goggles, and only there
+([whose goggles are these?](../AGENTS.md#whose-goggles-are-these)), writing to the device and bypassing a firmware
+signature are both allowed, and the hard constraint is that the goggles stay bootable and working.
 
 ## The goal
 
@@ -66,12 +67,14 @@ here):
 > должен продумывать, как возвращать это все к исходному варианту… Если нужно обходить подписи — то обходи.
 > Мне нужен результат любыми методами, при которых у меня останутся рабочие очки, а не кирпич.»
 
-So the project boundary is **not** a signature rule. It is one constraint plus a procedure:
+That rule is about the owner's own goggles, so everything below is **for the maintainer's own test goggles only**
+([whose goggles are these?](../AGENTS.md#whose-goggles-are-these)). For them the project boundary is **not** a
+signature rule. It is one constraint plus a procedure:
 
 1. **The goggles must survive.** No step may leave the device unbootable or its radio dead. Before any write we
    take an offline copy of the original and record its SHA-256, and we have a written restore command ready.
    `bootarea.img`, `cali/`, `env/` and the modem NVRAM are never written without such an offline copy first.
-2. **Signature bypass is allowed** when it is the only way to reach the goal — including loading our own
+2. **Signature bypass is allowed, on those goggles only,** when it is the only way to reach the goal — including loading our own
    Sparrow2 firmware. It is a means, not a deliverable: we do not rewrite `/system`, and we do not run the
    reflash/OTP scripts (`burn_otp_sparrow2_0.sh`, `pro_sparrow2_0.sh`, `get_upload_sparrow2_0.sh`) without a
    recovery path in hand.
@@ -79,8 +82,8 @@ So the project boundary is **not** a signature rule. It is one constraint plus a
    need the copy-and-restore procedure above.
 
 The practical consequence: the wall on the internal-radio route is **knowledge** — the private command contract
-for putting Sparrow2 into analog reception — not a signing rule. We may cross the signing line if that is what
-it takes; we may not brick the device.
+for putting Sparrow2 into analog reception — not a signing rule. On our own test goggles we may cross the signing
+line if that is what it takes; we may not brick the device.
 
 ## Вывод: аналог через внутренний тракт — работает / не работает / что для этого нужно
 
@@ -217,7 +220,8 @@ vault-почте (`GGL-P4-out/`, `GGL-P5-out/`). Ключевое:
 3. **Если образов недостаточно — frida-трассировка** `write`/`ioctl` к дескриптору CP с диффом по
    загрузке / подключению / смене канала / потере сигнала (задача GGL-P3).
 4. **Только если и это не даст команду — обход подписи** и своя прошивка Sparrow2. По правилу проекта это
-   разрешено; тогда обязательны офлайн-копия оригинала, SHA-256 и готовый план возврата.
+   разрешено только на собственных испытательных очках автора ([AGENTS.md](../AGENTS.md#whose-goggles-are-these));
+   тогда обязательны офлайн-копия оригинала, SHA-256 и готовый план возврата.
 
 ### Состояние очков после тестов
 

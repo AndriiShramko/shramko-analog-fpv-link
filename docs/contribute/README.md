@@ -89,8 +89,9 @@ reaches `main` at the next verified milestone.
 
 ## 5. Safety rules for anything that touches real goggles
 
-Most tasks never touch goggles. A task labelled `needs-goggles3` says exactly what to do; do nothing beyond it. For
-all goggles work in this project:
+Most tasks never touch goggles. A task labelled `needs-goggles3` says exactly what to do; do nothing beyond it. What
+may be done on which goggles: [whose goggles are these?](../../AGENTS.md#whose-goggles-are-these) For all goggles work
+in this project:
 
 - Volatile changes only: a power cycle must return the goggles to stock.
 - Never write `/system`.

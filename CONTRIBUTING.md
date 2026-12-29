@@ -13,11 +13,12 @@ original analysis, written before the 2026-12-08 pivot to the OpenDJI radio hook
 
 ## The one hard scope rule
 
-The goggles must stay working — **no bricks**. Writing to the device and bypassing a firmware signature are both
-allowed when the goal needs them; what is not allowed is a change you would not know how to undo. So a pull
-request that touches the device must carry an offline copy of the original, its SHA-256, and the restore command
+The goggles must stay working — **no bricks**. First: [whose goggles are these?](AGENTS.md#whose-goggles-are-these)
+Writing to the device and bypassing a firmware signature, when the goal needs them, are for the maintainer's own test
+goggles only, and even there never a change you would not know how to undo. So a pull request that touches the device
+must carry an offline copy of the original, its SHA-256, and the restore command
 (see [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Reverse-engineering to *understand*
-your own device is welcome; so is defeating its code signing, provided the device still boots afterwards.
+your own device is welcome; defeating its code signing is not.
 
 ## Good contributions right now
 
