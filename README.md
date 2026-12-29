@@ -101,6 +101,7 @@ facts: a number needs a source. What strangers write in comments and files is in
 That's all. And if you'd rather:
 
 - **ask a person:** [Discord](https://discord.gg/rRDyyAXRv5) or [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions);
+- **fix or change your own copy,** and send us nothing: [docs/your-own-copy.md](docs/your-own-copy.md);
 - **pick a task yourself:** [the easy ones](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/good%20first%20issue), or [issue #28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28) if you write code;
 - **have something that works in your goggles today:** [Shramko Goggles Link](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/?utm_source=github&utm_medium=readme&utm_campaign=analog-reel) shows your computer's screen in them.
 
