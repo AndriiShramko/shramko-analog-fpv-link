@@ -23,7 +23,14 @@ Speak my language. First tell me in five sentences what it can do today and what
 Lead me one step at a time. Do nothing to my goggles, install nothing and publish nothing before I have said yes to that very step.
 ```
 
-An agent that is already in this folder starts with [base/skills/fpv-ar-gates/SKILL.md](base/skills/fpv-ar-gates/SKILL.md). The knowledge it reads (how it works, rules, what did not work) lies in [`base/`](base/).
+In Claude Code the same knowledge can also be added as a plugin. It is text only and starts nothing by itself:
+
+```text
+/plugin marketplace add AndriiShramko/shramko-analog-fpv-link
+/plugin install fpv-ar-gates@shramko-analog-fpv-link
+```
+
+An agent that is already in this folder starts with [AGENTS.md](AGENTS.md). The knowledge it reads (how it works, rules, what did not work) lies in [`base/`](base/).
 
 ## What works today, and where it was seen
 

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The plugin of ar-gates/ is taken over by the agents of whoever installs it: one key or one file more could start a program on their computers.
+# So every pull request to main is held against an exact list of files, folders and keys (ar-gates/tools/base_check.py, --plugin). The check comes from
+# main, never from the pull request, and it only reads. No secrets, a read-only token, no code of the pull request is run.
+#
+# No "paths:" on purpose: with it GitHub does not start the check when a pull request has more than 3,000 files and ours are not among the first.
+# main and not the base commit of the pull request: one that was opened before ar-gates/ came may name a base without this script.
+name: ar-gates-plugin
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take the check from main
+        run: git show origin/main:ar-gates/tools/base_check.py > "$RUNNER_TEMP/base_check.py"
+      - name: Only the files, folders and keys that are allowed
+        run: python3 -X utf8 -I "$RUNNER_TEMP/base_check.py" --plugin --root ar-gates
