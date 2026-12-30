@@ -6,6 +6,7 @@
 # The script tests run release/v0.3.1, release/v0.4 and the supervisor of the working tree; the package tests run the
 # built zip.
 set -u
+export ADB_SERVER_SOCKET=tcp:192.0.2.1:5037      # no real goggles from here, see release/tests/no_goggles.py
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 PY=${TEST_PYTHON:-python}
