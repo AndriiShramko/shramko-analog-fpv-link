@@ -4,6 +4,7 @@
 usage: python -X utf8 tools/base_check_test.py      needs PyYAML and git; the network is not asked
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -14,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import base_check as b
 
 SKILL, MARKET = 'base/skills/fpv-ar-gates/', '../.claude-plugin/marketplace.json'
-bad = 0
+bad = skipped = 0
 
 
 def judge(name, ok, got=''):
@@ -68,10 +69,109 @@ CASES = [      # what is broken, how, the words that have to come
     ('a file that starts something', lambda r: put(r, 'base/.mcp.json', '{}'), 'base/.mcp.json: such a file may not lie here'),
     ('a folder of hooks', lambda r: put(r, 'base/hooks/hooks.json', '{}'), 'base/hooks/hooks.json: such a file may not lie here'),
     ('a command that runs while a page loads', lambda r: put(r, SKILL + 'references/parts.md', '!`whoami`\n'), 'holds a command that runs'),
-    ('a skill with rights of its own', swap(SKILL + 'SKILL.md', 'license: AGPL', 'allowed-tools: Bash\nlicense: AGPL'), "the key 'allowed-tools' may not stand at its head"),
+    ('a skill with rights of its own', swap(SKILL + 'SKILL.md', 'license: AGPL', 'allowed-tools: Bash\nlicense: AGPL'), 'its head has to be the lines'),
     ('a topic without its file', lambda r: (r / 'base/rules/gates.yaml').unlink(), 'rules/gates.yaml: is missing'),
     ('a rule under a foreign topic', swap('base/rules/gates.yaml', '- id: gates.three_at_most', '- id: place.three_at_most'), 'does not begin with its topic'),
 ]
+
+
+class CannotBeMade(Exception):
+    """This computer cannot make the case: Windows gives links only to some, and takes Base for base."""
+
+
+def raw(name, old, new):
+    def do(root):
+        was = (root / name).read_bytes()
+        assert old in was, (name, old)
+        (root / name).write_bytes(was.replace(old, new, 1))
+    return do
+
+
+def link(name):
+    """The thing itself moves beside the repository, and a link to it takes its place."""
+    def do(root):
+        at, aside = Path(os.path.abspath(root / name)), root.parent.parent / 'aside'
+        if at.exists():
+            at.rename(aside)
+        else:
+            put(aside, 'hooks.json', '{}')
+        try:
+            at.symlink_to(aside, target_is_directory=aside.is_dir())
+        except OSError as e:
+            if aside.is_dir() and at == root:
+                aside.rename(at)
+            raise CannotBeMade(e) from e
+    return do
+
+
+def beside(top, name):
+    def do(root):
+        if (root / top).exists():
+            raise CannotBeMade('capitals do not count here')
+        put(root / top, name, '{}')
+    return do
+
+
+def folder(name):
+    return lambda root: (root / name).mkdir()
+
+
+def emptied(root):
+    (root / MARKET).unlink()
+
+
+PAGE, HEAD, PLUGIN = SKILL + 'SKILL.md', b'---\nname:', 'base/.claude-plugin/plugin.json'
+LINES, SIGNS = 'its head has to be the lines', 'signs that not every reader sees the same'
+HOLES = [      # ways past --plugin alone: what a pull request could bring, how, the words that have to come
+    ('a hook, and a blank behind the first ---', raw(PAGE, HEAD, b'--- \nhooks: {}\nname:'), LINES),
+    ('a hook, and a byte order mark before the first ---', raw(PAGE, HEAD, b'\xef\xbb\xbf---\nhooks: {}\nname:'), SIGNS),
+    ('a hook written as ? hooks', raw(PAGE, b'\nlicense:', b'\n? hooks\n: {}\nlicense:'), LINES),
+    ('hooks/ as a link to a folder', link('base/hooks'), 'base/hooks: a link may not lie here'),
+    ('hooks/ as an empty folder, as a submodule is', folder('base/hooks'), 'base/hooks: an empty folder'),
+    ('a hook, and an empty line before the first ---', raw(PAGE, HEAD, b'\n---\nhooks: {}\nname:'), LINES),
+    ('a hook, and every line of the head one blank in', raw(PAGE, HEAD, b'---\n hooks: {}\n---\nname:'), LINES),
+    ('a hook behind a sign that ends a line for YAML only', raw(PAGE, b'\nlicense:', '\u2028hooks: {}\nlicense:'.encode()), SIGNS),
+    ('line ends of an old Mac', raw(PAGE, HEAD, b'---\rname:'), SIGNS),
+    ('a skill in UTF-16', lambda r: (r / PAGE).write_bytes('---\nhooks: {}\n---\n'.encode('utf-16')), 'SKILL.md: cannot be read'),
+    ('a second head further down', lambda r: (r / PAGE).write_bytes((r / PAGE).read_bytes() + b'\n---\nhooks: {}\n---\n'), 'a line of --- may stand only'),
+    ('a head in a page', raw(SKILL + 'references/parts.md', b'# ', b'--- \nhooks: {}\n---\n# '), 'a line of --- may stand only'),
+    ('a mark at the start of a page', raw(SKILL + 'references/parts.md', b'# ', b'\xef\xbb\xbf# '), SIGNS),
+    ('no skill at all', lambda r: (r / PAGE).unlink(), 'SKILL.md: is missing'),
+    ('a key that stands twice in the plugin', raw(PLUGIN, b'{', b'{"skills": ["./other"],'), 'a key stands twice'),
+    ('a key that stands twice in the marketplace', raw(MARKET, b'{', b'{"plugins": [],'), 'a key stands twice'),
+    ('words in the plugin that run backwards', key(PLUGIN, lambda d: d.update(description='x\u202ey')), 'in words that everybody sees'),
+    ('a marketplace folder with nothing in it', emptied, 'marketplace.json: has to be a file'),
+    ('ar-gates/ as a link', link('.'), 'ar-gates: has to be a folder, not a link'),
+    ('base/ as a link', link('base'), 'base: has to be a folder, not a link'),
+    ('a page as a link', link(SKILL + 'references/parts.md'), 'parts.md: a link may not lie here'),
+    ('the marketplace folder as a link', link('../.claude-plugin'), '.claude-plugin: has to be a folder, not a link'),
+    ('the marketplace as a link', link(MARKET), 'marketplace.json: has to be a file, and is link'),
+    ('Base/ beside base/', beside('Base', 'hooks/hooks.json'), 'Base: Windows or a Mac may take it for another folder'),
+    ('.Claude-Plugin/ beside .claude-plugin/', beside('../.Claude-Plugin', 'marketplace.json'), '.Claude-Plugin: Windows or a Mac may take it'),
+    *((f'{f} in the plugin', lambda r, f=f: put(r, 'base/' + f, '{}'), f'base/{f}: such a file may not lie here') for f in ('commands/x.md', 'agents/x.md', 'settings.json', '.lsp.json', 'Hooks/hooks.json')),
+]
+
+
+def clear(path):
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.exists():
+        shutil.rmtree(path)
+
+
+def restore(root, keep):
+    """The copy as it was before a case"""
+    aside = root.parent.parent / 'aside'
+    if root.is_symlink():
+        root.unlink()
+        aside.rename(root)
+    clear(aside)
+    for at in (root, root.parent):
+        for n in os.listdir(at):
+            if n.lower() in ('base', '.claude-plugin'):
+                clear(at / n)
+    shutil.copytree(keep / 'base', root / 'base')
+    shutil.copytree(keep / '.claude-plugin', root.parent / '.claude-plugin')
 
 
 def fresh(into, name):
@@ -106,9 +206,19 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         do(root)
         got, _ = b.check(root)
         judge(name, any(words in g for g in got), got[:3] or 'nothing was found')
-        for f, at in (('base', root), ('.claude-plugin', root.parent)):
-            shutil.rmtree(at / f)
-            shutil.copytree(keep / f, at / f)
+        restore(root, keep)
+    for name, do, words in HOLES:          # through the command, as the workflow calls it: a link has to be seen before it is followed
+        try:
+            do(root)
+        except CannotBeMade as e:
+            skipped += 1
+            print(f'skip {name}: {e}', flush=True)
+        else:
+            got = subprocess.run([sys.executable, '-S', '-I', *alone[2:]], capture_output=True)
+            out = got.stdout.decode('utf-8', 'replace')
+            judge('--plugin: ' + name, got.returncode == 1 and words in out, (got.returncode, out[:300] or got.stderr.decode('utf-8', 'replace')[-300:]))
+        restore(root, keep)
+    judge('--plugin: good again after all of them', subprocess.run(alone, capture_output=True).returncode == 0)
     was = commit_of(root)
     first = subprocess.run(['git', '-C', str(root), 'rev-list', '--max-parents=0', was], capture_output=True, check=True).stdout.decode().split()[0]
     judge('--set-commit: a commit without the quotations is refused, and nothing is written', b.set_commit(root, first)[0] and commit_of(root) == was)
@@ -125,5 +235,6 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
     judge('--online: red where he does not', any('a stranger cannot fetch it' in g for g in b.online(root, empty.as_posix())[0]))
     swap('base/rules/today.yaml', 'Nobody has flown with it, and nobody', 'Somebody has flown with it, and nobody')(root)
     judge('--online: red when what came does not hold the quotation', any('does not stand in README.md' in g for g in b.online(root, top, 'HEAD')[0]))
+print(f'NUMBER base_check_skipped {skipped}')
 print(f'NUMBER base_check_bad {bad}')
 sys.exit(bool(bad))
