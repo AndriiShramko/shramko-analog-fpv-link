@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# How far the project is, what it needs, the numbers of the whole chain. One card = one fact. Links: `python -X utf8 tools/base_check.py --set-commit COMMIT`.
+
+- id: today.nobody_has_flown
+  kind: rule
+  title:
+    en: "This is a first test: nobody has flown with it and nobody has worn the goggles with it"
+    es: "Es una primera prueba: nadie ha volado con él ni se ha puesto las gafas con él"
+    pl: "To pierwsza próba: nikt z tym nie latał i nikt nie miał z tym gogli na głowie"
+    ru: "Это первая проба: с ней никто не летал и никто не надевал с ней очки"
+    uk: "Це перша спроба: з нею ніхто не літав і ніхто не вдягав з нею окуляри"
+  text:
+    en: "The whole way from an analog signal to a gate has run only on a PC. On the goggles the gate was drawn while they lay on a table. Say this first to anybody who asks whether it works."
+    es: "El recorrido completo, de la señal analógica a la puerta, solo ha funcionado en un PC. En las gafas la puerta se dibujó mientras estaban sobre una mesa. Dilo primero a quien pregunte si funciona."
+    pl: "Cała droga od sygnału analogowego do bramki działała tylko na komputerze. W goglach bramka była rysowana, gdy leżały na stole. Powiedz to najpierw każdemu, kto pyta, czy to działa."
+    ru: "Весь путь от аналогового сигнала до ворот прошёл только на компьютере. В очках ворота рисовались, пока очки лежали на столе. Скажите это первым тому, кто спросит, работает ли это."
+    uk: "Весь шлях від аналогового сигналу до воріт пройдено лише на комп'ютері. В окулярах ворота малювалися, поки вони лежали на столі. Скажіть це першим тому, хто запитає, чи це працює."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What it is not yet"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "Nobody has flown with it, and nobody has worn the goggles with it."
+  checked: 2026-12-29
+  status: verified
+
+- id: today.nothing_to_install
+  kind: rule
+  title:
+    en: "There is no ready package: you can read, run the checks on a PC and help, but not install it"
+    es: "No hay paquete listo: puedes leer, ejecutar las pruebas en un PC y ayudar, pero no instalarlo"
+    pl: "Nie ma gotowego pakietu: można czytać, uruchomić testy na komputerze i pomagać, ale nie instalować"
+    ru: "Готового пакета нет: можно читать, запускать проверки на компьютере и помогать, но не установить"
+    uk: "Готового пакета немає: можна читати, запускати перевірки на комп'ютері й допомагати, але не встановити"
+  text:
+    en: "The parts work and have their tests, but nothing puts them together for a user. A build of the analog receiver for the goggles that hands its pictures on is not out either. Do not promise a date."
+    es: "Las partes funcionan y tienen sus pruebas, pero nada las reúne para un usuario. Tampoco ha salido una versión del receptor analógico para las gafas que entregue sus imágenes. No prometas fechas."
+    pl: "Części działają i mają testy, ale nic nie składa ich w całość dla użytkownika. Nie wyszła też wersja odbiornika analogowego na gogle, która przekazuje swoje obrazy dalej. Nie obiecuj daty."
+    ru: "Части работают, у них есть проверки, но для пользователя их пока ничто не соединяет. Сборка аналогового приёмника для очков, которая отдаёт картинку другим программам, тоже не вышла. Не обещайте дату."
+    uk: "Частини працюють і мають перевірки, але для користувача їх поки ніщо не поєднує. Збірка аналогового приймача для окулярів, що віддає картинку іншим програмам, теж не вийшла. Не обіцяйте дату."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What it is not yet"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "There is nothing to install. The parts work and have their tests, but there is no ready package."
+  checked: 2026-12-29
+  status: verified
+
+- id: today.video_stays_in_goggles
+  kind: rule
+  title:
+    en: "The live video never goes through the PC, so the PC cannot delay or stop it"
+    es: "El vídeo en directo nunca pasa por el PC, así que el PC no puede retrasarlo ni pararlo"
+    pl: "Żywy obraz nigdy nie przechodzi przez komputer, więc komputer nie może go opóźnić ani zatrzymać"
+    ru: "Живое видео никогда не идёт через компьютер, поэтому он не может его задержать или остановить"
+    uk: "Живе відео ніколи не йде через комп'ютер, тож він не може його затримати чи зупинити"
+  text:
+    en: "The goggles receive the analog video themselves and draw the gate over it. The PC gets small grey pictures and sends back only a place. When the PC stops or is not sure, the gates go away and the clean video stays. So the PC adds no latency to it."
+    es: "Las gafas reciben el vídeo analógico y dibujan la puerta encima. El PC recibe imágenes grises pequeñas y devuelve solo una posición. Si el PC se para o no está seguro, las puertas desaparecen y queda el vídeo limpio. Así, el PC no le añade latencia."
+    pl: "Gogle same odbierają analogowy obraz i rysują na nim bramkę. Komputer dostaje małe szare obrazki i odsyła tylko pozycję. Gdy komputer staje albo nie jest pewien, bramki znikają i zostaje czysty obraz. Komputer nie dodaje mu więc opóźnienia."
+    ru: "Очки сами принимают аналоговое видео и рисуют ворота поверх него. Компьютер получает маленькие серые картинки и возвращает только положение. Если он остановился или не уверен, ворота исчезают и остаётся чистое видео. Поэтому задержки компьютер к нему не добавляет."
+    uk: "Окуляри самі приймають аналогове відео й малюють ворота поверх нього. Комп'ютер отримує маленькі сірі картинки й повертає лише положення. Якщо він зупинився або не певен, ворота зникають і лишається чисте відео. Тому затримки комп'ютер до нього не додає."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "The live video never goes through the PC."
+  checked: 2026-12-29
+  status: verified
+
+- id: today.what_you_need
+  kind: rule
+  title:
+    en: "For the whole thing you need DJI Goggles 3, an analog drone, an NVIDIA PC and a scan of the room"
+    es: "Para todo el conjunto hacen falta DJI Goggles 3, un dron analógico, un PC con NVIDIA y un escaneo de la habitación"
+    pl: "Do całości potrzeba DJI Goggles 3, drona analogowego, komputera z NVIDIA i skanu pokoju"
+    ru: "Для всей системы нужны DJI Goggles 3, аналоговый дрон, компьютер с NVIDIA и скан комнаты"
+    uk: "Для всієї системи потрібні DJI Goggles 3, аналоговий дрон, комп'ютер з NVIDIA і скан кімнати"
+  text:
+    en: "The goggles were tried only with firmware 01.00.1600. The drone's camera is NTSC, and its lens is measured once with a printed board. The PC runs Windows with WSL2; every time was measured on one RTX 4090 and nothing smaller was tried. The scan is of the kind Gaussian splats, in true metres. Other goggles, such as Integra or Goggles 2, were not tried."
+    es: "Las gafas solo se probaron con el firmware 01.00.1600. La cámara del dron es NTSC y su lente se mide una vez con un tablero impreso. El PC usa Windows con WSL2; todos los tiempos se midieron en una RTX 4090 y no se probó nada menor. El escaneo es de tipo Gaussian splats, en metros reales. Otras gafas, como Integra o Goggles 2, no se probaron."
+    pl: "Gogle sprawdzono tylko z firmware 01.00.1600. Kamera drona to NTSC, a jej obiektyw mierzy się raz wydrukowaną tablicą. Komputer ma Windows z WSL2; wszystkie czasy zmierzono na jednej RTX 4090, słabszej nie próbowano. Skan to Gaussian splats w prawdziwych metrach. Innych gogli, jak Integra czy Goggles 2, nie próbowano."
+    ru: "Очки проверены только с прошивкой 01.00.1600. Камера дрона NTSC, её объектив один раз измеряют по распечатанной доске. На компьютере Windows с WSL2; все времена измерены на одной RTX 4090, слабее не пробовали. Скан вида Gaussian splats, в настоящих метрах. Другие очки, например Integra или Goggles 2, не пробовали."
+    uk: "Окуляри перевірено лише з прошивкою 01.00.1600. Камера дрона NTSC, її об'єктив один раз вимірюють за роздрукованою дошкою. На комп'ютері Windows з WSL2; усі часи виміряно на одній RTX 4090, слабших не пробували. Скан типу Gaussian splats, у справжніх метрах. Інших окулярів, наприклад Integra чи Goggles 2, не пробували."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What you need"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "All times were measured on one RTX 4090; nothing smaller has been tried"
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: today.whole_chain_numbers
+  kind: rule
+  title:
+    en: "On a PC the answer comes about 40 ms after the picture and the gate stands about 3 points off"
+    es: "En un PC la respuesta llega unos 40 ms después de la imagen y la puerta queda a unos 3 puntos"
+    pl: "Na komputerze odpowiedź przychodzi ok. 40 ms po obrazie, a bramka stoi ok. 3 punkty od celu"
+    ru: "На компьютере ответ приходит примерно через 40 мс после кадра, ворота стоят примерно в 3 точках от места"
+    uk: "На комп'ютері відповідь надходить приблизно за 40 мс після кадру, ворота стоять приблизно за 3 точки від місця"
+  text:
+    en: "In a room drawn by a program: 44 ms for half of the answers, 60 ms for 95 of 100; the gate 3.6 and 11 points off in a picture 1440 wide. In the scan of a real room: 39 and 52 ms, 3.0 and 10.4 points. No gate in a wrong place in both. This is the way up to the drawing on a PC: no radio, no goggles, no cable in it."
+    es: "En una habitación dibujada por un programa: 44 ms para la mitad de las respuestas y 60 ms para 95 de 100; la puerta a 3,6 y 11 puntos en una imagen de 1440 de ancho. En el escaneo de una habitación real: 39 y 52 ms, 3,0 y 10,4 puntos. Ninguna puerta en un sitio falso. Es solo el camino en el PC: sin radio, gafas ni cable."
+    pl: "W pokoju narysowanym przez program: 44 ms dla połowy odpowiedzi i 60 ms dla 95 na 100; bramka 3,6 i 11 punktów od miejsca na obrazie o szerokości 1440. W skanie prawdziwego pokoju: 39 i 52 ms, 3,0 i 10,4 punktu. W obu żadnej bramki w złym miejscu. To droga na komputerze: bez radia, gogli i kabla."
+    ru: "В комнате, нарисованной программой: 44 мс у половины ответов и 60 мс у 95 из 100, ворота в 3,6 и 11 точках от места при ширине кадра 1440. В скане настоящей комнаты: 39 и 52 мс, 3,0 и 10,4 точки. Ворот в неверном месте в обоих нет. Это путь на компьютере: без радио, очков и кабеля."
+    uk: "У кімнаті, намальованій програмою: 44 мс у половини відповідей і 60 мс у 95 зі 100, ворота за 3,6 і 11 точок від місця при ширині кадру 1440. У скані справжньої кімнати: 39 і 52 мс, 3,0 і 10,4 точки. Воріт у хибному місці в обох немає. Це шлях на комп'ютері: без радіо, окулярів і кабелю."
+  basis: measured
+  how:
+    en: "One flight of about 31 s in each room, made-up analog signal, real receiver code, RTX 4090, 29 December 2026"
+    es: "Un vuelo de unos 31 s en cada habitación, señal analógica simulada, código real del receptor, RTX 4090, 29 de diciembre de 2026"
+    pl: "Jeden lot ok. 31 s w każdym pokoju, sztuczny sygnał analogowy, prawdziwy kod odbiornika, RTX 4090, 29 grudnia 2026"
+    ru: "Один полёт около 31 с в каждой комнате, искусственный аналоговый сигнал, настоящий код приёмника, RTX 4090, 29 декабря 2026"
+    uk: "Один політ близько 31 с у кожній кімнаті, штучний аналоговий сигнал, справжній код приймача, RTX 4090, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: today.no_flight_aid
+  kind: rule
+  title:
+    en: "It is not a flight aid: it does not know where your walls, lamps and people are"
+    es: "No es una ayuda de vuelo: no sabe dónde están tus paredes, lámparas ni personas"
+    pl: "To nie pomoc w pilotowaniu: program nie wie, gdzie są ściany, lampy i ludzie"
+    ru: "Это не помощник в полёте: программа не знает, где ваши стены, лампы и люди"
+    uk: "Це не помічник у польоті: програма не знає, де ваші стіни, лампи й люди"
+  text:
+    en: "A gate may stand wrong, so fly by the room and not by the gate; if the gates jump, land. Fly a small drone with guarded propellers, in a room you know, with somebody beside you who sees the drone and can say stop, and follow the drone rules of your country."
+    es: "Una puerta puede estar mal colocada, así que guíate por la habitación y no por la puerta; si las puertas saltan, aterriza. Usa un dron pequeño con hélices protegidas, en una habitación conocida, con alguien al lado que vea el dron y pueda decir alto, y cumple las normas de tu país."
+    pl: "Bramka może stać źle, więc kieruj się pokojem, a nie bramką; gdy bramki skaczą, ląduj. Lataj małym dronem z osłonami śmigieł, w znanym pokoju, z kimś obok, kto widzi drona i może powiedzieć stop, i przestrzegaj przepisów swojego kraju."
+    ru: "Ворота могут стоять неверно, поэтому ориентируйтесь по комнате, а не по воротам; если ворота прыгают, садитесь. Летайте на маленьком дроне с защитой винтов, в знакомой комнате, рядом с человеком, который видит дрон и может сказать «стоп», и по правилам своей страны."
+    uk: "Ворота можуть стояти хибно, тож орієнтуйтеся по кімнаті, а не по воротах; якщо ворота стрибають, сідайте. Літайте малим дроном із захистом гвинтів, у знайомій кімнаті, поруч із людиною, яка бачить дрон і може сказати «стоп», і за правилами своєї країни."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, Safety"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "A gate you see may stand wrong. Fly by the room, not by the gate. If the gates jump, land."
+  checked: 2026-12-29
+  status: verified

@@ -1,0 +1,9 @@
+# runs of measure:times: colour pictures to the tracker, 180x120 followed
+a1 a1_q 40 17 0 0
+a1 a1_q 60 17 0 0
+a2 a2_q 40 17 0 0
+a2 a2_q 60 17 0 0
+a3 a3_q 60 17 0 0
+a2 a2_orig_q 60 17 0 0
+a2 a2_keyframes_q 40 17 0 0
+a2 a2_keyframes_q 60 17 0 0

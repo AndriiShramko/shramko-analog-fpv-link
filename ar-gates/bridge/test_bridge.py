@@ -1,0 +1,97 @@
+"""What has to end when something dies, on Windows, without a card (echo.py in place of the place program): python -X utf8 test_bridge.py [name ...]. Uses a port and a folder of its own; ends what it started, by number.
+SPDX-License-Identifier: AGPL-3.0-or-later"""
+import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')); import folders  # noqa: E401, E402
+import ctypes, os, re, subprocess, sys, time
+from pathlib import Path
+PORT, HERE = "42937", Path(__file__).resolve().parent; os.environ["BRIDGE_RUN"] = folders.DATA + "/bridge/test"; sys.path.insert(0, str(HERE)); import bridge
+PY, bad = [sys.executable, "-X", "utf8"], []
+
+
+def call(*w): r = subprocess.run([*PY, str(HERE / "bridge.py"), *w], capture_output=True, text=True, timeout=60); return r.returncode, dict(x.split("=", 1) for x in re.findall(r"\w+=\S+", r.stdout)), r.stdout.strip()
+def start(*w): c, s, t = call("start", "--echo", "--port", PORT, *w); f = bridge.RUN / s.get("run", "none"); l = bridge.left(f); need(c == 0 and len(l.split()) == 2, f"start: {c} {t}, seen in WSL: {l}"); return f, int(s["pid"]), (f / "wsl.pids").read_text().split()
+def stand(seconds, *w): return subprocess.Popen([*PY, str(HERE / "stand.py"), "run", str(bridge.RUN / "stand"), "--port", PORT, "--seconds", str(seconds), *w], stdout=subprocess.PIPE, text=True)
+def need(ok, what): print(f"  {'ok ' if ok else 'BAD'} {what}", flush=True); ok or bad.append(what)
+def wsl(*w): return subprocess.run(["wsl.exe", "-d", "fpv-ar", "-u", "root", "-e", *w], capture_output=True, text=True, timeout=30)
+def freeze(pid): ctypes.windll.kernel32.OpenProcess.restype = ctypes.c_void_p; ctypes.windll.ntdll.NtSuspendProcess(ctypes.c_void_p(ctypes.windll.kernel32.OpenProcess(0x0800, False, pid)))
+
+
+def live(s):                                          # until fields go over the line; on a busy PC the stand alone needs seconds
+    t = time.monotonic()
+    while time.monotonic() - t < 20 and call("state")[2].split()[1] != "live": time.sleep(0.1)
+    time.sleep(0.5); return s
+
+
+def gone(f, most, what):                              # both ends, and how long it took
+    t = time.monotonic()
+    while time.monotonic() - t < most and bridge.runs(): time.sleep(0.05)
+    w = time.monotonic() - t; time.sleep(0.6); l = bridge.left(f); need(not bridge.runs() and not l, f"{what}: Windows' side ended after {w:.1f} s (most {most}), left in WSL: {l or 'nothing'}"); return call("state")
+
+
+def commands():
+    need(call("stop")[0] == 0, "stop with nothing there: 0"); need(call("state")[0] == 7, "state with nothing there: 7"); c = call("start", "--room", "/root/nowhere"); need(c[0] == 2, f"a room that is not there: {c[0]} {c[2][-120:]}"); need(call("start", "--echo", "wrong")[0] == 2, "a word that is no setting: 2")
+    f, *_ = start(); need(call("start", "--echo")[0] == 3, "a second start: 3"); need(call("state")[0] == 0, "state: 0"); t = time.monotonic(); c = call("stop"); need(c[0] == 0 and time.monotonic() - t < 8, f"stop: {c[0]} after {time.monotonic() - t:.1f} s"); gone(f, 1, "after stop")
+
+
+def relay_killed():
+    f, pid, _ = start(); s = live(stand(8)); subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True); gone(f, 2, "relay killed"); need("line closed" in s.communicate()[0], "the goggles see the line closed")
+
+
+def place_killed():
+    f, _, p = start(); s = live(stand(8)); wsl("kill", "-9", p[1]); c = gone(f, 3, "place program killed"); need("code=-9" in c[2], f"state says so: {c[2][-60:]}"); need("line closed" in s.communicate()[0], "the goggles see the line closed")
+
+
+def inner_killed():
+    f, _, p = start(); s = live(stand(8)); wsl("kill", "-9", p[0]); c = gone(f, 3, "WSL's end killed"); need("code=1" in c[2], f"state says so: {c[2][-90:]}"); need("line closed" in s.communicate()[0], "the goggles see the line closed")
+
+
+def wsl_killed():
+    f, *_ = start(); n = re.search(r"wsl.exe is (\d+)", (f / "relay.log").read_text())[1]; subprocess.run(["taskkill", "/F", "/PID", n], capture_output=True); gone(f, 3, "wsl.exe killed")
+
+
+def port_closed():
+    f, *_ = start("--first", "5"); c = gone(f, 9, "nobody ever listens, --first 5"); need("code=0" in c[2], c[2][-50:])
+
+
+def adb():
+    f, *_ = start("--first", "5"); s = stand(1, "--adb", "12"); c = gone(f, 8, "the port shuts everybody out, as adb without a layer, --first 5"); need("code=0" in c[2], c[2][-50:]); n = int(re.search(r"shut out (\d+)", s.communicate()[0])[1]); need(5 < n < 60, f"it knocked {n} times in 5 s")
+
+
+def layer_late():
+    f, *_ = start("--gone", "3"); t = stand(3, "--adb", "3").communicate()[0]; need(re.search(r"STAND 1[678]\d fields, 1[678]\d answers", t) is not None, t.split("; ev")[0]); c = gone(f, 6, "the layer has gone, --gone 3"); need("code=0" in c[2], c[2][-50:])
+
+
+def half_message():
+    f, *_ = start("--gone", "3"); t = stand(6, "--cut", "2").communicate()[0]; m = re.search(r"STAND (\d+) fields, (\d+) answers, 0 with a gate, courses 2", t); need(bool(m) and int(m[1]) - int(m[2]) <= 3 and int(m[1]) > 280, t.splitlines()[0][:400]); gone(f, 6, "and then the layer goes")
+
+
+def garbage():
+    f, *_ = start("--gone", "3"); t = stand(5, "--garbage", "2").communicate()[0]; m = re.search(r"STAND (\d+) fields, (\d+) answers", t); need(bool(m) and int(m[2]) > 230, t.splitlines()[0][:400]); gone(f, 6, "and then the layer goes")
+
+
+def silent():
+    f, *_ = start("--gone", "3"); s = live(stand(9, "--silent", "2")); gone(f, 8, "the line stays open and nothing comes, --gone 3"); s.communicate()
+
+
+def place_frozen():
+    f, _, p = start(); s = live(stand(9)); wsl("kill", "-STOP", p[1]); need("line closed" in s.communicate()[0], "place program frozen: the goggles see the line closed"); t = time.monotonic(); c = call("stop"); need(c[0] == 0, f"stop: {c[0]} after {time.monotonic() - t:.1f} s"); gone(f, 1, "after stop")
+
+
+def inner_frozen():
+    f, _, p = start(); s = stand(3); wsl("kill", "-STOP", p[0]); t = time.monotonic()
+    while bridge.runs() and time.monotonic() - t < 20: time.sleep(0.1)
+    need(time.monotonic() - t < 15, f"WSL's end frozen: Windows' side ended after {time.monotonic() - t:.1f} s"); s.communicate(); wsl("kill", "-CONT", p[0]); time.sleep(2); need(not bridge.left(f), "thawed, it ends by itself")
+
+
+def relay_frozen():
+    f, pid, p = start(); freeze(pid); t = time.monotonic()
+    while bridge.left(f) and time.monotonic() - t < 20: time.sleep(0.3)
+    need(8 < time.monotonic() - t < 15, f"relay frozen: WSL's side ended after {time.monotonic() - t:.1f} s"); subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True); gone(f, 2, "the frozen one ended by number")
+
+
+for t in [commands, relay_killed, place_killed, inner_killed, wsl_killed, port_closed, adb, layer_late, half_message, garbage, silent, place_frozen, inner_frozen, relay_frozen]:
+    if len(sys.argv) > 1 and t.__name__ not in sys.argv[1:]: continue
+    print(t.__name__, flush=True)
+    try: t()
+    except Exception as e: need(False, f"{type(e).__name__}: {e}")
+    if bridge.runs(): call("stop")
+print(f"TEST-DONE {len(bad)} bad"); sys.exit(bool(bad))

@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shramko FPV AR: две графики, один полёт</title>
+<style>
+:root{--bg:#0c0f13;--panel:#151a21;--line:#262e39;--ink:#e8edf3;--dim:#93a1b1;--good:#5fd39a;--bad:#ffb454;--a:#6cc7ff;--b:#ff9ad0}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+#wins{flex:1;min-height:0;display:flex;gap:6px;padding:6px 6px 0}
+#wins.col{flex-direction:column}
+.win{flex:1;min-width:0;min-height:0;position:relative;background:#000;border-radius:6px;overflow:hidden;cursor:grab;touch-action:none}
+.win.drag{cursor:grabbing}.win.off{display:none}
+.win canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);padding:8px 12px;background:rgba(10,13,17,.8);border-radius:6px;pointer-events:none;font-size:14px}
+.cap b{display:block;font-size:16px;font-weight:600}.cap span{color:var(--dim)}
+#l .cap b{color:var(--a)}#r .cap b{color:var(--b)}
+.now{position:absolute;right:10px;bottom:10px;padding:4px 10px;background:rgba(10,13,17,.8);border-radius:6px;pointer-events:none;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+#bar{padding:8px 12px 10px;background:var(--panel);border-top:1px solid var(--line);margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.row:first-child{margin-top:0}
+button{background:#1e2530;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 11px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:#2a3443}button:focus-visible{outline:2px solid var(--a);outline-offset:1px}button.on{background:#2f4a63;border-color:#4d7ba3}
+button.good{border-color:#2f6e50}button.good::before,button.bad::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--good)}button.bad{border-color:#7a5a26}button.bad::before{background:var(--bad)}
+#play{min-width:92px;text-align:center}
+.gap{width:14px}.lab{color:var(--dim);font-size:13px;margin-right:2px}
+#line{position:relative;height:46px;flex:1;min-width:260px;cursor:pointer;touch-action:none}
+#line canvas{position:absolute;inset:0;width:100%;height:100%}
+#time{font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px;min-width:112px}
+#note{color:var(--dim);font-size:14px;min-height:40px;margin-top:7px}#note b{color:var(--ink);font-weight:600}
+#wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:18px;z-index:5}
+body.bare .cap,body.bare .now,body.bare #bar{display:none}
+video{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+@media(max-width:900px){.cap{font-size:12px}.cap b{font-size:14px}}
+</style></head><body>
+<div id="wait">Готовлю видео…</div>
+<div id="wins">
+<div class="win" id="l"><canvas></canvas><div class="cap"><b>Выбранный способ: грани и наклейки</b><span>видео остаётся в очках, 27 мс (в худших 35)</span></div><div class="now"></div></div>
+<div class="win" id="r"><canvas></canvas><div class="cap"><b>Полный кадр с компьютера</b><span>всё видео идёт через компьютер, 42 мс (в худших 50)</span></div><div class="now"></div></div>
+</div>
+<div id="bar">
+<div class="row"><button id="play">Пауза</button><button id="back" title="Одно поле назад, стрелка влево">−1 поле</button><button id="fwd" title="Одно поле вперёд, стрелка вправо">+1 поле</button><span class="gap"></span><span class="lab">Скорость</span><span id="speed"></span><span class="gap"></span><span class="lab">Окна</span><span id="view"></span><button id="home" title="Весь кадр, клавиша 0">Весь кадр</button><button id="bare" title="Клавиша H">Скрыть кнопки</button></div>
+<div class="row"><div id="line"><canvas></canvas></div><span id="time"></span></div>
+<div class="row" id="good"><span class="lab">Хорошие места</span></div>
+<div class="row" id="bad"><span class="lab">Проблемные места</span></div>
+<div id="note"></div>
+</div>
+<video id="v" muted playsinline loop></video>
+<script id="info" type="application/json">/*INFO*/</script>
+<script id="film" type="text/plain">/*FILM*/</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),I=JSON.parse($("#info").textContent),V=$("#v"),FPS=60000/1001,N=I.n;
+let cam={x:.5,y:.5,z:1},speed=1,view="both",loop=null,cur=0,want=null;
+const wins=[["l",0],["r",1]].map(([id,k])=>({el:$("#"+id),cv:$("#"+id+" canvas"),now:$("#"+id+" .now"),k}));
+function fit(w){const r=w.cv.getBoundingClientRect(),d=devicePixelRatio||1,W=Math.max(1,Math.round(r.width*d)),H=Math.max(1,Math.round(r.height*d));if(w.cv.width!==W||w.cv.height!==H){w.cv.width=W;w.cv.height=H}return[W,H]}
+function scale(w){const[W,H]=fit(w);return Math.min(W/960,H/720)*cam.z}
+function draw(){
+  if(V.readyState<2)return;
+  for(const w of wins){
+    if(w.el.classList.contains("off"))continue;
+    const[W,H]=fit(w),g=w.cv.getContext("2d"),s=scale(w);
+    g.fillStyle="#000";g.fillRect(0,0,W,H);g.imageSmoothingEnabled=s<3;g.imageSmoothingQuality="high";
+    const x=W/2-cam.x*960*s,y=H/2-cam.y*720*s;
+    g.save();g.beginPath();g.rect(x,y,960*s,720*s);g.clip();g.drawImage(V,w.k*960,0,960,720,x,y,960*s,720*s);g.restore();
+    const e=w.k?I.r[cur]:I.l[cur];w.now.textContent=e==null?(I.none[cur]&&!w.k?"место потеряно, вещей нет":"вещей в кадре нет"):"вещи стоят с ошибкой "+e.toFixed(1).replace(".",",")+" точки";
+  }
+  strip();
+}
+function strip(){
+  const c=$("#line canvas"),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const g=c.getContext("2d"),W=c.width,H=c.height,X=f=>f/(N-1)*W,Y=e=>H-2*d-Math.min(e,20)/20*(H-6*d);
+  g.fillStyle="#0f1419";g.fillRect(0,0,W,H);
+  for(const p of I.places){g.fillStyle=p.good?"rgba(95,211,154,.22)":"rgba(255,180,84,.24)";g.fillRect(X(p.a),0,Math.max(2,X(p.b)-X(p.a)),H)}
+  g.strokeStyle="#3a4656";g.setLineDash([4*d,4*d]);g.beginPath();g.moveTo(0,Y(10));g.lineTo(W,Y(10));g.stroke();g.setLineDash([]);
+  for(const[a,col]of[[I.r,"#ff9ad0"],[I.l,"#6cc7ff"]]){g.strokeStyle=col;g.lineWidth=1.2*d;g.beginPath();let on=false;for(let f=0;f<N;f++){if(a[f]==null){on=false;continue}on?g.lineTo(X(f),Y(a[f])):g.moveTo(X(f),Y(a[f]));on=true}g.stroke()}
+  if(I.cut){g.fillStyle="#55657a";g.fillRect(X(I.cut),0,2*d,H)}
+  g.fillStyle="#fff";g.fillRect(X(cur)-d,0,2*d,H);
+  $("#time").textContent=(cur/FPS).toFixed(2).replace(".",",")+" с, поле "+cur;
+}
+function tick(now,m){cur=Math.min(N-1,Math.round((m?m.mediaTime:V.currentTime)*FPS));if(loop&&!V.paused&&(cur>=loop[1]||cur<loop[0]-2)){seek(loop[0])}draw();V.requestVideoFrameCallback(tick)}
+function seek(f){f=Math.max(0,Math.min(N-1,f));want=f;if(!V.seeking){V.currentTime=(f+.5)/FPS;want=null}}
+V.addEventListener("seeked",()=>{if(want!=null){const f=want;want=null;V.currentTime=(f+.5)/FPS;return}cur=Math.min(N-1,Math.floor(V.currentTime*FPS));draw()});
+function playing(on){on?V.play():V.pause();$("#play").textContent=on?"Пауза":"Пуск"}
+function step(k){playing(false);loop=null;mark();seek(cur+k)}
+function mark(p){document.querySelectorAll("[data-p]").forEach(b=>b.classList.toggle("on",p!=null&&+b.dataset.p===p))}
+function go(i){const p=I.places[i];loop=[p.a,p.b];cam=p.cam?{...p.cam}:{x:.5,y:.5,z:1};mark(i);$("#note").innerHTML="<b>"+p.t+".</b> "+p.d;setSpeed(p.speed||speed);seek(p.a);playing(true)}
+function setSpeed(s){speed=s;V.playbackRate=s;document.querySelectorAll("#speed button").forEach(b=>b.classList.toggle("on",+b.dataset.s===s))}
+function setView(v){view=v;$("#wins").classList.toggle("col",v==="col");$("#l").classList.toggle("off",v==="r");$("#r").classList.toggle("off",v==="l");document.querySelectorAll("#view button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));draw()}
+for(const[s,t]of[[1,"1"],[.5,"½"],[.25,"¼"],[.1,"⅒"]]){const b=document.createElement("button");b.textContent=t;b.dataset.s=s;b.onclick=()=>setSpeed(s);$("#speed").append(b," ")}
+for(const[v,t]of[["both","рядом"],["col","друг под другом"],["l","только левое"],["r","только правое"]]){const b=document.createElement("button");b.textContent=t;b.dataset.v=v;b.onclick=()=>setView(v);$("#view").append(b," ")}
+I.places.forEach((p,i)=>{const b=document.createElement("button");b.className=p.good?"good":"bad";b.dataset.p=i;b.textContent=p.t;b.onclick=()=>go(i);$(p.good?"#good":"#bad").append(b)});
+const all=document.createElement("button");all.textContent="Весь полёт";all.onclick=()=>{loop=null;mark();cam={x:.5,y:.5,z:1};$("#note").innerHTML=I.about;seek(0);playing(true)};$("#good").append(all);
+$("#play").onclick=()=>playing(V.paused);$("#back").onclick=()=>step(-1);$("#fwd").onclick=()=>step(1);$("#home").onclick=()=>{cam={x:.5,y:.5,z:1};draw()};$("#bare").onclick=()=>{document.body.classList.toggle("bare");draw()};
+function hold(){const m=.5/cam.z;cam.x=cam.z<=1?.5:Math.max(m*.6,Math.min(1-m*.6,cam.x));cam.y=cam.z<=1?.5:Math.max(m*.6,Math.min(1-m*.6,cam.y))}
+for(const w of wins){
+  let d=null;
+  w.el.addEventListener("pointerdown",e=>{d=[e.clientX,e.clientY];w.el.setPointerCapture(e.pointerId);w.el.classList.add("drag");e.preventDefault()});
+  w.el.addEventListener("pointermove",e=>{if(!d)return;const s=scale(w)/(devicePixelRatio||1);cam.x-=(e.clientX-d[0])/960/s;cam.y-=(e.clientY-d[1])/720/s;d=[e.clientX,e.clientY];hold();draw()});
+  for(const t of["pointerup","pointercancel"])w.el.addEventListener(t,()=>{d=null;w.el.classList.remove("drag")});
+  w.el.addEventListener("wheel",e=>{e.preventDefault();const r=w.cv.getBoundingClientRect(),s=scale(w)/(devicePixelRatio||1),u=cam.x+(e.clientX-r.left-r.width/2)/960/s,v=cam.y+(e.clientY-r.top-r.height/2)/720/s,z=Math.max(1,Math.min(10,cam.z*Math.exp(-e.deltaY*.0015)));cam.x=u+(cam.x-u)*cam.z/z;cam.y=v+(cam.y-v)*cam.z/z;cam.z=z;hold();draw()},{passive:false});
+  w.el.addEventListener("dblclick",()=>{cam=cam.z>1?{x:.5,y:.5,z:1}:{...cam,z:3};draw()});
+}
+{const L=$("#line");let d=false;const at=e=>{const r=L.getBoundingClientRect();loop=null;mark();seek(Math.round((e.clientX-r.left)/r.width*(N-1)))};
+L.addEventListener("pointerdown",e=>{d=true;L.setPointerCapture(e.pointerId);at(e);e.preventDefault()});L.addEventListener("pointermove",e=>d&&at(e));for(const t of["pointerup","pointercancel"])L.addEventListener(t,()=>d=false)}
+addEventListener("keydown",e=>{const k=e.code;if(k==="Space"){e.preventDefault();playing(V.paused)}else if(k==="ArrowLeft")step(-1);else if(k==="ArrowRight")step(1);else if(k==="KeyH"){document.body.classList.toggle("bare");draw()}else if(k==="Digit0"){cam={x:.5,y:.5,z:1};draw()}});
+addEventListener("resize",draw);
+setTimeout(()=>{
+  const s=$("#film").textContent.trim(),P=4*1024*1024,parts=[];
+  for(let i=0;i<s.length;i+=P){const b=atob(s.slice(i,i+P)),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);parts.push(u)}
+  $("#film").textContent="";V.src=URL.createObjectURL(new Blob(parts,{type:"video/mp4"}));
+  V.addEventListener("loadeddata",()=>{$("#wait").remove();setSpeed(1);setView("both");$("#note").innerHTML=I.about;V.requestVideoFrameCallback(tick);playing(true)},{once:true});
+  V.addEventListener("error",()=>{$("#wait").textContent="Видео не открылось: "+(V.error&&V.error.message)});
+},30);
+</script></body></html>

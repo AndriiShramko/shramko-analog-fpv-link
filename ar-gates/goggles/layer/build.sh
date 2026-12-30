@@ -1,0 +1,120 @@
+#!/bin/bash
+# Builds the layer. WhoopGates' own files are compiled from its checkout (v0.2.4, d9fd41c), not copied here; another one ends the build (../whoopgates.sh).
+#   build.sh host      in WSL (gcc): /root/gog/layer/ far-layer, far-layer-asan, layer_test, steps, far-bench, layer_test-asan, tap_test, mkflight
+#   build.sh look FOLDER   on any Linux: far-layer and mkflight alone, for tools/first_look.sh
+#   build.sh stand [FOLDER NAME]   in WSL: /root/gog/stand/ far-stand, the program for the goggles over a stand-in of DJI's display library
+#                      (test/stand.py). FOLDER: another copy of this source, for a red run with old code, NAME: what it is called there
+#   build.sh bench     in Git Bash (NDK r27d): DATA/build/far-bench-5/far-bench, what a round takes on the goggles, without a plane: "round", and "faces", which asks DJI's library for memory
+#   build.sh goggles   in Git Bash (NDK r27d): DATA/build/far-layer-9/far-layer, its SHA-256 and the licence notices that go with it
+#   Both build beside first. A folder that holds another build is never written to: exit 1, take the next number (N=8 build.sh goggles). The same bytes: exit 0.
+# SPDX-License-Identifier: AGPL-3.0-or-later
+. "$(dirname "$0")/../../tools/folders.sh"
+set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
+PARTS="pose.c picture.c tube.c gates.c layer.c wire.c"
+REST="link.c flight.c tap.c guard.c main.c shim/shim.c"
+. "$HERE/../whoopgates.sh"
+WARN="-Wall -Wextra -Wshadow -Wno-unknown-pragmas"
+APART="-Wl,--wrap=far_carry,--wrap=far_together,--wrap=far_went"          # the bench times these three where the layer calls them (../bench/round.c)
+# keep NAME FOLDER: what was built in FOLDER.new goes to FOLDER, unless another build lies there
+keep() {
+  local new old=
+  new=$(sha256sum < "$2.new/$1" | cut -c1-64)
+  [ ! -e "$2" ] || old=$(sha256sum < "$2/$1" | cut -c1-64)
+  if [ -z "$old" ]; then mv "$2.new" "$2"; (cd "$2" && sha256sum "$1" > "$1.sha256" && stat -c "%s bytes" "$1")
+  else rm -rf "$2.new"; [ "$new" = "$old" ] || { echo "$2 holds another build: $old; this one is $new. Take the next number: N=" >&2; exit 1; }; echo "the same as what lies there"; fi
+  echo "$new  $2/$1"
+}
+case "${1:-}" in
+host)
+  WG=${WG:-$FPVAR_WHOOPGATES}
+  whoopgates "$WG"
+  O=/root/gog/layer
+  mkdir -p "$O"
+  cd "$HERE"
+  FLAGS="-std=gnu11 -ffp-contract=off -fopenmp-simd $WARN -DFAR_TEST -I . -I shim -I $WG/src -I $WG/gen"
+  SAFE="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined"
+  UP="$WG/src/lens/lens.c"
+  cc -O3 $FLAGS -o "$O/far-layer" $PARTS $REST show_image.c $UP -lm
+  cc $SAFE $FLAGS -o "$O/far-layer-asan" $PARTS $REST show_image.c $UP -lm
+  cc -O3 $FLAGS -o "$O/layer_test" $PARTS shim/shim.c test/layer_test.c $UP -lm
+  cc -O2 $FLAGS -I ../bench -o "$O/steps" $PARTS shim/shim.c test/steps.c ../bench/canvas.c $WG/src/draw/neon.c $UP -lm        # -O2 as for the goggles
+  cc -O2 ${FLAGS/-DFAR_TEST /} -o "$O/far-bench" $PARTS link.c shim/shim.c ../bench/round.c ../bench/canvas.c $WG/src/draw/neon.c $UP $WG/src/fly/display/hal.c -lm -ldl $APART
+  cc -O2 ${FLAGS/-DFAR_TEST /} -DBENCH_3 -o "$O/far-bench-rounds" $PARTS link.c shim/shim.c ../bench/round.c ../bench/canvas.c $WG/src/draw/neon.c $UP $WG/src/fly/display/hal.c -lm -ldl $APART       # as it is for the goggles
+  cc -O2 ${FLAGS/-DFAR_TEST /} -DBENCH_3 -DFLOOR_KB=2000000000 -o "$O/far-bench-floor" $PARTS link.c shim/shim.c ../bench/round.c ../bench/canvas.c $WG/src/draw/neon.c $UP $WG/src/fly/display/hal.c -lm -ldl $APART      # control: never enough memory
+  cc $SAFE $FLAGS -o "$O/layer_test-asan" $PARTS shim/shim.c test/layer_test.c $UP -lm
+  cc $SAFE $FLAGS -o "$O/tap_test" tap.c flight.c shim/shim.c test/tap_test.c -lm -pthread
+  cc -O3 -fopenmp $FLAGS -o "$O/mkflight" $PARTS test/mkflight.c $UP -lm
+  ls "$O"
+  ;;
+look)     # only the program and the made-up flight, into FOLDER: for tools/first_look.sh. A minute or less, no root
+  WG=${WG:-$FPVAR_WHOOPGATES}
+  whoopgates "$WG"
+  O=${2:?a folder}
+  mkdir -p "$O"
+  O=$(cd "$O" && pwd)
+  cd "$HERE"
+  FLAGS="-std=gnu11 -ffp-contract=off -fopenmp-simd $WARN -DFAR_TEST -I . -I shim -I $WG/src -I $WG/gen"
+  cc -O3 $FLAGS -o "$O/far-layer" $PARTS $REST show_image.c "$WG/src/lens/lens.c" -lm
+  cc -O3 -fopenmp $FLAGS -o "$O/mkflight" $PARTS test/mkflight.c "$WG/src/lens/lens.c" -lm
+  ;;
+stand)
+  WG=${WG:-$FPVAR_WHOOPGATES}
+  whoopgates "$WG"
+  O=/root/gog/stand
+  mkdir -p "$O"
+  [ -n "${3:-}" ] || cc -O2 $WARN -shared -fPIC -o "$O/libduml_hal.so" "$HERE/test/stand/duml_hal.c" -lpthread       # not under a running case
+  cd "${2:-$HERE}"
+  PLANE="plane.c"
+  [ -f plane.c ] || { PLANE="$WG/src/draw/neon.c $WG/src/fly/display/pane.c"; PARTS=${PARTS/tube.c /}; }         # a copy from before stage 5
+  # no FAR_TEST: nothing can be switched off in this one either; only the two files of the panel's state and the two signs of the receiver's menu lie in the run's own folder
+  HERE_ONLY='-DFAR_PLANES="planes" -DFAR_TIMING="timing" -DFAR_MENU="ui_busy" -DFAR_POPUP="popup.lock"'
+  cc -O2 -std=gnu11 -ffp-contract=off -fopenmp-simd $WARN $HERE_ONLY -I . -I shim -I "$HERE/test/stand" -I $WG/src -I $WG/gen \
+    -o "$O/${3:-far-stand}" $PARTS $REST show_goggles.c $PLANE $WG/src/lens/lens.c $WG/src/fly/display/hal.c -lm -ldl -lpthread
+  [ -n "${3:-}" ] || cc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -std=gnu11 -ffp-contract=off -fopenmp-simd $WARN $HERE_ONLY \
+    -I . -I shim -I "$HERE/test/stand" -I $WG/src -I $WG/gen -o "$O/far-stand-asan" $PARTS $REST show_goggles.c $PLANE $WG/src/lens/lens.c $WG/src/fly/display/hal.c -lm -ldl -lpthread
+  ls "$O"
+  ;;
+bench)
+  # what a round takes, for the goggles: no plane, no property (../bench/round.c)
+  WG=$FPVAR_WHOOPGATES
+  whoopgates "$WG"
+  NDK=$FPVAR_NDK
+  BIN=$NDK/toolchains/llvm/prebuilt/windows-x86_64/bin
+  DIR=$FPVAR_DATA/build/far-bench-${N:-5}; rm -rf "$DIR.new"; mkdir -p "$DIR.new"; OUT=$DIR.new
+  cd "$HERE"
+  "$BIN/clang.exe" --target=aarch64-linux-android28 -O2 -g0 $WARN -std=gnu11 -ffp-contract=off -fopenmp-simd -ffunction-sections -fdata-sections -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
+    -fPIE -pie -Wl,--gc-sections -Wl,-z,max-page-size=4096 -Wl,--build-id=none -Wl,-z,relro,-z,now \
+    -DBENCH_3 $APART -mtune=cortex-a55 -I . -I shim -I "$WG/src" -I "$WG/gen" -o "$OUT/far-bench" $PARTS link.c shim/shim.c ../bench/round.c ../bench/canvas.c \
+    "$WG/src/draw/neon.c" "$WG/src/lens/lens.c" "$WG/src/fly/display/hal.c" -lm -ldl
+  if "$BIN/llvm-readelf.exe" --dyn-syms "$OUT/far-bench" | grep -E "property|mount|ptrace|ioctl"; then echo "that must not be in it" >&2; exit 1; fi
+  # both names stand in the table that DJI's library is started with (WhoopGates, hal.c); the bench opens the first only (display_memory in round.c), as far-bench-2 did
+  if "$BIN/llvm-strings.exe" "$OUT/far-bench" | grep -vx "/dev/ion0\|/dev/dji_display" | grep -E "/dev/|arhome|/proc/display"; then echo "that must not be in it" >&2; exit 1; fi
+  "$BIN/llvm-strip.exe" "$OUT/far-bench"
+  "$BIN/llvm-readelf.exe" -hd "$OUT/far-bench" | grep -E "Machine|NEEDED"
+  cp "$WG/NOTICE" "$OUT/far-bench.NOTICE"
+  cp "$WG/LICENSE" "$OUT/far-bench.LICENSE"
+  keep far-bench "$DIR"
+  ;;
+goggles)
+  WG=$FPVAR_WHOOPGATES
+  whoopgates "$WG"
+  NDK=$FPVAR_NDK
+  BIN=$NDK/toolchains/llvm/prebuilt/windows-x86_64/bin
+  DIR=$FPVAR_DATA/build/far-layer-${N:-9}; rm -rf "$DIR.new"; mkdir -p "$DIR.new"; OUT=$DIR.new
+  cd "$HERE"
+  # the platform's own flags (tinkerglass, host/cli/src/build.ts); no FAR_TEST: nothing can be switched off in this one
+  "$BIN/clang.exe" --target=aarch64-linux-android28 -O2 -g0 $WARN -std=gnu11 -ffp-contract=off -fopenmp-simd -ffunction-sections -fdata-sections -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
+    -fPIE -pie -Wl,--gc-sections -Wl,-z,max-page-size=4096 -Wl,--build-id=none -Wl,-z,relro,-z,now \
+    -mtune=cortex-a55 -I . -I shim -I "$WG/src" -I "$WG/gen" -o "$OUT/far-layer" $PARTS $REST show_goggles.c plane.c \
+    "$WG/src/lens/lens.c" "$WG/src/fly/display/hal.c" -lm -ldl
+  "$BIN/llvm-strip.exe" "$OUT/far-layer"
+  "$BIN/llvm-readelf.exe" -hd "$OUT/far-layer" | grep -E "Machine|NEEDED"
+  # nothing in it may name physical memory or be a test's switch
+  if "$BIN/llvm-strings.exe" "$OUT/far-layer" | grep -E "/dev/mem|--break|--props"; then echo "that must not be in it" >&2; exit 1; fi
+  cp "$WG/NOTICE" "$OUT/far-layer.NOTICE"
+  cp "$WG/LICENSE" "$OUT/far-layer.LICENSE"
+  keep far-layer "$DIR"
+  ;;
+*) echo "usage: build.sh host|look|stand|bench|goggles" >&2; exit 2 ;;
+esac

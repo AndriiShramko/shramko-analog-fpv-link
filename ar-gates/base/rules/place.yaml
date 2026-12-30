@@ -1,0 +1,371 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The program on the PC that finds the drone's camera in a scanned room: rules, errors, limits. One card = one fact.
+# Points: of a picture 720 wide unless a card says otherwise. "Wrong gate": over 38 points beside its place, half of its own width at 3 m.
+
+- id: place.map_first
+  kind: rule
+  title:
+    en: "The room has to be scanned before the flight, and the person chooses which map is loaded"
+    es: "Hay que escanear la habitación antes de volar, y la persona elige qué mapa se carga"
+    pl: "Pokój trzeba zeskanować przed lotem, a człowiek wybiera, która mapa jest wczytana"
+    ru: "Комнату нужно отсканировать до полёта, а какую карту загрузить, выбирает человек"
+    uk: "Кімнату треба відсканувати до польоту, а яку карту завантажити, обирає людина"
+  text:
+    en: "The program holds one map and compares none, it does not learn a room by itself. The map is a scan of the kind Gaussian splats in true metres, plus the numbers of the drone's lens."
+    es: "El programa tiene un solo mapa y no compara otros; no aprende la habitación por sí mismo. El mapa es un escaneo de tipo Gaussian splats en metros reales, más los números de la lente del dron."
+    pl: "Program trzyma jedną mapę i żadnych nie porównuje, sam nie uczy się pokoju. Mapa to skan Gaussian splats w prawdziwych metrach oraz liczby obiektywu drona."
+    ru: "Программа держит одну карту и ни с чем её не сравнивает, сама комнату не изучает. Карта это скан вида Gaussian splats в настоящих метрах и числа объектива дрона."
+    uk: "Програма тримає одну карту й ні з чим її не порівнює, сама кімнату не вивчає. Карта це скан типу Gaussian splats у справжніх метрах і числа об'єктива дрона."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What it is not yet"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "It does not learn a room by itself, and you have to choose the right map yourself."
+  checked: 2026-12-29
+  status: verified
+
+- id: place.two_views_before_a_gate
+  kind: rule
+  title:
+    en: "No gate at the start or after a loss until a second view of the room agrees with the first"
+    es: "Ni al inicio ni tras una pérdida hay puerta hasta que una segunda vista coincida con la primera"
+    pl: "Na starcie i po utracie obrazu nie ma bramki, dopóki drugi widok nie zgodzi się z pierwszym"
+    ru: "В начале и после потери ворот нет, пока второй вид комнаты не согласится с первым"
+    uk: "На початку й після втрати воріт немає, доки другий вид кімнати не погодиться з першим"
+  text:
+    en: "Between the two the camera has to turn by 10 degrees or move by 30 cm, and its points have to cover 40 % of the picture. A window or a door looks the same in many rooms, one look is not enough. So a drone that stands still at the start shows no gate: move it a little."
+    es: "Entre ambas la cámara debe girar 10 grados o moverse 30 cm, y sus puntos deben cubrir el 40 % de la imagen. Una ventana o una puerta se parecen en muchas habitaciones: una mirada no basta. Por eso un dron quieto al inicio no muestra puerta: muévelo un poco."
+    pl: "Między nimi kamera musi się obrócić o 10 stopni albo przesunąć o 30 cm, a jej punkty muszą pokrywać 40 % obrazu. Okno czy drzwi wyglądają tak samo w wielu pokojach, jedno spojrzenie nie wystarczy. Dlatego dron stojący na starcie nie pokazuje bramki: porusz go trochę."
+    ru: "Между ними камера должна повернуться на 10 градусов или сдвинуться на 30 см, а её точки покрыть 40 % кадра. Окно или дверь одинаковы во многих комнатах, одного взгляда мало. Поэтому у неподвижного на старте дрона ворот нет: немного сдвиньте его."
+    uk: "Між ними камера має повернутися на 10 градусів або зсунутися на 30 см, а її точки покрити 40 % кадру. Вікно чи двері однакові в багатьох кімнатах, одного погляду мало. Тому в нерухомого на старті дрона воріт немає: трохи зруште його."
+  basis: official
+  source:
+    name: "tracker/sure.py, the head of the file"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/tracker/sure.py"
+    quote: "no gate until a second view agrees with the first."
+  checked: 2026-12-29
+  status: verified
+
+- id: place.wrong_room_gives_no_gate
+  kind: rule
+  title:
+    en: "In the map of another room the program showed no gate in any of 17 626 pictures"
+    es: "Con el mapa de otra habitación el programa no mostró ninguna puerta en 17 626 imágenes"
+    pl: "Na mapie innego pokoju program nie pokazał bramki w żadnym z 17 626 obrazów"
+    ru: "На карте другой комнаты программа не показала ворот ни в одном из 17 626 кадров"
+    uk: "На карті іншої кімнати програма не показала воріт у жодному з 17 626 кадрів"
+  text:
+    en: "Before the rule of the two views there were thousands of false ones, for two rooms of one house resemble each other. Two rooms that are still more alike were not tried, and neither was a real flight."
+    es: "Antes de la regla de las dos vistas había miles de falsas, porque dos habitaciones de una casa se parecen. No se probaron dos habitaciones aún más parecidas ni un vuelo real."
+    pl: "Przed zasadą dwóch widoków były tysiące fałszywych, bo dwa pokoje jednego domu są do siebie podobne. Nie próbowano pokoi jeszcze bardziej podobnych ani prawdziwego lotu."
+    ru: "До правила двух видов ложных были тысячи: две комнаты одного дома похожи друг на друга. Ещё более похожие комнаты не пробовали, настоящий полёт тоже."
+    uk: "До правила двох видів хибних були тисячі: дві кімнати одного будинку схожі одна на одну. Ще схожіші кімнати не пробували, справжній політ теж."
+  basis: measured
+  how:
+    en: "Four whole drawn flights, each room in the other's map, medium and strong noise; 1442, 398, 1637 and 562 false before, 29 December 2026"
+    es: "Cuatro vuelos dibujados, cada habitación en el mapa de la otra, ruido medio y fuerte; antes 1442, 398, 1637 y 562 falsas, 29 de diciembre de 2026"
+    pl: "Cztery całe rysowane loty, każdy pokój na mapie drugiego, szum średni i silny; wcześniej 1442, 398, 1637 i 562 fałszywe, 29 grudnia 2026"
+    ru: "Четыре нарисованных полёта, каждая комната на карте другой, шум средний и сильный; раньше 1442, 398, 1637 и 562 ложных, 29 декабря 2026"
+    uk: "Чотири намальовані польоти, кожна кімната на карті іншої, шум середній і сильний; раніше 1442, 398, 1637 і 562 хибних, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.free_way_ahead
+  kind: rule
+  title:
+    en: "With more than 2 m free ahead the gate stands within 2 points of its place, 95 of 100 times"
+    es: "Con más de 2 m libres delante la puerta queda a menos de 2 puntos de su sitio 95 de 100 veces"
+    pl: "Gdy przed kamerą jest ponad 2 m wolnego, bramka stoi do 2 punktów od miejsca, 95 na 100 razy"
+    ru: "Если впереди больше 2 м свободно, ворота стоят в пределах 2 точек от места, 95 раз из 100"
+    uk: "Якщо попереду понад 2 м вільно, ворота стоять у межах 2 точок від місця, 95 разів зі 100"
+  text:
+    en: "0.8 points for half of the pictures, at medium and at strong noise. So lay the course through the open part of the room and put no gate right before a wall. Drawn flights in the scan of a real room, with noise cut out of a real analog recording."
+    es: "0,8 puntos en la mitad de las imágenes, con ruido medio y fuerte. Traza el recorrido por la parte abierta de la habitación y no pongas puertas justo ante una pared. Vuelos dibujados en el escaneo de una habitación real, con ruido tomado de una grabación analógica real."
+    pl: "0,8 punktu dla połowy obrazów, przy szumie średnim i silnym. Prowadź więc trasę przez otwartą część pokoju i nie stawiaj bramki tuż przed ścianą. Rysowane loty w skanie prawdziwego pokoju, z szumem z prawdziwego nagrania analogowego."
+    ru: "0,8 точки у половины кадров, при среднем и сильном шуме. Поэтому ведите трассу через открытую часть комнаты и не ставьте ворота прямо перед стеной. Нарисованные полёты в скане настоящей комнаты, шум взят из настоящей аналоговой записи."
+    uk: "0,8 точки в половини кадрів, за середнього й сильного шуму. Тож ведіть трасу через відкриту частину кімнати й не ставте ворота просто перед стіною. Намальовані польоти у скані справжньої кімнати, шум узято зі справжнього аналогового запису."
+  basis: measured
+  how:
+    en: "One flight of 78 s in one scanned room, two strengths of noise, the part with a free way (39 %), 29 December 2026"
+    es: "Un vuelo de 78 s en una habitación escaneada, dos niveles de ruido, la parte con paso libre (39 %), 29 de diciembre de 2026"
+    pl: "Jeden lot 78 s w jednym zeskanowanym pokoju, dwa poziomy szumu, część z wolną drogą (39 %), 29 grudnia 2026"
+    ru: "Один полёт 78 с в одной отсканированной комнате, два уровня шума, часть со свободным путём (39 %), 29 декабря 2026"
+    uk: "Один політ 78 с в одній відсканованій кімнаті, два рівні шуму, частина з вільним шляхом (39 %), 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.noise_takes_the_gate_not_its_place
+  kind: rule
+  title:
+    en: "Snow in the picture takes the gate away long before it puts the gate in a wrong place"
+    es: "La nieve en la imagen quita la puerta mucho antes de ponerla en un sitio equivocado"
+    pl: "Śnieg na obrazie zabiera bramkę dużo wcześniej, niż stawia ją w złym miejscu"
+    ru: "Снег в кадре убирает ворота намного раньше, чем ставит их в неверное место"
+    uk: "Сніг у кадрі прибирає ворота набагато раніше, ніж ставить їх у хибне місце"
+  text:
+    en: "Weak noise changes nothing that can be seen: 1.2 points off for half of the pictures, as without noise. At the fifth of six strengths 49 % of the pictures have no gate, at the sixth 93 %; a gate that is drawn stays within 1.8 and 2.7 points for half of them. A weak signal does the same."
+    es: "El ruido débil no cambia nada visible: 1,2 puntos en la mitad de las imágenes, igual que sin ruido. En el quinto de seis niveles el 49 % de las imágenes no tiene puerta y en el sexto el 93 %; la puerta dibujada queda a 1,8 y 2,7 puntos en la mitad de ellas. Una señal débil hace lo mismo."
+    pl: "Słaby szum nie zmienia nic widocznego: 1,2 punktu dla połowy obrazów, jak bez szumu. Przy piątym z sześciu poziomów 49 % obrazów nie ma bramki, przy szóstym 93 %; narysowana bramka stoi 1,8 i 2,7 punktu od miejsca dla połowy z nich. Słaby sygnał i zakłócenia działają tak samo."
+    ru: "Слабый шум не меняет ничего заметного: 1,2 точки у половины кадров, как и без шума. На пятой из шести ступеней без ворот 49 % кадров, на шестой 93 %; нарисованные ворота стоят в 1,8 и 2,7 точках от места у половины из них. Слабый сигнал и помехи действуют так же."
+    uk: "Слабкий шум не змінює нічого помітного: 1,2 точки в половини кадрів, як і без шуму. На п'ятому з шести ступенів без воріт 49 % кадрів, на шостому 93 %; намальовані ворота стоять за 1,8 і 2,7 точки від місця в половини з них. Слабкий сигнал і завади діють так само."
+  basis: measured
+  how:
+    en: "One lap of 20.9 s in one scanned room, 1250 pictures for each strength, one run each, before the rule of the two views, 29 December 2026"
+    es: "Una vuelta de 20,9 s en una habitación escaneada, 1250 imágenes por nivel, una prueba cada uno, antes de la regla de las dos vistas, 29.12.2026"
+    pl: "Jedno okrążenie 20,9 s w jednym zeskanowanym pokoju, 1250 obrazów na poziom, po jednym przebiegu, przed zasadą dwóch widoków, 29.12.2026"
+    ru: "Один круг 20,9 с в одной отсканированной комнате, 1250 кадров на ступень, по одному прогону, до правила двух видов, 29 декабря 2026"
+    uk: "Одне коло 20,9 с в одній відсканованій кімнаті, 1250 кадрів на ступінь, по одному прогону, до правила двох видів, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.focus_the_lens
+  kind: rule
+  title:
+    en: "Focus the drone's lens by hand: a blurred picture loses the gate sooner than a weak transmitter"
+    es: "Enfoca a mano la lente del dron: una imagen borrosa pierde la puerta antes que un emisor débil"
+    pl: "Ustaw ostrość obiektywu drona ręcznie: rozmyty obraz gubi bramkę szybciej niż słaby nadajnik"
+    ru: "Наведите резкость объектива дрона руками: мутный кадр теряет ворота раньше слабого передатчика"
+    uk: "Наведіть різкість об'єктива дрона руками: розмитий кадр втрачає ворота раніше за слабкий передавач"
+  text:
+    en: "A blur of 2 points costs nothing, 4 points 23 % of the pictures, 7 points 66 %, 12 points all of them. Strong vibration does the same: 14 points of shake within one exposure cost 19 %, 24 points 77 %. Lost colour, a wrong white balance and weak echoes did no harm."
+    es: "Un desenfoque de 2 puntos no cuesta nada; 4 puntos, el 23 % de las imágenes; 7 puntos, el 66 %; 12 puntos, todas. La vibración fuerte hace lo mismo: 14 puntos de temblor en una exposición cuestan el 19 %, 24 puntos el 77 %. Perder el color, un mal balance de blancos y ecos débiles no dañaron."
+    pl: "Rozmycie 2 punktów nic nie kosztuje, 4 punkty 23 % obrazów, 7 punktów 66 %, 12 punktów wszystkie. Silne drgania działają tak samo: 14 punktów w czasie jednej ekspozycji to 19 %, 24 punkty 77 %. Utrata koloru, zły balans bieli i słabe echa nie szkodziły."
+    ru: "Размытие в 2 точки не стоит ничего, 4 точки стоят 23 % кадров, 7 точек 66 %, 12 точек всех. Сильная вибрация действует так же: 14 точек дрожи за одну выдержку это 19 %, 24 точки 77 %. Потеря цвета, неверный баланс белого и слабое эхо не мешали."
+    uk: "Розмиття в 2 точки не коштує нічого, 4 точки коштують 23 % кадрів, 7 точок 66 %, 12 точок усіх. Сильна вібрація діє так само: 14 точок тремтіння за одну витримку це 19 %, 24 точки 77 %. Втрата кольору, хибний баланс білого й слабке відлуння не шкодили."
+  basis: measured
+  how:
+    en: "The same lap of 20.9 s spoiled in one way at a time, one run each, drawn pictures, 29 December 2026"
+    es: "La misma vuelta de 20,9 s estropeada de una forma cada vez, una prueba de cada, imágenes dibujadas, 29 de diciembre de 2026"
+    pl: "To samo okrążenie 20,9 s psute za każdym razem w jeden sposób, po jednym przebiegu, obrazy rysowane, 29 grudnia 2026"
+    ru: "Тот же круг 20,9 с, каждый раз испорченный одним способом, по одному прогону, кадры нарисованы, 29 декабря 2026"
+    uk: "Те саме коло 20,9 с, щоразу зіпсоване одним способом, по одному прогону, кадри намальовані, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.measure_the_lens
+  kind: rule
+  title:
+    en: "Measure the drone's lens: focal length and centre within 2 % keep the gate where it belongs"
+    es: "Mide la lente del dron: focal y centro con un error de hasta el 2 % mantienen la puerta en su sitio"
+    pl: "Zmierz obiektyw drona: ogniskowa i środek z dokładnością 2 % trzymają bramkę na miejscu"
+    ru: "Измерьте объектив дрона: фокусное и центр с точностью 2 % держат ворота на месте"
+    uk: "Виміряйте об'єктив дрона: фокусна й центр з точністю 2 % тримають ворота на місці"
+  text:
+    en: "Then the gate stays within 1 point of that of the exact lens for half of the pictures and the place within 4 cm. A bad measurement does not switch the gates off, it lets them swim at the edges: at 8 % the gate was 4 points off for half and 14 to 18 for 95 of 100. To calibrate it, film a printed board once."
+    es: "Así la puerta queda a menos de 1 punto de la de la lente exacta en la mitad de las imágenes y la posición a menos de 4 cm. Una mala medida no apaga las puertas, las hace flotar en los bordes: con un 8 % la puerta estaba a 4 puntos en la mitad y a 14 a 18 en 95 de 100. Para calibrarla, filma una vez un tablero impreso."
+    pl: "Wtedy bramka różni się najwyżej o 1 punkt od tej z dokładnym obiektywem dla połowy obrazów, a pozycja o 4 cm. Zły pomiar nie wyłącza bramek, tylko pozwala im pływać przy brzegach: przy 8 % było to 4 punkty dla połowy i 14 do 18 dla 95 na 100. Kalibracja to jedno nagranie wydrukowanej tablicy."
+    ru: "Тогда ворота отличаются не больше чем на 1 точку от точного объектива у половины кадров, а положение на 4 см. Плохое измерение не выключает ворота, они плывут по краям: при 8 % ворота были в 4 точках у половины и в 14–18 у 95 из 100. Калибровка это одна съёмка распечатанной доски."
+    uk: "Тоді ворота відрізняються не більш як на 1 точку від точного об'єктива в половини кадрів, а положення на 4 см. Погане вимірювання не вимикає ворота, вони пливуть по краях: при 8 % ворота були за 4 точки в половини й за 14–18 у 95 зі 100. Калібрування це одна зйомка роздрукованої дошки."
+  basis: measured
+  how:
+    en: "The same lap with the lens numbers off by 1, 2, 4, 8 and 15 %, one run each, drawn pictures, 29 December 2026"
+    es: "La misma vuelta con los números de la lente desviados un 1, 2, 4, 8 y 15 %, una prueba de cada, imágenes dibujadas, 29 de diciembre de 2026"
+    pl: "To samo okrążenie z liczbami obiektywu przesuniętymi o 1, 2, 4, 8 i 15 %, po jednym przebiegu, obrazy rysowane, 29 grudnia 2026"
+    ru: "Тот же круг с числами объектива, сбитыми на 1, 2, 4, 8 и 15 %, по одному прогону, кадры нарисованы, 29 декабря 2026"
+    uk: "Те саме коло з числами об'єктива, збитими на 1, 2, 4, 8 і 15 %, по одному прогону, кадри намальовані, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.half_a_pixel
+  kind: rule
+  title:
+    en: "Half a pixel between two libraries moved every gate: 0.8 points off instead of 0.3"
+    es: "Medio píxel entre dos bibliotecas movía todas las puertas: 0,8 puntos en vez de 0,3"
+    pl: "Pół piksela między dwiema bibliotekami przesuwało każdą bramkę: 0,8 punktu zamiast 0,3"
+    ru: "Полпикселя между двумя библиотеками сдвигали все ворота: 0,8 точки вместо 0,3"
+    uk: "Пів пікселя між двома бібліотеками зсували всі ворота: 0,8 точки замість 0,3"
+  text:
+    en: "In gsplat the centre of a pixel lies at 0.5, in OpenCV at 0. Who mixes the two gets a constant shift that no filter removes. In tracker/ghostline/rt_render.py the constant HALFPX mends it; look for the same step when you add another renderer or feature finder."
+    es: "En gsplat el centro de un píxel está en 0,5 y en OpenCV en 0. Quien los mezcla obtiene un desplazamiento constante que ningún filtro quita. En tracker/ghostline/rt_render.py lo corrige la constante HALFPX; busca ese paso si añades otro renderizador o detector de puntos."
+    pl: "W gsplat środek piksela leży w 0,5, a w OpenCV w 0. Kto je miesza, dostaje stałe przesunięcie, którego nie usunie żaden filtr. W tracker/ghostline/rt_render.py naprawia to stała HALFPX; szukaj tego kroku, gdy dodajesz inny renderer lub detektor punktów."
+    ru: "В gsplat центр пикселя лежит в 0,5, в OpenCV в 0. Кто их смешивает, получает постоянный сдвиг, который не уберёт никакой фильтр. В tracker/ghostline/rt_render.py это исправляет константа HALFPX; ищите тот же шаг, когда добавляете другой рендер или поиск точек."
+    uk: "У gsplat центр пікселя лежить у 0,5, в OpenCV у 0. Хто їх змішує, дістає сталий зсув, якого не прибере жоден фільтр. У tracker/ghostline/rt_render.py це виправляє константа HALFPX; шукайте той самий крок, коли додаєте інший рендер чи пошук точок."
+  basis: measured
+  how:
+    en: "One drawn flight of 90 s, 5415 pictures, medium noise, with and without the repair, RTX 4090, December 2026"
+    es: "Un vuelo dibujado de 90 s, 5415 imágenes, ruido medio, con y sin la corrección, RTX 4090, diciembre de 2026"
+    pl: "Jeden rysowany lot 90 s, 5415 obrazów, średni szum, z poprawką i bez, RTX 4090, grudzień 2026"
+    ru: "Один нарисованный полёт 90 с, 5415 кадров, средний шум, с исправлением и без, RTX 4090, декабрь 2026"
+    uk: "Один намальований політ 90 с, 5415 кадрів, середній шум, з виправленням і без, RTX 4090, грудень 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.failed.bare_wall
+  kind: failed
+  title:
+    en: "Close to a bare wall the place is lost, and single wrong gates flashed up"
+    es: "Cerca de una pared vacía se pierde la posición y aparecieron puertas falsas sueltas"
+    pl: "Blisko gołej ściany pozycja się gubi i mignęły pojedyncze złe bramki"
+    ru: "Вблизи голой стены положение теряется, и вспыхивали отдельные неверные ворота"
+    uk: "Поблизу голої стіни положення губиться, і спалахували поодинокі хибні ворота"
+  text:
+    en: "At 0.4 to 0.8 m from a wall 11 % of the pictures had no place at medium noise and 29 % at strong; over 2 m it was 0.3 %. The wrong ones came from 12 to 30 points on a flat surface and lasted some hundredths of a second. It was the wall, not the scan, not the windows and not the speed of turning. To the pilot the gate disappears."
+    es: "A 0,4 a 0,8 m de una pared, el 11 % de las imágenes no tenía posición con ruido medio y el 29 % con fuerte; a más de 2 m, el 0,3 %. Las falsas salían de 12 a 30 puntos en una superficie plana y duraban centésimas de segundo. Era la pared, no el escaneo, las ventanas ni la velocidad de giro. Para el piloto, la puerta desaparece."
+    pl: "W odległości 0,4 do 0,8 m od ściany 11 % obrazów nie miało pozycji przy średnim szumie i 29 % przy silnym; powyżej 2 m 0,3 %. Złe brały się z 12 do 30 punktów na płaskiej powierzchni i trwały setne sekundy. Winna była ściana, nie skan, nie okna i nie prędkość obrotu. Dla pilota bramka znika."
+    ru: "В 0,4–0,8 м от стены без положения были 11 % кадров при среднем шуме и 29 % при сильном, дальше 2 м 0,3 %. Неверные брались из 12–30 точек на плоской поверхности и держались сотые доли секунды. Виновата стена, а не скан, окна или скорость поворота. Для пилота ворота пропадают."
+    uk: "За 0,4–0,8 м від стіни без положення були 11 % кадрів за середнього шуму й 29 % за сильного, далі 2 м 0,3 %. Хибні бралися з 12–30 точок на пласкій поверхні й трималися соті частки секунди. Винна стіна, а не скан, вікна чи швидкість повороту. Для пілота ворота зникають."
+  instead:
+    en: "Fly where 2 m are free ahead, hang something with a pattern on large empty walls, and let the program refuse shaky answers (tracker/sure.py). With that rule 15 wrong pictures became 0 on the real program."
+    es: "Vuela donde haya 2 m libres delante, cuelga algo con dibujo en las paredes grandes y vacías y deja que el programa rechace respuestas inseguras (tracker/sure.py). Con esa regla, 15 imágenes falsas pasaron a 0 en el programa real."
+    pl: "Lataj tam, gdzie przed kamerą są 2 m wolnego, powieś coś ze wzorem na dużych pustych ścianach i pozwól programowi odrzucać chwiejne odpowiedzi (tracker/sure.py). Z tą zasadą z 15 złych obrazów zrobiło się 0 w prawdziwym programie."
+    ru: "Летайте там, где впереди свободны 2 м, повесьте что-то с рисунком на большие пустые стены и дайте программе отвергать шаткие ответы (tracker/sure.py). С этим правилом из 15 неверных кадров стало 0 в настоящей программе."
+    uk: "Літайте там, де попереду вільні 2 м, повісьте щось із візерунком на великі порожні стіни й дайте програмі відкидати хиткі відповіді (tracker/sure.py). З цим правилом із 15 хибних кадрів стало 0 у справжній програмі."
+  basis: measured
+  how:
+    en: "One flight of 78 s in a scanned room, two strengths of noise; the rule on 9170 pictures at seven strengths, 29 December 2026"
+    es: "Un vuelo de 78 s en una habitación escaneada, dos niveles de ruido; la regla en 9170 imágenes con siete niveles, 29 de diciembre de 2026"
+    pl: "Jeden lot 78 s w zeskanowanym pokoju, dwa poziomy szumu; zasada na 9170 obrazach przy siedmiu poziomach, 29 grudnia 2026"
+    ru: "Один полёт 78 с в отсканированной комнате, два уровня шума; правило на 9170 кадрах при семи ступенях, 29 декабря 2026"
+    uk: "Один політ 78 с у відсканованій кімнаті, два рівні шуму; правило на 9170 кадрах за сімома ступенями, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.failed.limit_on_number_of_points
+  kind: failed
+  title:
+    en: "Refusing answers with too few points caught fewer of the bad ones than asking how firm they are"
+    es: "Rechazar respuestas con pocos puntos detectó menos fallos que preguntar lo firmes que son"
+    pl: "Odrzucanie odpowiedzi z małą liczbą punktów wyłapało mniej złych niż pytanie, jak są pewne"
+    ru: "Отказ ответам с малым числом точек поймал меньше плохих, чем вопрос, насколько они прочны"
+    uk: "Відмова відповідям з малою кількістю точок зловила менше поганих, ніж питання, наскільки вони міцні"
+  text:
+    en: "The limit was set in one room so that it refuses 5 % of the answers there, then used in others. The number of points caught 138 of 209 bad answers, the share of the picture covered 162. A hundred points in one corner of a wall are worth less than a few that lie wide and deep."
+    es: "El límite se fijó en una habitación para rechazar allí el 5 % de las respuestas y luego se usó en otras. El número de puntos detectó 138 de 209 respuestas malas; la parte cubierta de la imagen, 162. Cien puntos en una esquina de una pared valen menos que unos pocos repartidos a lo ancho y en profundidad."
+    pl: "Limit ustawiono w jednym pokoju tak, by odrzucał tam 5 % odpowiedzi, a potem użyto go w innych. Liczba punktów wyłapała 138 z 209 złych odpowiedzi, udział pokrytego obrazu 162. Sto punktów w jednym rogu ściany jest wartych mniej niż kilka rozłożonych szeroko i w głąb."
+    ru: "Предел подобрали в одной комнате так, чтобы он отвергал там 5 % ответов, и применили в других. Число точек поймало 138 из 209 плохих ответов, доля покрытого кадра 162. Сто точек в одном углу стены стоят меньше, чем несколько широко и глубоко разбросанных."
+    uk: "Межу підібрали в одній кімнаті так, щоб вона відкидала там 5 % відповідей, і застосували в інших. Кількість точок зловила 138 з 209 поганих відповідей, частка покритого кадру 162. Сто точок в одному куті стіни варті менше, ніж кілька широко й глибоко розкиданих."
+  instead:
+    en: "Work out from the places of the points by how much a gate 3 m ahead may shake, and refuse over 0.71 points: 191 of 209 bad answers caught (function shake in tracker/sure.py)."
+    es: "Calcula, según dónde están los puntos, cuánto puede temblar una puerta a 3 m y rechaza por encima de 0,71 puntos: detectó 191 de 209 respuestas malas (función shake en tracker/sure.py)."
+    pl: "Policz z położenia punktów, o ile może drgać bramka 3 m dalej, i odrzucaj powyżej 0,71 punktu: wyłapano 191 z 209 złych odpowiedzi (funkcja shake w tracker/sure.py)."
+    ru: "Посчитать по местам точек, насколько могут дрожать ворота в 3 м впереди, и отвергать больше 0,71 точки: поймано 191 из 209 плохих ответов (функция shake в tracker/sure.py)."
+    uk: "Порахувати за місцями точок, наскільки можуть тремтіти ворота за 3 м попереду, і відкидати понад 0,71 точки: зловлено 191 з 209 поганих відповідей (функція shake у tracker/sure.py)."
+  basis: measured
+  how:
+    en: "209 answers over 15 points off in one scanned room, the same four limits in two others, December 2026"
+    es: "209 respuestas con más de 15 puntos de error en una habitación escaneada, los mismos cuatro límites en otras dos, diciembre de 2026"
+    pl: "209 odpowiedzi z błędem ponad 15 punktów w jednym zeskanowanym pokoju, te same cztery limity w dwóch innych, grudzień 2026"
+    ru: "209 ответов с ошибкой больше 15 точек в одной отсканированной комнате, те же четыре предела в двух других, декабрь 2026"
+    uk: "209 відповідей з похибкою понад 15 точок в одній відсканованій кімнаті, ті самі чотири межі у двох інших, грудень 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.failed.heavier_scan
+  kind: failed
+  title:
+    en: "A scan with four times as many splats did not make the place better"
+    es: "Un escaneo con cuatro veces más splats no mejoró la posición"
+    pl: "Skan z czterokrotnie większą liczbą splatów nie poprawił pozycji"
+    ru: "Скан, в котором вчетверо больше сплатов, положение не улучшил"
+    uk: "Скан, у якому вчетверо більше сплатів, положення не поліпшив"
+  text:
+    en: "At strong noise the gate was off by 8.5 points for 95 of 100 with the full scan and by 9.8 to 10.3 with the light one, but the full one had more pictures without a place, 5.1 % against 4.1 to 4.6 %. The bad places came from bare walls in both."
+    es: "Con ruido fuerte la puerta quedaba a 8,5 puntos en 95 de 100 con el escaneo completo y a 9,8 a 10,3 con el ligero, pero el completo tuvo más imágenes sin posición, 5,1 % frente a 4,1 a 4,6 %. En ambos los fallos venían de paredes vacías."
+    pl: "Przy silnym szumie bramka była 8,5 punktu od miejsca dla 95 na 100 z pełnym skanem i 9,8 do 10,3 z lekkim, ale pełny miał więcej obrazów bez pozycji, 5,1 % wobec 4,1 do 4,6 %. W obu złe miejsca brały się z gołych ścian."
+    ru: "При сильном шуме ворота были в 8,5 точках от места у 95 из 100 с полным сканом и в 9,8–10,3 с лёгким, но с полным больше кадров без положения, 5,1 % против 4,1–4,6 %. В обоих плохие места давали голые стены."
+    uk: "За сильного шуму ворота були за 8,5 точки від місця в 95 зі 100 з повним сканом і за 9,8–10,3 з легким, але з повним більше кадрів без положення, 5,1 % проти 4,1–4,6 %. В обох погані місця давали голі стіни."
+  instead:
+    en: "Take the light version of the scan for the map and spend the effort on true metres, a sharp lens and something to see on the walls."
+    es: "Usa la versión ligera del escaneo para el mapa y dedica el esfuerzo a metros reales, una lente enfocada y paredes con algo que ver."
+    pl: "Weź do mapy lekką wersję skanu, a wysiłek włóż w prawdziwe metry, ostry obiektyw i coś widocznego na ścianach."
+    ru: "Берите для карты лёгкую версию скана, а силы тратьте на верные метры, резкий объектив и что-то заметное на стенах."
+    uk: "Беріть для карти легку версію скану, а сили витрачайте на правильні метри, різкий об'єктив і щось помітне на стінах."
+  basis: measured
+  how:
+    en: "One flight of 78 s in one scanned room at strong noise, both versions of the scan, 29 December 2026"
+    es: "Un vuelo de 78 s en una habitación escaneada con ruido fuerte, ambas versiones del escaneo, 29 de diciembre de 2026"
+    pl: "Jeden lot 78 s w jednym zeskanowanym pokoju przy silnym szumie, obie wersje skanu, 29 grudnia 2026"
+    ru: "Один полёт 78 с в одной отсканированной комнате при сильном шуме, обе версии скана, 29 декабря 2026"
+    uk: "Один політ 78 с в одній відсканованій кімнаті за сильного шуму, обидві версії скану, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.failed.second_drone_on_the_channel
+  kind: failed
+  title:
+    en: "When a second drone took the channel over, gates stood wrong for up to 0.8 seconds"
+    es: "Cuando otro dron ocupó el canal, las puertas quedaron mal colocadas hasta 0,8 segundos"
+    pl: "Gdy drugi dron przejął kanał, bramki stały źle nawet przez 0,8 sekundy"
+    ru: "Когда канал перехватывал второй дрон, ворота стояли неверно до 0,8 секунды"
+    uk: "Коли канал перехоплював другий дрон, ворота стояли хибно до 0,8 секунди"
+  text:
+    en: "The goggles then show the picture of the other drone, and the gates stand right for that one: 28 wrong pictures of 92 and 302 of 453. The rule of the two views lowered the 302 to 208 and no further, for the other picture is of the same room."
+    es: "Las gafas muestran entonces la imagen del otro dron y las puertas son correctas para ese: 28 imágenes falsas de 92 y 302 de 453. La regla de las dos vistas bajó las 302 a 208 y no más, porque la otra imagen es de la misma habitación."
+    pl: "Gogle pokazują wtedy obraz drugiego drona i bramki stoją dobrze dla niego: 28 złych obrazów z 92 i 302 z 453. Zasada dwóch widoków zmniejszyła 302 do 208 i nie dalej, bo drugi obraz pochodzi z tego samego pokoju."
+    ru: "Очки тогда показывают картинку другого дрона, и ворота верны для неё: 28 неверных кадров из 92 и 302 из 453. Правило двух видов снизило 302 до 208 и не дальше, ведь чужая картинка из той же комнаты."
+    uk: "Окуляри тоді показують картинку іншого дрона, і ворота правильні для неї: 28 хибних кадрів з 92 і 302 з 453. Правило двох видів знизило 302 до 208 і не далі, адже чужа картинка з тієї самої кімнати."
+  instead:
+    en: "Nobody else on your video channel while gates are drawn. How the program could notice a jump into another drone's picture is an open task."
+    es: "Que nadie más use tu canal de vídeo mientras haya puertas. Cómo podría notar el programa el salto a la imagen de otro dron es una tarea abierta."
+    pl: "Nikogo innego na Twoim kanale wideo, gdy rysowane są bramki. Jak program mógłby zauważyć przeskok na obraz innego drona, to otwarte zadanie."
+    ru: "Никого больше на вашем видеоканале, пока рисуются ворота. Как программе заметить прыжок на картинку другого дрона, это открытая задача."
+    uk: "Нікого більше на вашому відеоканалі, поки малюються ворота. Як програмі помітити стрибок на картинку іншого дрона, це відкрита задача."
+  basis: measured
+  how:
+    en: "Drawn flights of two drones in one scanned room, two strengths, one run each, 29 December 2026"
+    es: "Vuelos dibujados de dos drones en una habitación escaneada, dos niveles, una prueba de cada, 29 de diciembre de 2026"
+    pl: "Rysowane loty dwóch dronów w jednym zeskanowanym pokoju, dwa poziomy, po jednym przebiegu, 29 grudnia 2026"
+    ru: "Нарисованные полёты двух дронов в одной отсканированной комнате, две ступени, по одному прогону, 29 декабря 2026"
+    uk: "Намальовані польоти двох дронів в одній відсканованій кімнаті, два ступені, по одному прогону, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.failed.forgot_the_first_picture
+  kind: failed
+  title:
+    en: "The program died at the start in 2 of 3 live runs: it forgot the picture it was still searching with"
+    es: "El programa murió al arrancar en 2 de 3 pruebas: olvidó la imagen con la que aún buscaba"
+    pl: "Program padał na starcie w 2 z 3 prób na żywo: zapominał obraz, z którym jeszcze szukał"
+    ru: "Программа падала на старте в 2 из 3 живых прогонов: забывала кадр, по которому ещё искала"
+    uk: "Програма падала на старті у 2 з 3 живих прогонів: забувала кадр, за яким ще шукала"
+  text:
+    en: "It kept the last 30 pictures, half a second. The first search in the whole room takes longer, so its picture was thrown away while it was in use. One of the two ends was seen to be this; the log of the other is gone."
+    es: "Guardaba las últimas 30 imágenes, medio segundo. La primera búsqueda en toda la habitación tarda más, así que su imagen se borraba mientras se usaba. Se vio que uno de los dos finales fue esto; el registro del otro se perdió."
+    pl: "Trzymał ostatnie 30 obrazów, pół sekundy. Pierwsze szukanie w całym pokoju trwa dłużej, więc jego obraz był wyrzucany w trakcie użycia. Przy jednym z dwóch upadków widziano, że to było to; log drugiego przepadł."
+    ru: "Она держала последние 30 кадров, полсекунды. Первый поиск по всей комнате идёт дольше, и его кадр выбрасывался прямо во время работы. У одного из двух падений причина видна точно, журнал второго пропал."
+    uk: "Вона тримала останні 30 кадрів, пів секунди. Перший пошук по всій кімнаті триває довше, і його кадр викидався просто під час роботи. В одного з двох падінь причину видно точно, журнал другого зник."
+  instead:
+    en: "Keep 240 pictures for live video (function push in tracker/ghostline/rt_track.py). Since then all 5 live starts of the next test came up. When yours dies at the start, keep the log and open an issue."
+    es: "Guardar 240 imágenes con vídeo en directo (función push en tracker/ghostline/rt_track.py). Desde entonces arrancaron bien los 5 inicios de la prueba siguiente. Si el tuyo muere al arrancar, guarda el registro y abre un issue."
+    pl: "Trzymać 240 obrazów przy żywym wideo (funkcja push w tracker/ghostline/rt_track.py). Od tego czasu udało się wszystkie 5 startów kolejnego testu. Gdy u Ciebie padnie na starcie, zachowaj log i otwórz issue."
+    ru: "Держать 240 кадров для живого видео (функция push в tracker/ghostline/rt_track.py). С тех пор удались все 5 живых стартов следующей пробы. Если у вас падает на старте, сохраните журнал и откройте issue."
+    uk: "Тримати 240 кадрів для живого відео (функція push у tracker/ghostline/rt_track.py). Відтоді вдалися всі 5 живих стартів наступної проби. Якщо у вас падає на старті, збережіть журнал і відкрийте issue."
+  basis: measured
+  how:
+    en: "Three live starts before the repair and five after it, whole chain on a PC, 29 December 2026"
+    es: "Tres inicios en vivo antes del arreglo y cinco después, cadena completa en un PC, 29 de diciembre de 2026"
+    pl: "Trzy starty na żywo przed poprawką i pięć po niej, cały łańcuch na komputerze, 29 grudnia 2026"
+    ru: "Три живых старта до починки и пять после, вся цепочка на компьютере, 29 декабря 2026"
+    uk: "Три живі старти до ремонту й п'ять після, увесь ланцюжок на комп'ютері, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: place.failed.rolling_picture
+  kind: failed
+  title:
+    en: "When the analog picture rolls up or down, the program believes it and tips the camera"
+    es: "Cuando la imagen analógica rueda hacia arriba o abajo, el programa la cree e inclina la cámara"
+    pl: "Gdy analogowy obraz przewija się w górę lub w dół, program mu wierzy i przechyla kamerę"
+    ru: "Когда аналоговая картинка бежит вверх или вниз, программа ей верит и наклоняет камеру"
+    uk: "Коли аналогова картинка біжить угору чи вниз, програма їй вірить і нахиляє камеру"
+  text:
+    en: "The gate runs along with the picture. Of 442 wrong pictures 260 stayed after the rules against unsure answers, the longest for about 0.3 s. To the pilot's eye most of them look right, for the whole picture jumps; whoever uses the place itself is misled."
+    es: "La puerta corre junto con la imagen. De 442 imágenes falsas quedaron 260 tras las reglas contra respuestas inseguras, la más larga de unos 0,3 s. A ojos del piloto casi todas parecen correctas, porque salta la imagen entera; quien use la posición en sí se equivoca."
+    pl: "Bramka biegnie razem z obrazem. Z 442 złych obrazów po zasadach przeciw niepewnym odpowiedziom zostało 260, najdłużej ok. 0,3 s. Dla oka pilota większość wygląda dobrze, bo skacze cały obraz; kto używa samej pozycji, zostaje wprowadzony w błąd."
+    ru: "Ворота бегут вместе с картинкой. Из 442 неверных кадров после правил против ненадёжных ответов осталось 260, самый долгий отрезок около 0,3 с. На глаз пилота большинство верны: прыгает весь кадр; кто берёт само положение, тот обманут."
+    uk: "Ворота біжать разом із картинкою. З 442 хибних кадрів після правил проти ненадійних відповідей лишилося 260, найдовший відрізок близько 0,3 с. На око пілота більшість правильні: стрибає весь кадр; хто бере саме положення, той обманутий."
+  instead:
+    en: "Proposed and not built in: look for the dark, even bar between two pictures. It found 346 of 348 such answers in made-up pictures. A recording of a real rolling picture is needed first."
+    es: "Propuesto y sin incorporar: buscar la franja oscura y uniforme entre dos imágenes. Encontró 346 de 348 respuestas así en imágenes simuladas. Antes hace falta una grabación de una imagen real que ruede."
+    pl: "Zaproponowane, niewbudowane: szukać ciemnego, równego paska między dwoma obrazami. Znalazł 346 z 348 takich odpowiedzi w sztucznych obrazach. Najpierw potrzebne jest nagranie prawdziwego przewijającego się obrazu."
+    ru: "Предложено, но не встроено: искать тёмную ровную полосу между двумя кадрами. На искусственных кадрах она нашла 346 из 348 таких ответов. Сначала нужна запись настоящей бегущей картинки."
+    uk: "Запропоновано, але не вбудовано: шукати темну рівну смугу між двома кадрами. На штучних кадрах вона знайшла 346 з 348 таких відповідей. Спершу потрібен запис справжньої картинки, що біжить."
+  basis: measured
+  how:
+    en: "Three strengths of rolling in one scanned room, two seeds each, made-up pictures, 29 December 2026"
+    es: "Tres niveles de rodado en una habitación escaneada, dos semillas cada uno, imágenes simuladas, 29 de diciembre de 2026"
+    pl: "Trzy poziomy przewijania w jednym zeskanowanym pokoju, po dwa losowania, sztuczne obrazy, 29 grudnia 2026"
+    ru: "Три ступени бега картинки в одной отсканированной комнате, по два случайных варианта, искусственные кадры, 29 декабря 2026"
+    uk: "Три ступені бігу картинки в одній відсканованій кімнаті, по два випадкові варіанти, штучні кадри, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified

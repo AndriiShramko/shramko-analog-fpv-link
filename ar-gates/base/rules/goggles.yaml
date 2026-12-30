@@ -1,0 +1,294 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What the program touches on DJI Goggles 3, when the gates go by themselves, the way back. One card = one fact.
+
+- id: goggles.one_folder
+  kind: rule
+  title:
+    en: "Nothing is built into the goggles for good: all our files lie in one folder and are deleted from it"
+    es: "Nada queda instalado para siempre en las gafas: todos los archivos están en una carpeta y se borran"
+    pl: "Nic nie zostaje w goglach na stałe: wszystkie pliki leżą w jednym folderze i są z niego usuwane"
+    ru: "В очки ничего не встраивается навсегда: все файлы лежат в одной папке и удаляются из неё"
+    uk: "В окуляри нічого не вбудовується назавжди: усі файли лежать в одній теці й видаляються з неї"
+  text:
+    en: "The folder is /data/local/tmp/fpvar. No file of DJI is changed and nothing starts by itself with the goggles. Files that were left there do nothing until somebody starts them. To remove everything, delete that folder."
+    es: "La carpeta es /data/local/tmp/fpvar. No se cambia ningún archivo de DJI y nada arranca solo con las gafas. Los archivos que queden allí no hacen nada hasta que alguien los inicie. Para quitar todo, borra esa carpeta."
+    pl: "To folder /data/local/tmp/fpvar. Żaden plik DJI nie jest zmieniany i nic nie uruchamia się samo z goglami. Pliki, które tam zostaną, nic nie robią, dopóki ktoś ich nie uruchomi. Aby usunąć wszystko, skasuj ten folder."
+    ru: "Это папка /data/local/tmp/fpvar. Файлы DJI не меняются, вместе с очками само ничего не запускается. Оставшиеся там файлы ничего не делают, пока их кто-то не запустит. Чтобы убрать всё, удалите эту папку."
+    uk: "Це тека /data/local/tmp/fpvar. Файли DJI не змінюються, разом з окулярами саме нічого не запускається. Файли, що там лишилися, нічого не роблять, доки їх хтось не запустить. Щоб прибрати все, видаліть цю теку."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What it does to the goggles"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "Nothing is built in for good. Our programs lie in one folder, `/data/local/tmp/fpvar`, and are deleted from it."
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.dji_ar_service_off
+  kind: rule
+  title:
+    en: "While gates are drawn DJI's own AR service is off, and it is put back at the end"
+    es: "Mientras se dibujan puertas, el servicio AR de DJI está apagado; al terminar se restablece"
+    pl: "Gdy rysowane są bramki, własna usługa AR DJI jest wyłączona, a na końcu wraca"
+    ru: "Пока рисуются ворота, собственная AR-служба DJI выключена, в конце она возвращается"
+    uk: "Поки малюються ворота, власна AR-служба DJI вимкнена, наприкінці вона повертається"
+  text:
+    en: "Both use the same layer of the screen. The program notes the old value of dji.arhome_service before it changes it, puts it back and reads it again. When the program crashes, a second small one does it. When all were ended at once, the start with --put-back does it, or switching the goggles off and on."
+    es: "Ambos usan la misma capa de la pantalla. El programa anota el valor anterior de dji.arhome_service, lo restablece y lo vuelve a leer. Si el programa falla, lo hace otro pequeño. Si todos se cerraron a la vez, lo hace el arranque con --put-back o apagar y encender las gafas."
+    pl: "Obie używają tej samej warstwy ekranu. Program zapisuje dawną wartość dji.arhome_service, przywraca ją i jeszcze raz odczytuje. Gdy się zawiesi, robi to drugi mały program. Gdy wszystkie zakończono naraz, robi to start z --put-back albo wyłączenie i włączenie gogli."
+    ru: "Обе занимают один слой экрана. Программа записывает прежнее значение dji.arhome_service, возвращает его и читает ещё раз. Если она упала, это делает вторая маленькая программа. Если закончили все сразу, помогает запуск с --put-back или выключить и включить очки."
+    uk: "Обидві займають один шар екрана. Програма записує попереднє значення dji.arhome_service, повертає його й читає ще раз. Якщо вона впала, це робить друга маленька програма. Якщо всі завершено одразу, допомагає запуск із --put-back або вимкнути й увімкнути окуляри."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What it does to the goggles"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "While gates are drawn, DJI's own AR service is off, because it uses the same layer of the screen."
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.selinux_until_power_off
+  kind: rule
+  title:
+    en: "Starting analog video this way lifts SELinux, a protection of the goggles, until they are switched off"
+    es: "Iniciar así el vídeo analógico quita SELinux, una protección de las gafas, hasta que se apaguen"
+    pl: "Tak uruchomiony obraz analogowy wyłącza SELinux, ochronę systemu gogli, aż do ich wyłączenia"
+    ru: "Такой запуск аналогового видео снимает SELinux, защиту системы очков, до их выключения"
+    uk: "Такий запуск аналогового відео знімає SELinux, захист системи окулярів, до їх вимкнення"
+  text:
+    en: "Tell your person this before the first start and wait for a clear yes. Switching the goggles off and on brings the protection back. The question is not built into any program yet, so today it is the agent who has to ask."
+    es: "Díselo a la persona antes del primer arranque y espera un sí claro. Apagar y encender las gafas devuelve la protección. La pregunta todavía no está en ningún programa, así que hoy tiene que hacerla el agente."
+    pl: "Powiedz o tym człowiekowi przed pierwszym startem i poczekaj na wyraźne tak. Wyłączenie i włączenie gogli przywraca ochronę. Żaden program jeszcze o to nie pyta, więc dziś musi zapytać agent."
+    ru: "Скажите об этом человеку до первого запуска и дождитесь ясного «да». Выключить и включить очки достаточно, чтобы защита вернулась. Ни одна программа об этом пока не спрашивает, поэтому сегодня спросить должен агент."
+    uk: "Скажіть про це людині до першого запуску й дочекайтеся ясного «так». Щоб захист повернувся, досить вимкнути й увімкнути окуляри. Жодна програма про це поки не питає, тож сьогодні запитати має агент."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What it does to the goggles"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "lifts a protection of the goggles' system (SELinux) until they are switched off."
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.way_back
+  kind: rule
+  title:
+    en: "If anything looks wrong, take the goggles off your head and switch them off with the power button"
+    es: "Si algo se ve mal, quítate las gafas y apágalas con el botón de encendido"
+    pl: "Gdy coś wygląda źle, zdejmij gogle z głowy i wyłącz je przyciskiem zasilania"
+    ru: "Если что-то выглядит не так, снимите очки и выключите их кнопкой питания"
+    uk: "Якщо щось виглядає не так, зніміть окуляри й вимкніть їх кнопкою живлення"
+  text:
+    en: "After the next start they are as before. Files may be left in our one folder; they do nothing by themselves. This was checked on one pair of goggles, so with another firmware look first and start nothing."
+    es: "Tras el siguiente arranque quedan como antes. Pueden quedar archivos en nuestra única carpeta; por sí solos no hacen nada. Se comprobó en un solo par de gafas: con otro firmware, primero mira y no inicies nada."
+    pl: "Po następnym włączeniu są takie jak wcześniej. W naszym jednym folderze mogą zostać pliki; same nic nie robią. Sprawdzono to na jednej parze gogli, więc przy innym firmware najpierw tylko patrz i niczego nie uruchamiaj."
+    ru: "После следующего включения они такие же, как прежде. В нашей единственной папке могут остаться файлы, сами они ничего не делают. Проверено на одной паре очков: с другой прошивкой сначала только смотрите и ничего не запускайте."
+    uk: "Після наступного ввімкнення вони такі самі, як раніше. У нашій єдиній теці можуть лишитися файли, самі вони нічого не роблять. Перевірено на одній парі окулярів: з іншою прошивкою спершу лише дивіться й нічого не запускайте."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, What it does to the goggles"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    quote: "take the goggles off your head and switch them off with the power button. After the next start they are as before"
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.gates_go_in_95_ms
+  kind: rule
+  title:
+    en: "A gate stands at most 95 ms after the last proof that all is well, then it is taken away"
+    es: "Una puerta dura como máximo 95 ms tras la última señal de que todo va bien; luego se quita"
+    pl: "Bramka stoi najwyżej 95 ms po ostatnim dowodzie, że wszystko jest w porządku, potem znika"
+    ru: "Ворота стоят не дольше 95 мс после последнего признака, что всё в порядке, потом их убирают"
+    uk: "Ворота стоять не довше 95 мс після останньої ознаки, що все гаразд, потім їх прибирають"
+  text:
+    en: "The proof is an answer of the PC or a new picture of the camera, whichever is older. After 50 ms without an answer the gates begin to fade, 25 ms later they are gone. When the drawing itself is stuck, the watching program ends it. These limits are in goggles/layer/far.h: a change that makes them longer needs a safety review."
+    es: "La señal es una respuesta del PC o una imagen nueva de la cámara, la más antigua de las dos. A los 50 ms sin respuesta las puertas empiezan a desvanecerse y 25 ms después no están. Si el dibujo se atasca, el programa vigilante lo cierra. Los límites están en goggles/layer/far.h: alargarlos exige una revisión de seguridad."
+    pl: "Dowodem jest odpowiedź komputera albo nowy obraz kamery, to, co starsze. Po 50 ms bez odpowiedzi bramki zaczynają blednąć, 25 ms później ich nie ma. Gdy samo rysowanie utknie, kończy je program pilnujący. Limity są w goggles/layer/far.h: ich wydłużenie wymaga przeglądu bezpieczeństwa."
+    ru: "Признак это ответ компьютера или новый кадр камеры, что из них старше. Через 50 мс без ответа ворота начинают гаснуть, ещё через 25 мс их нет. Если застряло само рисование, его завершает программа-сторож. Пределы записаны в goggles/layer/far.h: чтобы их удлинить, нужна проверка безопасности."
+    uk: "Ознака це відповідь комп'ютера або новий кадр камери, що з них старше. Через 50 мс без відповіді ворота починають гаснути, ще через 25 мс їх немає. Якщо застрягло саме малювання, його завершує програма-сторож. Межі записано в goggles/layer/far.h: щоб їх подовжити, потрібна перевірка безпеки."
+  basis: official
+  source:
+    name: "goggles/layer/far.h, the limits of the layer"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/goggles/layer/far.h"
+    quote: "A picture with gates stands no longer than FAR_LATE_MS after it"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.stop_measured
+  kind: rule
+  title:
+    en: "Told to stop, the gate was gone from the panel within 80 to 100 ms, ten times of ten"
+    es: "Al ordenar parar, la puerta desapareció del panel en 80 a 100 ms, diez veces de diez"
+    pl: "Po poleceniu stop bramka znikała z ekranu w 80 do 100 ms, dziesięć razy na dziesięć"
+    ru: "По команде «стоп» ворота исчезали с экрана за 80–100 мс, десять раз из десяти"
+    uk: "За командою «стоп» ворота зникали з екрана за 80–100 мс, десять разів із десяти"
+  text:
+    en: "One gate over a stored flight, the goggles on a table, nobody wearing them. The same test beside the live analog receiver is not finished, so do not carry this number over to a flight."
+    es: "Una puerta sobre un vuelo grabado, con las gafas en una mesa y sin nadie que las llevara. La misma prueba junto al receptor analógico en directo no está terminada: no traslades este número a un vuelo."
+    pl: "Jedna bramka na zapisanym locie, gogle na stole, nikt ich nie nosił. Ten sam test obok działającego odbiornika analogowego nie jest skończony, więc nie przenoś tej liczby na lot."
+    ru: "Одни ворота поверх записанного полёта, очки на столе, на голове их никто не держал. Та же проба рядом с работающим аналоговым приёмником не закончена, поэтому не переносите это число на полёт."
+    uk: "Одні ворота поверх записаного польоту, окуляри на столі, ніхто їх не вдягав. Та сама проба поруч із працюючим аналоговим приймачем не завершена, тож не переносьте це число на політ."
+  basis: measured
+  how:
+    en: "Ten stops on DJI Goggles 3 on a table, firmware 01.00.1600, 29 December 2026"
+    es: "Diez paradas en unas DJI Goggles 3 sobre una mesa, firmware 01.00.1600, 29 de diciembre de 2026"
+    pl: "Dziesięć zatrzymań na DJI Goggles 3 leżących na stole, firmware 01.00.1600, 29 grudnia 2026"
+    ru: "Десять остановок на DJI Goggles 3 на столе, прошивка 01.00.1600, 29 декабря 2026"
+    uk: "Десять зупинок на DJI Goggles 3 на столі, прошивка 01.00.1600, 29 грудня 2026"
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.watcher_beside_the_drawing
+  kind: rule
+  title:
+    en: "One program draws and a second one only watches it, so a stuck drawing cannot leave a gate standing"
+    es: "Un programa dibuja y otro solo lo vigila: un dibujo atascado no puede dejar una puerta fija"
+    pl: "Jeden program rysuje, drugi tylko go pilnuje, więc zawieszone rysowanie nie zostawi bramki"
+    ru: "Одна программа рисует, вторая только следит за ней: застрявшее рисование не оставит ворота висеть"
+    uk: "Одна програма малює, друга лише стежить за нею: застрягле малювання не лишить ворота висіти"
+  text:
+    en: "The watcher ends the drawing after 85 ms without a sign of life and gives the clean video back. If the watcher itself dies, the kernel ends the drawing with it. After a hang the gates may come back by themselves, three times at most."
+    es: "El vigilante cierra el dibujo tras 85 ms sin señales de vida y devuelve el vídeo limpio. Si muere el propio vigilante, el núcleo cierra el dibujo con él. Tras un atasco las puertas pueden volver solas, tres veces como máximo."
+    pl: "Pilnujący kończy rysowanie po 85 ms bez znaku życia i oddaje czysty obraz. Gdy sam padnie, jądro systemu kończy rysowanie razem z nim. Po zawieszeniu bramki mogą wrócić same, najwyżej trzy razy."
+    ru: "Сторож завершает рисование через 85 мс без признаков жизни и возвращает чистое видео. Если умирает сам сторож, ядро системы завершает и рисование. После зависания ворота могут вернуться сами, не больше трёх раз."
+    uk: "Сторож завершує малювання через 85 мс без ознак життя й повертає чисте відео. Якщо гине сам сторож, ядро системи завершує й малювання. Після зависання ворота можуть повернутися самі, не більше трьох разів."
+  basis: official
+  source:
+    name: "goggles/layer/guard.c, the head of the file"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/goggles/layer/guard.c"
+    quote: "two processes: one draws (far-draw), the other only watches it and the pilot's button (far-layer)."
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.looks_before_it_touches
+  kind: rule
+  title:
+    en: "The program checks goggles, lens, button and receiver before it changes anything, and else ends"
+    es: "El programa comprueba gafas, lente, botón y receptor antes de cambiar nada; si algo falla, termina"
+    pl: "Program sprawdza gogle, obiektyw, przycisk i odbiornik, zanim cokolwiek zmieni, a inaczej kończy"
+    ru: "Программа проверяет очки, объектив, кнопку и приёмник до любых изменений, иначе завершается"
+    uk: "Програма перевіряє окуляри, об'єктив, кнопку й приймач до будь-яких змін, інакше завершується"
+  text:
+    en: "Exit 3 means goggles or a display that it does not know, 5 a receiver without the hand-over of pictures, 6 that it may not run in real time or cannot read the pilot's button. Do not go round such an end with another option: report the number and the firmware."
+    es: "El código 3 significa gafas o pantalla desconocidas, el 5 un receptor que no entrega imágenes, el 6 que no puede ir en tiempo real o no lee el botón del piloto. No esquives ese final con otra opción: comunica el número y el firmware."
+    pl: "Kod 3 to nieznane gogle lub ekran, 5 odbiornik bez przekazywania obrazów, 6 brak pracy w czasie rzeczywistym albo nieczytelny przycisk pilota. Nie obchodź takiego końca inną opcją: podaj numer i firmware."
+    ru: "Код 3 это незнакомые очки или экран, 5 приёмник без передачи картинок, 6 нельзя работать в реальном времени или не читается кнопка пилота. Не обходите такой конец другим ключом: сообщите номер и прошивку."
+    uk: "Код 3 це незнайомі окуляри чи екран, 5 приймач без передачі картинок, 6 не можна працювати в реальному часі або не читається кнопка пілота. Не обходьте такий кінець іншим ключем: повідомте номер і прошивку."
+  basis: official
+  source:
+    name: "goggles/layer/main.c, the head of the file"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/goggles/layer/main.c"
+    quote: "Every word, the lens, the source, the port, the goggles and the button are looked at before anything of the goggles is touched."
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.ten_minutes_beside_analog
+  kind: rule
+  title:
+    en: "Ten minutes of one gate beside the live analog receiver cost it at most 0.02 % of its pictures"
+    es: "Diez minutos de una puerta junto al receptor analógico le costaron como máximo el 0,02 % de imágenes"
+    pl: "Dziesięć minut jednej bramki obok odbiornika analogowego kosztowało go najwyżej 0,02 % obrazów"
+    ru: "Десять минут одних ворот рядом с аналоговым приёмником стоили ему не больше 0,02 % кадров"
+    uk: "Десять хвилин одних воріт поруч з аналоговим приймачем коштували йому не більше 0,02 % кадрів"
+  text:
+    en: "The goggles lay on a table and the gate was drawn over a stored flight while the receiver worked. It does not show what happens when the drawing is ended by force beside live video: that step is open."
+    es: "Las gafas estaban en una mesa y la puerta se dibujó sobre un vuelo grabado mientras trabajaba el receptor. No muestra qué ocurre si el dibujo se cierra a la fuerza junto al vídeo en directo: ese paso sigue abierto."
+    pl: "Gogle leżały na stole, a bramka była rysowana na zapisanym locie, gdy odbiornik pracował. Nie pokazuje to, co się dzieje, gdy rysowanie zostanie zakończone siłą przy żywym obrazie: ten krok jest otwarty."
+    ru: "Очки лежали на столе, ворота рисовались поверх записанного полёта, пока работал приёмник. Это не показывает, что будет, если рисование завершить силой рядом с живым видео: этот шаг открыт."
+    uk: "Окуляри лежали на столі, ворота малювалися поверх записаного польоту, поки працював приймач. Це не показує, що буде, якщо малювання завершити силою поруч із живим відео: цей крок відкритий."
+  basis: measured
+  how:
+    en: "One run of ten minutes on DJI Goggles 3, fourth build of the layer, 29 December 2026"
+    es: "Una sesión de diez minutos en unas DJI Goggles 3, cuarta versión de la capa, 29 de diciembre de 2026"
+    pl: "Jeden przebieg dziesięciu minut na DJI Goggles 3, czwarta wersja warstwy, 29 grudnia 2026"
+    ru: "Один прогон десять минут на DJI Goggles 3, четвёртая сборка слоя, 29 декабря 2026"
+    uk: "Один прогін десять хвилин на DJI Goggles 3, четверта збірка шару, 29 грудня 2026"
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.not_taken_into_the_project
+  kind: rule
+  title:
+    en: "Changes that stay in the goggles, touch DJI's files or open a door to the network are not taken"
+    es: "No se aceptan cambios que se queden en las gafas, toquen archivos de DJI o abran la red"
+    pl: "Nie przyjmujemy zmian, które zostają w goglach, ruszają pliki DJI albo otwierają dostęp z sieci"
+    ru: "Не берём правки, которые остаются в очках, трогают файлы DJI или открывают доступ из сети"
+    uk: "Не беремо правок, які лишаються в окулярах, чіпають файли DJI або відкривають доступ з мережі"
+  text:
+    en: "An agent should not try them on its person's goggles either: a wrong write into the system partition can leave goggles that never start again. What the project needs fits into one folder that is emptied after use."
+    es: "Un agente tampoco debería probarlos en las gafas de su persona: una escritura errónea en la partición del sistema puede dejar unas gafas que no vuelvan a arrancar. Lo que el proyecto necesita cabe en una carpeta que se vacía después."
+    pl: "Agent nie powinien też próbować ich na goglach swojego człowieka: błędny zapis na partycji systemowej może sprawić, że gogle już się nie uruchomią. To, czego potrzebuje projekt, mieści się w jednym folderze opróżnianym po użyciu."
+    ru: "Агенту не стоит пробовать их и на очках своего человека: неверная запись в системный раздел может привести к тому, что очки больше не включатся. Всё нужное проекту помещается в одной папке, которую потом очищают."
+    uk: "Агентові не варто пробувати їх і на окулярах своєї людини: хибний запис у системний розділ може призвести до того, що окуляри більше не ввімкнуться. Усе потрібне проєкту вміщається в одній теці, яку потім очищають."
+  basis: official
+  source:
+    name: "CONTRIBUTING of Shramko FPV AR, What we do not take"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/CONTRIBUTING.md"
+    quote: "Anything that builds itself into the goggles for good, changes DJI's files, or opens the goggles or the PC to the network."
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.failed.drawing_hung_after_power_on
+  kind: failed
+  title:
+    en: "Started 25 minutes after power-on beside analog video, the drawing hung after one second and was ended"
+    es: "Iniciado 25 minutos tras el encendido junto al vídeo analógico, el dibujo se atascó al segundo"
+    pl: "Uruchomione 25 minut po włączeniu gogli obok analogu rysowanie utknęło po sekundzie"
+    ru: "Через 25 минут после включения рядом с аналогом рисование зависло на первой секунде и было завершено"
+    uk: "Через 25 хвилин після ввімкнення поруч з аналогом малювання зависло на першій секунді й було завершене"
+  text:
+    en: "The clean video stayed. The likely cause, not proven on the goggles: little free memory, and the drawing waited for a piece of itself that the system had put away. On a PC with memory taken away on purpose the two older sources were ended in all 8 runs."
+    es: "Quedó el vídeo limpio. La causa probable, no demostrada en las gafas: poca memoria libre, y el dibujo esperó una parte de sí mismo que el sistema había retirado. En un PC, quitando memoria a propósito, las dos versiones antiguas se cerraron en las 8 pruebas."
+    pl: "Został czysty obraz. Prawdopodobna przyczyna, nieudowodniona na goglach: mało wolnej pamięci, a rysowanie czekało na własny fragment, który system odłożył. Na komputerze, przy celowo zabranej pamięci, obie starsze wersje kończyły we wszystkich 8 próbach."
+    ru: "Чистое видео осталось. Вероятная причина, на очках не доказана: мало свободной памяти, и рисование ждало свой же кусок, который система убрала. На компьютере, где память отбирали нарочно, обе прежние версии завершались во всех 8 прогонах."
+    uk: "Чисте відео лишилося. Імовірна причина, на окулярах не доведена: мало вільної пам'яті, і малювання чекало на власний шматок, який система прибрала. На комп'ютері, де пам'ять відбирали навмисно, обидві попередні версії завершувалися в усіх 8 прогонах."
+  instead:
+    en: "Hold in memory all that a round needs before the program says ready, and go through a whole round once. The newer source did not end in 10 of 10 such runs on a PC. On the goggles it has still to be tried."
+    es: "Mantener en memoria todo lo que necesita una vuelta antes de decir que está listo y recorrer una vuelta entera. La versión nueva aguantó 10 de 10 pruebas así en un PC. En las gafas falta probarla."
+    pl: "Trzymać w pamięci wszystko, czego potrzebuje jeden obieg, zanim program powie gotowe, i raz przejść cały obieg. Nowsza wersja wytrzymała 10 z 10 takich prób na komputerze. Na goglach trzeba ją dopiero sprawdzić."
+    ru: "Держать в памяти всё нужное для круга до слова «готово» и один раз пройти круг целиком. Новая версия выдержала 10 из 10 таких прогонов на компьютере. На очках её ещё нужно проверить."
+    uk: "Тримати в пам'яті все потрібне для кола до слова «готово» й один раз пройти коло повністю. Нова версія витримала 10 з 10 таких прогонів на комп'ютері. На окулярах її ще треба перевірити."
+  basis: measured
+  how:
+    en: "One hang on DJI Goggles 3; on a PC 4 and 4 runs of the older sources, 8 and 2 of the newer ones, 29 December 2026"
+    es: "Un atasco en DJI Goggles 3; en un PC 4 y 4 pruebas de versiones antiguas, 8 y 2 de las nuevas, 29 de diciembre de 2026"
+    pl: "Jedno zawieszenie na DJI Goggles 3; na komputerze 4 i 4 próby starszych wersji, 8 i 2 nowszych, 29 grudnia 2026"
+    ru: "Одно зависание на DJI Goggles 3; на компьютере 4 и 4 прогона прежних версий, 8 и 2 новых, 29 декабря 2026"
+    uk: "Одне зависання на DJI Goggles 3; на комп'ютері 4 і 4 прогони попередніх версій, 8 і 2 нових, 29 грудня 2026"
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified
+
+- id: goggles.failed.gap_judged_by_slow_reading
+  kind: failed
+  title:
+    en: "Our test said the live video stood for about a second, but the test read its counter too slowly"
+    es: "Nuestra prueba dijo que el vídeo se paró un segundo, pero leía su contador demasiado despacio"
+    pl: "Nasz test mówił, że obraz stanął na około sekundę, ale zbyt wolno odczytywał licznik"
+    ru: "Проверка сказала, что видео стояло около секунды, но сама читала счётчик слишком медленно"
+    uk: "Перевірка сказала, що відео стояло близько секунди, але сама читала лічильник надто повільно"
+  text:
+    en: "When the drawing was ended by force beside live analog, the counter seemed to miss 0.7 to 1.1 s; the limit was 0.5. The time was noted first and the counter read 1.0 to 1.9 s later. A line without any gap fits all readings, but a standstill of the whole display is not ruled out. The step is not passed."
+    es: "Al cerrar el dibujo a la fuerza junto al vídeo analógico, al contador parecían faltarle de 0,7 a 1,1 s; el límite era 0,5. Se anotaba la hora y el contador se leía de 1,0 a 1,9 s después. Una línea sin huecos encaja con todo, pero no se descarta que se parara toda la pantalla. El paso no está superado."
+    pl: "Gdy zakończono rysowanie siłą obok żywego analogu, licznikowi zdawało się brakować 0,7 do 1,1 s; limit to 0,5. Najpierw zapisywano czas, a licznik czytano 1,0 do 1,9 s później. Linia bez przerwy pasuje do wszystkich odczytów, ale postoju całego ekranu nie wykluczono. Krok nie jest zaliczony."
+    ru: "Когда рисование завершили силой рядом с живым аналогом, у счётчика будто пропало 0,7–1,1 с при пределе 0,5. Время записывали сразу, а счётчик читали на 1,0–1,9 с позже. Линия без разрыва подходит ко всем чтениям, но остановка всего экрана не исключена. Шаг не пройден."
+    uk: "Коли малювання завершили силою поруч із живим аналогом, у лічильника ніби зникло 0,7–1,1 с при межі 0,5. Час записували одразу, а лічильник читали на 1,0–1,9 с пізніше. Лінія без розриву підходить до всіх читань, але зупинку всього екрана не виключено. Крок не пройдено."
+  instead:
+    en: "Read time and counter in one program, in one go, and count the pictures of the display against the clock as well. Then repeat the step on a table before anybody wears the goggles."
+    es: "Lee la hora y el contador en un mismo programa, a la vez, y cuenta también las imágenes de la pantalla con el reloj. Después repite el paso en una mesa antes de que nadie se ponga las gafas."
+    pl: "Czytaj czas i licznik w jednym programie, za jednym razem, i licz też obrazy ekranu względem zegara. Potem powtórz krok na stole, zanim ktokolwiek założy gogle."
+    ru: "Читайте время и счётчик одной программой за один раз и считайте по часам ещё и кадры экрана. Затем повторите шаг на столе, прежде чем кто-то наденет очки."
+    uk: "Читайте час і лічильник однією програмою за один раз і рахуйте за годинником ще й кадри екрана. Потім повторіть крок на столі, перш ніж хтось вдягне окуляри."
+  basis: measured
+  how:
+    en: "One forced end on DJI Goggles 3, 31 readings of the counter looked at again, 29 December 2026"
+    es: "Un cierre forzado en DJI Goggles 3, 31 lecturas del contador revisadas de nuevo, 29 de diciembre de 2026"
+    pl: "Jedno zakończenie siłą na DJI Goggles 3, 31 odczytów licznika przejrzanych ponownie, 29 grudnia 2026"
+    ru: "Одно завершение силой на DJI Goggles 3, 31 чтение счётчика просмотрено заново, 29 декабря 2026"
+    uk: "Одне завершення силою на DJI Goggles 3, 31 читання лічильника переглянуто заново, 29 грудня 2026"
+  version: "DJI Goggles 3, firmware 01.00.1600"
+  checked: 2026-12-29
+  status: verified

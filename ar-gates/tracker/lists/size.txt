@@ -1,0 +1,16 @@
+# runs of measure:size; see many.sh. 17 ms on top: USB there and back 13.5, small picture 3.1
+a2 s180 40 17 0 0
+a2 s180 60 17 0 0
+a2 s320 40 17 0 0
+a2 s320 60 17 0 0
+a2 s640 40 17 0 0
+a2 s640 60 17 0 0
+a2 s180_wrong 60 17 0 0 fields=0,1800
+a3 s180_l3 60 17 0 0
+a3 s180_l3 40 17 0 0
+a3 s180_l3 60 17 1 0
+a3 s180_l3 60 17 2 0
+a3 s180_l3near 60 17 0 0
+a3 s180_l3near 40 17 0 0
+a3 s180_l3near 60 17 1 0
+a3 s180_l3near 60 17 2 0

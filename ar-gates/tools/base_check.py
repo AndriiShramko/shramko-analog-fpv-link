@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Is base/, the knowledge for people's AI agents, whole and true to this folder of the repository?
+
+  python -X utf8 tools/base_check.py                        everything below; exit 1: something is wrong
+  python -X utf8 tools/base_check.py --set-commit COMMIT    all links to files of this repository name that commit from now on, when each quotation stands in it
+  python -X utf8 tools/base_check.py --online               after the merge: git fetches that one commit from GitHub without a sign-in, as a stranger; it has to be in main, and each quotation has to stand in what came
+
+  python -X utf8 tools/base_check.py --plugin [--root FOLDER]    the plugin alone, without PyYAML and git: for a check that comes from main and looks at a copy somebody sent
+
+Looked at: the files that may lie there and no others; the two files of the plugin, key by key, for one more key could start a program on the computer of whoever installs it;
+five languages in each text; ids that rules, answers and pages name; pages that SKILL.md does not name; files of this repository that a text names; one commit in all links, and the quotation of each in the file
+at that commit. The server has a stricter check of its own for lengths, languages and orders to an agent, and it tests the rest: search, a page that does not exist, names like ../ (its repository, tools/build_base.py, api/tests/).
+Needs PyYAML and git.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+try:
+    import yaml
+    LOAD = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)          # the same, some ten times faster
+except ImportError:                                               # --plugin does without
+    yaml = None
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO, FOLDER = 'https://github.com/AndriiShramko/shramko-analog-fpv-link', 'ar-gates'          # where this folder lies in public. In the links and in git each path begins with its name
+LANGS = {'en', 'es', 'pl', 'ru', 'uk'}
+SKILL = 'fpv-ar-gates'
+AUTHOR = {'name': 'Andrii Shramko', 'url': 'https://github.com/AndriiShramko'}
+SAME = {'name': 'fpv-ar-gates', 'description': str, 'homepage': f'{REPO}/tree/main/{FOLDER}', 'repository': REPO, 'license': 'AGPL-3.0-or-later', 'keywords': list}
+PLUGIN = {'base/.claude-plugin/plugin.json': {**SAME, 'author': AUTHOR, 'skills': ['./skills/' + SKILL]}}
+MARKET = {'$schema': 'https://json.schemastore.org/claude-code-marketplace.json', 'name': 'shramko-analog-fpv-link', 'owner': AUTHOR,          # at the root of the repository, when it is there
+          'metadata': {'description': str}, 'plugins': [{**SAME, 'source': './%s/base' % FOLDER}]}
+MAY = re.compile(r'base\.yaml|answers\.yaml|rules/[a-z0-9-]+\.yaml|\.claude-plugin/plugin\.json|skills/%s/(?:SKILL|references/[a-z0-9-]+)\.md' % SKILL)
+LINK = re.compile(re.escape(REPO) + r'/blob/([^/\s"]+)/%s/([^\s"#]+)' % FOLDER)
+FOLDERS = r'(?:docs|base|bridge|chain|checks|goggles|noise|rich|rooms|sim|stand|tools|tracker)'
+NAMED = re.compile(r'(?<![\w/.:-])(' + FOLDERS + r'/[\w./-]*\.(?:py|sh|c|h|jsonl|yaml|md))\b')
+STARTS = re.compile(r'!`|(?:`{3,}|~{3,})\s*!')          # in a page of a skill: a command that runs while the page loads
+
+
+def git(root, *args):
+    return subprocess.run(['git', '-C', str(root), *args], capture_output=True)
+
+
+def load(text):
+    return yaml.load(text, LOAD)
+
+
+def differs(want, got, at):
+    """What is not as it has to be, key by key."""
+    if isinstance(want, type):
+        return [] if isinstance(got, want) and got else [f'{at}: has to be a {want.__name__}']
+    if type(want) is not type(got):
+        return [f'{at}: another kind of value']
+    if isinstance(want, dict):
+        return ([f'{at}: the key {k!r} may not stand here' for k in got if k not in want] + [f'{at}: {k!r} is missing' for k in want if k not in got]
+                + [x for k in want if k in got for x in differs(want[k], got[k], f'{at}, {k}')])
+    if isinstance(want, list):
+        return [f'{at}: {len(got)} entries, not {len(want)}'] if len(want) != len(got) else [x for i, w in enumerate(want) for x in differs(w, got[i], f'{at}, {i + 1}')]
+    return [] if want == got else [f'{at}: has to be {want!r}']
+
+
+def texts(v, at):
+    """Every text that stands in languages: (where, which)."""
+    if isinstance(v, dict):
+        if 'en' in v:
+            yield at, v
+        else:
+            for k, x in v.items():
+                yield from texts(x, f'{at}, {k}')
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            yield from texts(x, f'{at}, {x.get("id", i + 1) if isinstance(x, dict) else i + 1}')
+
+
+def plain(s):
+    """Line ends and rows of blanks count as one blank: a quotation may go over the end of a line."""
+    return ' '.join(s.split())
+
+
+def sources(root):
+    """(rule, commit, file, quotation) of every rule that points into this repository."""
+    for f in sorted((root / 'base/rules').glob('*.yaml')):
+        for r in load(f.read_text('utf-8')) or []:
+            m = LINK.fullmatch((r.get('source') or {}).get('url', ''))
+            if m:
+                yield r['id'], m[1], m[2], r['source'].get('quote', '')
+
+
+def quotations(root, commit=None, store=None):
+    """[what is wrong with the links]. With a commit: as if all of them named it. store: another repository to read the files from."""
+    bad, seen, all_ = [], {}, list(sources(root))
+    named = {c for _, c, _, _ in all_}
+    if commit is None:
+        if len(named) != 1:
+            bad.append(f'the links name {len(named)} commits, not one: --set-commit')
+        bad += [f'{c}: not a whole commit id: --set-commit' for c in named if not re.fullmatch('[0-9a-f]{40}', c)]
+    for rule, c, path, quote in all_:
+        key = (commit or c, path)
+        if key not in seen:
+            got = git(store or root, 'show', f'{key[0]}:{FOLDER}/{path}')
+            seen[key] = plain(got.stdout.decode('utf-8', 'replace')) if got.returncode == 0 else None
+        if seen[key] is None:
+            bad.append(f'{rule}: {path} is not in commit {key[0][:12]}')
+        elif not quote or plain(quote) not in seen[key]:
+            bad.append(f'{rule}: its quotation does not stand in {path} at {key[0][:12]}')
+    return bad
+
+
+def plugin(root):
+    """The files that lie in base/, and what is wrong with what a program takes over from it by itself: files that may not be there, one key more, a skill that brings a command or rights of its own."""
+    base, bad = root / 'base', []
+    files = sorted(p.relative_to(base).as_posix() for p in base.rglob('*') if not p.is_dir())
+    bad += [f'base/{f}: such a file may not lie here' for f in files if not MAY.fullmatch(f) or (base / f).is_symlink()]
+    there = {p.name for p in (root.parent / '.claude-plugin').glob('*')}
+    bad += [f'../.claude-plugin/{n}: such a file may not lie here' for n in sorted(there - {'marketplace.json'})]
+    for name, want in {**PLUGIN, **({'../.claude-plugin/marketplace.json': MARKET} if there else {})}.items():
+        try:
+            bad += differs(want, json.loads((root / name).read_text('utf-8')), name)
+        except (OSError, ValueError) as e:
+            bad.append(f'{name}: cannot be read ({type(e).__name__})')
+    for f in (f for f in files if f.endswith('.md')):
+        text = (base / f).read_text('utf-8', 'replace')
+        bad += [f'{f}: holds a command that runs while the page loads'] * bool(STARTS.search(text))
+        head = re.match(r'---\n(.*?)\n---\n', text, re.S)
+        keys = re.findall(r'^([^\s:#][^:\n]*):', head[1], re.M) if head else []
+        bad += [f'{f}: the key {k!r} may not stand at its head' for k in keys if k not in ('name', 'description', 'license')]
+    return files, bad
+
+
+def check(root):
+    """[what is wrong], and how much was looked at."""
+    (files, bad), base = plugin(root), root / 'base'
+    words = load((base / 'base.yaml').read_text('utf-8'))
+    answers = load((base / 'answers.yaml').read_text('utf-8'))
+    topics, rules, all_texts = [t['id'] for t in words['topics']], {}, [*texts(words, 'base.yaml'), *texts(answers, 'answers.yaml')]
+    bad += [f'rules/{f.name}: base.yaml has no such topic' for f in (base / 'rules').glob('*.yaml') if f.stem not in topics]
+    for t in topics:
+        f = base / 'rules' / f'{t}.yaml'
+        if not f.is_file():
+            bad.append(f'rules/{t}.yaml: is missing, base.yaml has the topic')
+            continue
+        listed = load(f.read_text('utf-8'))
+        all_texts += texts(listed, f'rules/{t}.yaml')
+        for r in listed:
+            bad += [f'{r["id"]}: does not begin with its topic'] * (not r['id'].startswith(t + '.')) + [f'{r["id"]}: stands twice'] * (r['id'] in rules)
+            rules[r['id']] = r
+    bad += [f'{at}: {", ".join(sorted(LANGS ^ set(v)))} missing or too much' for at, v in all_texts if set(v) != LANGS]
+    bad += [f'answers.yaml, {a["id"]}: names {r}, which does not exist' for a in answers for r in a['rules'] if r not in rules]
+    pages = {p.relative_to(base / 'skills' / SKILL).as_posix(): p.read_text('utf-8') for p in (base / 'skills' / SKILL).rglob('*.md')}
+    first = pages.get('SKILL.md', '')
+    bad += [f'{p}: SKILL.md does not name it, so no agent will open it' for p in pages if p != 'SKILL.md' and p not in first]
+    ids = re.compile(r'`((?:' + '|'.join(map(re.escape, topics)) + r')\.[a-z0-9_.]+)`')
+    for p, text in pages.items():
+        bad += [f'{p}: names the page {n}, which does not exist' for n in re.findall(r'references/[\w-]+\.md', text) if n not in pages]
+        bad += [f'{p}: names the rule {n}, which does not exist' for n in ids.findall(text) if n not in rules]
+    said = {**{f'skills/{p}': t for p, t in pages.items()}, **{f: (base / f).read_text('utf-8') for f in files if f.endswith('.yaml')}}
+    for where, text in said.items():
+        bad += [f'{where}: names {n}, which is not in this folder' for n in sorted(set(NAMED.findall(LINK.sub('', text)))) if not (root / n).exists()]
+    bad += quotations(root)
+    failed = sum(r['kind'] == 'failed' for r in rules.values())
+    return bad, f'{len(topics)} topics, {len(rules)} rules, {failed} of them did not work, {len(answers)} answers, {len(pages)} pages, {len(list(sources(root)))} links with a quotation'
+
+
+def online(root, where=REPO, branch='main'):
+    """The commit of the links, fetched from GitHub with no key and no password: is it public, is it in main, and does it hold what the rules quote? A commit's name is the hash of its content."""
+    links = list(sources(root))
+    named = sorted({c for _, c, _, _ in links})
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+        git(t, 'init', '-q', '--bare')
+        nobody = {**os.environ, 'GIT_TERMINAL_PROMPT': '0', 'GCM_INTERACTIVE': 'never'}
+        for c in named:
+            got = subprocess.run(['git', '-C', t, '-c', 'credential.helper=', 'fetch', '-q', '--depth', '1', str(where), c], capture_output=True, env=nobody)
+            if got.returncode:
+                return [f'{c}: a stranger cannot fetch it from {where}'], ''
+        bad, main_ = quotations(root, store=t), t + '/main'
+        git(t, 'init', '-q', '--bare', main_)
+        got = subprocess.run(['git', '-C', main_, '-c', 'credential.helper=', 'fetch', '-q', '--filter=tree:0', str(where), branch], capture_output=True, env=nobody)          # commits without their files
+        if got.returncode:
+            return [f'{branch}: cannot be fetched from {where}'], ''
+        bad += [f'{c}: is not in {branch} of {where}' for c in named if git(main_, 'merge-base', '--is-ancestor', c, 'FETCH_HEAD').returncode]
+        return bad, f'{len(links)} links, {len(named)} commit, public and in {branch}'
+
+
+def set_commit(root, commit):
+    got = git(root, 'rev-parse', '--verify', '--quiet', commit + '^{commit}')
+    if got.returncode:
+        return [f'{commit}: no such commit here'], ''
+    full = got.stdout.decode().strip()
+    bad = quotations(root, full)
+    if not bad:
+        for f in (root / 'base/rules').glob('*.yaml'):
+            old = f.read_bytes()
+            new = LINK.sub(lambda m: f'{REPO}/blob/{full}/{FOLDER}/{m[2]}', old.decode('utf-8')).encode('utf-8')
+            if new != old:
+                f.write_bytes(new)
+    return bad, f'all links name {full}'
+
+
+def main():
+    a = argparse.ArgumentParser(description='Is base/ whole and true to this repository?')
+    a.add_argument('--plugin', action='store_true')
+    a.add_argument('--root', type=Path, default=ROOT, help='another folder ar-gates/, for --plugin')
+    a.add_argument('--set-commit', metavar='COMMIT')
+    a.add_argument('--online', action='store_true')
+    a = a.parse_args()
+    if a.plugin:
+        files, bad = plugin(a.root.resolve())
+        print('\n'.join('BAD ' + b for b in bad) or f'{len(files)} files in base/, nothing in them starts by itself')
+        print(f'NUMBER base_plugin_bad {len(bad)}')
+        return bool(bad)
+    if not yaml:
+        sys.exit('PyYAML is missing: pip install pyyaml')
+    bad, said = set_commit(ROOT, a.set_commit) if a.set_commit else online(ROOT) if a.online else check(ROOT)
+    print('\n'.join('BAD ' + b for b in bad) or said)
+    print(f'NUMBER base_bad {len(bad)}')
+    return bool(bad)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

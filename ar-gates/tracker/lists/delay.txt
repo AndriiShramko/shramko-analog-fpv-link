@@ -1,0 +1,13 @@
+# does the age of an answer matter for the gate: the same answers 18 ms sooner (20 ms from the picture), 20 and 40 ms later, and only one in 33 ms
+a2 s180 60 -1 0 0
+a2 s180 60 37 0 0
+a2 s180 60 57 0 0
+a3 s180_l3near 60 -1 0 0
+a3 s180_l3near 60 37 0 0
+a3 s180_l3near 60 57 0 0
+a2 s180 60 -1 0 33
+a2 s180 60 17 0 33
+a3 s180_l3near 60 -1 0 33
+a3 s180_l3near 60 17 0 33
+a2 s180 60 17 0 100
+a3 s180_l3near 60 17 0 100
