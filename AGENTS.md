@@ -40,7 +40,8 @@ Answer this before you plan anything that touches goggles. **When you do not kno
 
   A backup does not change this, and neither does the owner's yes. Say no, say why, and offer to open an issue with
   what the person needs.
-- **What you can do on them:** run the commands of an official release as they are, and the read-only recon tool.
+- **What you can do on them:** run the commands of an official release as they are, each one that needs
+  `--accept-risk` only after the person's clear yes, and the read-only recon tool.
   Anything else that writes needs the person's clear yes to that one action, after you said in plain words what
   changes, what can go wrong and how it is undone, and it follows the device-safety invariants below.
 - Most work needs no goggles at all: the decoder and its tests run on a PC with recorded signal.

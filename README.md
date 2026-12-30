@@ -362,9 +362,10 @@ use, and where it is here.
 Nothing we release changes the goggles' `/system`, bootloader or radio firmware. What else is written depends on the
 version:
 
-- **`analog_start.sh` (firmware 01.00.1400):** nothing in `/vendor`. The OpenDJI hook lives in the radio core's RAM, and
-  our decoder runs from `/data/local/tmp/odji/`. A power cycle returns the goggles to stock behaviour; the files in that
-  folder stay until you delete them.
+- **`analog_start.sh` and v0.4.1's `analog_v04.sh` (firmware 01.00.1400):** nothing in `/vendor`. The radio hook lives
+  in the radio core's RAM, and the programs run from `/data/local/tmp/` (`odji/`; v0.4.1: `shramko-v04/`). A power cycle
+  returns the goggles to stock behaviour; the files in that folder stay until you delete them (v0.4.1's `stop` removes
+  its folder).
 - **v0.5.0 and later (firmware 01.00.1600):** `install` is permanent. It writes `/vendor/tinkerglass`,
   `/data/tinkerglass` and two small start files, which are backed up first, and analog starts at every power-on until
   `boot-off` or `remove`. `try` keeps its program files in memory and nothing of it runs after power-off; the folders

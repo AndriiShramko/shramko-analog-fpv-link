@@ -99,12 +99,12 @@ git commit -s -m "Decoder: make the folder for the picture"
 | Check | Command | On clean code | Time on our PC |
 |---|---|---|---|
 | The C decoder on five recordings | `.venv/Scripts/python -X utf8 tester/run_t0_offline.py` | `RESULT: PASS` | seconds |
-| The tests of the Python decoder | `.venv/Scripts/python -X utf8 -m pytest -q tests/test_fm_ntsc.py tests/test_gallery.py tests/test_layout_check.py` | 49 passed, 3 skipped | under a minute |
-| All tests | `.venv/Scripts/python -X utf8 -m pytest -q tests` | 263 passed, 24 skipped | 38 minutes, the PC was busy |
+| The tests of the Python decoder | `.venv/Scripts/python -X utf8 -m pytest -q tests/test_fm_ntsc.py tests/test_gallery.py tests/test_layout_check.py` | none failed, 3 skipped | under a minute |
+| All tests | `.venv/Scripts/python -X utf8 -m pytest -q tests` | none failed, about two dozen skipped | 38 minutes, the PC was busy |
 
 - **Nothing is red on clean code.** So a red test comes from your change, or something is missing on your PC.
-- **Skipped is normal here:** 3 comparisons of recordings that give no picture, 20 tests that need Linux and 1 that
-  Windows cannot run. Without the Android NDK, a few tests of `addon/` are skipped too.
+- **Skipped is normal here:** on Windows about two dozen tests are skipped, most of them because they need Linux, a
+  few because a recording gives no picture to compare. Without the Android NDK, a few tests of `addon/` are skipped too.
 - After a small change the first two checks are enough. Run all tests before you offer the fix to others.
 - The first check says `no C compiler found`, but you installed everything? The check used to wait only 60
   seconds for the first build. Run the build command from [Take it and run it](#take-it-and-run-it), wait for its end, and
