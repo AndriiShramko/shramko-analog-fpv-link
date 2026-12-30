@@ -18,7 +18,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
     quote: "Nobody has flown with it, and nobody has worn the goggles with it."
   checked: 2026-12-29
   status: verified
@@ -40,7 +40,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
     quote: "There is nothing to install. The parts work and have their tests, but there is no ready package."
   checked: 2026-12-29
   status: verified
@@ -62,7 +62,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
     quote: "The live video never goes through the PC."
   checked: 2026-12-29
   status: verified
@@ -84,7 +84,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What you need"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
     quote: "All times were measured on one RTX 4090; nothing smaller has been tried"
   version: "DJI Goggles 3, firmware 01.00.1600"
   checked: 2026-12-29
@@ -131,7 +131,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, Safety"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/main/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
     quote: "A gate you see may stand wrong. Fly by the room, not by the gate. If the gates jump, land."
   checked: 2026-12-29
   status: verified
