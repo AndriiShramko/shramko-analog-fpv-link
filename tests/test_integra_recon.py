@@ -224,6 +224,57 @@ def test_plain_words_are_not_masked():
     assert m.text("RNDIS Communications Control") == "RNDIS Communications Control"
 
 
+@pytest.mark.parametrize("unit", ["12345678", "SYNTHUNIT", "SYNTH9ID", "SYNTH-12-34"])  # digits, letters, mixed, hyphens
+def test_e3t_unit_id_is_masked_whatever_its_characters(unit):
+    # The 'e3t-<unit id>' USB product carries a per-unit id even when it is short, all digits, or all
+    # letters; the old 10+-mixed rule let those through. All of these are made up.
+    m = ir.Masker()
+    m.add_embedded(f"e3t-{unit}")
+    assert m.text(f"e3t-{unit}") == f"e3t-<unit-id masked, {len(unit)} chars>"
+    assert unit not in m.text(f"e3t-{unit}")
+
+
+@pytest.mark.parametrize("product", ["DJI e3t-SYNTH-12-34, RNDIS", "e3t-SYNTH-12-34,RNDIS"])
+def test_e3t_unit_id_is_found_without_what_follows_it(product):
+    m = ir.Masker()
+    m.add_embedded(product)
+    assert m.text("unit SYNTH-12-34 on hub 1") == "unit <unit-id masked, 11 chars> on hub 1"
+
+
+def test_e3t_model_code_is_not_masked_as_a_unit_id():
+    # 'e3t_zv902' (underscore) is a model code the identity gate must still read, not a unit id.
+    m = ir.Masker()
+    m.add_embedded("DJI e3t_zv902")
+    assert m.text("DJI e3t_zv902") == "DJI e3t_zv902"
+
+
+def test_run_host_timeout_reports_name_and_reason_not_the_path(monkeypatch, capsys):
+    # A made-up user name stands in for a real one; it must not reach the warning.
+    argv = [r"C:\Users\Jane_Synth\platform-tools\adb.exe", "devices", "-l"]
+
+    def timed_out(*a, **k):
+        raise subprocess.TimeoutExpired(cmd=argv, timeout=60)
+
+    monkeypatch.setattr(subprocess, "run", timed_out)
+    assert ir.run_host(argv) == ""
+    out = capsys.readouterr().out
+    assert "Jane_Synth" not in out and "platform-tools" not in out
+    assert "adb.exe" in out and "no answer in 60 s" in out
+
+
+def test_run_host_spawn_failure_reports_name_and_reason_not_the_path(monkeypatch, capsys):
+    argv = [r"C:\Users\Jane_Synth\platform-tools\adb.exe", "devices", "-l"]
+
+    def denied(*a, **k):
+        raise PermissionError(13, "Permission denied", argv[0])
+
+    monkeypatch.setattr(subprocess, "run", denied)
+    assert ir.run_host(argv) == ""
+    out = capsys.readouterr().out
+    assert "Jane_Synth" not in out and "platform-tools" not in out
+    assert "adb.exe" in out and "Permission denied" in out
+
+
 def test_no_dji_device(no_subprocess, tmp_path):
     fx = _fixture_copy(tmp_path)
     _edit_sysfs(fx, lambda t: t.pop("1-2"))
