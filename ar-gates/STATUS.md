@@ -25,12 +25,14 @@ The layer of the screen that holds the gates went off **66 ms** later. Our limit
 So the layer needs the change of step 1 before it is started on goggles again.
 
 **A real drone camera in front of a monitor (30 December, `stand/`).** 24 clean pictures of the drawn room, the camera did not move, its numbers on screen were read 24 of 24, and the place was known **0 of 24** times.
-The camera looks up by 16 degrees, and the views for the map were drawn as for a level camera, so much of each picture was ceiling. The tones of a monitor seen from below add to it.
-This comes from reckoning on the same pictures, not from a new run. With the views turned by the camera's own tilt, computed pictures with those tones and noise went from 0 to 13 of 24 known.
+The camera looks up by 16 degrees, and the views on the monitor were drawn as for a level camera, so much of each picture was ceiling. The tones of a monitor seen from below add to it.
+A second run the same day, with the views turned by the camera's own tilt, gave 24 sharp pictures and again **0 of 24**. (That turn is one line in `drawn()` of `stand/draw.py`; it is not in this folder yet and comes with the next change.)
+
+**The main cause, found on those pictures:** the first search over the whole map compares the whole small picture and tries only the 5 most similar map pictures (`RELOC_TOPK`). The slow change of brightness over the monitor leads it to the wrong ones. With 32 tried, the same real pictures give 12 of 24 places right within 5 cm and 1 wrong (11 cm off). This was reckoned afterwards, not a passed run. The program's own guard still refuses these answers, because the monitor fills only a part of the picture and the guard counts the whole of it.
 
 ## What is being done now
 
-The fix for the second failure is being tried: in `drawn()` of `stand/draw.py`, the views are turned by the rotation of the camera that `place.py` found. It counts when the real camera's pictures are known again; that has not been shown yet.
+On a PC, with the saved pictures, no goggles and no drone needed: 32 candidates at the stand (first against the map of another room, because more candidates can bring more wrong places), the guard's share counted over the glass of the monitor only, and one fixed lens for the camera, so that the stand looks only for its position. The flying program keeps its 5 candidates and its guard until the price of 32 is measured.
 
 ## What comes next, in this order
 
@@ -44,7 +46,7 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 
 ### 2. A real camera knows its place at the monitor
 
-- **Files:** `stand/draw.py`, `stand/find.py`, `stand/judge.py`.
+- **Files:** `stand/place.py`, `stand/judge.py`, `stand/find.py`.
 - **Done when:** the stand passes with the real camera, and the number of places known and how far off they are stand in `docs/how-it-was-measured.md`.
 
 ### 3. A gate over a live drone's video
@@ -67,7 +69,7 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 
 ### 6. Changing light
 
-- **What:** a room at flight time is lit differently from the day it was filmed. How much that costs has not been measured.
+- **What:** a room at flight time is lit differently from the day it was filmed. On computed flights, lost colour, a wrong white balance and over-exposure up to 3 stops cost next to nothing, and a picture 3 stops too dark left 11 % of the fields without a gate. Sun, curtains and lamps are not measured, and nothing of it with a real camera.
 - **Files:** `tracker/`, `noise/`, `chain/judge.py`.
 - **Done when:** a check with a changed light has a number and a limit, and a control that fails.
 
