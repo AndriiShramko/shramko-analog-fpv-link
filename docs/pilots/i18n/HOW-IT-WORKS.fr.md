@@ -1,4 +1,4 @@
-Translated from HOW-IT-WORKS.md at commit `b2126d0`
+Translated from HOW-IT-WORKS.md at commit `dd6f7eb`
 
 # Comment ça marche : de la caméra du drone à l'écran des lunettes
 
@@ -85,8 +85,8 @@ flowchart LR
 - L'installation reste après une extinction ; `remove` (supprimer) retire tout.
 - Si vous préférez que rien ne reste, le mode temporaire (« Try it ») existe aussi avec le 01.00.1600 : `try`
   (essayer) met la même entrée ANALOG uniquement dans la mémoire des lunettes, jusqu'à ce que vous les éteigniez.
-  `try` se lance depuis le PC et, après une extinction, rien n'en fonctionne ni ne démarre : vous relancez donc `try`
-  depuis le PC après chaque allumage.
+  `try` se lance depuis le PC et, après une extinction, plus rien ne tourne ni ne redémarre tout seul : vous relancez
+  donc `try` depuis le PC après chaque allumage.
 - Il fonctionne avec le 01.00.1600. Ne mettez pas votre firmware à jour pour cela : avec le 01.00.1400, utilisez le
   mode décrit plus haut.
 
@@ -96,7 +96,7 @@ flowchart LR
 [README : commencer ici](../../../README.md#start-here-even-if-you-cant-code) ·
 [README : la version courte et honnête](../../../README.md#the-short-honest-version) ·
 [README de la version v0.5.0-alpha](../../../release/v0.5/README.md) ·
-[README de la version v0.5.4-alpha](../../../release/v0.5.4/README.md) ·
+[README de la version v0.6.0-alpha](../../../release/v0.6.0/README.md) ·
 [docs/ARCHITECTURE.md (le signal : vidéo FM 5,8 GHz, NTSC)](../../ARCHITECTURE.md)
 
 ## Ce qui est identique dans les deux modes
