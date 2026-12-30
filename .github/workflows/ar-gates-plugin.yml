@@ -1,20 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The plugin of ar-gates/ is taken over by the agents of whoever installs it: one key or one file more could start a program on their computers.
-# So a pull request that touches it is held against an exact list of files, folders and keys (ar-gates/tools/base_check.py, --plugin). The check comes from the
-# base commit, never from the pull request, and it only reads. No secrets, a read-only token, no code of the pull request is run.
-# The last two paths: the same folders in other capitals, which Windows and a Mac take for ours.
+# So every pull request to main is held against an exact list of files, folders and keys (ar-gates/tools/base_check.py, --plugin). The check comes from
+# main, never from the pull request, and it only reads. No secrets, a read-only token, no code of the pull request is run.
+#
+# No "paths:" on purpose: with it GitHub does not start the check when a pull request has more than 3,000 files and ours are not among the first.
+# main and not the base commit of the pull request: one that was opened before ar-gates/ came may name a base without this script.
 name: ar-gates-plugin
 
 on:
   pull_request:
-    paths:
-      - '.claude-plugin/**'
-      - '.gitmodules'
-      - 'ar-gates/base/**'
-      - 'ar-gates/tools/base_check.py'
-      - '.github/workflows/ar-gates-plugin.yml'
-      - '.[cC][lL][aA][uU][dD][eE]-[pP][lL][uU][gG][iI][nN]**'
-      - '[aA][rR]-[gG][aA][tT][eE][sS]/[bB][aA][sS][eE]**'
+    branches: [main]
 
 permissions:
   contents: read
@@ -28,9 +23,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Take the check from the base commit
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: git show "$PR_BASE:ar-gates/tools/base_check.py" > "$RUNNER_TEMP/base_check.py"
+      - name: Take the check from main
+        run: git show origin/main:ar-gates/tools/base_check.py > "$RUNNER_TEMP/base_check.py"
       - name: Only the files, folders and keys that are allowed
         run: python3 -X utf8 -I "$RUNNER_TEMP/base_check.py" --plugin --root ar-gates
