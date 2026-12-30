@@ -39,8 +39,10 @@ Exit codes: 0 = no BLOCK findings (CI green, REVIEW items may still be listed),
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -225,10 +227,27 @@ def read_text(path: str):
     try:
         if os.path.getsize(path) > MAX_BYTES:
             return None
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        # newline="": a lone CR must stay inside its line, see physical_lines()
+        with open(path, "r", encoding="utf-8", errors="replace", newline="") as fh:
             return fh.read()
     except OSError:
         return None
+
+
+# what str.splitlines() treats as a line end besides "\n"; a shell or an interpreter mostly does not
+ODD_BREAKS = re.compile("[\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]")
+
+
+def physical_lines(text: str):
+    """(number, readings) for every line ended by "\n". The readings are the whole line with the other break
+    characters turned into spaces, so a command cut by one of them is seen whole, and then its splitlines() pieces."""
+    lines = text.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    for lineno, line in enumerate(lines, 1):
+        line = line.removesuffix("\r")  # CRLF
+        joined = ODD_BREAKS.sub(" ", line)
+        yield lineno, [joined] if joined == line else [joined, *line.splitlines()]
 
 
 def _allowed(line_text: str, category: str) -> bool:
@@ -236,7 +255,27 @@ def _allowed(line_text: str, category: str) -> bool:
     return bool(m and m.group(1).lower() == category.lower())
 
 
-def scan_file(path: str, hashed_binaries: set) -> list:
+def binary_checksum_state(path: str, root_rel: str, checksums: dict):
+    """None when no list names the file; else True when the list's checksum is the file's own. An entry that
+    points at this very path decides; without one, any entry of the same file name may."""
+    entries = checksums.get(os.path.basename(root_rel).lower())
+    if not entries:
+        return None
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(block)
+    except OSError:
+        return False
+    own = digest.hexdigest()
+    at_path = [d for listed, d in entries if listed == root_rel]
+    if at_path:
+        return all(d == own for d in at_path)
+    return any(d == own for _listed, d in entries)
+
+
+def scan_file(path: str, checksums: dict, root_rel: str = "", in_diff: bool = False) -> list:
     findings = []
     rel = path.replace("\\", "/")
 
@@ -247,73 +286,99 @@ def scan_file(path: str, hashed_binaries: set) -> list:
         findings.append(Finding("REVIEW", "agent-steering", rel, 0, THIRD_PARTY_LABEL, rel))
 
     if looks_binary(path):
-        name = os.path.basename(rel).lower()
-        if name not in hashed_binaries:
+        listed_ok = binary_checksum_state(path, root_rel or os.path.basename(rel), checksums)
+        if listed_ok is None:
             findings.append(Finding("BLOCK", "prebuilt-binary", rel, 0,
                                      "binary added without a SHA256SUMS entry (build from source; no blind binaries)", rel))
+        elif not listed_ok:
+            findings.append(Finding("BLOCK", "prebuilt-binary", rel, 0,
+                                     "binary does not match the checksum listed for it", rel))
+        elif in_diff:
+            findings.append(Finding("REVIEW", "prebuilt-binary", rel, 0,
+                                     "binary with a checksum entry, look at both", rel))
         return findings  # do not pattern-scan binary bodies
 
     text = read_text(path)
     if text is None:
+        try:
+            large = os.path.getsize(path) > MAX_BYTES
+        except OSError:
+            large = False
+        why = f"larger than {MAX_BYTES} bytes" if large else "cannot be read"
+        findings.append(Finding("REVIEW", "not-scanned", rel, 0, f"{why}, not scanned", rel))
         return findings
 
     kind = classify(rel, text)
+    seen = set()  # one finding per physical line and label, however many readings show it
 
-    for lineno, line in enumerate(text.splitlines(), 1):
+    def add(level, category, lineno, label, excerpt):
+        if (lineno, category, label) not in seen:
+            seen.add((lineno, category, label))
+            findings.append(Finding(level, category, rel, lineno, label, excerpt))
+
+    for lineno, readings in physical_lines(text):
         for ch, desc in INVISIBLE.items():
-            if ch in line:
-                findings.append(Finding("BLOCK", "hidden-unicode", rel, lineno,
-                                         f"invisible/bidi character: {desc}", line.strip()[:160]))
+            if ch in readings[0]:
+                add("BLOCK", "hidden-unicode", lineno, f"invisible/bidi character: {desc}",
+                    readings[0].strip()[:160])
                 break
 
-    for lineno, line in enumerate(text.splitlines(), 1):
-        for rx, lvl_code, lvl_doc, label in PI:
-            if rx.search(line):
-                lvl = lvl_code if kind == "code" else lvl_doc
-                if lvl == "INFO":
-                    continue
-                if lvl == "REVIEW" and _allowed(line, "prompt-injection"):
-                    continue
-                findings.append(Finding(lvl, "prompt-injection", rel, lineno, label, line.strip()[:160]))
+    for lineno, readings in physical_lines(text):
+        for line in readings:
+            for rx, lvl_code, lvl_doc, label in PI:
+                if rx.search(line):
+                    lvl = lvl_code if kind == "code" else lvl_doc
+                    if lvl == "INFO":
+                        continue
+                    if lvl == "REVIEW" and _allowed(line, "prompt-injection"):
+                        continue
+                    add(lvl, "prompt-injection", lineno, label, line.strip()[:160])
 
-        for rx, label in SEC:
-            if rx.search(line):
-                findings.append(Finding("BLOCK", "secret", rel, lineno, f"possible secret: {label}", "<redacted>"))
+            for rx, label in SEC:
+                if rx.search(line):
+                    add("BLOCK", "secret", lineno, f"possible secret: {label}", "<redacted>")
 
-        for rx, lvl_code, lvl_doc, label in DS:
-            if rx.search(line):
-                lvl = lvl_code if kind == "code" else lvl_doc
-                if lvl == "INFO":
-                    continue
-                if lvl == "REVIEW" and _allowed(line, "device-safety"):
-                    continue
-                findings.append(Finding(lvl, "device-safety", rel, lineno, label, line.strip()[:160]))
+            for rx, lvl_code, lvl_doc, label in DS:
+                if rx.search(line):
+                    lvl = lvl_code if kind == "code" else lvl_doc
+                    if lvl == "INFO":
+                        continue
+                    if lvl == "REVIEW" and _allowed(line, "device-safety"):
+                        continue
+                    add(lvl, "device-safety", lineno, label, line.strip()[:160])
 
-        for rx, label in DESTR:
-            if rx.search(line):
-                lvl = "BLOCK" if kind == "code" else "REVIEW"
-                if lvl == "REVIEW" and _allowed(line, "destructive"):
-                    continue
-                findings.append(Finding(lvl, "destructive-shell", rel, lineno, label, line.strip()[:160]))
+            for rx, label in DESTR:
+                if rx.search(line):
+                    lvl = "BLOCK" if kind == "code" else "REVIEW"
+                    if lvl == "REVIEW" and _allowed(line, "destructive"):
+                        continue
+                    add(lvl, "destructive-shell", lineno, label, line.strip()[:160])
 
     return findings
 
 
-def collect_hashed_binaries(root: str) -> set:
-    names = set()
+CHECKSUM_LINE = re.compile(r"^\s*([0-9a-fA-F]{64})\s+\*?(.+?)\s*$")
+
+
+def collect_hashed_binaries(root: str) -> dict:
+    """{file name: [(path from root that the entry points at, sha256), ...]} of every *SHA256SUMS* list."""
+    sums = {}
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        folder = os.path.relpath(dirpath, root).replace("\\", "/")
         for fn in filenames:
             if "sha256sums" in fn.lower():
                 try:
-                    with open(os.path.join(dirpath, fn), "r", encoding="utf-8", errors="replace") as fh:
+                    with open(os.path.join(dirpath, fn), "r", encoding="utf-8-sig", errors="replace") as fh:
                         for ln in fh:
-                            parts = ln.split()
-                            if len(parts) >= 2:
-                                names.add(os.path.basename(parts[-1]).lower())
+                            m = CHECKSUM_LINE.match(ln)
+                            if m:
+                                listed = posixpath.normpath(posixpath.join(folder, m.group(2)))
+                                sums.setdefault(posixpath.basename(listed).lower(), []).append(
+                                    (listed, m.group(1).lower()))
                 except OSError:
                     pass
-    return names
+    return sums
 
 
 def _git(root: str, *args: str) -> str:
@@ -451,7 +516,7 @@ def main() -> int:
         rel = os.path.relpath(path, root).replace("\\", "/")
         if args.all and rel.split("/")[0] in SKIP_DIRS:
             continue
-        findings.extend(scan_file(path, hashed))
+        findings.extend(scan_file(path, hashed, rel, in_diff=base is not None))
 
     for rel, mode in links or []:
         findings.append(Finding("REVIEW", "agent-steering", os.path.join(root, rel).replace("\\", "/"), 0,
