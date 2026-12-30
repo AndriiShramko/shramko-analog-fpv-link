@@ -102,7 +102,16 @@ def analyze_wav(path, stim_ch=0, eye_ch=1, mono_mix=False):
     import wave
     w = wave.open(path, "rb")
     fs, nch, sw = w.getframerate(), w.getnchannels(), w.getsampwidth()
+    if sw not in (2, 3, 4):
+        sys.exit("%s: %d-bit samples are not supported, save the recording as 16, 24 or 32 bit" % (path, 8 * sw))
+    if not mono_mix and max(stim_ch, eye_ch) >= nch:
+        sys.exit("%s: the file has %d channel(s), --stim %d --eye %d needs %d; for one mic input use --mono-mix" % (
+            path, nch, stim_ch, eye_ch, max(stim_ch, eye_ch) + 1))
     raw = w.readframes(w.getnframes())
+    if sw == 3:                              # numpy has no 24-bit type: put each sample in the top of an int32
+        b = np.zeros((len(raw) // 3, 4), np.uint8)
+        b[:, 1:] = np.frombuffer(raw, np.uint8).reshape(-1, 3)
+        raw, sw = b.tobytes(), 4
     dt = {2: np.int16, 4: np.int32}[sw]
     x = np.frombuffer(raw, dtype=dt).astype(np.float64).reshape(-1, nch)
     if mono_mix:
