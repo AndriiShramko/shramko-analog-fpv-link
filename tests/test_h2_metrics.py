@@ -21,6 +21,7 @@ the inverse must keep a large NMSE.
 
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -381,3 +382,57 @@ def test_cli_self_test_forced_failure_exits_nonzero():
     payload = strict_json_loads(proc.stdout)
     assert payload["verdict"] == "FAIL"
     assert payload["self_test"]["conjugate_projection_checks"]["wl_image_rho_identity"] is False
+
+
+# ------------------------------------------- issue #341: input/output validation
+
+def run_h2_cli(args):
+    """Run the helper as a CLI exactly as a user would; capture exit/stdout/stderr."""
+    return subprocess.run(
+        [sys.executable, "-I", "-B", str(H2_METRICS_PY)] + args,
+        capture_output=True, text=True, timeout=300)
+
+
+def test_cli_empty_recording_names_file_and_size(tmp_path):
+    """Empty recording: one stderr line with name and size, empty stdout, exit 1.
+
+    A good recording sits in the same folder to prove the check runs before
+    any measuring work: no output file may appear and stdout stays empty.
+    """
+    write_iq(tmp_path / "alpha-good.iq", balanced_four_phase_source())
+    (tmp_path / "beta-empty.iq").write_bytes(b"")
+    out = tmp_path / "out.json"
+    proc = run_h2_cli(["--data-dir", str(tmp_path), "--output", str(out)])
+    assert proc.returncode == 1
+    assert proc.stdout == ""
+    assert "Traceback" not in proc.stderr
+    lines = [ln for ln in proc.stderr.splitlines() if ln.strip()]
+    assert len(lines) == 1, "exactly one stderr line expected, got: %r" % proc.stderr
+    assert re.search(r"\bbeta-empty\.iq\b", lines[0])
+    assert re.search(r"\b0\b", lines[0])
+    assert not out.exists(), "no result may be written when a recording is bad"
+
+
+def test_cli_three_byte_recording_names_file_and_size(tmp_path):
+    """Recording cut mid-sample (3 bytes): name and size on stderr, exit 1."""
+    (tmp_path / "gamma-cut.iq").write_bytes(b"\x01\x02\x03")
+    proc = run_h2_cli(["--data-dir", str(tmp_path)])
+    assert proc.returncode == 1
+    assert proc.stdout == ""
+    assert "Traceback" not in proc.stderr
+    lines = [ln for ln in proc.stderr.splitlines() if ln.strip()]
+    assert len(lines) == 1, "exactly one stderr line expected, got: %r" % proc.stderr
+    assert re.search(r"\bgamma-cut\.iq\b", lines[0])
+    assert re.search(r"\b3\b", lines[0])
+
+
+def test_cli_missing_output_folder_exits_2_before_work(tmp_path):
+    """--output into a folder that does not exist: ap.error, exit 2, no work."""
+    write_iq(tmp_path / "good.iq", balanced_four_phase_source())
+    out = tmp_path / "no-such-folder" / "out.json"
+    proc = run_h2_cli(["--data-dir", str(tmp_path), "--output", str(out)])
+    assert proc.returncode == 2, "argparse error must exit 2, got %s" % proc.returncode
+    assert proc.stdout == ""
+    assert "Traceback" not in proc.stderr
+    assert "error" in proc.stderr.lower()
+    assert not out.exists(), "no work may happen before the folder check fails"

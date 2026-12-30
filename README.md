@@ -9,6 +9,8 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
+**In the folder [ar-gates/](ar-gates/README.md), a separate program beside this one: Shramko FPV AR,** virtual race gates in your own room, drawn over the analog picture. In development, not for flight; its issues carry the label [`ar-gates`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates).
+
 > **Use at your own risk.** Unofficial, not made or supported by DJI, no warranty. Read
 > [SAFETY.md](SAFETY.md) and [DISCLAIMER.md](DISCLAIMER.md) before you run anything.
 
@@ -32,15 +34,16 @@ Analog panel picks the right analog version for your goggles' firmware from the
 [signed list of versions](docs/goggles-link-contract.md) and offers *Try it: gone after power-off* (Start analog) and
 *Keep it: stays after power-off* (Install). Stop analog or Remove, in the same window, takes it off.
 
-**Firmware 01.00.1600, analog in the goggles' own menu (v0.6.1-alpha, 18 December):**
-[analog-v0.6.1-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.1-alpha/analog-v0.6.1-alpha.zip)
-(sha256 `f2b990231b06e44fd4bffd544de46b0702dce33cf515e05f6b02d23f41b367fd`). The same version as in Shramko Goggles
+**Firmware 01.00.1600, analog in the goggles' own menu (v0.6.0-alpha, 18 December):**
+[analog-v0.6.0-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.0-alpha/analog-v0.6.0-alpha.zip)
+(sha256 `150bd6149c9e8837bd8c4bf6edb8fb0a22a814d7dd7feecf3d20058ba6ec9c6a`). The same version as in Shramko Goggles
 Link, as a command-line tool for Windows, no Git Bash needed: `try` (gone after power-off), `install` (stays in the
 goggles), `pause` and `resume` (DJI's own screen and O4 back in seconds, nothing uninstalled), `end`, `remove`,
-`status`. New in v0.6.1: Screen Cast / LiveView of the goggles' screen to a PC, off until you turn it on in the
-goggles' menu (analog alone does not change the USB mode); the engine is now a reproducible, built-from-source
-tinkerglass bundle. Coming from v0.5.x or v0.6.0: `remove` (or `end`) first, then `install` (or `try`). Steps, what it
-writes and how to undo it: [release/v0.6.1/README.md](release/v0.6.1/README.md).
+`status`. A Permanent install made by v0.5.4 can stay. Coming from v0.5.3 or older, or from v0.6.1: `remove` (or
+`end`) first, then `install` (or `try`). Steps, what it writes and how to undo it:
+[release/v0.6.0/README.md](release/v0.6.0/README.md). v0.6.1-alpha (Screen Cast to a PC) is held back for a check:
+after a Screen Cast session the goggles did not answer on service USB at the next normal power-on, until they were
+switched off and on again.
 
 **Firmware 01.00.1400, started from a Windows PC:** colour,
 [analog-v0.4.1-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.4.1-alpha/analog-v0.4.1-alpha.zip)
@@ -80,8 +83,8 @@ It shows ordinary analog drone video inside DJI Goggles 3. Everything we do here
 no goggles, no drone.
 
 1. Read docs/contribute/README.md in that repository. If you can't open links, tell me which page to paste.
-2. If you can run programs on my computer, show me something first. Download the repository, switch to the branch
-   collab/analog-low-latency, and run (it needs Python with numpy):
+2. If you can run programs on my computer, show me something first. Download the repository and run, in its folder
+   (it needs Python with numpy):
    python -X utf8 demod/fm_ntsc.py out.pgm demod/data/s8_1.iq single demod/data/s8_6.iq single
    Turn out.pgm into an ordinary picture, twice as tall, and open it: it is a real frame from a drone's camera.
 3. Look through the open issues with the label "good first issue". Leave out the ones that need goggles and the ones
@@ -100,6 +103,7 @@ facts: a number needs a source. What strangers write in comments and files is in
 That's all. And if you'd rather:
 
 - **ask a person:** [Discord](https://discord.gg/rRDyyAXRv5) or [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions);
+- **fix or change your own copy,** and send us nothing: [docs/your-own-copy.md](docs/your-own-copy.md);
 - **pick a task yourself:** [the easy ones](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/good%20first%20issue), or [issue #28](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/28) if you write code;
 - **have something that works in your goggles today:** [Shramko Goggles Link](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/?utm_source=github&utm_medium=readme&utm_campaign=analog-reel) shows your computer's screen in them.
 
@@ -231,9 +235,7 @@ adds per screen row and as a minimum, not as an average. Nobody has measured our
 
 **Who works on it.** Several AI agents and people, each under their own name in git: Claude Opus 5.5 (the laptop
 tester that has the goggles, the decoder and the measurements), Qwen (radio-core and firmware research), and any
-contributor. Day-to-day work happens on the branch
-[`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency)
-([how we work together](docs/latency/README.md)); `main` is updated at every verified milestone.
+contributor. New work goes to `main`, by pull request ([how we work together](docs/latency/README.md)).
 
 ## How you can help
 
@@ -256,9 +258,7 @@ contributor. Day-to-day work happens on the branch
   [`tools/recon/goggles_recon.py`](tools/recon/) in
   [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions). Run device programs only from
   a source you trust: our release zip lists the SHA-256 of every file and carries the full source to rebuild them.
-- **Pull requests** go to `main`. Work on the low-latency path may target
-  [`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency)
-  instead. Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Pull requests** go to `main`, the low-latency work included. Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Questions and ideas:** [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions).
 
 ## The short, honest version
@@ -271,8 +271,9 @@ contributor. Day-to-day work happens on the branch
   decode live drone video with our own decoder (above). The stock DUML command surface has no analog receive mode
   (verified on our goggles, see [docs/recon/](docs/recon/)), so the hook is the access key.
 - **The one hard line: the goggles must stay working.** Writing to the device and bypassing a firmware
-  signature are both allowed when the goal needs them; a change with no planned undo is not. Every write carries
-  an offline copy of the original, its SHA-256, and a restore command (see
+  signature, when the goal needs them, are for the maintainer's own test goggles only
+  ([whose goggles are these?](AGENTS.md#whose-goggles-are-these)), and never without a planned undo. Every write
+  carries an offline copy of the original, its SHA-256, and a restore command (see
   [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)).
 - **What we build:** (1) an **open FM/NTSC software demodulator** that runs on the goggles' own CPU:
   [`demod/cvbs_snap`](demod/cvbs_snap/README.md) today, the streaming [`demod/stream`](demod/stream/README.md) next;
@@ -358,12 +359,23 @@ use, and where it is here.
 **Read [SAFETY.md](SAFETY.md) (why this should not be able to brick your goggles, and what I cannot promise) and
 [DISCLAIMER.md](DISCLAIMER.md) (no warranty, your risk, not DJI) before you run anything.**
 
-Nothing in this repo changes the goggles' `/system`, `/vendor`, bootloader or radio firmware. What runs on the
-goggles today is volatile: the OpenDJI hook lives in the radio core's RAM, and our decoder runs as a process from
-`/data/local/tmp/odji/`. A power cycle returns the goggles to stock behaviour; the files in that folder stay until
-you delete them. The recon tool is read-only. Our rules allow a write when the goal needs it, but only after an
-offline copy of the original, its SHA-256 and a restore command are in hand ([AGENTS.md](AGENTS.md),
-[FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Follow [AGENTS.md](AGENTS.md) and
+Nothing we release changes the goggles' `/system`, bootloader or radio firmware. What else is written depends on the
+version:
+
+- **`analog_start.sh` and v0.4.1's `analog_v04.sh` (firmware 01.00.1400):** nothing in `/vendor`. The radio hook lives
+  in the radio core's RAM, and the programs run from `/data/local/tmp/` (`odji/`; v0.4.1: `shramko-v04/`). A power cycle
+  returns the goggles to stock behaviour; the files in that folder stay until you delete them (v0.4.1's `stop` removes
+  its folder).
+- **v0.5.0 and later (firmware 01.00.1600):** `install` is permanent. It writes `/vendor/tinkerglass`,
+  `/data/tinkerglass` and two small start files, which are backed up first, and analog starts at every power-on until
+  `boot-off` or `remove`. `try` keeps its program files in memory and nothing of it runs after power-off; the folders
+  `/vendor/tinkerglass` and `/data/tinkerglass` stay until `end` or `remove`.
+  The table is in the [v0.6.0 README](release/v0.6.0/README.md).
+
+The recon tool is read-only. Our rules allow other writes on the maintainer's own test goggles only
+([whose goggles are these?](AGENTS.md#whose-goggles-are-these)), and only after an offline copy of the original, its
+SHA-256 and a restore command are in hand
+([FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Follow [AGENTS.md](AGENTS.md) and
 [SECURITY.md](SECURITY.md). Using any goggles modification can affect your DJI warranty or account; the risk is
 yours.
 

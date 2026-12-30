@@ -20,6 +20,6 @@ labels: ["test-on-your-goggles"]
 
 **Anything notable in the `*.txt` outputs** (I/Q / sdr / dma mentions, modem firmware listing, etc.):
 
-<!-- Reminder: this recon tool is read-only on the device. The project as a whole may write to the device and
-     bypass a firmware signature, but only with an offline copy, SHA-256 and a restore command first. Do not
+<!-- Reminder: this recon tool is read-only on the device. On your goggles, besides this tool, run only official
+     releases with their own commands. Bypassing a firmware signature is for the maintainer's own test goggles only. Do not
      paste secrets or device serials. -->

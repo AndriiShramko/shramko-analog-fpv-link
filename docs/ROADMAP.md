@@ -70,5 +70,6 @@ and no special hardware.
 ## The one hard rule
 
 The goggles must stay bootable. Writing to the device and bypassing a firmware signature / secure-boot /
-dm-verity are allowed when the goal needs them, but only with an offline copy of the original, its SHA-256,
-and a written restore command taken first. See FEASIBILITY.md and SECURITY-REVIEW.md.
+dm-verity, when the goal needs them, are for the maintainer's own test goggles only
+([whose goggles are these?](../AGENTS.md#whose-goggles-are-these)), and only with an offline copy of the original,
+its SHA-256, and a written restore command taken first. See FEASIBILITY.md and SECURITY-REVIEW.md.

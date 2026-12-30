@@ -4,6 +4,7 @@
 # "restore" runs the restore-path cases, "dji" only the DJI-mode stop cases (the negative controls use these subsets
 # does not take); the negative control runs that subset against the scripts without the gain code.
 export MSYS_NO_PATHCONV=1
+export ADB_SERVER_SOCKET=tcp:192.0.2.1:5037      # no real goggles from here, see release/tests/no_goggles.py
 SEL=${1:-all}
 R=$(cd "$(dirname "$0")/v0.2" && { pwd -W 2>/dev/null || pwd; })
 W=${2:-$(mktemp -d)}; mkdir -p "$W"

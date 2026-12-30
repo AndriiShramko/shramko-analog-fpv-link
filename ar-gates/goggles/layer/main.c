@@ -1,0 +1,431 @@
+/*
+ * main.c - the layer's program.
+ *
+ *   far-layer --lens FILE --tap | --flight FOLDER [--backdrop] [--hang-ms 110] [--speed 1] [--rounds 1]
+ *             [--port 42431] [--ahead-fields 2] [--points 20] [--gates 3] [--target-ms 8] [--glow 3] [--line-px 1] [--back 3] [--send 180x120 | 320x240 | 640x240] [--fifo] [--button /dev/input/event3:103 | none] [--folder /data/local/tmp/fpvar] [--trace FILE] [--alone-min 10]
+ *   far-layer --put-back [--folder ...]      after both processes were killed: gives DJI's AR service back as the note in the folder says
+ *   only on a PC: [--dump FOLDER] [--every 10] [--props FOLDER] [--break NUMBER]
+ *
+ * --ahead-fields: the picture that is drawn from a field is seen over the one so many fields later. With --backdrop 0: there field and gates are one picture. The laptop can change it while it runs: 0, 1 or 2 (far.h, FAR_FIELDS_AHEAD).
+ * --send: the picture the laptop gets; 640x240 is the whole field, with 288 lines when it has so many. --points, --gates: at most, see far.h.
+ * --target-ms: the work a field may take; more, and the glow goes, then gates. --glow: so many of the gates may glow where there is room, 0 over live video
+ * unless this says something else. --line-px: the radius of a line without glow.
+ * --fifo: the drawing is real-time, with the least priority there is; with --tap always, whether it is said or not. The watcher is real-time in any case.
+ * --back: how often the gates may come back after the watcher has ended the drawing, 3 at most; 0: the program ends then. It waits for the laptop without the plane.
+ * Every word, the lens, the source, the port, the goggles and the button are looked at before anything of the goggles is touched. Exit 2: a wrong
+ * word or file, 72: the watcher was held, and the drawing has ended itself, 1: DJI's AR service, 3: the display or goggles that are not known, 4: the display takes nothing any more, 5: the receiver has no tap or
+ * one of a version that is not known, 6: a layer runs already, or --tap without the pilot's button or without real-time, 70: the drawing was ended, 71: it cannot be ended, or plane 6 is not off after its end: goggles off and on.
+ * It ends by the file "stop" in its folder, by SIGTERM, at the end of the flight, or when no laptop said anything for --alone-min minutes.
+ * The pilot's button: a press takes the gates away until it is held for a second; nothing that comes over the line changes that. The device and the
+ * code are those of tinkerglass' contract/device.json for firmware 01.00.1600 (DOWN of the joystick); not yet tried on the goggles.
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+#define _GNU_SOURCE
+#include <errno.h>
+#include <math.h>
+#include <sched.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <unistd.h>
+
+#include "far.h"
+#include "tap.h"
+#include "tgc.h"
+
+#ifdef FAR_TEST
+unsigned far_break;
+#endif
+
+enum { WAIT_MS = 20, AT_ONCE_MS = 3, TRACE_MAX = 36000 };
+static const char ABOUT[] = "Shramko FPV AR, layer. AGPL-3.0-or-later. Drawing and display: WhoopGates (Quintin-Online), based on tinkerglass (Zuim) and toolya - https://toolya.dev (grom-labs)";
+
+typedef struct {
+    const char *lens, *flight, *tap, *folder, *trace, *dump, *button;
+    int port, backdrop, rounds, fifo, every, hang_ms, points, gates, glow, back, send_w, send_h;
+    double ahead, speed, alone_min, target, line;
+} options;
+
+/* What each field took, ms of the processor's time, and what came of it: kept in memory, written at the end. */
+typedef struct { uint32_t field; float shrink, send, follow, draw, show, work, late, level, rest, shake; int16_t gates, sight, agree, all; uint32_t answered; int lit; } row;
+
+typedef struct { options o; wg_lens lens; far_source *source; far_layer *layer; far_link *link; int64_t heard; } running;
+
+static void heard(void *user, const far_message *m) {
+    running *r = user;
+    far_layer *l = r->layer;
+    if (m->kind == FAR_ANSWER) far_layer_answer(l, &m->answer, r->heard);
+    else if (m->kind == FAR_COURSE) {
+        memcpy(l->obstacle, m->obstacle, sizeof l->obstacle);
+        l->obstacles = m->obstacles;
+        l->track = m->track;
+    } else if (m->kind == FAR_SWITCH) { l->on = m->on; far_guard_laptop(m->on); }
+    else if (m->kind == FAR_FIELDS_AHEAD && !r->o.backdrop) r->o.ahead = m->ahead;
+    /* no line in the log for each: who sends without a pause would fill the disk. The line of each second says it */
+}
+
+static int lens_load(const char *path, wg_lens *out) {
+    double w, h;
+    wg_lens l;
+    FILE *f = path ? fopen(path, "re") : NULL;
+    const int n = f ? fscanf(f, "%lf %lf %lf %lf %lf %lf %lf %lf", &w, &h, &l.fx, &l.fy, &l.cx, &l.cy, &l.k1, &l.k2) : 0;
+    if (f) fclose(f);
+    if (n != 8 || !isfinite(w + h + l.fx + l.fy + l.cx + l.cy + l.k1 + l.k2) || !(w >= 16 && h >= 16 && l.fx > 0 && l.fy > 0)) {
+        tgc_log('E', "far", "no lens in %s: one line, width height fx fy cx cy k1 k2", path ? path : "(--lens)");
+        return -1;
+    }
+    /* the picture is stretched over the panel's 4:3 as the receiver does it */
+    *out = (wg_lens){ l.fx * FAR_PW / w, l.fy * FAR_PH / h, l.cx * FAR_PW / w, l.cy * FAR_PH / h, l.k1, l.k2 };
+    if (wg_lens_widest(out) > 0.3) return 0;
+    tgc_log('E', "far", "that lens folds the picture back");
+    return -1;
+}
+
+/* The drawing has the least real-time priority: before ordinary programs, behind every other real-time one, the analog video's too, which has 4 to 10 (WhoopGates,
+ * src/fly/run/first.c). The watcher stands above those: it works for some microseconds every 10 ms and has to come whatever they do. Should it be gone too, the kernel ends a
+ * drawing that never rests after most_ms, and a watcher that never does after 100. */
+enum { LEAST = 0, ABOVE_VIDEO = 10, WATCHER_MOST_MS = 100 };
+static void come_first(int above, int most_ms) {
+    const struct sched_param p = { .sched_priority = sched_get_priority_min(SCHED_FIFO) + above };
+    const struct rlimit most = { (rlim_t)most_ms * 1000, (rlim_t)most_ms * 1000 };
+    if (setrlimit(RLIMIT_RTTIME, &most) || sched_setscheduler(0, SCHED_FIFO, &p)) tgc_log('W', "far", "not real-time: %s", strerror(errno));
+}
+static void watch_first(void) { come_first(ABOVE_VIDEO, WATCHER_MOST_MS); }
+
+/* 1: this program may be real-time. Tried and taken back at once */
+static int may_come_first(void) {
+    const struct sched_param p = { .sched_priority = sched_get_priority_min(SCHED_FIFO) }, usual = { 0 };
+    return sched_setscheduler(0, SCHED_FIFO, &p) == 0 && sched_setscheduler(0, SCHED_OTHER, &usual) == 0;
+}
+
+/* Takes the plane, shows nothing, gives it back: for a plane that the kernel has kept after the drawing ended (guard.c, clean). 0: it could */
+static int wipe(void) {
+    const far_sheet *c = far_sheet_new();
+    far_show *s = c && far_guard_may_open() ? far_show_open(NULL, 0, 0) : NULL;
+    if (!s) return 1;
+    int bad = 1;
+    for (int i = 0; i < 3 && bad; i++) bad = s->show(s, c, FAR_NO_FIELD) != 0;
+    s->close(s);
+    return bad;
+}
+
+static void write_trace(const char *path, const row *t, int n) {
+    FILE *f = path ? fopen(path, "we") : NULL;
+    if (!f) return;
+    fputs("field,shrink,send,follow,draw,show,work,late,level,rest,shake,gates,sight,agree,all,answered,lit\n", f);
+    for (int i = 0; i < n; i++)
+        fprintf(f, "%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f,%.2f,%d,%d,%d,%d,%u,%d\n", t[i].field, (double)t[i].shrink, (double)t[i].send, (double)t[i].follow, (double)t[i].draw,
+                (double)t[i].show, (double)t[i].work, (double)t[i].late, (double)t[i].level, (double)t[i].rest, (double)t[i].shake, t[i].gates, t[i].sight, t[i].agree, t[i].all, t[i].answered, t[i].lit);
+    fclose(f);
+}
+
+static int lit(const far_sheet *c) {
+#ifdef FAR_TEST
+    int n = 0;
+    for (uint32_t i = 0; i < c->used; i++) n += c->px[i] != 0;
+    return n;
+#else
+    (void)c;
+    return 0;
+#endif
+}
+
+/* When the bytes came that are read now: after the last look, and the kernel knows it better. An answer that lay there while a slow push held the drawing
+ * up is as old as it is. */
+static int64_t came(const far_link *k, int64_t looked, int64_t now) {
+    const double quiet = far_link_quiet(k);
+    const int64_t at = quiet < 0 ? looked : now - (int64_t)(quiet * 1e6);
+    return at > looked ? at : looked;
+}
+
+/* Before the first field and before the watcher counts beats: the first gate's memory, and what the display does with its first picture. It is empty, so nobody sees it. */
+static void warm(far_layer *l, far_sheet *c, far_show *shown) {
+    far_layer_warm(l, c);
+    for (int i = 0; i < 3; i++) {
+        const double from = far_work_ms(), begun = far_now_ms();
+        if (shown->show(shown, c, FAR_NO_FIELD) != 0) return;
+        l->empty_ms = far_work_ms() - from;
+        far_layer_round(l, far_now_ms() - begun);       /* a display that is slow from the start gets no gate at all */
+    }
+}
+
+static void send_picture(const running *r, const far_field *f, const uint8_t *small) {
+    static uint8_t larger[320 * 240];
+    if (r->o.send_w == FAR_SW) far_link_field(r->link, f, small, FAR_SW, FAR_SH);
+    else if (r->o.send_w == FAR_FIELD_W) far_link_field(r->link, f, f->grey, FAR_FIELD_W, f->lines);
+    else { far_scale(f->grey, f->lines, r->o.send_w, r->o.send_h, larger); far_link_field(r->link, f, larger, r->o.send_w, r->o.send_h); }
+}
+
+/* What came from the laptop since that time. When it looked now */
+static int64_t take(running *r, int64_t looked) {
+    const int64_t look = far_now_ns();
+    const unsigned skipped = far_link_count(r->link)->skipped;
+    r->heard = came(r->link, looked, look);
+    far_link_take(r->link, heard, r);
+    if (far_link_count(r->link)->skipped != skipped && r->layer->heard_ns > looked) r->layer->heard_ns = looked;       /* the last bytes may have been those of a message nobody knows here: they say nothing about when the answer came */
+    return look;
+}
+
+static int alone(const running *r, double begun) {
+    if (far_now_ms() - fmax((double)far_link_heard(r->link), begun) <= r->o.alone_min * 60e3) return 0;
+    tgc_log('I', "far", "no laptop for %.0f minutes: the end", r->o.alone_min);
+    return 1;
+}
+
+/* The watcher has ended the drawing before this one: fields go to the laptop and answers come, but the plane is not touched, so nothing can be on the panel.
+ * 1: the laptop has answered for FAR_BACK_MS without a gap, now the plane may be opened; 0: to the end */
+static int comes_back(running *r, uint8_t *small) {
+    const double begun = far_now_ms();
+    const far_layer *l = r->layer;
+    int64_t looked = far_now_ns(), since = 0, last = 0;
+    far_field f;
+    tgc_log('I', "far", "no plane, no gates until the laptop has answered for %d ms without a gap", FAR_BACK_MS);
+    while (!far_guard_stop()) {
+        far_guard_beat();
+        const int got = r->source->next(r->source, WAIT_MS, &f);
+        if (got < 0) return 0;
+        if (got) { far_layer_field(r->layer, &f, small); send_picture(r, &f, small); }
+        looked = take(r, looked);
+        if (got) far_layer_follow(r->layer);            /* no plane, but a laptop that does not fit the picture is found out here already: its answers do not count */
+        far_link_go_on(r->link);
+        const int64_t now = far_now_ns();
+        if (l->heard_ns != last) {                      /* an answer that was taken: not too old, and its points fit its pose */
+            if (!last || (double)(l->heard_ns - last) / 1e6 > FAR_BACK_GAP_MS) {
+                if (last) tgc_log('W', "far", "%.0f ms without an answer that counts: the wait begins anew (so far refused: %u by themselves, %u against the picture, %u too old)", (double)(l->heard_ns - last) / 1e6, l->count.wrong, l->count.odd, l->count.old);
+                since = l->heard_ns;
+            }
+            last = l->heard_ns;
+        }
+        if (last && (double)(now - last) / 1e6 <= FAR_BACK_GAP_MS && (double)(now - since) / 1e6 >= FAR_BACK_MS) return 1;
+        if (alone(r, begun)) return 0;
+    }
+    return 0;
+}
+
+static int work(void *user) {
+    running *r = user;
+    const options *o = &r->o;
+    static far_layer layer;
+    static uint8_t small[FAR_SW * FAR_SH];
+    far_source *source = r->source;
+    far_layer_begin(&layer, &r->lens);
+    layer.on = !far_guard_laptop_off();                 /* its "off" holds for a new drawing too, until it says "on" */
+    layer.points = o->points;
+    layer.most = o->gates;
+    layer.target_ms = o->target;
+    layer.table = o->backdrop;
+    layer.glows = o->glow;
+    far_line_px = o->line;
+    r->layer = &layer;
+    row *trace = o->trace ? calloc(TRACE_MAX, sizeof *trace) : NULL;
+    far_sheet *const gates = far_sheet_new(), *const over = o->backdrop ? far_sheet_new() : gates;
+    if (far_guard_again()) {
+        if (!comes_back(r, small)) return 0;
+        if (!far_guard_may_open()) return 1;
+        far_guard_opens(1);
+    }
+    far_show *shown = gates && over ? far_show_open(o->dump, o->every, o->backdrop) : NULL;
+    if (!shown) return 3;
+    if (!o->backdrop) warm(&layer, gates, shown);
+    if (!far_link_rehearse(o->send_w * o->send_h)) tgc_log('W', "far", "the way to the laptop could not be gone through beforehand");
+    far_guard_hold();
+    if (o->fifo) come_first(LEAST, o->hang_ms);             /* before the first step of the first field, not only for the drawing: each step waits for a core otherwise */
+    if (far_guard_again()) far_guard_opens(0);
+    tgc_log('I', "far", "ready on 127.0.0.1:%d%s", o->port, far_guard_again() ? ", the gates come back" : "");
+    int rows = 0, on_panel = 0, result = 0, fields = 0, refused_empty = 0, trusted = 1;
+    double said = far_now_ms(), sum = 0, longest = 0, refused = 0, ended = said, apart = 0;        /* apart: longest by the clock from the end of one round to that of the next: a wait is no work and shows only here */
+    uint32_t before = 0, lost = 0;                          /* fields that no round had */
+    const double begun = said;
+    int64_t looked = far_now_ns();
+    far_field f = { 0 };
+    while (!far_guard_stop()) {
+        far_guard_beat();
+        /* with gates on the panel it does not wait past the moment when they have to be gone */
+        const double rest = on_panel && !o->backdrop ? FAR_QUIET_MS + FAR_FADE_MS - (double)(far_now_ns() - far_layer_proof(&layer)) / 1e6 : WAIT_MS;
+        const int got = source->next(source, rest >= WAIT_MS ? WAIT_MS : rest > 1 ? (int)rest : 1, &f);
+        if (got < 0) break;
+        const double from = far_work_ms();
+        double at = from, now = far_now_ms();
+        const double round = now;
+        row t = { .field = f.number, .late = (float)(now - (double)f.ns / 1e6) };
+        if (got) {
+            far_guard_step(1);
+            far_layer_field(&layer, &f, small);
+            t.shrink = (float)(far_work_ms() - at); at = far_work_ms();
+            far_guard_step(2);
+            send_picture(r, &f, small);
+        }
+        far_guard_step(3);
+        looked = take(r, looked);
+        t.send = (float)(far_work_ms() - at); at = far_work_ms();
+        far_guard_step(4);
+        if (got) far_layer_follow(&layer);
+        t.follow = (float)(far_work_ms() - at); at = far_work_ms();
+        far_guard_step(5);
+        layer.pilot_off = far_guard_dark() || far_guard_unheard();
+        if (layer.trust != trusted) {                   /* once a second at most: FAR_SURE_MS */
+            trusted = layer.trust;
+            tgc_log(trusted ? 'I' : 'E', "far", trusted ? "the laptop's answers fit the picture again" : "THE LAPTOP'S ANSWERS DO NOT FIT THE PICTURE, or cannot be held against it: no gates until they have fitted for a second");
+        }
+        const int n = far_layer_draw(&layer, gates, far_now_ns(), o->ahead);
+        t.draw = (float)(far_work_ms() - at); at = far_work_ms();
+        if (o->backdrop && got) far_backdrop(gates, &f, over);
+        /* the watcher knows until when the picture that is there, and the one that comes now, may stand */
+        if ((n || on_panel) && !o->backdrop && !FAR_BROKEN(FAR_B_QUIET)) far_guard_gates(far_layer_proof(&layer) / 1000000 + FAR_LATE_MS + o->hang_ms - FAR_HANG_MS);
+        if (o->backdrop ? got : n || on_panel || (layer.slow && got)) {         /* what was there has to go too; and while rounds are too long for gates, empty ones tell when they are not any more */
+            far_guard_step(6);
+            int took = shown->show(shown, over, f.number);
+            if (took > 0 && !n) { tgc_sleep_ms(AT_ONCE_MS); took = shown->show(shown, over, f.number); }        /* the picture that takes gates away does not wait for the next field */
+            const double at_ms = far_now_ms();
+            if (!took) { refused = 0; refused_empty = 0; }
+            else if (!refused) refused = at_ms;
+            refused_empty += took && !n;
+            if (took < 0 || (took && (at_ms - refused >= FAR_REFUSED_MS || refused_empty >= FAR_REFUSED_EMPTY))) {
+                tgc_log('E', "far", "the display takes nothing any more: the plane is given back");
+                result = 4;
+                break;
+            }
+            on_panel = took ? 1 : n;                    /* refused: the picture from before still stands there, so the next round tries again */
+            if (!on_panel) far_guard_gates(0);
+            far_layer_round(&layer, far_now_ms() - round);
+        }
+        far_guard_step(7);
+        far_link_go_on(r->link);                        /* a large picture goes in parts: the rest does not wait for the next field */
+        t.show = (float)(far_work_ms() - at);
+        t.work = (float)(far_work_ms() - from);
+        if (alone(r, begun)) break;
+        if (!got) continue;
+        const double light = (double)t.draw + (o->backdrop ? 0 : (double)t.show);
+        far_layer_took(&layer, (double)t.work - light - (o->backdrop ? (double)t.show : 0), light);
+        fields++;
+        const double over_now = far_now_ms();
+        apart = fmax(apart, over_now - ended);
+        ended = over_now;
+        if (before && f.number > before + 1) lost += f.number - before - 1;
+        before = f.number;
+        sum += (double)t.work;
+        longest = fmax(longest, (double)t.work);
+        if (trace && rows < TRACE_MAX) {
+            t.level = (float)layer.level; t.rest = (float)layer.fit.rest; t.shake = (float)layer.fit.shake;
+            t.gates = (int16_t)n; t.sight = (int16_t)layer.in_sight; t.agree = (int16_t)layer.fit.n; t.all = (int16_t)layer.fit.all;
+            t.answered = layer.count.answers;
+            t.lit = lit(gates);
+            trace[rows++] = t;
+        }
+        if (now - said >= 1000) {
+            far_guard_step(8);
+            char text[460];
+            const far_link_counts *c = far_link_count(r->link);
+            snprintf(text, sizeof text, "%d fields, %.2f ms each, longest %.2f; %g fields ahead; gates %d of %d, at most %d, %d glow; answers %u, old %u, wrong %u, unreadable %u; bad fits %u; left out %u, skipped %u; %d obstacles, switch %s%s; against the picture %u, held against it %u%s; by the clock %.1f ms from round to round at most, %u fields lost",
+                     fields, sum / fields, longest, o->ahead, n, layer.in_sight, layer.many, layer.glow, layer.count.answers, layer.count.old, layer.count.wrong, c->wrong + c->garbage, layer.count.bad, c->left_out, c->skipped, layer.obstacles, layer.on ? "on" : "off", far_guard_dark() ? ", OFF BY THE PILOT" : far_guard_unheard() ? ", OFF: THE PILOT'S BUTTON CANNOT REACH US" : "", layer.count.odd, layer.count.held, layer.trust ? "" : ", NOT BELIEVED", apart, lost);
+            tgc_log('I', "far", "%s", text);
+            far_link_status(r->link, f.number, text);
+            said = now; fields = 0; sum = longest = apart = 0; lost = 0;
+        }
+    }
+    far_guard_beat();
+#ifdef FAR_TEST
+    far_guard_done();                                   /* on a PC closing it writes the pictures */
+#endif
+    shown->close(shown);
+    far_guard_done();
+    far_guard_gates(0);
+    far_link_close(r->link);
+    source->close(source);
+    write_trace(o->trace, trace, rows);
+    tgc_log('I', "far", "the end: %u fields, %u answers used, %u bad fits", layer.count.fields, layer.count.answers, layer.count.bad);
+    return result;
+}
+
+/* All that can fail without touching anything. 0, or what main returns */
+static int prepare(running *r) {
+    const options *o = &r->o;
+    int why = 0;
+    if (lens_load(o->lens, &r->lens) < 0) return 2;
+    if (o->tap) r->source = far_tap_open(o->tap, &why);
+    else if (o->flight) r->source = far_flight_open(o->flight, o->speed, o->rounds);
+    else tgc_log('E', "far", "where do the fields come from: --tap or --flight FOLDER");
+    if (!r->source) return o->tap ? 5 : 2;
+    if (far_show_may(o->backdrop) < 0) return 3;
+    return (r->link = far_link_open(o->port, o->send_w == FAR_FIELD_W ? FAR_FIELD_W * FAR_FIELD_H : o->send_w * o->send_h)) ? 0 : 2;
+}
+
+/* A word that is not known is no detail to pass over: --bakdrop would start another program than the one that was asked for. 0: all are known */
+static int words(int argc, char **argv) {
+    static const struct { const char *name; int takes; } WORD[] = {     /* takes: 1 a text, 2 a number */
+        { "--lens", 1 }, { "--tap", 0 }, { "--flight", 1 }, { "--backdrop", 0 }, { "--hang-ms", 2 }, { "--speed", 2 }, { "--rounds", 2 }, { "--port", 2 }, { "--ahead-fields", 2 }, { "--points", 2 }, { "--gates", 2 }, { "--target-ms", 2 }, { "--glow", 2 }, { "--line-px", 2 }, { "--back", 2 }, { "--send", 1 }, { "--fifo", 0 },
+        { "--button", 1 }, { "--folder", 1 }, { "--trace", 1 }, { "--alone-min", 2 }, { "--put-back", 0 }, { "--version", 0 },
+#ifdef FAR_TEST
+        { "--dump", 1 }, { "--every", 2 }, { "--props", 1 }, { "--break", 2 },
+#endif
+    };
+    for (int i = 1; i < argc; i++) {
+        size_t k = 0;
+        while (k < sizeof WORD / sizeof *WORD && strcmp(argv[i], WORD[k].name)) k++;
+        if (k == sizeof WORD / sizeof *WORD) { fprintf(stderr, "not a word of this program: %s\n", argv[i]); return -1; }
+        if (!WORD[k].takes) continue;
+        char *end = NULL;
+        if (++i >= argc || !strncmp(argv[i], "--", 2) || (WORD[k].takes == 2 && (strtod(argv[i], &end), end == argv[i] || *end))) { fprintf(stderr, "%s needs a %s\n", WORD[k].name, WORD[k].takes == 2 ? "number" : "value"); return -1; }
+    }
+    return 0;
+}
+
+static const char *value(int argc, char **argv, const char *name) {
+    for (int i = 1; i + 1 < argc; i++) if (!strcmp(argv[i], name)) return argv[i + 1];
+    return NULL;
+}
+static int flag(int argc, char **argv, const char *name) {
+    for (int i = 1; i < argc; i++) if (!strcmp(argv[i], name)) return 1;
+    return 0;
+}
+static double number(int argc, char **argv, const char *name, double usual) { const char *v = value(argc, argv, name); return v ? atof(v) : usual; }
+
+/* The picture the laptop gets. 1: a size there is */
+static int send_size(const char *v, options *o) {
+    static const int SIZE[][2] = { { FAR_SW, FAR_SH }, { 320, 240 }, { FAR_FIELD_W, 240 } };
+    char is[16];
+    for (int i = 0; i < 3; i++) {
+        snprintf(is, sizeof is, "%dx%d", SIZE[i][0], SIZE[i][1]);
+        if ((v || i) && (!v || strcmp(v, is))) continue;
+        o->send_w = SIZE[i][0];
+        o->send_h = SIZE[i][1];
+        return 1;
+    }
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    static running r;
+    const struct rlimit none = { 0, 0 };
+    setrlimit(RLIMIT_CORE, &none);
+    if (words(argc, argv) < 0) return 2;
+    r.o = (options){ .lens = value(argc, argv, "--lens"), .flight = value(argc, argv, "--flight"), .tap = flag(argc, argv, "--tap") ? FAR_TAP_NAME : NULL, .folder = value(argc, argv, "--folder"), .trace = value(argc, argv, "--trace"),
+                     .port = (int)number(argc, argv, "--port", 42431), .backdrop = flag(argc, argv, "--backdrop"), .rounds = (int)number(argc, argv, "--rounds", 1), .fifo = flag(argc, argv, "--fifo"),
+                     .ahead = number(argc, argv, "--ahead-fields", flag(argc, argv, "--backdrop") ? 0 : FAR_AHEAD), .points = (int)number(argc, argv, "--points", FAR_POINTS), .gates = (int)number(argc, argv, "--gates", FAR_GATES), .speed = number(argc, argv, "--speed", 1), .alone_min = number(argc, argv, "--alone-min", 10), .target = number(argc, argv, "--target-ms", FAR_TARGET_MS),
+                     .hang_ms = (int)number(argc, argv, "--hang-ms", FAR_HANG_MS), .glow = (int)number(argc, argv, "--glow", flag(argc, argv, "--tap") ? 0 : FAR_GLOW), .line = number(argc, argv, "--line-px", FAR_LINE_PX), .back = (int)number(argc, argv, "--back", FAR_BACK_MOST), .button = value(argc, argv, "--button") };
+    if (!r.o.folder) r.o.folder = "/data/local/tmp/fpvar";
+    if (!r.o.button) r.o.button = "/dev/input/event3:103";
+    puts(ABOUT);
+    if (flag(argc, argv, "--version")) return 0;
+    if (r.o.tap && r.o.backdrop) { fputs("--backdrop would cover the live video: only with --flight\n", stderr); return 2; }
+    if (r.o.hang_ms < FAR_HANG_MS || r.o.hang_ms > FAR_HANG_MOST_MS || (r.o.tap && r.o.hang_ms != FAR_HANG_MS)) { fprintf(stderr, "--hang-ms %d..%d, only with --flight\n", FAR_HANG_MS, FAR_HANG_MOST_MS); return 2; }
+    if (r.o.port < 1024 || r.o.port > 65535 || !(r.o.ahead >= 0 && r.o.ahead <= FAR_AHEAD_MOST) || !(r.o.alone_min > 0 && r.o.alone_min <= 60)) { fputs("--port 1024..65535, --ahead-fields 0..4, --alone-min up to 60\n", stderr); return 2; }
+    if (r.o.points < FAR_LEAST || r.o.points > FAR_ANCHORS || r.o.gates < 1 || r.o.gates > FAR_OBSTACLES) { fprintf(stderr, "--points %d..%d, --gates 1..%d\n", FAR_LEAST, FAR_ANCHORS, FAR_OBSTACLES); return 2; }
+    if (r.o.glow < 0 || r.o.glow > FAR_OBSTACLES || !(r.o.line >= 1 && r.o.line <= 4) || r.o.back < 0 || r.o.back > FAR_BACK_MOST) { fprintf(stderr, "--glow 0..%d, --line-px 1..4, --back 0..%d\n", FAR_OBSTACLES, FAR_BACK_MOST); return 2; }
+    if (!(r.o.target >= 4 && r.o.target <= 14)) { fputs("--target-ms 4..14\n", stderr); return 2; }
+    if (!send_size(value(argc, argv, "--send"), &r.o)) { fputs("--send 180x120, 320x240 or 640x240\n", stderr); return 2; }
+#ifdef FAR_TEST
+    r.o.dump = value(argc, argv, "--dump");
+    r.o.every = (int)number(argc, argv, "--every", 10);
+    far_props_folder = value(argc, argv, "--props");
+    far_break = (unsigned)number(argc, argv, "--break", 0);
+#endif
+    if (flag(argc, argv, "--put-back")) return far_guard_put_back(r.o.folder);
+    r.o.fifo |= r.o.tap != NULL;                        /* beside the live video no choice: without it a busy moment uses up what is left of the 150 ms */
+    if (r.o.tap && !may_come_first()) { tgc_log('E', "far", "not real-time, %s: with --tap not started", strerror(errno)); return 6; }
+    const int wrong = prepare(&r);
+    if (wrong) return wrong;
+    const int none_asked = !strcmp(r.o.button, "none");
+    return far_guard(work, &r, &(far_watch){ .folder = r.o.folder, .button = none_asked ? NULL : r.o.button, .button_must = r.o.tap && !none_asked, .hang_ms = r.o.hang_ms, .back = r.o.back, .first = watch_first, .wipe = wipe });
+}

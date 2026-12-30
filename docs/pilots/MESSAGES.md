@@ -5,7 +5,7 @@ package you ran:
 
 | You ran | Goggles firmware | Section |
 |---|---|---|
-| `analog_menu.ps1`, `analog_cli.py` or `analog_menu.sh` (the menu package: `try`, `install`, `pause`, `resume`, `remove`, ...) | 01.00.1600 | [The menu package (v0.5.4)](#the-menu-package-v054-firmware-01001600) |
+| `analog_menu.ps1`, `analog_cli.py` or `analog_menu.sh` (the menu package: `try`, `install`, `pause`, `resume`, `remove`, ...) | 01.00.1600 | [The menu package (v0.6.0)](#the-menu-package-v060-firmware-01001600) |
 | `START-HERE-WINDOWS.cmd` (the one-click package) | 01.00.1400 | [The one-click package (v0.4.2)](#the-one-click-package-v042-firmware-01001400) |
 | `analog_start.sh` / `analog_stop.sh` | 01.00.1400 | [The start script (v0.3.1)](#the-start-script-v031-analog_startsh) |
 
@@ -15,11 +15,13 @@ is in brackets.
 
 ---
 
-## The menu package (v0.5.4, firmware 01.00.1600)
+## The menu package (v0.6.0, firmware 01.00.1600)
 
-These are the lines of [release/v0.5.4](../../release/v0.5.4/README.md), the version the README recommends for
-01.00.1600 (Shramko Goggles Link 1.7.1 or newer runs the same version from its Analog panel). v0.5.2 and v0.5.3 print
-the same lines, with their own version number. There are three ways to run it, and they print a little differently:
+These are the lines of [release/v0.6.0](../../release/v0.6.0/README.md), the version the
+[signed list](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/channel/analog-channel.json) recommends for
+01.00.1600 (Shramko Goggles Link 1.7.1 or newer runs the same version from its Analog panel). v0.5.2 to v0.5.4 print
+the same lines on Goggles 3, with their own version number and one small difference, named below. There are three ways
+to run it, and they print a little differently:
 
 - **`analog_menu.ps1`** (Windows): it gets adb and Python once, then runs `analog_cli.py`. You see its own few lines
   and then everything `analog_cli.py` prints.
@@ -56,7 +58,7 @@ names.
 
 - `Downloading once: <what> from <address>` (`analog_menu.ps1`): the first time on this PC it downloads adb (from
   Google) or Python (from python.org) and checks it against the SHA-256 in `tools.json`. Wait; later runs skip this.
-- `Shramko Analog FPV Link v0.5.4-alpha: <command> (run folder <folder>)` (`analog_cli.py`, `analog_menu.sh`): the
+- `Shramko Analog FPV Link v0.6.0-alpha: <command> (run folder <folder>)` (`analog_cli.py`, `analog_menu.sh`): the
   run has started; its log goes to `<folder>`.
 - `Shramko Goggles Link: turning on service mode until the goggles are switched off (up to 10 min)`
   (`analog_cli.py`), or `Shramko Goggles Link: turning on service mode, until the goggles are switched off (up to 10
@@ -234,11 +236,13 @@ Notes `remove` may print before it finishes (`analog_menu.py`). They are not err
   when a program started it with `--no-service-mode`; that program turns service mode on itself.
 - `adb does not see the goggles: switch them on, connect the USB cable and try again` (`analog_menu.py`): the goggles
   dropped off USB. **Do:** what it says.
-- `REFUSED: more than one adb device: leave only the DJI Goggles 3 connected` (`analog_cli.py`, `analog_menu.sh`).
-  **Do:** unplug phones and other Android devices.
+- `REFUSED: more than one adb device: leave only the DJI goggles connected` (`analog_cli.py`), or `... leave only the DJI
+  Goggles 3 connected` (`analog_menu.sh`, and `analog_cli.py` up to v0.5.4). **Do:** unplug phones and other Android
+  devices.
 - `REFUSED: the adb device is not a DJI Goggles 3 (e3t_zv902)` (`analog_cli.py`, `analog_menu.sh`), or `these are not
   DJI Goggles 3 (model <model>); the analog menu is offered for Goggles 3 only; nothing was changed`
-  (`analog_menu.py`): the package works on Goggles 3 only.
+  (`analog_menu.py`): these are other goggles, or not goggles at all. `analog_cli.py` also takes DJI Goggles N3 and DJI
+  Goggles 2, see [below](#dji-goggles-n3-and-dji-goggles-2-experimental).
 - `REFUSED: the adb device has a serial number this program does not pass on: <serial>` (`analog_cli.py`): the one
   device adb sees has an unusual serial number, so it is not taken for the goggles. Nothing was changed. **Do:**
   unplug everything but the DJI Goggles 3 and start again; if it repeats, report it.
@@ -270,8 +274,8 @@ come after SELinux was already set to permissive; that stays until the goggles a
   - `this package's tinkerglass is on these goggles, but without our backup of the start files`
 
   **Do:** `remove`, then `install`. `remove` also deletes that tinkerglass' own settings. Coming from v0.5.3 or older,
-  v0.5.4 sees the earlier tinkerglass this way (its bundle has one file changed): `remove` (or `end`) first, then
-  `install` (or `try`).
+  v0.6.0 sees the earlier tinkerglass this way (its bundle has one file changed): `remove` (or `end`) first, then
+  `install` (or `try`). A Permanent install made by v0.5.4 is the same tinkerglass and can stay.
 - `tinkerglass is already on these goggles (<state>): End or Remove it first; nothing was changed` (`install`):
   **Do:** `end` a Temporary, `remove` a Permanent, then `install`.
 - `an earlier tinkerglass left <what> on these goggles: Remove clears it; nothing was changed` (`install`; it may
@@ -365,6 +369,24 @@ goggles once more.
 - `analog_menu.py refused its arguments (<n>)`, `analog_menu.py ended with exit code <n>`, `status after the failure
   failed too: <reason>`, `status after <command> failed: <reason>` (`analog_cli.py`): the program could not finish its
   own checks. **Do:** run `status`; report it with the run folder.
+
+#### DJI Goggles N3 and DJI Goggles 2 (experimental)
+
+Since v0.6.0 `analog_cli.py` reads the model from the goggles and hands the command to a separate part for N3 or Goggles
+2. The project has not run these parts on such goggles. Their own messages are not listed on this page; the lines around
+them (`analog_cli.py`) are:
+
+- `<goggles>: handing <command> to models/<n3 or g2>`: the right part was found and starts. The lines after it that begin
+  with `[n3]` or `[g2]` come from that part.
+- `REFUSED: analog for <goggles> is not in this package; nothing was changed`: the package has no part for these goggles.
+  **Do:** download the release again; if it repeats, report it.
+- `<goggles>: <command> did not answer in 900 s; switch the goggles off and on to be sure they are back to stock`. **Do:**
+  what it says.
+- `<goggles>: models/<n3 or g2> gave no answer (exit <n>)`: that part stopped without saying why. **Do:** report it with
+  the run folder.
+
+Reports go to [issue #73](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/73) for N3 and
+[issue #75](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75) for Goggles 2.
 
 ---
 
@@ -461,7 +483,7 @@ the first window.
   firmware update.`
 - `The goggles have a firmware this package does not work with. Only DJI Goggles 3 with firmware 01.00.1400 is
   supported.` and `Please do not update the goggles to try this.` On 01.00.1600 use
-  [the menu package](#the-menu-package-v054-firmware-01001600).
+  [the menu package](#the-menu-package-v060-firmware-01001600).
 - `The device on USB is not a DJI Goggles 3. This package works with Goggles 3 only. Nothing was changed.`
 - `More than one device answers on USB (a phone?). Unplug everything except the goggles and start again.`
 - `The goggles did not show up after Shramko Goggles Link ran. Switch the goggles off and on, wait for the DJI

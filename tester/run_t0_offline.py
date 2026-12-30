@@ -34,6 +34,23 @@ CASES = [
 ]
 # Combined case: s8_1 + s8_6 in one run must fill a whole field.
 COMBINED_EXPECT = "field rows filled 240/240"
+# The first `zig cc` build also builds the compiler's own libraries: minutes, 10 on a busy PC.
+BUILD_TIMEOUT_S = 1800
+
+USAGE = "Usage: python tester/run_t0_offline.py [--help]"
+HELP = USAGE + """
+
+Checks the recorded I/Q inputs in demod/data against SHA256SUMS.txt,
+decodes them and reports PASS or FAIL.
+
+Options:
+  -h, --help   show this help message and exit
+"""
+
+
+def one_line(text):
+    """Show line breaks as escapes, so a message stays on one line."""
+    return "".join(repr(c)[1:-1] if c.splitlines() != [c] else c for c in text)
 
 
 def sha256_of(path):
@@ -44,12 +61,25 @@ def sha256_of(path):
     return h.hexdigest()
 
 
-def check_sumfile():
-    """Verify the .iq files against demod/data/SHA256SUMS.txt. Returns True/False."""
-    sums_path = os.path.join(DATA, "SHA256SUMS.txt")
+def check_sumfile(data_dir=None):
+    """Verify the recordings against SHA256SUMS.txt in data_dir.
+
+    A missing or empty SHA256SUMS.txt, or a recording from CASES that has no
+    well-formed entry (a hash and a filename) in it, is a failure that names
+    the file. Every well-formed entry is checked (a wrong hash is not masked by
+    a later correct one); lines with fewer than two fields are skipped.
+    Filenames are compared on their base name, so `./s8_1.iq` matches
+    `s8_1.iq`. Returns True only when every CASES recording has a well-formed
+    entry and every well-formed entry matches.
+    """
+    if data_dir is None:
+        data_dir = DATA
+    sums_path = os.path.join(data_dir, "SHA256SUMS.txt")
     if not os.path.exists(sums_path):
-        print("[sha256] SHA256SUMS.txt not found, skipping")
-        return True
+        print("[sha256] FAIL: SHA256SUMS.txt not found")
+        return False
+
+    listed = set()
     ok = True
     with open(sums_path, "r", encoding="utf-8") as f:
         for line in f:
@@ -60,16 +90,28 @@ def check_sumfile():
             parts = line.split()
             if len(parts) < 2:
                 continue
-            want, name = parts[0], parts[1].lstrip("*")
-            path = os.path.join(DATA, os.path.basename(name))
+            want = parts[0]
+            name = os.path.basename(parts[1].lstrip("*"))
+            listed.add(name)
+            path = os.path.join(data_dir, name)
             if not os.path.exists(path):
-                print(f"[sha256] MISSING {name}")
+                print(f"[sha256] FAIL: MISSING {name}")
                 ok = False
                 continue
             got = sha256_of(path)
             if got != want:
-                print(f"[sha256] MISMATCH {name}: want {want} got {got}")
+                print(f"[sha256] FAIL: MISMATCH {name}: want {want} got {got}")
                 ok = False
+
+    if not listed:
+        print("[sha256] FAIL: SHA256SUMS.txt is empty")
+        return False
+
+    for name, _layout, _env, _lines, _clicks in CASES:
+        if name not in listed:
+            print(f"[sha256] FAIL: {name} not listed in SHA256SUMS.txt")
+            ok = False
+
     if ok:
         print("[sha256] all recorded inputs match SHA256SUMS.txt")
     return ok
@@ -86,12 +128,13 @@ def find_compiler():
     probe = os.path.join(tempfile.gettempdir(), "t0_probe.c")
     with open(probe, "w") as f:
         f.write("int main(void){return 0;}\n")
+    print("[build] looking for a C compiler; the first time can take 10 minutes", flush=True)
     for cmd in candidates:
         if shutil.which(cmd[0]) is None and cmd[0] != sys.executable:
             continue
         try:
             r = subprocess.run(cmd + ["-o", probe + ".exe" if os.name == "nt" else probe, probe],
-                               capture_output=True, timeout=60)
+                               capture_output=True, timeout=BUILD_TIMEOUT_S)
             if r.returncode == 0:
                 print(f"[build] compiler: {' '.join(cmd)}")
                 return cmd
@@ -105,7 +148,7 @@ def build_decode_data(compiler, out_dir):
     cmd = compiler + ["-O2", "-I", CVBS, "-o", exe,
                       os.path.join(DATA, "decode_data.c"),
                       os.path.join(CVBS, "cvbs_snap.c")]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=BUILD_TIMEOUT_S)
     if r.returncode != 0:
         print("[build] FAILED:")
         print(r.stdout)
@@ -144,7 +187,17 @@ def parse_lines_and_clicks(stdout):
     return int(m.group(2)), int(m.group(1))
 
 
-def main():
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    unknown = [arg for arg in argv if arg not in ("-h", "--help")]
+    if unknown:
+        print(one_line(f"unknown option: {unknown[0]}"))
+        return 2
+    if argv:
+        print(HELP)
+        return 0
+
     print("T0 — offline decoder test on demod/data recordings")
     print("=" * 60)
 

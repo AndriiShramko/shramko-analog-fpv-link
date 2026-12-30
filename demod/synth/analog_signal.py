@@ -32,6 +32,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 import argparse
+import os
 import sys
 
 import numpy as np
@@ -298,6 +299,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--noise-db", type=float)
     ap.add_argument("-o", "--output", help="write raw interleaved int16 I/Q")
     a = ap.parse_args(argv)
+    if not (1 <= a.amplitude <= 32767):
+        ap.error(f"--amplitude must be from 1 to 32767 (got {a.amplitude})")
+    if not (0 < a.deviation < a.fs / 2):
+        ap.error(f"--deviation must be above 0 and below half of --fs (got {a.deviation:g} Hz)")
+    if a.output:
+        folder = os.path.dirname(os.path.abspath(a.output))
+        if not os.path.isdir(folder):
+            ap.error(f"output folder does not exist: {folder}")
     st = STANDARDS[a.standard]
     f = build_frame(st, a.fs, a.pattern, a.frame, not a.no_chroma)
     iq = frame_to_iq(f, a.fs, a.deviation, a.amplitude, a.invert)

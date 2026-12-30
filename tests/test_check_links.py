@@ -49,6 +49,32 @@ def test_good_links_and_external_count(tmp_path: Path):
     assert res.broken == []
 
 
+def test_pages_with_utf8_bom_are_accepted(tmp_path: Path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "README.md").write_bytes(
+        b"\xef\xbb\xbf"
+        + (
+            "# Home\n\n"
+            "See [Guide](docs/guide.md#getting-started).\n"
+            "See [Guide top](docs/guide.md#guide).\n"
+            "See [Same file](#home).\n"
+        ).encode("utf-8")
+    )
+    (tmp_path / "docs" / "guide.md").write_bytes(
+        b"\xef\xbb\xbf"
+        + (
+            "# Guide\n\n"
+            "## Getting Started\n\n"
+            "Back to [root](../README.md#home).\n"
+        ).encode("utf-8")
+    )
+
+    res = check_links.check_repo(tmp_path)
+    assert res.files_checked == 2
+    assert res.internal_links == 4
+    assert res.broken == []
+
+
 def test_dead_file_and_dead_blob_main(tmp_path: Path):
     _write_files(
         tmp_path,
@@ -85,6 +111,103 @@ def test_dead_section(tmp_path: Path):
     assert res.broken[0].source == "README.md"
     assert res.broken[0].line == 2
     assert res.broken[0].link == "sub.md#non-existent"
+
+
+def test_wrong_letter_case_is_reported(tmp_path: Path):
+    _write_files(
+        tmp_path,
+        {
+            "README.md": (
+                "# Home\n\n"
+                "Wrong file case: [Guide](docs/Guide.md).\n"
+                "Wrong folder case: [Guide](Docs/guide.md).\n"
+                "Wrong self case: [self](Readme.md#home).\n"
+                "Good: [Guide](docs/guide.md#getting-started).\n"
+            ),
+            "docs/guide.md": (
+                "# Guide\n\n"
+                "## Getting Started\n\n"
+                "Good with parent: [root](../README.md#home).\n"
+            ),
+        },
+    )
+
+    res = check_links.check_repo(tmp_path)
+    reasons = {item.link: item.reason for item in res.broken}
+    assert len(res.broken) == 3
+    assert reasons["docs/Guide.md"] == (
+        "upper or lower case differs, the file is docs/guide.md"
+    )
+    assert reasons["Docs/guide.md"] == (
+        "upper or lower case differs, the file is docs/guide.md"
+    )
+    assert reasons["Readme.md#home"] == (
+        "upper or lower case differs, the file is README.md"
+    )
+
+
+def _on_disk_case(path: Path) -> Path:
+    """Rewrite `path` to the letter case the names have on disk.
+
+    This is what ``Path.resolve()`` effectively returns on Windows (ntpath
+    realpath walks the names through GetFinalPathNameByHandle / FindFirstFile,
+    both of which report the on-disk case), so simulating it lets the Windows
+    failure be reproduced on any computer.
+    """
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        try:
+            names = {p.name for p in current.iterdir()}
+        except OSError:
+            names = set()
+        match = next((name for name in names if name.casefold() == part.casefold()), part)
+        current = current / match
+    return current
+
+
+def test_wrong_letter_case_is_reported_when_resolve_returns_on_disk_case(
+    tmp_path: Path, monkeypatch
+):
+    """Same case faults as above, but with a resolve() that returns the on-disk
+    letter case (Windows behaviour): the case check must still see the names as
+    written in the link."""
+    _write_files(
+        tmp_path,
+        {
+            "README.md": (
+                "# Home\n\n"
+                "Wrong file case: [Guide](docs/Guide.md).\n"
+                "Wrong folder case: [Guide](Docs/guide.md).\n"
+                "Wrong self case: [self](Readme.md#home).\n"
+                "Good: [Guide](docs/guide.md#getting-started).\n"
+            ),
+            "docs/guide.md": (
+                "# Guide\n\n"
+                "## Getting Started\n\n"
+                "Good with parent: [root](../README.md#home).\n"
+            ),
+        },
+    )
+
+    real_resolve = Path.resolve
+
+    def windows_like_resolve(self, strict=False, **kwargs):
+        return _on_disk_case(real_resolve(self, strict=strict, **kwargs))
+
+    monkeypatch.setattr(check_links.Path, "resolve", windows_like_resolve)
+
+    res = check_links.check_repo(tmp_path)
+    reasons = {item.link: item.reason for item in res.broken}
+    assert len(res.broken) == 3
+    assert reasons["docs/Guide.md"] == (
+        "upper or lower case differs, the file is docs/guide.md"
+    )
+    assert reasons["Docs/guide.md"] == (
+        "upper or lower case differs, the file is docs/guide.md"
+    )
+    assert reasons["Readme.md#home"] == (
+        "upper or lower case differs, the file is README.md"
+    )
 
 
 def test_ignores_code_blocks_and_inline_code(tmp_path: Path):

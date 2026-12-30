@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * snap_probe.c — test seam for demod/synth: runs cvbs_snap_decode_i16 on one int16 I/Q file and prints, as JSON,
  * the decoder's snapshot diagnostics plus every H pulse it found (sub-sample position) and the field row it
- * assigned. The decoder is compiled into this file unchanged (#include of cvbs_snap.c, with the existing
- * CVBS_SNAP_HOST_DEBUG hook), so the per-line positions are the decoder's own, not a re-implementation.
+ * assigned, and the picture rows this snapshot wrote (rows_written, from st.row_seq). The decoder is compiled
+ * into this file unchanged (#include of cvbs_snap.c, with the existing CVBS_SNAP_HOST_DEBUG hook), so the
+ * per-line positions are the decoder's own, not a re-implementation.
  *
- * usage: snap_probe file.iq single|pair [lane 0|1|mrc|div] [fs_hint_hz, 0 = auto]
+ * usage: snap_probe file.iq single|pair [lane 0|1|mrc|div] [fs_hint_hz, 0 = auto] [pic_out.raw]
+ *   pic_out.raw (optional): the picture the decoder wrote, raw uint8 out_h x 640 (CVBS_SNAP_W), row-major,
+ *   dumped from st.luma after the decode — read-only on the decoder state, its behaviour is not altered.
  * build: cc -O2 -I demod/cvbs_snap -o snap_probe demod/synth/snap_probe.c
  */
 #define CVBS_SNAP_HOST_DEBUG 1
@@ -27,7 +30,7 @@ static int16_t buf[CVBS_SNAP_MAX_N * 4];
 
 int main(int argc, char **argv)
 {
-    if (argc < 3) { fprintf(stderr, "usage: %s file.iq single|pair [lane] [fs_hint]\n", argv[0]); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: %s file.iq single|pair [lane] [fs_hint] [pic_out.raw]\n", argv[0]); return 2; }
     uint32_t stride = strcmp(argv[2], "pair") == 0 ? 4u : 2u;
     uint32_t lane = 0u;
     if (argc > 3) lane = argv[3][0] == 'm' ? CVBS_SNAP_LANE_MRC : argv[3][0] == 'd' ? CVBS_SNAP_LANE_DIV : (uint32_t)atoi(argv[3]);
@@ -59,6 +62,16 @@ int main(int argc, char **argv)
         int written = (row >= 0 && row < st.out_h && st.row_seq[row] == st.seq) ? 1 : 0;
         printf("%s[%.4f,%d,%.4f,%d,%d]", i ? "," : "", (double)g_h[i], vb, (double)ln, row, written);
     }
+    /* the picture rows this snapshot wrote: row_seq is the decoder's own record of what is in st.luma */
+    printf("],\"rows_written\":[");
+    for (int r = 0, first_r = 1; r < st.out_h; r++)
+        if (st.row_seq[r] == st.seq) { printf("%s%d", first_r ? "" : ",", r); first_r = 0; }
     printf("],\"dbg_calls\":%d}\n", g_dbg_n);
+    if (argc > 5) {
+        FILE *pf = fopen(argv[5], "wb");
+        if (!pf) { perror(argv[5]); return 2; }
+        fwrite(st.luma, 1, (size_t)st.out_h * CVBS_SNAP_W, pf);
+        fclose(pf);
+    }
     return 0;
 }

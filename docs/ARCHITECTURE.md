@@ -41,5 +41,5 @@ Goggles Link**. That is why Phase 2 (the demodulator) is worth building before P
 
 ## Ground rules
 
-No writes to `/system` or the bootloader. Modem writes and a firmware-signature bypass are allowed when the goal needs them, but only with an offline copy of the original, its SHA-256, and a written restore command. No prebuilt binaries run on a device.
+No writes to `/system` or the bootloader. Modem writes and a firmware-signature bypass are for the maintainer's own test goggles only ([whose goggles are these?](../AGENTS.md#whose-goggles-are-these)), when the goal needs them, and only with an offline copy of the original, its SHA-256, and a written restore command. No prebuilt binaries run on a device.
 See AGENTS.md and SECURITY.md.

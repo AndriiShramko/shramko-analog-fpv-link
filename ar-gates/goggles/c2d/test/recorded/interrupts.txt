@@ -1,0 +1,26 @@
+           CPU0       CPU1       CPU2       CPU3       
+  5:          0          0          0          0     GICv3 333 Level     codec_noc
+ 72:          0          0          0          0     GICv3 296 Level     dsi_host0_dsi_irq
+ 73:          0          0          0          0     GICv3 298 Level     dsi_host1_dsi_irq
+ 75:     146480          0          0          0     GICv3 292 Level     f34c0000.c2d
+ 79:          0          0          0          0     GICv3 344 Level     codec-h265e-core0
+ 80:          0          0          0          0     GICv3 343 Level     codec-h265e-core1
+227:    1159537          0          0          0     GICv3 289 Level     vop0_bld
+228:     519906          0          0          0     GICv3 290 Level     vop1_bld
+233:          0          0          0          0     GICv3 317 Level     gdc2_eagle
+252:          6          0          0          0     GICv3 443 Level     dsp_core0_boot
+253:          0          0          0          0     GICv3 444 Level     dsp_core0_err
+254:          0          0          0          0     GICv3 445 Level     dsp_core0_debug
+255:          0          0          0          0     GICv3 446 Level     dsp_core0_msg4
+256:          0          0          0          0     GICv3 447 Level     dsp_core0_msg3
+257:          0          0          0          0     GICv3 448 Level     dsp_core0_msg2
+258:          0          0          0          0     GICv3 449 Level     dsp_core0_msg1
+259:          0          0          0          0     GICv3 450 Level     dsp_core0_msg0
+260:          6          0          0          0     GICv3 432 Level     dsp_core1_boot
+261:          0          0          0          0     GICv3 433 Level     dsp_core1_err
+262:          0          0          0          0     GICv3 434 Level     dsp_core1_debug
+263:          0          0          0          0     GICv3 435 Level     dsp_core1_msg4
+264:          0          0          0          0     GICv3 436 Level     dsp_core1_msg3
+265:          0          0          0          0     GICv3 437 Level     dsp_core1_msg2
+266:          0          0          0          0     GICv3 438 Level     dsp_core1_msg1
+267:          0          0          0          0     GICv3 439 Level     dsp_core1_msg0

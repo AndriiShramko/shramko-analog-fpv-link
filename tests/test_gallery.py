@@ -87,6 +87,33 @@ def test_index_html_lists_all_pictures_and_metrics(generated_gallery):
         assert f"{entry.sample_rate_hz:,} Hz" in html_text
 
 
+def test_empty_recording_is_skipped_with_one_line(tmp_path, capsys):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "empty.iq").write_bytes(b"")
+    (data / "s8_1.iq").write_bytes((DATA_DIR / "s8_1.iq").read_bytes())
+    entries = gallery.build_gallery(data, tmp_path / "out")
+    assert entries
+    assert all("empty.iq" not in entry.files for entry in entries)
+    err = capsys.readouterr().err
+    assert err.strip().splitlines() == ["Skipping empty recording: empty.iq"]
+
+
+def test_no_recordings_is_one_line_and_exit_2(tmp_path, capsys):
+    data = tmp_path / "data"
+    data.mkdir()
+    out = tmp_path / "out"
+    assert gallery.main([str(out), "--data-dir", str(data)]) == 2
+    err = capsys.readouterr().err
+    assert len(err.strip().splitlines()) == 1
+    assert "No .iq files found" in err
+    (data / "empty.iq").write_bytes(b"")
+    assert gallery.main([str(out), "--data-dir", str(data)]) == 2
+    err = capsys.readouterr().err
+    assert "Skipping empty recording: empty.iq" in err
+    assert "No non-empty .iq files found" in err
+
+
 def test_cli_runs_and_refuses_in_repo_path_by_default(tmp_path):
     res = subprocess.run(
         [sys.executable, "-X", "utf8", "-I", str(GALLERY_PY), str(tmp_path)],
@@ -120,3 +147,13 @@ def test_stdlib_png_fallback_writes_valid_640x480_png(tmp_path):
         gallery.Image = orig_image
     assert (w, h) == (640, 480)
     assert _read_png_dimensions(out_png) == (640, 480)
+
+
+def test_odd_byte_recording_does_not_crash_gallery(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "s8_1.iq").write_bytes((DATA_DIR / "s8_1.iq").read_bytes() + b"\x00")
+    entries = gallery.build_gallery(data, tmp_path / "out")
+    assert entries
+    assert any("s8_1" in e.id for e in entries)
+    assert all(e.lines_written == 156 for e in entries)

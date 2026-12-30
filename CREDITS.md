@@ -21,6 +21,10 @@ in [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discus
 | [MacieGx](https://github.com/MacieGx), [TamairNV](https://github.com/TamairNV), [wrexik](https://github.com/wrexik) and [LAP87](https://github.com/LAP87) | [tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) v0.8.1 (AGPL-3.0-or-later, parts GPL-3.0-or-later / MIT) | The N3 analog base in v0.7.0: analog receive on **four** antennas on the N3 (flown on several real N3s) and ~2 ms less on the Goggles 3. It supersedes the earlier two-antenna [analog-n3](https://github.com/TamairNV/analog-n3) (its author marked it old). We build our binaries from this source; **volatile, receive only**. We have no N3 here — not verified by us, N3 owners fly it. | [release/v0.4](release/v0.4/README.md) (#246) |
 | [unRealityWorks](https://github.com/unRealityWorks) | [OpenG2](https://github.com/unRealityWorks/OpenG2) (MIT) | The owner's own root ADB on a Goggles 2 — the way the internal-radio G2 Try reaches the goggle. We never root or downgrade the goggles; this stays the owner's own bench step. | [release/v0.6.0/models/g2](release/v0.6.0/models/g2/NOTICE.md) |
 
+[`addon/`](addon/README.md) adds our own changes to a pinned tinkerglass-mod-analog and carries fixes it does not have yet, each as a
+patch with its author and commit in [`addon/borrowed/`](addon/borrowed): at present by [MacieGx](https://github.com/MacieGx) and
+TheHotseat ([MangoLambda](https://github.com/MangoLambda)). `addon/src/far_tap.h` is from our own Shramko FPV AR.
+
 ## Ideas and methods we learned from
 
 - [juliensnz/goggles3-analog](https://github.com/juliensnz/goggles3-analog) (AGPL-3.0): the closed-loop flip test
@@ -47,6 +51,17 @@ in [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discus
 - [E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP](https://github.com/E420Z/DJI-GOGGLE-N3-ADB-ROOT-SHELL-APP) (AGPL-3.0):
   the measured finding that the N3 video plane runs at 60 Hz during 60 fps video (from its dmesg), and the
   LCDC-writeback path. Facts and measurements only, no code.
+
+## In the folder `ar-gates/`
+
+Virtual race gates, a separate program beside the analog one. The whole list, with what was taken and where it sits: [ar-gates/CREDITS.md](ar-gates/CREDITS.md).
+
+| Who | Their project | What we use | Where it is here |
+|---|---|---|---|
+| [Quintin-Online](https://github.com/Quintin-Online) | [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) (AGPL-3.0-or-later) | The drawing of the gates and the way onto the display: our `tube.c` and `plane.c` are made from its files. | `ar-gates/goggles/` |
+| [Saqoosha](https://github.com/Saqoosha) | [ghostline](https://github.com/Saqoosha/ghostline) (MIT) | The program that finds the camera's place in live video, changed. | `ar-gates/tracker/ghostline/` |
+| [juliensnz](https://github.com/juliensnz) | [OverLap](https://github.com/juliensnz/tinkerglass-mod-overlap) (AGPL-3.0-or-later) | Through WhoopGates: the display part comes after its `pane.c`. | `ar-gates/goggles/layer/plane.c` |
+| [Benedikt Kleiner](https://github.com/bkleiner) | [fpvOS for tinkerglass](https://github.com/bkleiner/tinkerglass-mod-fpvos) (AGPL-3.0-or-later) | How the goggles' 2D engine is called. | `ar-gates/goggles/c2d/engine.c` |
 
 ## How we credit
 

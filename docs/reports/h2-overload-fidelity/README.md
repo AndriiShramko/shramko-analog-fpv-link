@@ -182,9 +182,9 @@ both 15.36 and 30.72 MS/s interpretations without choosing one.
 the repository consumes the old keys, so there is no compatibility shim: a model-derived forward
 coefficient is never written under a projection key. For the projection fields, empty or
 non-finite estimator input yields `null` (undefined statistics) and zero-variance input keeps
-`0.0`; the JSON the helper writes is strict (no `NaN` or `Infinity`). A zero-byte `.iq` file is not
-handled by the command line: it stops with an `IndexError` before any JSON is written, as it did
-before this change.
+`0.0`; the JSON the helper writes is strict (no `NaN` or `Infinity`). An `.iq` file that is empty or
+not a whole number of 8-byte steps stops the command line before anything is measured: one line with
+its name and size on stderr, exit code 1.
 
 Record with every run: file SHA-256 against `SHA256SUMS.txt`, Python and numpy versions, the
 script's SHA-256, the exact command line, and the commit of every upstream file read. Publish the

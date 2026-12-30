@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The questions people ask first. An answer says nothing that its rules do not say. The first one is the example on the page.
+
+- id: works-today
+  q:
+    en: "Can I fly through virtual gates in my DJI Goggles 3 today?"
+    es: "¿Puedo volar hoy por puertas virtuales con mis DJI Goggles 3?"
+    pl: "Czy mogę już dziś latać przez wirtualne bramki w DJI Goggles 3?"
+    ru: "Можно ли уже сегодня летать через виртуальные ворота в DJI Goggles 3?"
+    uk: "Чи можна вже сьогодні літати крізь віртуальні ворота в DJI Goggles 3?"
+  a:
+    en: "Not yet. Nobody has flown with it, nobody has worn the goggles with it, and there is nothing to install. The whole way from the analog signal to the gate works on a PC, and a gate was drawn on goggles that lay on a table. You can read, run the checks on your PC and help."
+    es: "Todavía no. Nadie ha volado con ello ni se ha puesto las gafas, y no hay nada que instalar. Todo el camino de la señal analógica a la puerta funciona en un PC, y se dibujó una puerta en unas gafas sobre una mesa. Puedes leer, ejecutar las pruebas en tu PC y ayudar."
+    pl: "Jeszcze nie. Nikt z tym nie latał, nikt nie miał z tym gogli na głowie i nie ma czego instalować. Cała droga od sygnału analogowego do bramki działa na komputerze, a bramkę narysowano w goglach leżących na stole. Możesz czytać, uruchomić testy na swoim komputerze i pomóc."
+    ru: "Пока нет. С этим никто не летал, никто не надевал очки, и устанавливать нечего. Весь путь от аналогового сигнала до ворот работает на компьютере, а в очках ворота рисовались, пока те лежали на столе. Можно читать, запускать проверки на своём компьютере и помогать."
+    uk: "Поки ні. З цим ніхто не літав, ніхто не вдягав окуляри, і встановлювати нічого. Увесь шлях від аналогового сигналу до воріт працює на комп'ютері, а в окулярах ворота малювалися, поки ті лежали на столі. Можна читати, запускати перевірки на своєму комп'ютері й допомагати."
+  rules: [today.nobody_has_flown, today.nothing_to_install, work.checks_without_goggles]
+
+- id: harm-to-goggles
+  q:
+    en: "What does it do to my goggles, and how do I undo it?"
+    es: "¿Qué les hace a mis gafas y cómo lo deshago?"
+    pl: "Co to robi z moimi goglami i jak to cofnąć?"
+    ru: "Что это делает с моими очками и как это отменить?"
+    uk: "Що це робить з моїми окулярами і як це скасувати?"
+  a:
+    en: "Nothing is built in for good: the files lie in one folder and are deleted. While gates are drawn DJI's own AR service is off, and analog video lifts a protection of the system (SELinux) until the goggles are switched off. If anything looks wrong, take them off and switch them off; after the next start they are as before. Checked on one pair."
+    es: "Nada queda para siempre: los archivos están en una carpeta y se borran. Mientras hay puertas, el servicio AR de DJI está apagado, y el vídeo analógico quita una protección del sistema (SELinux) hasta apagar las gafas. Si algo se ve mal, quítatelas y apágalas; tras encenderlas están como antes. Comprobado en un solo par."
+    pl: "Nic nie zostaje na stałe: pliki leżą w jednym folderze i są usuwane. Gdy rysowane są bramki, usługa AR DJI jest wyłączona, a obraz analogowy zdejmuje ochronę systemu (SELinux) do wyłączenia gogli. Gdy coś wygląda źle, zdejmij je i wyłącz; po włączeniu są jak wcześniej. Sprawdzone na jednej parze."
+    ru: "Навсегда ничего не встраивается: файлы лежат в одной папке и удаляются. Пока рисуются ворота, AR-служба DJI выключена, а аналоговое видео снимает защиту системы (SELinux) до выключения очков. Если что-то не так, снимите их и выключите; после включения они как прежде. Проверено на одной паре."
+    uk: "Назавжди нічого не вбудовується: файли лежать в одній теці й видаляються. Поки малюються ворота, AR-служба DJI вимкнена, а аналогове відео знімає захист системи (SELinux) до вимкнення окулярів. Якщо щось не так, зніміть їх і вимкніть; після ввімкнення вони як раніше. Перевірено на одній парі."
+  rules: [goggles.one_folder, goggles.dji_ar_service_off, goggles.selinux_until_power_off, goggles.way_back]
+
+- id: no-goggles
+  q:
+    en: "I have only a PC. What can I do in this project?"
+    es: "Solo tengo un PC. ¿Qué puedo hacer en este proyecto?"
+    pl: "Mam tylko komputer. Co mogę zrobić w tym projekcie?"
+    ru: "У меня только компьютер. Что я могу сделать в этом проекте?"
+    uk: "Маю тільки комп'ютер. Що я можу зробити в цьому проєкті?"
+  a:
+    en: "See a gate first: one command in Linux or WSL2 builds the goggles' program for a PC and writes nine pictures, with no graphics card. Nine checks run in a fresh clone with Python and three common packages. Then take an open task, such as the gate that is cut over bright edges. Bring one thing at a time, with a check that fails without it."
+    es: "Primero, ver una puerta: una orden en Linux o WSL2 compila el programa de las gafas para un PC y escribe nueve imágenes, sin tarjeta gráfica. Nueve pruebas funcionan en un clon limpio con Python y tres paquetes comunes. Después, una tarea abierta, como la puerta que se recorta sobre bordes claros. Trae una sola cosa, con una prueba que falle sin ella."
+    pl: "Najpierw zobaczyć bramkę: jedno polecenie w Linuksie lub WSL2 buduje program gogli dla komputera i zapisuje dziewięć obrazów, bez karty graficznej. Dziewięć testów działa w świeżym klonie z Pythonem i trzema zwykłymi pakietami. Potem otwarte zadanie, na przykład bramka wycinana na jasnych krawędziach. Przynoś jedną rzecz naraz, z testem, który bez niej nie przechodzi."
+    ru: "Сначала увидеть ворота: одна команда в Linux или WSL2 собирает программу очков для компьютера и пишет девять снимков, без видеокарты. Девять проверок запускаются в чистом клоне с Python и тремя обычными пакетами. Потом открытая задача, например ворота, которые режутся на ярких краях. Приносите одно дело за раз, с проверкой, которая без него падает."
+    uk: "Спершу побачити ворота: одна команда в Linux або WSL2 збирає програму окулярів для комп'ютера і пише дев'ять знімків, без відеокарти. Дев'ять перевірок запускаються в чистому клоні з Python і трьома звичайними пакетами. Потім відкрита задача, наприклад ворота, які ріжуться на яскравих краях. Приносьте одну справу за раз, з перевіркою, що без неї падає."
+  rules: [work.first_look, work.checks_without_goggles, gates.failed.text_mask, work.a_check_that_fails_without_it]
+
+- id: gate-in-a-wrong-place
+  q:
+    en: "Can a gate stand in a wrong place, and what makes it worse?"
+    es: "¿Puede una puerta quedar en un sitio equivocado y qué lo empeora?"
+    pl: "Czy bramka może stać w złym miejscu i co to pogarsza?"
+    ru: "Могут ли ворота встать не туда и от чего это хуже?"
+    uk: "Чи можуть ворота стати не туди і від чого це гірше?"
+  a:
+    en: "Yes, so fly by the room and not by the gate. It happened close to bare walls, when a second drone took over the video channel, and when the analog picture rolls. Snow mostly takes the gate away instead of moving it. Best is an open way of more than 2 m, a sharp and measured lens, and nobody else on your channel."
+    es: "Sí, así que guíate por la habitación y no por la puerta. Ocurrió cerca de paredes vacías, cuando otro dron ocupó el canal de vídeo y cuando la imagen analógica rueda. La nieve suele quitar la puerta, no moverla. Lo mejor: más de 2 m libres delante, una lente enfocada y medida, y nadie más en tu canal."
+    pl: "Tak, dlatego kieruj się pokojem, a nie bramką. Zdarzało się to blisko gołych ścian, gdy drugi dron przejął kanał wideo i gdy obraz analogowy się przewija. Śnieg zwykle zabiera bramkę, a nie przesuwa jej. Najlepiej: ponad 2 m wolnego przed kamerą, ostry i zmierzony obiektyw i nikt inny na Twoim kanale."
+    ru: "Да, поэтому ориентируйтесь по комнате, а не по воротам. Так бывало у голых стен, когда второй дрон перехватывал видеоканал и когда аналоговая картинка бежит. Снег чаще убирает ворота, а не сдвигает. Лучше всего: больше 2 м свободно впереди, резкий и измеренный объектив, никого больше на вашем канале."
+    uk: "Так, тому орієнтуйтеся по кімнаті, а не по воротах. Так бувало біля голих стін, коли другий дрон перехоплював відеоканал і коли аналогова картинка біжить. Сніг частіше прибирає ворота, а не зсуває. Найкраще: понад 2 м вільно попереду, різкий і виміряний об'єктив, нікого більше на вашому каналі."
+  rules: [today.no_flight_aid, place.failed.bare_wall, place.failed.second_drone_on_the_channel, place.failed.rolling_picture, place.noise_takes_the_gate_not_its_place, place.free_way_ahead, place.focus_the_lens, place.measure_the_lens]
+
+- id: delay-of-the-video
+  q:
+    en: "Does it add delay to my live video?"
+    es: "¿Añade retraso a mi vídeo en directo?"
+    pl: "Czy to opóźnia mój żywy obraz?"
+    ru: "Добавляет ли это задержку к живому видео?"
+    uk: "Чи додає це затримку до живого відео?"
+  a:
+    en: "The live video does not go through the PC, so the PC cannot delay it: the goggles draw the gate over their own picture. Beside the analog receiver one gate cost at most 0.02 % of the pictures in ten minutes on a table. What is late is only the answer of the PC, about 40 ms, and the goggles carry the gate along in that time."
+    es: "El vídeo en directo no pasa por el PC, así que este no lo retrasa: las gafas dibujan la puerta sobre su propia imagen. Junto al receptor analógico, una puerta costó como máximo el 0,02 % de las imágenes en diez minutos sobre una mesa. Lo que llega tarde es la respuesta del PC, unos 40 ms, y las gafas llevan la puerta mientras tanto."
+    pl: "Żywy obraz nie przechodzi przez komputer, więc ten go nie opóźni: gogle rysują bramkę na własnym obrazie. Obok odbiornika analogowego jedna bramka kosztowała najwyżej 0,02 % obrazów w ciągu dziesięciu minut na stole. Spóźnia się tylko odpowiedź komputera, ok. 40 ms, a gogle prowadzą wtedy bramkę same."
+    ru: "Живое видео не идёт через компьютер, поэтому он его не задержит: очки рисуют ворота поверх своей картинки. Рядом с аналоговым приёмником одни ворота стоили не больше 0,02 % кадров за десять минут на столе. Опаздывает только ответ компьютера, примерно на 40 мс, и всё это время очки ведут ворота сами."
+    uk: "Живе відео не йде через комп'ютер, тож він його не затримає: окуляри малюють ворота поверх своєї картинки. Поруч з аналоговим приймачем одні ворота коштували не більше 0,02 % кадрів за десять хвилин на столі. Запізнюється лише відповідь комп'ютера, приблизно на 40 мс, і весь цей час окуляри ведуть ворота самі."
+  rules: [today.video_stays_in_goggles, goggles.ten_minutes_beside_analog, today.whole_chain_numbers, gates.followed_between_answers]
+
+- id: slow-card
+  q:
+    en: "Is my graphics card fast enough?"
+    es: "¿Es mi tarjeta gráfica lo bastante rápida?"
+    pl: "Czy moja karta graficzna jest wystarczająco szybka?"
+    ru: "Хватит ли моей видеокарты?"
+    uk: "Чи вистачить моєї відеокарти?"
+  a:
+    en: "Nobody knows yet: every time was measured on one RTX 4090 and nothing smaller was tried. An NVIDIA card is needed. If you have another one, your times are worth an issue."
+    es: "Nadie lo sabe todavía: todos los tiempos se midieron en una RTX 4090 y no se probó nada menor. Hace falta una tarjeta NVIDIA. Si tienes otra, tus tiempos merecen un issue."
+    pl: "Tego jeszcze nikt nie wie: wszystkie czasy zmierzono na jednej RTX 4090, słabszej nie próbowano. Potrzebna jest karta NVIDIA. Jeśli masz inną, Twoje czasy są warte issue."
+    ru: "Этого пока никто не знает: все времена измерены на одной RTX 4090, слабее не пробовали. Нужна видеокарта NVIDIA. Если у вас другая, ваши времена стоят отдельного issue."
+    uk: "Цього поки ніхто не знає: усі часи виміряно на одній RTX 4090, слабших не пробували. Потрібна відеокарта NVIDIA. Якщо у вас інша, ваші часи варті окремого issue."
+  rules: [today.what_you_need]

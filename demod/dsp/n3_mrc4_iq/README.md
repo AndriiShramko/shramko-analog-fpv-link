@@ -8,7 +8,7 @@ envelope click blanker) that turns the combined I/Q into FM video baseband.
 
 Both kernels were introduced in OpenN3Display **v0.6.3** and are pinned here to OpenN3Display **dev HEAD** (commit
 `9f0dbc8d40cf2d6b014cec1abb5e5cdb2772b167`, 2026-12-22, GPL-3.0-or-later), ported under AGPL-3.0 section 13 (GPL-3.0 code combines with ours; the
-SPDX headers are kept). Repinned from v0.6.3 (`9d6d3bab`) to dev HEAD so the prior-art matches current upstream: dev HEAD compacted the IQ8X4 ring slot to 8 B/sample (one path mode across all four chains; v0.6.3 used 16 B) and folded in the step-5 fast path that was on the `feat/analog-latency-cpu-opt` branch — the combiner output is byte-identical (host digest `bf25f7a9`, re-verified). See [`THIRD_PARTY.md`](../../THIRD_PARTY.md).
+SPDX headers are kept). Repinned from v0.6.3 (`9d6d3bab`) to dev HEAD so the prior-art matches current upstream: dev HEAD compacted the IQ8X4 ring slot to 8 B/sample (one path mode across all four chains; v0.6.3 used 16 B) and folded in the step-5 fast path that was on the `feat/analog-latency-cpu-opt` branch — the combiner output is byte-identical (host digest `bf25f7a9`, re-verified). See [`THIRD_PARTY.md`](../../../THIRD_PARTY.md).
 
 ## Why this port — the v0.6.3 finding
 

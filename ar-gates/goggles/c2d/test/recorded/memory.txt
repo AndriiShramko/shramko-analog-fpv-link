@@ -1,0 +1,86 @@
+# MemAvailable on Goggles 3, build 38460, night of 28./29.12.2026: when or in which file, kB, what ran of ours
+01:56:51 118272 between
+01:57:31 107292 between
+02:14:03 117740 between
+02:14:05 100808 beside the layer
+02:14:11 89804 beside the layer
+02:14:12 87400 beside the layer
+02:14:15 88668 beside the layer
+02:14:17 96492 beside the layer
+02:14:19 95800 beside the layer
+02:14:22 87956 beside the layer
+02:14:26 95288 beside the layer
+02:14:29 96068 beside the layer
+02:14:31 95120 beside the layer
+02:14:34 95820 beside the layer
+02:14:37 95488 beside the layer
+02:14:39 96732 beside the layer
+02:14:41 88476 beside the layer
+02:14:45 96212 beside the layer
+02:14:46 88828 beside the layer
+02:14:48 96372 beside the layer
+02:14:50 95848 beside the layer
+02:14:53 96896 beside the layer
+02:14:55 97516 beside the layer
+02:14:58 96036 beside the layer
+02:15:01 110876 between
+02:15:03 100900 beside the layer
+02:15:09 97032 beside the layer
+02:15:11 96736 beside the layer
+02:15:13 88564 beside the layer
+02:15:16 89848 beside the layer
+02:15:18 87808 beside the layer
+02:15:20 88340 beside the layer
+02:15:22 95820 beside the layer
+02:15:24 96884 beside the layer
+02:15:27 89312 beside the layer
+02:15:30 88384 beside the layer
+02:15:33 88112 beside the layer
+02:15:35 88932 beside the layer
+02:15:37 97168 beside the layer
+02:15:39 89308 beside the layer
+02:15:42 88964 beside the layer
+02:15:44 87940 beside the layer
+02:15:47 88824 beside the layer
+02:15:49 89636 beside the layer
+02:15:52 89264 beside the layer
+02:15:55 88972 beside the layer
+02:15:58 116868 between
+02:16:01 106852 beside the layer
+02:16:01 99376 beside the layer
+02:16:03 102316 beside the layer
+02:16:05 103056 beside the layer
+02:16:06 95856 beside the layer
+02:16:08 102084 beside the layer
+02:16:09 94916 beside the layer
+02:16:11 115056 beside the layer
+02:16:13 115532 between
+02:16:14 98848 beside the layer
+02:16:15 95660 beside the layer
+02:16:17 94904 beside the layer
+02:16:18 102088 beside the layer
+02:16:20 103044 beside the layer
+02:16:22 95328 beside the layer
+02:16:24 103788 beside the layer
+02:16:25 118484 beside the layer
+02:16:27 111044 between
+02:16:29 108184 beside the layer
+02:16:29 99544 beside the layer
+02:16:30 107136 beside the layer
+02:16:32 99096 beside the layer
+02:16:33 106356 beside the layer
+02:16:35 100600 beside the layer
+02:16:36 100132 beside the layer
+02:16:38 107460 beside the layer
+02:16:39 108000 beside the layer
+01:58:40 115984 series
+01:58:49 108660 series
+01:58:59 108396 series
+01:59:08 110464 series
+01:59:17 116212 series
+01:59:26 110144 series
+CN/before.txt 111856 between
+state-try.txt 118620 between
+reads-permissive.txt 118980 between
+after.txt 121272 between
+CN/after.txt 132272 between

@@ -294,6 +294,10 @@ def main(argv=None):
     ap.add_argument("--data-dir", help="directory containing the public .iq dumps")
     ap.add_argument("--output", help="write JSON here (default: stdout)")
     a = ap.parse_args(argv)
+    # Fail fast, before any work: the --output folder must exist up front so a
+    # missing folder is not discovered (and the result lost) at the very end.
+    if a.output and not Path(a.output).parent.is_dir():
+        ap.error("output folder does not exist: %s" % Path(a.output).parent)
     if a.self_test:
         st = self_test()
         result = {"verdict": st["verdict"], "self_test": st,
@@ -302,6 +306,15 @@ def main(argv=None):
         files = sorted(Path(a.data_dir).glob("*.iq"))
         if not files:
             ap.error("no .iq files in %s" % a.data_dir)
+        # Name the first bad recording (empty or cut mid-sample) on stderr and
+        # exit 1 before measuring anything, instead of failing mid-run with an
+        # IndexError/ValueError traceback that does not say which file it was.
+        for p in files:
+            size = p.stat().st_size
+            if not size or size % 8:
+                sys.stderr.write("%s: %d bytes: not a non-empty whole number of "
+                                 "8-byte steps\n" % (p.name, size))
+                return 1
         result = {
             "metrics": [file_metrics(p, adc="adc" in p.name) for p in files],
             "verdict": "computed",

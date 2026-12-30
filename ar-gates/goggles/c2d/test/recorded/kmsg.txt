@@ -1,0 +1,41 @@
+<6>[    0.000000][    T0] 000: (swapper) Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+<6>[    0.000000][    T0] 000: (swapper) kmemleak: Kernel memory leak detector disabled
+<6>[    0.002542][    T0] 000: (swapper/0) pid_max: default: 32768 minimum: 301
+<6>[    0.069303][    T1] 000: (swapper/0) hardware reset source:0x10
+<6>[    0.069307][    T1] 000: (swapper/0) software reset source:0x0
+<3>[    0.073561][   T41] 003: (kworker/u8:1) kpanic_init_async: kpanic,device-type not found
+<6>[    0.073570][   T41] 003: (kworker/u8:1) kpanic part initilized with start(0x2000000), end(0x3000000)
+<6>[    0.074289][   T41] 003: (kworker/u8:1) kpanic_init_async: 'dji,optee_ramconsole' not defined
+<6>[    0.075654][    T1] 000: (swapper/0) ramoops: found existing buffer, size 35548, start 35548
+<6>[    0.076323][    T1] 000: (swapper/0) ramoops: found existing empty buffer
+<6>[    0.076335][    T1] 000: (swapper/0) pstore: Registered ramoops as persistent store backend
+<6>[    0.076338][    T1] 000: (swapper/0) ramoops: using 0x100000@0x3b900000, ecc: 0
+<3>[    0.159645][    T7] 002: (kworker/u8:0) power_monitor soc:power_monitor: failed to read pinctrl-range 1
+<3>[    0.159705][    T7] 002: (kworker/u8:0) power_monitor soc:power_monitor: failed to read pinctrl-range 2
+<3>[    0.159730][    T7] 002: (kworker/u8:0) power_monitor soc:power_monitor: failed to read pinctrl-range 3
+<3>[    0.160720][    T1] 003: (swapper/0) Driver 'scmi-reset' was unable to register with bus_type 'scmi_protocol' because the bus was not initialized.
+<6>[    0.172529][    T1] 002: (swapper/0) start mmc host:mmc0, caps:0x438f074f, caps2:0x402a4020, flags:0x0,max_busy_timeout:0x5368709, max_req_size_in_bytes:1048576
+<3>[    0.231860][    T1] 000: (swapper/0) Error: Driver 'dji_panel_i2c_ctrl' is already registered, aborting...
+<3>[    0.236958][  T109] 002: (kworker/u8:5) Error: Driver 'pxlw-iris' is already registered, aborting...
+<4>[    0.255819][   T16] 000: (cpuhp/0) cacheinfo: Unable to detect cache hierarchy for CPU 0
+<7>[    0.256438][    T1] 000: (swapper/0) mfi_i2c_client timeout: 1 s
+<4>[    0.285102][    T1] 001: (swapper/0) rtc-pcf85063: probe of 12-0051 failed with error -121
+<6>[    0.289992][    T1] 001: (swapper/0) failed to get path in dts, set to default: /data/
+<6>[    0.294532][    T7] 002: (kworker/u8:0) mmc0: calculated max. discard sectors 9160704 for timeout 5368709 ms
+<6>[    0.377104][  T111] 000: (kworker/u8:6) djidssI dji_lcdc_bind	[10536]:isp_sc not found, default not need
+<6>[    0.412365][  T124] 001: (kworker/1:1) camera.c(4406)LOG_TRACK: alloc ion from default heap 2
+<6>[    2.461556][  T567] 002: (insmod) icc1.4[icc_dev_probe,2270]<inf> ion addr location phys 0xfffeff40, ioremap 0xffffffc01222af40!
+<6>[    2.464756][  T567] 002: (insmod) icc1.4[icc_dev_init_debugmon,1061]<inf> icc debugfs total chnl num is 40
+<12>[    2.880808][  T762] 000: (setup_usb.sh) enable usb g1, mpstate: 0, sec_debug: 0, 0
+<6>[    2.912488][  T797] 001: (insmod) cmd_dma ion alloc 0x4000 byte buffer sucess, viraddr:0xffffffc014a7f000, phyaddr:0x20903000
+<3>[    3.963019][  T552] 000: (kworker/0:2) usb 2-1: unable to get BOS descriptor or descriptor too short
+<6>[    7.254845][  T359] 002: (start_dji_syste) ION: the stat show disable = 1
+<12>[    7.255124][  T359] 002: (start_dji_syste) INIT, start to run debug tools
+<12>[    8.865410][ T1509] 000: (dji_crashdump.s) move /sys/fs/pstore/console-ramoops-0 to /blackbox/system/pstore/console-ramoops-0
+<11>[   60.287925][    T1] 003: (init) selinux: avc:  denied  { set } for property=ctl.start$mdnsd pid=2406 uid=0 gid=0 scontext=u:r:su:s0 tcontext=u:object_r:ctl_start_prop:s0 tclass=property_service permissive=0
+<38>[   72.926486][  T335] 001: (logd.auditd) type=1400 audit(1795915449.299:66): avc: denied { getattr } for pid=2558 comm="eyepiece_bridge" key=-637534208 scontext=u:r:su:s0 tcontext=u:r:dji_services:s0 tclass=shm permissive=1
+<38>[   72.926602][  T335] 001: (logd.auditd) type=1400 audit(1795915449.299:66): avc: denied { getattr } for pid=2558 comm="eyepiece_bridge" key=-637534208 scontext=u:r:su:s0 tcontext=u:r:dji_services:s0 tclass=shm permissive=1
+<38>[   74.835529][  T335] 000: (logd.auditd) type=1400 audit(1795915451.209:68): avc: denied { execmem } for pid=2549 comm="dji_glasses" scontext=u:r:su:s0 tcontext=u:r:su:s0 tclass=process permissive=1
+[ 8065.265797] (ew_gui_thread) do_fault delay is: 291ms, process is ew_gui_thread(21352), priority is 120, file is libew_gls.so, fault start 8064.971625589
+<3>[ 1102.929227][ T1046] 001: (ss_dsp_manager) send_signal sig=10 current->comm=ss_dsp_manager current->tgid=1046 t->comm=dsp_info_to_top t->tgid=1046
+<3>[ 1102.929289][ T1163] 002: (dsp_info_to_top) handle_signal sig=10 current->comm=dsp_info_to_top current->tgid=1046
