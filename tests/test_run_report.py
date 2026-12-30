@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 RUN_REPORT_PY = REPO / "tools" / "report" / "run_report.py"
 
@@ -241,6 +243,64 @@ def test_redacts_serials_and_home_paths(tmp_path: Path):
     assert "01.00.1400" in report
     assert "e3t_zv902" in report
     assert "R1 5658 MHz" in report
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        (r"cannot write C:\Users\John Smith\Desktop\log\status.txt", "cannot write <redacted-path>"),
+        (r"C:\Users\John Smith\My Runs\status.txt: Permission denied", "<redacted-path>: Permission denied"),
+        ("cannot write C:/Users/John Smith/Desktop/log", "cannot write <redacted-path>"),
+        ("cannot write /mnt/c/Users/John Smith/Desktop/log", "cannot write <redacted-path>"),
+        ("cannot write /c/Users/John Smith/Desktop/log", "cannot write <redacted-path>"),
+        ("cannot write /Users/john smith/Desktop/log", "cannot write <redacted-path>"),
+        (r"cannot write /Users/john\ smith/Desktop/log", "cannot write <redacted-path>"),
+        ("cannot write /home/john smith", "cannot write <redacted-path>"),
+        (r'"C:\Users\John Smith\log" is missing', '"<redacted-path>" is missing'),
+        ("'/Users/john smith/log' is missing", "'<redacted-path>' is missing"),
+        (r"cannot write C:\Users\Jan van der Berg\log", "cannot write <redacted-path>"),
+        (r"cannot write C:\Users\John O'Brien\log", "cannot write <redacted-path>"),
+        (r"cannot write C:\Users\John Smith (Work)\log", "cannot write <redacted-path>"),
+        (r"cannot write C:\Users\Іван Петренко\Стіл\log", "cannot write <redacted-path>"),
+        (r"cannot write C:\Users\山田 太郎\log", "cannot write <redacted-path>"),
+        (r"C:\Users\John Smith\a, D:\fpv\b", "<redacted-path>, <redacted-path>"),
+        (r"copy C:\Users\John Smith\a D:\fpv\b", "copy <redacted-path><redacted-path>"),
+    ],
+)
+def test_redacts_whole_path_when_user_name_has_a_space(line: str, expected: str):
+    assert run_report.sanitize_text(line) == expected
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        (r"cannot write C:\Users\John\log because the disk is full", "cannot write <redacted-path> because the disk is full"),
+        ("from /home/bob/runs/t1 and /Users/carol/log to the PC", "from <redacted-path> and <redacted-path> to the PC"),
+        (r"C:\Users\John\log, see docs/STATUS.md", "<redacted-path>, see docs/STATUS.md"),
+        ("06:12:00 live R1 5658 MHz lines/s 15600", "06:12:00 live R1 5658 MHz lines/s 15600"),
+    ],
+)
+def test_words_after_a_path_without_spaces_stay(line: str, expected: str):
+    assert run_report.sanitize_text(line) == expected
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        (r"open C:\Users\John Smith\log serial: ABC123", "open <redacted-path>: <redacted-serial>"),
+        (r"C:\Users\John Smith\log serial number = 'ABC123'", "<redacted-path>"),
+        (r'C:\Users\John Smith\log adb -s "AB12CD" shell', "<redacted-path>"),
+        (r"C:\Users\John\tools\adb -s AB12CD shell", "<redacted-path> -s <redacted-serial> shell"),
+        (r"serial: AB12CD:C:\Users\John Smith\log", "serial: <redacted-serial><redacted-path>"),
+        (r"serial: AB12CD:C:\Users\John\log", "serial: <redacted-serial><redacted-path>"),
+        (r"usb serial driver:C:\Users\John\drv\usb.inf", "usb serial <redacted-serial><redacted-path>"),
+        (r"device serial AB12CDC:\Users\John\log", "device serial <redacted-serial><redacted-path>"),
+        ("/home/bob and /Users/carol/log:1ABCDEF2345678", "<redacted-path>"),
+        ("/home/john smith/run1:/home/eve long/b", "<redacted-path>:<redacted-path>"),
+    ],
+)
+def test_serial_after_a_user_path_stays_hidden(line: str, expected: str):
+    assert run_report.sanitize_text(line) == expected
 
 
 def test_cli_invocation_and_missing_folder(tmp_path: Path):
