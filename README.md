@@ -9,6 +9,8 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
+**In the folder [ar-gates/](ar-gates/README.md), a separate program beside this one: Shramko FPV AR,** virtual race gates in your own room, drawn over the analog picture. In development, not for flight; its issues carry the label [`ar-gates`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates).
+
 > **Use at your own risk.** Unofficial, not made or supported by DJI, no warranty. Read
 > [SAFETY.md](SAFETY.md) and [DISCLAIMER.md](DISCLAIMER.md) before you run anything.
 
