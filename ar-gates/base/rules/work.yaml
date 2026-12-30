@@ -1,0 +1,247 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Working on the project: checks without goggles, what a change has to bring, the licence, traps of the set-up. One card = one fact.
+
+- id: work.checks_without_goggles
+  kind: rule
+  title:
+    en: "Nine checks run on any PC with Python in a fresh clone: no goggles, no graphics card, no scan"
+    es: "Nueve pruebas funcionan en cualquier PC con Python en un clon limpio: sin gafas, gráfica ni escaneo"
+    pl: "Dziewięć testów działa na każdym komputerze z Pythonem w świeżym klonie: bez gogli, karty i skanu"
+    ru: "Девять проверок идут на любом компьютере с Python в чистом клоне: без очков, видеокарты и скана"
+    uk: "Дев'ять перевірок працюють на будь-якому комп'ютері з Python у чистому клоні: без окулярів, відеокарти й скану"
+  text:
+    en: "Four in tools/ (leak_check_test, licence_note_test, open_check_test, pins_test), three in tracker/ (test_score, test_small, test_sure), noise/test_tally and rooms/test_filled. Each ends with exit code 0 in some 20 seconds on a quiet PC. The last five need NumPy, SciPy and OpenCV. How to start them: the skill, page checks."
+    es: "Cuatro en tools/ (leak_check_test, licence_note_test, open_check_test, pins_test), tres en tracker/ (test_score, test_small, test_sure), noise/test_tally y rooms/test_filled. Cada una termina con código 0 en unos 20 segundos en un PC tranquilo. Las cinco últimas necesitan NumPy, SciPy y OpenCV. Cómo iniciarlas: la skill, página checks."
+    pl: "Cztery w tools/ (leak_check_test, licence_note_test, open_check_test, pins_test), trzy w tracker/ (test_score, test_small, test_sure), noise/test_tally i rooms/test_filled. Każdy kończy się kodem 0 po ok. 20 sekundach na spokojnym komputerze. Ostatnie pięć wymaga NumPy, SciPy i OpenCV. Jak je uruchomić: skill, strona checks."
+    ru: "Четыре в tools/ (leak_check_test, licence_note_test, open_check_test, pins_test), три в tracker/ (test_score, test_small, test_sure), noise/test_tally и rooms/test_filled. Каждая заканчивается кодом 0 секунд за 20 на спокойном компьютере. Последним пяти нужны NumPy, SciPy и OpenCV. Как запустить: навык, страница checks."
+    uk: "Чотири в tools/ (leak_check_test, licence_note_test, open_check_test, pins_test), три в tracker/ (test_score, test_small, test_sure), noise/test_tally і rooms/test_filled. Кожна завершується кодом 0 секунд за 20 на спокійному комп'ютері. Останнім п'яти потрібні NumPy, SciPy й OpenCV. Як запустити: навичка, сторінка checks."
+  basis: measured
+  how:
+    en: "Each run once in a fresh clone, Windows 10, Python 3.11.9, NumPy 2.1.3, SciPy 1.16.3, OpenCV 4.10.0, 29 December 2026"
+    es: "Cada una una vez en un clon limpio, Windows 10, Python 3.11.9, NumPy 2.1.3, SciPy 1.16.3, OpenCV 4.10.0, 29 de diciembre de 2026"
+    pl: "Każdy raz w świeżym klonie, Windows 10, Python 3.11.9, NumPy 2.1.3, SciPy 1.16.3, OpenCV 4.10.0, 29 grudnia 2026"
+    ru: "Каждая один раз в чистом клоне, Windows 10, Python 3.11.9, NumPy 2.1.3, SciPy 1.16.3, OpenCV 4.10.0, 29 декабря 2026"
+    uk: "Кожна один раз у чистому клоні, Windows 10, Python 3.11.9, NumPy 2.1.3, SciPy 1.16.3, OpenCV 4.10.0, 29 грудня 2026"
+  version: "Python 3.11.9"
+  checked: 2026-12-29
+  status: verified
+
+- id: work.first_look
+  kind: rule
+  title:
+    en: "See a gate on your own PC in some minutes: one command in Linux or WSL2, no goggles, no graphics card"
+    es: "Ver una puerta en tu PC en unos minutos: una orden en Linux o WSL2, sin gafas ni tarjeta gráfica"
+    pl: "Zobacz bramkę na swoim komputerze w kilka minut: jedno polecenie w Linuksie lub WSL2, bez gogli i karty"
+    ru: "Увидеть ворота на своём компьютере за несколько минут: одна команда в Linux или WSL2, без очков и видеокарты"
+    uk: "Побачити ворота на своєму комп'ютері за кілька хвилин: одна команда в Linux або WSL2, без окулярів і відеокарти"
+  text:
+    en: "bash tools/first_look.sh builds the very source that goes into the goggles, makes a flight through a drawn box and writes nine pictures with a gate into data/first-look. The answers come from a stand-in, not from the program that finds the camera. To undo it, delete that folder."
+    es: "bash tools/first_look.sh compila el mismo código que va a las gafas, crea un vuelo por una caja dibujada y escribe nueve imágenes con una puerta en data/first-look. Las respuestas vienen de un sustituto, no del programa que localiza la cámara. Para deshacerlo, borra esa carpeta."
+    pl: "bash tools/first_look.sh buduje ten sam kod, który trafia do gogli, tworzy lot przez rysowane pudełko i zapisuje dziewięć obrazów z bramką w data/first-look. Odpowiedzi daje zastępca, a nie program, który szuka kamery. Aby cofnąć, usuń ten folder."
+    ru: "bash tools/first_look.sh собирает тот самый код, который идёт в очки, делает полёт по нарисованной коробке и пишет девять снимков с воротами в data/first-look. Ответы даёт заменитель, а не программа, которая ищет камеру. Чтобы отменить, удалите эту папку."
+    uk: "bash tools/first_look.sh збирає той самий код, що йде в окуляри, робить політ намальованою коробкою і пише дев'ять знімків з воротами в data/first-look. Відповіді дає замінник, а не програма, яка шукає камеру. Щоб скасувати, видаліть цю теку."
+  basis: measured
+  how:
+    en: "One run in a fresh clone, Ubuntu 24.04 in WSL2, WhoopGates already on the disk: 43 s, 597 pictures drawn, 30 December 2026"
+    es: "Una vez en un clon limpio, Ubuntu 24.04 en WSL2, con WhoopGates ya en el disco: 43 s, 597 imágenes dibujadas, 30 de diciembre de 2026"
+    pl: "Raz w świeżym klonie, Ubuntu 24.04 w WSL2, WhoopGates już na dysku: 43 s, 597 narysowanych obrazów, 30 grudnia 2026"
+    ru: "Один раз в чистом клоне, Ubuntu 24.04 в WSL2, WhoopGates уже на диске: 43 с, нарисовано 597 кадров, 30 декабря 2026"
+    uk: "Один раз у чистому клоні, Ubuntu 24.04 у WSL2, WhoopGates уже на диску: 43 с, намальовано 597 кадрів, 30 грудня 2026"
+  version: "Ubuntu 24.04 in WSL2"
+  checked: 2026-12-30
+  status: verified
+
+- id: work.big_files_in_data
+  kind: rule
+  title:
+    en: "Scans, downloads and builds go to data/ in the clone, and one small file moves them elsewhere"
+    es: "Escaneos, descargas y compilaciones van a data/ en el clon, y un pequeño archivo los lleva a otro sitio"
+    pl: "Skany, pobrane pliki i kompilacje trafiają do data/ w klonie, a jeden mały plik przenosi je gdzie indziej"
+    ru: "Сканы, загрузки и сборки идут в data/ внутри клона, а один маленький файл переносит их в другое место"
+    uk: "Скани, завантаження і збірки йдуть у data/ всередині клону, а один маленький файл переносить їх в інше місце"
+  text:
+    en: "Copy folders.example.env to folders.env and change what is different on your PC. python -X utf8 tools/folders.py says what was found, what is missing and what needs it. Git leaves both data/ and folders.env out. The place program itself still asks for a WSL distro named fpv-ar."
+    es: "Copia folders.example.env a folders.env y cambia lo que sea distinto en tu PC. python -X utf8 tools/folders.py dice qué se encontró, qué falta y para qué hace falta. Git deja fuera data/ y folders.env. El programa que localiza la cámara todavía pide una distribución de WSL llamada fpv-ar."
+    pl: "Skopiuj folders.example.env do folders.env i zmień to, co u Ciebie jest inne. python -X utf8 tools/folders.py mówi, co znaleziono, czego brakuje i do czego to jest. Git pomija data/ i folders.env. Program pozycji wciąż wymaga dystrybucji WSL o nazwie fpv-ar."
+    ru: "Скопируйте folders.example.env в folders.env и измените то, что у вас иначе. python -X utf8 tools/folders.py говорит, что нашлось, чего нет и для чего оно нужно. Git не берёт ни data/, ни folders.env. Программа положения всё ещё просит дистрибутив WSL с именем fpv-ar."
+    uk: "Скопіюйте folders.example.env у folders.env і змініть те, що у вас інакше. python -X utf8 tools/folders.py каже, що знайшлося, чого немає і для чого воно потрібне. Git не бере ні data/, ні folders.env. Програма положення досі просить дистрибутив WSL з назвою fpv-ar."
+  basis: official
+  source:
+    name: "folders.example.env of Shramko FPV AR"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/folders.example.env"
+    quote: "without this file everything goes to data/ in this folder."
+  checked: 2026-12-30
+  status: verified
+
+- id: work.a_check_that_fails_without_it
+  kind: rule
+  title:
+    en: "A change brings a check that fails without it, and what was seen before and after"
+    es: "Un cambio trae una prueba que falla sin él y lo que se vio antes y después"
+    pl: "Zmiana przynosi test, który bez niej nie przechodzi, oraz to, co było widać przed i po"
+    ru: "Правка приносит проверку, которая без неё падает, и то, что было видно до и после"
+    uk: "Правка приносить перевірку, що без неї падає, і те, що було видно до й після"
+  text:
+    en: "One thing in one pull request. Run your new check on the old code first: when it passes there, it proves nothing. The checks and their limits stand in checks/list.jsonl. A large change begins with an issue. A diagnosis without a repair is welcome too."
+    es: "Una sola cosa por pull request. Ejecuta primero la prueba nueva sobre el código antiguo: si allí pasa, no demuestra nada. Las pruebas y sus límites están en checks/list.jsonl. Un cambio grande empieza con un issue. Un diagnóstico sin arreglo también es bienvenido."
+    pl: "Jedna rzecz w jednym pull requeście. Najpierw uruchom nowy test na starym kodzie: jeśli tam przechodzi, niczego nie dowodzi. Testy i ich limity są w checks/list.jsonl. Duża zmiana zaczyna się od issue. Sama diagnoza bez naprawy też jest mile widziana."
+    ru: "Одно дело в одном pull request. Сначала запустите новую проверку на старом коде: если там она проходит, она ничего не доказывает. Проверки и их пределы лежат в checks/list.jsonl. Большая правка начинается с issue. Диагноз без починки тоже нужен."
+    uk: "Одна справа в одному pull request. Спершу запустіть нову перевірку на старому коді: якщо там вона проходить, вона нічого не доводить. Перевірки та їхні межі лежать у checks/list.jsonl. Велика правка починається з issue. Діагноз без ремонту теж потрібен."
+  basis: official
+  source:
+    name: "CONTRIBUTING of Shramko FPV AR"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    quote: "**A check that fails without your change.**"
+  checked: 2026-12-29
+  status: verified
+
+- id: work.licence_agpl
+  kind: rule
+  title:
+    en: "Free to use, change and sell, but whoever passes it on has to pass on the whole source too"
+    es: "Se puede usar, cambiar y vender, pero quien lo entregue debe entregar también todo el código"
+    pl: "Wolno używać, zmieniać i sprzedawać, ale kto przekazuje program, przekazuje też całe źródło"
+    ru: "Можно пользоваться, менять и продавать, но кто передаёт программу, передаёт и весь исходный код"
+    uk: "Можна користуватися, змінювати й продавати, але хто передає програму, передає й увесь вихідний код"
+  text:
+    en: "The licence is the GNU AGPL, version 3 or later. It also holds when others use the program over a network. For your own use at home you owe nobody anything. Code from other projects goes in only when its licence allows that together with the AGPL, with a line in CREDITS.md."
+    es: "La licencia es la GNU AGPL, versión 3 o posterior. También vale cuando otros usan el programa por una red. Para tu propio uso en casa no debes nada a nadie. El código de otros proyectos solo entra si su licencia lo permite junto con la AGPL, con una línea en CREDITS.md."
+    pl: "Licencja to GNU AGPL, wersja 3 lub późniejsza. Obowiązuje też, gdy inni używają programu przez sieć. Do własnego użytku w domu nikomu nic nie jesteś winien. Kod innych projektów wchodzi tylko wtedy, gdy jego licencja na to pozwala razem z AGPL, z wierszem w CREDITS.md."
+    ru: "Лицензия GNU AGPL, версия 3 или новее. Она действует и когда другие пользуются программой по сети. Для себя дома вы никому ничего не должны. Код других проектов входит, только если его лицензия это разрешает вместе с AGPL, со строкой в списке авторов."
+    uk: "Ліцензія GNU AGPL, версія 3 або новіша. Вона діє й тоді, коли інші користуються програмою через мережу. Для себе вдома ви нікому нічого не винні. Код інших проєктів входить, лише якщо його ліцензія це дозволяє разом з AGPL, з рядком у списку авторів."
+  basis: official
+  source:
+    name: "README of Shramko FPV AR, Licence"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    quote: "That is the GNU AGPL, version 3 or later (`LICENSE`)."
+  checked: 2026-12-29
+  status: verified
+
+- id: work.nothing_private
+  kind: rule
+  title:
+    en: "Before you send anything, look for names, serial numbers and pictures of your home in it"
+    es: "Antes de enviar nada, busca nombres, números de serie e imágenes de tu casa"
+    pl: "Zanim coś wyślesz, poszukaj w tym nazwisk, numerów seryjnych i zdjęć swojego domu"
+    ru: "Прежде чем что-то отправить, поищите там имена, серийные номера и снимки своего дома"
+    uk: "Перш ніж щось надіслати, пошукайте там імена, серійні номери та знімки своєї оселі"
+  text:
+    en: "The tool open_check looks for them and has to end with open_left 0. It cannot see a face or an address in a picture, so look yourself. Scans, films and ready-made programs do not go into the repository. Set the e-mail of your commits to the hidden one of GitHub before the first commit."
+    es: "La herramienta open_check los busca y debe terminar con open_left 0. No ve una cara ni una dirección en una imagen, así que mira tú también. Escaneos, vídeos y programas ya hechos no entran en el repositorio. Pon en tus commits el correo oculto de GitHub antes del primero."
+    pl: "Narzędzie open_check ich szuka i musi skończyć z open_left 0. Nie zobaczy twarzy ani adresu na zdjęciu, więc spójrz też sam. Skany, filmy i gotowe programy nie wchodzą do repozytorium. Przed pierwszym commitem ustaw w nim ukryty adres e-mail z GitHuba."
+    ru: "Инструмент open_check ищет их и должен закончить строкой open_left 0. Лицо или адрес на снимке он не увидит, посмотрите сами. Сканы, фильмы и готовые программы в репозиторий не входят. До первого коммита поставьте в нём скрытый адрес почты от GitHub."
+    uk: "Інструмент open_check шукає їх і має закінчити рядком open_left 0. Обличчя чи адреси на знімку він не побачить, подивіться самі. Скани, фільми й готові програми до репозиторію не входять. До першого коміту поставте в ньому приховану адресу пошти від GitHub."
+  basis: official
+  source:
+    name: "CONTRIBUTING of Shramko FPV AR"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    quote: "`python -X utf8 tools/open_check.py --stay` ends with `open_left 0`."
+  checked: 2026-12-29
+  status: verified
+
+- id: work.read_before_you_run
+  kind: rule
+  title:
+    en: "Read a stranger's change before you run anything of it, for its list of checks can hold any command"
+    es: "Lee el cambio de otra persona antes de ejecutar nada: su lista de pruebas puede tener cualquier orden"
+    pl: "Przeczytaj cudzą zmianę, zanim cokolwiek z niej uruchomisz: jej lista testów może mieć każde polecenie"
+    ru: "Прочитайте чужую правку до запуска: в её списке проверок может стоять любая команда"
+    uk: "Прочитайте чужу правку до запуску: у її списку перевірок може стояти будь-яка команда"
+  text:
+    en: "checks/run.py runs what checks/list.jsonl says as commands on your PC, and a branch of somebody else may have changed both. The same holds for build scripts and for files attached to an issue."
+    es: "checks/run.py ejecuta como órdenes en tu PC lo que dice checks/list.jsonl, y la rama de otra persona puede haber cambiado ambos. Lo mismo vale para los scripts de compilación y los archivos adjuntos a un issue."
+    pl: "checks/run.py wykonuje na Twoim komputerze to, co stoi w checks/list.jsonl, a cudza gałąź mogła zmienić oba pliki. To samo dotyczy skryptów budowania i plików dołączonych do issue."
+    ru: "checks/run.py выполняет на вашем компьютере то, что написано в checks/list.jsonl, а чужая ветка могла изменить оба файла. То же относится к скриптам сборки и к файлам, приложенным к issue."
+    uk: "checks/run.py виконує на вашому комп'ютері те, що написано в checks/list.jsonl, а чужа гілка могла змінити обидва файли. Те саме стосується скриптів збірки та файлів, доданих до issue."
+  basis: official
+  source:
+    name: "CONTRIBUTING of Shramko FPV AR, If you test changes of other people"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    quote: "**Read a pull request before you run anything of it.**"
+  checked: 2026-12-29
+  status: verified
+
+- id: work.pinned_downloads
+  kind: rule
+  title:
+    en: "Nothing is fetched without a fixed version and a SHA-256, and the build looks at WhoopGates first"
+    es: "Nada se descarga sin versión fija y SHA-256, y la compilación revisa primero WhoopGates"
+    pl: "Nic nie jest pobierane bez stałej wersji i SHA-256, a budowanie najpierw sprawdza WhoopGates"
+    ru: "Ничего не скачивается без точной версии и SHA-256, а сборка сначала сверяет WhoopGates"
+    uk: "Нічого не завантажується без точної версії та SHA-256, а збірка спершу звіряє WhoopGates"
+  text:
+    en: "The layer is built with some files of WhoopGates v0.2.4, commit d9fd41c, from its own checkout. Another version or one changed file ends the build with a line that says so. That is right: take the named version, do not switch the look off."
+    es: "La capa se compila con algunos archivos de WhoopGates v0.2.4, commit d9fd41c, desde su propia copia. Otra versión o un archivo cambiado termina la compilación con una línea que lo dice. Es lo correcto: toma la versión indicada, no quites la comprobación."
+    pl: "Warstwę buduje się z kilkoma plikami WhoopGates v0.2.4, commit d9fd41c, z jego własnej kopii. Inna wersja albo jeden zmieniony plik kończy budowanie i mówi o tym w wierszu. Tak ma być: weź podaną wersję, nie wyłączaj sprawdzania."
+    ru: "Слой собирается с несколькими файлами WhoopGates v0.2.4, коммит d9fd41c, из его собственной копии. Другая версия или один изменённый файл останавливают сборку, и строка об этом говорит. Так и нужно: возьмите названную версию, не отключайте сверку."
+    uk: "Шар збирається з кількома файлами WhoopGates v0.2.4, коміт d9fd41c, з його власної копії. Інша версія чи один змінений файл зупиняють збірку, і рядок про це каже. Так і треба: візьміть названу версію, не вимикайте звірку."
+  basis: official
+  source:
+    name: "CONTRIBUTING of Shramko FPV AR"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    quote: "Nothing is fetched without a fixed version and a SHA-256."
+  version: "WhoopGates v0.2.4"
+  checked: 2026-12-29
+  status: verified
+
+- id: work.failed.downloads_inside_wsl
+  kind: failed
+  title:
+    en: "Downloads inside WSL came out damaged: three downloads of one file gave three SHA-256"
+    es: "Las descargas dentro de WSL salieron dañadas: tres descargas de un archivo dieron tres SHA-256"
+    pl: "Pobrane w WSL pliki były uszkodzone: trzy pobrania jednego pliku dały trzy różne SHA-256"
+    ru: "Скачанное внутри WSL портилось: три загрузки одного файла дали три разных SHA-256"
+    uk: "Завантажене всередині WSL псувалося: три завантаження одного файлу дали три різні SHA-256"
+  text:
+    en: "Encrypted connections broke too. It was the virtual network of WSL on one PC; Windows itself and the disk were fine. Yours may well be healthy, but a SHA-256 that differs each time points there and not to the server."
+    es: "También se rompían las conexiones cifradas. Era la red virtual de WSL en un PC; Windows y el disco estaban bien. La tuya puede estar sana, pero un SHA-256 distinto cada vez señala ahí y no al servidor."
+    pl: "Zrywały się też połączenia szyfrowane. Winna była wirtualna sieć WSL na jednym komputerze; sam Windows i dysk były w porządku. U Ciebie może działać dobrze, ale SHA-256 inne za każdym razem wskazuje na nią, a nie na serwer."
+    ru: "Рвались и шифрованные соединения. Виновата виртуальная сеть WSL на одном компьютере, сам Windows и диск были исправны. У вас она может работать, но SHA-256, каждый раз другой, указывает на неё, а не на сервер."
+    uk: "Рвалися й шифровані з'єднання. Винна віртуальна мережа WSL на одному комп'ютері, сам Windows і диск були справні. У вас вона може працювати, але SHA-256, щоразу інший, вказує на неї, а не на сервер."
+  instead:
+    en: "Download on Windows, compare the SHA-256, and install inside WSL from the files. tracker/fetch_offline.sh and tracker/setup_wsl.sh are made that way."
+    es: "Descarga en Windows, compara el SHA-256 e instala dentro de WSL desde los archivos. Así están hechos tracker/fetch_offline.sh y tracker/setup_wsl.sh."
+    pl: "Pobierz w Windows, porównaj SHA-256 i zainstaluj w WSL z plików. Tak są zrobione tracker/fetch_offline.sh i tracker/setup_wsl.sh."
+    ru: "Скачивайте в Windows, сверяйте SHA-256 и ставьте внутри WSL из файлов. Так устроены tracker/fetch_offline.sh и tracker/setup_wsl.sh."
+    uk: "Завантажуйте у Windows, звіряйте SHA-256 і встановлюйте всередині WSL з файлів. Так зроблено tracker/fetch_offline.sh і tracker/setup_wsl.sh."
+  basis: measured
+  how:
+    en: "Three downloads of one file on one PC with WSL2, December 2026"
+    es: "Tres descargas de un archivo en un PC con WSL2, diciembre de 2026"
+    pl: "Trzy pobrania jednego pliku na jednym komputerze z WSL2, grudzień 2026"
+    ru: "Три загрузки одного файла на одном компьютере с WSL2, декабрь 2026"
+    uk: "Три завантаження одного файлу на одному комп'ютері з WSL2, грудень 2026"
+  version: "WSL2 on Windows 10"
+  checked: 2026-12-29
+  status: verified
+
+- id: work.failed.times_on_a_busy_pc
+  kind: failed
+  title:
+    en: "Times taken on a busy PC were red without a fault: the virtual machine itself had stood still"
+    es: "Los tiempos medidos en un PC ocupado fallaban sin motivo: la máquina virtual se había parado"
+    pl: "Czasy mierzone na zajętym komputerze były czerwone bez błędu: stała sama maszyna wirtualna"
+    ru: "Времена на занятом компьютере краснели без ошибки: стояла сама виртуальная машина"
+    uk: "Часи на зайнятому комп'ютері червоніли без помилки: стояла сама віртуальна машина"
+  text:
+    en: "Windows gave WSL no time for 30 to 50 ms in nearly every run and for 90 to 203 ms now and then, once for a whole second. No program inside can meet a limit of 85 ms then. Of eight red rows one was a real fault of the program."
+    es: "Windows no dio tiempo a WSL durante 30 a 50 ms en casi todas las pruebas y a veces 90 a 203 ms, una vez un segundo entero. Ningún programa dentro puede cumplir entonces un límite de 85 ms. De ocho filas rojas, una era un fallo real del programa."
+    pl: "Windows nie dawał WSL czasu przez 30 do 50 ms prawie w każdym przebiegu, czasem przez 90 do 203 ms, raz przez całą sekundę. Żaden program w środku nie dotrzyma wtedy limitu 85 ms. Z ośmiu czerwonych wierszy jeden był prawdziwym błędem programu."
+    ru: "Windows не давал WSL времени по 30–50 мс почти в каждом прогоне, иногда 90–203 мс, один раз целую секунду. Ни одна программа внутри тогда не уложится в предел 85 мс. Из восьми красных строк одна была настоящей ошибкой программы."
+    uk: "Windows не давав WSL часу по 30–50 мс майже в кожному прогоні, інколи 90–203 мс, один раз цілу секунду. Жодна програма всередині тоді не вкладеться в межу 85 мс. З восьми червоних рядків один був справжньою помилкою програми."
+  instead:
+    en: "Repeat the row alone on a quiet PC, with a meter beside it that says whether the machine stood (goggles/layer/test/again.sh). A row that never had a quiet run stays red; do not raise its limit."
+    es: "Repite la fila sola en un PC tranquilo, con un medidor al lado que diga si la máquina se paró (goggles/layer/test/again.sh). Una fila que nunca tuvo una prueba tranquila sigue en rojo; no subas su límite."
+    pl: "Powtórz wiersz osobno na spokojnym komputerze, z miernikiem obok, który mówi, czy maszyna stała (goggles/layer/test/again.sh). Wiersz bez ani jednego spokojnego przebiegu zostaje czerwony; nie podnoś limitu."
+    ru: "Повторите строку отдельно на спокойном компьютере, рядом с измерителем, который скажет, стояла ли машина (goggles/layer/test/again.sh). Строка без единого спокойного прогона остаётся красной; предел не поднимайте."
+    uk: "Повторіть рядок окремо на спокійному комп'ютері, поруч із вимірювачем, який скаже, чи стояла машина (goggles/layer/test/again.sh). Рядок без жодного спокійного прогону лишається червоним; межу не підвищуйте."
+  basis: measured
+  how:
+    en: "Eight red rows of the layer's checks repeated one by one beside such a meter, WSL2 on Windows 10, 29 December 2026"
+    es: "Ocho filas rojas de las pruebas de la capa repetidas una a una junto a ese medidor, WSL2 en Windows 10, 29 de diciembre de 2026"
+    pl: "Osiem czerwonych wierszy testów warstwy powtórzonych po kolei obok takiego miernika, WSL2 na Windows 10, 29 grudnia 2026"
+    ru: "Восемь красных строк проверок слоя повторены по одной рядом с таким измерителем, WSL2 на Windows 10, 29 декабря 2026"
+    uk: "Вісім червоних рядків перевірок шару повторено по одному поруч із таким вимірювачем, WSL2 на Windows 10, 29 грудня 2026"
+  version: "WSL2 on Windows 10"
+  checked: 2026-12-29
+  status: verified

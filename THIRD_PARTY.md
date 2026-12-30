@@ -117,3 +117,14 @@ are still open: making selection the default, and a legal check before any relea
 
 DJI is a trademark of its owner. This project is independent and unofficial. Do not submit DJI firmware, SDK
 code, or leaked keys.
+
+## The folder `ar-gates/` (virtual gates, a separate program)
+
+It has its own [LICENSE](ar-gates/LICENSE), [NOTICE](ar-gates/NOTICE) and list of sources, [ar-gates/CREDITS.md](ar-gates/CREDITS.md): that list is the full one. No package of the analog program takes anything from it.
+
+| Source | What is in `ar-gates/` | Licence |
+|---|---|---|
+| [Quintin-Online/tinkerglass-mod-whoopgates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates), commit `d9fd41c` | `goggles/layer/tube.c` and `plane.c` are made from its files; other files follow it | AGPL-3.0-or-later, with the section 7(b) attribution term ("toolya — https://toolya.dev") |
+| [Saqoosha/ghostline](https://github.com/Saqoosha/ghostline), commit `c682597` | `tracker/ghostline/`, changed; our changes are marked `AR:` | MIT, its text beside the files; our changes AGPL-3.0-or-later |
+| [juliensnz/tinkerglass-mod-overlap](https://github.com/juliensnz/tinkerglass-mod-overlap) | through WhoopGates: `goggles/layer/plane.c` | AGPL-3.0-or-later |
+| [bkleiner/tinkerglass-mod-fpvos](https://github.com/bkleiner/tinkerglass-mod-fpvos), commit `3b70b1e` | the calls of the 2D engine in `goggles/c2d/engine.c` follow it | AGPL-3.0-or-later |

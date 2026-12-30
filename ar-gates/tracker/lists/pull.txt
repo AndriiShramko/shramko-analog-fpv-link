@@ -1,0 +1,23 @@
+# what pull.py is made and judged on: medium and strong damage, 60 and 40 points; then runs with false places (damage 4, 50 points of the first round, no NEAR)
+a2 s180 60 17 0 0
+a2 s180 60 17 1 0
+a2 s180 60 17 2 0
+a2 s180 40 17 0 0
+a2 s180 40 17 1 0
+a2 s180 40 17 2 0
+a3 s180_l3near 60 17 0 0
+a3 s180_l3near 60 17 1 0
+a3 s180_l3near 60 17 2 0
+a3 s180_l3near 40 17 0 0
+a3 s180_l3near 40 17 1 0
+a3 s180_l3near 40 17 2 0
+a2 s320 60 17 0 0
+a2 s320 40 17 0 0
+a4 a4 60 17 0 0
+a4 a4 60 17 1 0
+a4 a4 40 17 0 0
+a4 a4 40 17 1 0
+a3 s180_l3 60 17 1 0
+a3 s180_l3 40 17 1 0
+a3 a3 50 17 2 0
+a3 a3 40 17 0 0

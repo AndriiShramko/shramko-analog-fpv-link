@@ -1,0 +1,3 @@
+{"truth": "{DATA}/rich/in/side_truth.npz", "borrow": "/root/rooms/gold/fly/truth.npz", "trace_from": 400, "last": 318, "trace": "{DATA}/rich/in/l40_a2_light_s0_trace.npz", "video": "/root/rich/side/a2.npy", "splat": "/root/rooms/gold/relit.ply", "space": "{DATA}/rooms/gold/space.npz", "clock_from": 0,
+ "things": [{"is": "gyro", "at": [-1.9, 1.4, -2.85], "yaw": 90, "colour": [0.45, 0.55, 1.0], "scale": 1.35},
+            {"is": "gate", "at": [-1.75, 1.45, 0.62], "yaw": 90, "colour": [1.0, 0.12, 0.65]}]}
