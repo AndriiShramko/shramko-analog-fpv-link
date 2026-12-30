@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from bisect import bisect_right
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -337,6 +338,63 @@ def _line_starts(text: str) -> list[int]:
     return starts
 
 
+def _case_only_difference(root_resolved: Path, rel_target: Path) -> Optional[str]:
+    """Return the on-disk relative path when `rel_target` differs from the real names
+    in the folders only by letter case, else None.
+
+    Walks every path component against the actual directory entries
+    (case-insensitively) instead of asking the filesystem, so the answer is identical
+    on Windows, macOS and Linux — GitHub serves files case-sensitively, so a link whose
+    case does not match the real file is dead even where a local filesystem forgives it.
+    """
+    current = root_resolved
+    real_parts: list[str] = []
+    differed = False
+    for part in rel_target.parts:
+        if not current.is_dir():
+            return None
+        try:
+            names = {p.name: p for p in current.iterdir()}
+        except OSError:
+            return None
+        if part in names:
+            current = names[part]
+            real_parts.append(part)
+            continue
+        lowered = part.casefold()
+        for name, entry in names.items():
+            if name.casefold() == lowered:
+                current = entry
+                real_parts.append(name)
+                differed = True
+                break
+        else:
+            # No entry at all: leave the normal "does not exist" reporting alone.
+            return None
+    if not differed:
+        return None
+    return "/".join(real_parts)
+
+
+def _lexical_relative(root_resolved: Path, target_path: Path) -> Optional[Path]:
+    """Return `target_path` relative to `root_resolved` as written in the link.
+
+    Purely lexical — normalised for "." and ".." only — so no symlink is followed
+    and no name is rewritten to its on-disk letter case. Path.resolve() hands the
+    names back in the on-disk case on Windows (ntpath realpath goes through
+    GetFinalPathNameByHandle), which would hide a case fault from
+    _case_only_difference. None when the lexical path leaves the repository root.
+    """
+    root_norm = os.path.normpath(root_resolved)
+    target_norm = os.path.normpath(target_path)
+    if target_norm == root_norm:
+        return Path(".")
+    prefix = root_norm if root_norm.endswith(os.sep) else root_norm + os.sep
+    if not target_norm.startswith(prefix):
+        return None
+    return Path(target_norm[len(prefix) :])
+
+
 def check_repo(root: Path) -> CheckResult:
     root_resolved = root.resolve()
     md_files = list_markdown_files(root_resolved)
@@ -345,7 +403,7 @@ def check_repo(root: Path) -> CheckResult:
     def get_anchors(path: Path) -> set[str]:
         if path not in anchor_cache:
             try:
-                content = path.read_text(encoding="utf-8", errors="replace")
+                content = path.read_text(encoding="utf-8-sig", errors="replace")
             except OSError:
                 anchor_cache[path] = set()
             else:
@@ -359,7 +417,7 @@ def check_repo(root: Path) -> CheckResult:
     for md_path in md_files:
         rel_src = md_path.relative_to(root_resolved).as_posix()
         try:
-            text = md_path.read_text(encoding="utf-8", errors="replace")
+            text = md_path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError as exc:
             broken.append(BrokenLink(rel_src, 1, rel_src, f"cannot read file: {exc}"))
             continue
@@ -419,10 +477,27 @@ def check_repo(root: Path) -> CheckResult:
                 continue
 
             try:
-                target_resolved.relative_to(root_resolved)
+                rel_target_path = target_resolved.relative_to(root_resolved)
             except ValueError:
                 broken.append(
                     BrokenLink(rel_src, lineno, link, "path escapes repository root")
+                )
+                continue
+
+            written_rel = _lexical_relative(root_resolved, target_path)
+            case_diff = (
+                _case_only_difference(root_resolved, written_rel)
+                if written_rel is not None
+                else None
+            )
+            if case_diff is not None:
+                broken.append(
+                    BrokenLink(
+                        rel_src,
+                        lineno,
+                        link,
+                        f"upper or lower case differs, the file is {case_diff}",
+                    )
                 )
                 continue
 

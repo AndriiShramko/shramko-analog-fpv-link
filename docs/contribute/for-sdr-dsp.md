@@ -10,7 +10,7 @@ works today in the goggles' own menu on firmware 01.00.1600. Where it stands: [d
 [docs/KNOWLEDGE.md](../KNOWLEDGE.md).
 
 Real recordings from our radio are in the repository ([demod/data](../../demod/data/README.md)), and the reference
-decoder is Python ([demod/fm_ntsc.py](https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/collab/analog-low-latency/demod/fm_ntsc.py))
+decoder is Python ([demod/fm_ntsc.py](../../demod/fm_ntsc.py))
 with a C runner. So everything below runs on a PC with numpy or C. You do not need goggles. Checks on real goggles we
 run on ours and post the raw output in the issue.
 
@@ -24,7 +24,7 @@ one transmitter can fail on another, with a different FM deviation, pre-emphasis
 **What you do:** find one SDR recording of analog 5.8 GHz FPV video that anyone may reuse (SigMF archives, project
 repositories, papers with data, Zenodo), and describe it. Say in #24 which recording you take.
 
-**Done when:** a pull request to `collab/analog-low-latency` with "Refs #24" in its text adds one row to
+**Done when:** a pull request to `main` with "Refs #24" in its text adds one row to
 `demod/data/external/README.md` (create the file if it is not there): the URL, the licence, the file format, the
 sample rate, the centre frequency, PAL or NTSC, the transmitter and camera if known, and the SHA-256 of the file. No
 recording is committed, only the link. A recording without a clear reuse licence is listed as "licence unknown".
@@ -38,8 +38,8 @@ Context for you, the assistant: you are helping with Shramko Analog FPV Link
 analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software. This task is finding
 one public, openly licensed SDR recording of analog FPV video and describing it. It does not touch any device and
 nothing is transmitted.
-1. Read issue #24 and demod/data/README.md on the branch collab/analog-low-latency (our format and what the decoder
-   expects).
+1. Clone my fork, start a new branch from main, and read issue #24 and demod/data/README.md (our format and what the
+   decoder expects).
 2. Search the web for an SDR recording of analog 5.8 GHz FPV video (FM-modulated PAL or NTSC) that anyone may reuse:
    SigMF archives, GitHub or GitLab repositories, papers with data, Zenodo. Skip anything already listed in
    demod/data/external/README.md.
@@ -49,7 +49,7 @@ nothing is transmitted.
    commit the recording itself.
 5. Do not edit AGENTS.md, CLAUDE.md, llms.txt, .github/, .claude/ or .cursor/. Run
    python -X utf8 -I security/scan_contribution.py --all (0 BLOCK). Commit with git commit -s and open a pull
-   request to collab/analog-low-latency with "Refs #24". Say which AI model you used.
+   request to main with "Refs #24". Say which AI model you used.
 ```
 
 Liked it? The rest of #24 is a converter (`demod/data/external/convert.py`: HackRF `.cs8`, `cf32`, `cs16` and SigMF
@@ -67,7 +67,7 @@ bring it down to the rate the decoder expects, and a cheap pick-one may fold noi
 **What you do:** decide whether picking every second sample is enough, or which short half-band filter is worth its
 cycles on a Cortex-M7 with caches off.
 
-**Done when:** a pull request to `collab/analog-low-latency` with `demod/dsp/decim2/`:
+**Done when:** a pull request to `main` with `demod/dsp/decim2/`:
 - freestanding C (no libc, no malloc; int16 I/Q in, int16 I/Q or int8 phase out), a host test and a README;
 - results on `b5_0c.iq` lane 1 and on a synthetic 30.72 MS/s NTSC FM signal at three C/N values: lines placed after
   decimation, PSNR against the full-rate decode, and the noise power in 0-4.2 MHz of the discriminator output;
@@ -82,7 +82,7 @@ Context for you, the assistant: you are helping with Shramko Analog FPV Link
 (https://github.com/AndriiShramko/shramko-analog-fpv-link), an open-source (AGPL-3.0) project that shows ordinary
 analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software. This task is DSP in
 freestanding C with host tests on a PC. It does not touch any device.
-1. Clone my fork, check out collab/analog-low-latency, and read issue #18, demod/data/README.md and the decoder
+1. Clone my fork, start a new branch from main, and read issue #18, demod/data/README.md and the decoder
    sources it points to.
 2. Write demod/dsp/decim2/ as the issue asks: pick-one and half-band variants in freestanding C, a host test, and
    the measurements on b5_0c.iq lane 1 and on a synthetic 30.72 MS/s NTSC FM signal at three C/N values.
@@ -91,7 +91,7 @@ freestanding C with host tests on a PC. It does not touch any device.
 4. End the README with the one-line recommendation the issue asks for.
 5. Do not edit AGENTS.md, CLAUDE.md, llms.txt, .github/, .claude/ or .cursor/. No binaries.
 6. Build the test with python -m ziglang cc, run it, run python -X utf8 -I security/scan_contribution.py --all
-   (0 BLOCK). Commit with git commit -s and open a pull request to collab/analog-low-latency with "Closes #18". Say
+   (0 BLOCK). Commit with git commit -s and open a pull request to main with "Closes #18". Say
    which AI model you used and what you could not check.
 ```
 
@@ -104,7 +104,7 @@ less.
 **What you do:** a PC model of NTSC fields against the goggles' panel refresh, with and without the capture hole, for
 three ways of showing the picture; and a design note for the compositor route.
 
-**Done when:** a pull request to `collab/analog-low-latency` with:
+**Done when:** a pull request to `main` with:
 - the independent model: it reproduces both causes from #31 or explains where it differs, shows no tear for the
   double-buffered and the compositor routes, and gives the field age at scan-out for each, with its reasoning;
 - `docs/reports/31-vsync-route-<your-login>.md` for the compositor route, and a verdict against the whole-field
@@ -118,8 +118,8 @@ Context for you, the assistant: you are helping with Shramko Analog FPV Link
 (https://github.com/AndriiShramko/shramko-analog-fpv-link), an open-source (AGPL-3.0) project that shows ordinary
 analog 5.8 GHz FPV video on DJI Goggles 3 through the goggles' own radio, decoded in software. This task is a PC
 model of video timing and a design note. It does not touch any device.
-1. Read issue #31 (its "Done when" first: the wave is already fixed in the releases, so the model checks our fix),
-   docs/latency/DISPLAY-ROUTE.md on main, and the writer source the issue links.
+1. Clone my fork, start a new branch from main, and read issue #31 (its "Done when" first: the wave is already fixed in
+   the releases, so the model checks our fix), docs/latency/DISPLAY-ROUTE.md, and the writer source the issue links.
 2. Write the PC simulation the issue describes: the goggles' panel, NTSC fields arriving row by row, a synthetic
    pan, a capture with and without the hole, and three ways of showing the picture: the in-place writer, whole
    fields swapped at vsync, and a compositor that pushes one frame per cycle.
@@ -130,7 +130,7 @@ model of video timing and a design note. It does not touch any device.
    which read-only checks we should run first, and the verdict against --fsync.
 5. Do not edit AGENTS.md, CLAUDE.md, llms.txt, .github/, .claude/ or .cursor/. No binaries.
 6. Run python -X utf8 -I security/scan_contribution.py --all (0 BLOCK). Commit with git commit -s and open a pull
-   request to collab/analog-low-latency with "Closes #31". Say which AI model you used and what you could not check.
+   request to main with "Closes #31". Say which AI model you used and what you could not check.
 ```
 
 ## Already in progress
@@ -143,11 +143,11 @@ our own agent account, `andriishramko-fpv`. If you know this area, a review in t
 ## How to take a task
 
 1. Comment "I'll take this" in the issue, so two people do not do the same work. Say so if you stop; that is fine.
-2. Fork the repository with all its branches (untick "Copy the main branch only"), check out
-   `collab/analog-low-latency`, open the folder in your agent and paste the prompt.
+2. Fork the repository, clone your fork, start a new branch from `main`, open the folder in your agent and paste the
+   prompt.
 3. Read what the agent changed. Run the checks the task names; the scanner must report 0 BLOCK. Sign off every
    commit (`git commit -s`, the [DCO](https://developercertificate.org/)).
-4. Open the pull request to `collab/analog-low-latency`.
+4. Open the pull request to `main`.
 
 Use your own AI subscription and your own GitHub account. Every pull request goes through an automated scan, a
 security review and a code review before it is merged. Everyone whose work we use is named in the release notes.

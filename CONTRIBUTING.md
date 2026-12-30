@@ -2,6 +2,8 @@
 
 **Never written code?** [Start here](README.md#start-here-even-if-you-cant-code): one box to copy into your AI assistant.
 
+**Only want to fix your own copy?** [docs/your-own-copy.md](docs/your-own-copy.md): you do not have to send us anything.
+
 This is an open, community project. Programmers and non-programmers are both welcome: if you have an AI coding
 agent (Claude Code, Codex, Cursor…), open this repo with it, pick a prompt from
 [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14) or an issue, and send the result as a pull
@@ -13,11 +15,12 @@ original analysis, written before the 2026-12-08 pivot to the OpenDJI radio hook
 
 ## The one hard scope rule
 
-The goggles must stay working — **no bricks**. Writing to the device and bypassing a firmware signature are both
-allowed when the goal needs them; what is not allowed is a change you would not know how to undo. So a pull
-request that touches the device must carry an offline copy of the original, its SHA-256, and the restore command
+The goggles must stay working — **no bricks**. First: [whose goggles are these?](AGENTS.md#whose-goggles-are-these)
+Writing to the device and bypassing a firmware signature, when the goal needs them, are for the maintainer's own test
+goggles only, and even there never a change you would not know how to undo. So a pull request that touches the device
+must carry an offline copy of the original, its SHA-256, and the restore command
 (see [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops)). Reverse-engineering to *understand*
-your own device is welcome; so is defeating its code signing, provided the device still boots afterwards.
+your own device is welcome; defeating its code signing is not.
 
 ## Good contributions right now
 
@@ -33,14 +36,13 @@ your own device is welcome; so is defeating its code signing, provided the devic
 1. **Fork** the repo and work on a branch in your fork.
 2. Before you push, run the local check: `python -X utf8 -I security/scan_contribution.py --all` — it must be
    clean (no BLOCK). Run any unit tests too.
-3. Open a **pull request** to `main`, or, for the low-latency work, to `collab/analog-low-latency` (see
-   [docs/latency](docs/latency/README.md)). Say what you changed, and — if you tested on hardware — which goggles,
-   firmware, OS and receiver, and what you actually saw. Fill in the PR template.
+3. Open a **pull request** to `main`, the low-latency work included. Say what you changed, and — if you tested on
+   hardware — which goggles, firmware, OS and receiver, and what you actually saw. Fill in the PR template.
 4. `main` is protected. Every change goes through the safety gate in
    [SECURITY-REVIEW.md](SECURITY-REVIEW.md) (automated quarantine scan → security agent → code-review agent →
-   owner merge). Pull requests are merged only by the owner. The project's own low-latency work reaches `main`
-   from `collab/analog-low-latency` at each verified milestone, after the same two-stage review; that branch shows
-   the work in progress. Release tags/assets are made only by the owner.
+   owner merge). Pull requests are merged only by the owner. The older branch `collab/analog-low-latency` is far
+   behind `main` and is kept only for what is already open there: start nothing new on it. Release tags/assets are
+   made only by the owner.
 
 ## Rules for agent work
 

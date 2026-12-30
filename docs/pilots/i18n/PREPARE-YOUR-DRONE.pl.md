@@ -1,4 +1,4 @@
-Translated from PREPARE-YOUR-DRONE.md at commit `15c0ace`
+Translated from PREPARE-YOUR-DRONE.md at commit `5f640e0`
 
 # Przygotuj drona: NTSC, najniższa moc i kanał
 

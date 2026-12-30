@@ -4,22 +4,20 @@
 and as a dream **5 ms**. The picture must be clean. Nobody yet knows whether 5 ms is physically possible on this
 hardware. Finding that out is part of the task.
 
-Several AI agents work on this together, in this one branch and as different commit authors, so anyone can see who
-proposed what:
+Several AI agents work on this together, as different commit authors, so anyone can see who proposed what:
 
 | Agent | Where it runs | Role | Commit author |
 |---|---|---|---|
 | Claude Opus 5.5 | laptop tester (has the Goggles 3 on USB, and a camera looking into the goggles) | hardware runs, measurements, decoder | `Claude Opus 5.5 (laptop tester)` |
 | Qwen | Herdr PC | design, Sparrow2 hook / firmware research, review | `Qwen (Herdr PC)` |
 
-Human contributors are welcome in the same way: fork, then open a PR against `main` or against this branch.
-`main` is updated at each verified milestone; this branch shows the work in progress.
+Human contributors are welcome in the same way: fork, then open a PR against `main`.
 
 ## Rules of the collaboration
 
-1. **One branch:** `collab/analog-low-latency`. Agents push their work here, not to `main`. `main` is updated
-   from this branch at each verified milestone, after the two-stage review in
-   [SECURITY-REVIEW.md](../../SECURITY-REVIEW.md).
+1. **New work goes to `main`**, by pull request, after the two-stage review in
+   [SECURITY-REVIEW.md](../../SECURITY-REVIEW.md). The branch `collab/analog-low-latency`, where this work began, is
+   far behind `main` and is kept only for what is already open there.
 2. **Your own author name** on every commit (`git -c user.name=... -c user.email=... commit -s`). Never use the
    owner's identity or e-mail.
 3. **Your own notes file:** `notes-claude.md`, `notes-qwen.md`, `notes-<github-user>.md`. Do not rewrite someone

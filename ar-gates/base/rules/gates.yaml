@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# How the goggles draw a gate between two answers of the PC, what hides it, what went wrong. One card = one fact.
+
+- id: gates.followed_between_answers
+  kind: rule
+  title:
+    en: "The goggles move the gate with the picture between two answers of the PC, and cannot do without it"
+    es: "Las gafas mueven la puerta con la imagen entre dos respuestas del PC, y eso es imprescindible"
+    pl: "Między dwiema odpowiedziami komputera gogle przesuwają bramkę z obrazem i bez tego się nie da"
+    ru: "Между двумя ответами компьютера очки ведут ворота вместе с кадром, и без этого нельзя"
+    uk: "Між двома відповідями комп'ютера окуляри ведуть ворота разом із кадром, і без цього не можна"
+  text:
+    en: "An answer is about 40 ms old when it arrives. Drawn as it comes, the gate was 8 points off for half of the pictures and 37 for 95 of 100; carried to the present picture by the points it followed, 0.3 and 0.9. So a faster card alone does not replace the following."
+    es: "Una respuesta tiene unos 40 ms cuando llega. Dibujada tal cual, la puerta estaba a 8 puntos en la mitad de las imágenes y a 37 en 95 de 100; llevada a la imagen actual con los puntos seguidos, a 0,3 y 0,9. Una tarjeta más rápida no sustituye ese seguimiento."
+    pl: "Odpowiedź ma ok. 40 ms, gdy przychodzi. Rysowana od razu, bramka była 8 punktów od miejsca dla połowy obrazów i 37 dla 95 na 100; przeniesiona na bieżący obraz za śledzonymi punktami, 0,3 i 0,9. Sama szybsza karta nie zastąpi więc śledzenia."
+    ru: "Когда ответ приходит, ему уже около 40 мс. Нарисованные как есть, ворота были в 8 точках от места у половины кадров и в 37 у 95 из 100; перенесённые на текущий кадр по отслеженным точкам, в 0,3 и 0,9. Так что одна лишь быстрая видеокарта слежение не заменит."
+    uk: "Коли відповідь надходить, їй уже близько 40 мс. Намальовані як є, ворота були за 8 точок від місця в половини кадрів і за 37 у 95 зі 100; перенесені на поточний кадр за відстеженими точками, за 0,3 і 0,9. Тож сама лише швидка відеокарта стеження не замінить."
+  basis: measured
+  how:
+    en: "One drawn flight of 90 s, 5415 pictures, medium noise, points of a picture 720 wide, RTX 4090, December 2026"
+    es: "Un vuelo dibujado de 90 s, 5415 imágenes, ruido medio, puntos de una imagen de 720 de ancho, RTX 4090, diciembre de 2026"
+    pl: "Jeden rysowany lot 90 s, 5415 obrazów, średni szum, punkty obrazu o szerokości 720, RTX 4090, grudzień 2026"
+    ru: "Один нарисованный полёт 90 с, 5415 кадров, средний шум, точки кадра шириной 720, RTX 4090, декабрь 2026"
+    uk: "Один намальований політ 90 с, 5415 кадрів, середній шум, точки кадру завширшки 720, RTX 4090, грудень 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: gates.middle_stays_free
+  kind: rule
+  title:
+    en: "The middle of the picture is never drawn over, so a gate that crosses it looks cut"
+    es: "El centro de la imagen nunca se cubre, así que una puerta que lo cruza parece cortada"
+    pl: "Środek obrazu nigdy nie jest zasłaniany, więc bramka, która go przecina, wygląda na uciętą"
+    ru: "Середину кадра никогда не закрывают, поэтому пересекающие её ворота выглядят обрезанными"
+    uk: "Середину кадру ніколи не закривають, тому ворота, що її перетинають, виглядають обрізаними"
+  text:
+    en: "That is wanted: the pilot has to see where he flies. The free window is 240 x 180 of the panel's 1440 x 1080. Do not mend it as a fault; a gate with holes over lamps and window frames is another matter, see gates.failed.text_mask."
+    es: "Es a propósito: el piloto debe ver hacia dónde vuela. La ventana libre es de 240 x 180 en un panel de 1440 x 1080. No lo arregles como si fuera un fallo; una puerta con huecos sobre lámparas y marcos es otra cosa, mira gates.failed.text_mask."
+    pl: "Tak ma być: pilot musi widzieć, dokąd leci. Wolne okno ma 240 x 180 na ekranie 1440 x 1080. Nie naprawiaj tego jako błędu; bramka z dziurami nad lampami i ramami okien to inna sprawa, zobacz gates.failed.text_mask."
+    ru: "Так задумано: пилот должен видеть, куда летит. Свободное окно 240 x 180 на экране 1440 x 1080. Не чините это как ошибку; ворота с дырами над лампами и рамами окон это другое, смотрите gates.failed.text_mask."
+    uk: "Так задумано: пілот має бачити, куди летить. Вільне вікно 240 x 180 на екрані 1440 x 1080. Не лагодьте це як помилку; ворота з дірками над лампами й рамами вікон це інше, дивіться gates.failed.text_mask."
+  basis: official
+  source:
+    name: "goggles/layer/far.h, the limits of the layer"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/far.h"
+    quote: "never drawn: the middle of the picture, where the pilot looks"
+  checked: 2026-12-29
+  status: verified
+
+- id: gates.three_at_most
+  kind: rule
+  title:
+    en: "At most three gates are drawn, the nearest ones, and the first version counts on one"
+    es: "Se dibujan como máximo tres puertas, las más cercanas, y la primera versión cuenta con una"
+    pl: "Rysowane są najwyżej trzy bramki, te najbliższe, a pierwsza wersja liczy na jedną"
+    ru: "Рисуются не больше трёх ворот, ближайшие, а первая версия рассчитана на одни"
+    uk: "Малюються щонайбільше три ворота, найближчі, а перша версія розрахована на одні"
+  text:
+    en: "The processor of the goggles also receives the analog video. When a round of drawing takes too long, the glow goes first, then gates are left out. On the goggles three at once were not good enough yet."
+    es: "El procesador de las gafas también recibe el vídeo analógico. Si una vuelta de dibujo tarda demasiado, primero se quita el brillo y luego puertas. En las gafas, tres a la vez todavía no eran lo bastante buenas."
+    pl: "Procesor gogli odbiera też obraz analogowy. Gdy jeden obieg rysowania trwa za długo, najpierw znika poświata, potem bramki. W goglach trzy naraz nie były jeszcze wystarczająco dobre."
+    ru: "Процессор очков принимает ещё и аналоговое видео. Если круг рисования слишком долог, сначала пропадает свечение, потом лишние ворота. В очках трое ворот сразу пока недостаточно хороши."
+    uk: "Процесор окулярів приймає ще й аналогове відео. Якщо коло малювання задовге, спершу зникає світіння, потім зайві ворота. В окулярах троє воріт одразу поки недостатньо добрі."
+  basis: official
+  source:
+    name: "goggles/layer/far.h, the limits of the layer"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/far.h"
+    quote: "gates at most, the nearest"
+  checked: 2026-12-29
+  status: verified
+
+- id: gates.back_after_a_second_of_agreement
+  kind: rule
+  title:
+    en: "After answers that did not fit the picture, gates come back only after a full second that fits"
+    es: "Tras respuestas que no encajan con la imagen, las puertas vuelven solo tras un segundo que encaje"
+    pl: "Po odpowiedziach niezgodnych z obrazem bramki wracają dopiero po pełnej zgodnej sekundzie"
+    ru: "После ответов, не сошедшихся с кадром, ворота вернутся только после целой секунды согласия"
+    uk: "Після відповідей, що не зійшлися з кадром, ворота повернуться лише після цілої секунди згоди"
+  text:
+    en: "The goggles hold each answer against their own picture and refuse one that is off. The same second is asked for when nothing could be compared for half a second, as before a bare wall. A softer form for that second case is proposed and measured on one drawn flight only, not built in."
+    es: "Las gafas comparan cada respuesta con su propia imagen y rechazan la que no encaja. Piden el mismo segundo si durante medio segundo no hubo nada que comparar, como ante una pared vacía. Para ese caso hay propuesta una forma más suave, medida en un solo vuelo dibujado y sin incorporar."
+    pl: "Gogle porównują każdą odpowiedź z własnym obrazem i odrzucają niezgodną. Tej samej sekundy wymagają, gdy przez pół sekundy nie było czego porównać, jak przed gołą ścianą. Dla tego przypadku zaproponowano łagodniejszą formę, zmierzoną tylko na jednym rysowanym locie i niewbudowaną."
+    ru: "Очки сверяют каждый ответ со своим кадром и отвергают несовпавший. Та же секунда нужна, если полсекунды сверять было не с чем, как перед голой стеной. Для этого случая предложена более мягкая форма, она измерена на одном нарисованном полёте и не встроена."
+    uk: "Окуляри звіряють кожну відповідь зі своїм кадром і відкидають ту, що не збіглася. Та сама секунда потрібна, якщо пів секунди звіряти було ні з чим, як перед голою стіною. Для цього випадку запропоновано м'якшу форму, її виміряно на одному намальованому польоті й не вбудовано."
+  basis: official
+  source:
+    name: "goggles/layer/far.h, the limits of the layer"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/far.h"
+    quote: "and they come back when all answers have fitted for so long"
+  checked: 2026-12-29
+  status: verified
+
+- id: gates.failed.text_mask
+  kind: failed
+  title:
+    en: "The mask that keeps the flight text readable takes bright edges of the room for text and cuts the gate"
+    es: "La máscara que protege los textos de vuelo confunde bordes claros con texto y recorta la puerta"
+    pl: "Maska chroniąca teksty lotu bierze jasne krawędzie pokoju za tekst i wycina dziury w bramce"
+    ru: "Маска, берегущая полётный текст, принимает яркие края комнаты за текст и режет ворота"
+    uk: "Маска, що береже польотний текст, приймає яскраві краї кімнати за текст і ріже ворота"
+  text:
+    en: "Window frames, books and lamps leave holes: half of the pictures show 85 % of the gate or less, one in ten under 59 %. The place of the gate is right. A film of the project was drawn without the mask, so it shows a whole gate where the goggles would not."
+    es: "Marcos de ventana, libros y lámparas dejan huecos: la mitad de las imágenes muestra el 85 % de la puerta o menos, una de cada diez menos del 59 %. La posición de la puerta es correcta. Una película del proyecto se dibujó sin la máscara y muestra una puerta entera donde las gafas no lo harían."
+    pl: "Ramy okien, książki i lampy zostawiają dziury: połowa obrazów pokazuje 85 % bramki lub mniej, co dziesiąty poniżej 59 %. Miejsce bramki jest dobre. Film projektu narysowano bez maski, więc pokazuje całą bramkę tam, gdzie gogle by jej nie pokazały."
+    ru: "Рамы окон, книги и лампы оставляют дырки: в половине кадров видно 85 % ворот или меньше, в каждом десятом меньше 59 %. Место ворот верное. Фильм проекта нарисован без маски, поэтому в нём ворота целые там, где в очках они были бы с дырами."
+    uk: "Рами вікон, книжки й лампи лишають дірки: у половині кадрів видно 85 % воріт або менше, у кожному десятому менш як 59 %. Місце воріт правильне. Фільм проєкту намальовано без маски, тому в ньому ворота цілі там, де в окулярах вони були б з дірками."
+  instead:
+    en: "Open task, the function is mask_text in goggles/layer/layer.c. An idea that nobody has tried: the flight text stands still on the screen while the room moves behind it."
+    es: "Tarea abierta; la función es mask_text en goggles/layer/layer.c. Una idea que nadie ha probado: el texto de vuelo está quieto en la pantalla mientras la habitación se mueve detrás."
+    pl: "Otwarte zadanie, funkcja to mask_text w goggles/layer/layer.c. Pomysł, którego nikt nie sprawdził: tekst lotu stoi na ekranie w miejscu, a pokój za nim się przesuwa."
+    ru: "Открытая задача, функция mask_text в goggles/layer/layer.c. Идея, которую никто не пробовал: полётный текст на экране неподвижен, а комната за ним движется."
+    uk: "Відкрита задача, функція mask_text у goggles/layer/layer.c. Ідея, яку ніхто не пробував: польотний текст на екрані нерухомий, а кімната за ним рухається."
+  basis: measured
+  how:
+    en: "One flight of 31.9 s in a drawn room, share of the gate seen in each picture of the chain's film, 29 December 2026"
+    es: "Un vuelo de 31,9 s en una habitación dibujada, parte visible de la puerta en cada imagen de la película, 29 de diciembre de 2026"
+    pl: "Jeden lot 31,9 s w rysowanym pokoju, widoczna część bramki w każdym obrazie filmu, 29 grudnia 2026"
+    ru: "Один полёт 31,9 с в нарисованной комнате, видимая доля ворот в каждом кадре фильма, 29 декабря 2026"
+    uk: "Один політ 31,9 с у намальованій кімнаті, видима частка воріт у кожному кадрі фільму, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: gates.failed.one_field_ahead
+  kind: failed
+  title:
+    en: "Over a stored picture every fourth drawing put the gates one step ahead of it, 14 points off"
+    es: "Sobre una imagen grabada, uno de cada cuatro dibujos adelantaba las puertas un paso, 14 puntos"
+    pl: "Na zapisanym obrazie co czwarty rysunek wyprzedzał go o krok i bramki były 14 punktów dalej"
+    ru: "Поверх записанного кадра каждый четвёртый рисунок опережал его на шаг, ворота уходили на 14 точек"
+    uk: "Поверх записаного кадру кожен четвертий малюнок випереджав його на крок, ворота відходили на 14 точок"
+  text:
+    en: "It looked like a fault of three gates at once, but one gate had it too: the test measured to the nearest line and missed it. The prediction for live video added the time that had passed, and with a stored picture under the gates none passes. Over live video the same sum is right."
+    es: "Parecía un fallo de tener tres puertas, pero con una también ocurría: la prueba medía hasta la línea más cercana y no lo vio. La predicción para vídeo en directo sumaba el tiempo pasado, y con una imagen grabada debajo no pasa ninguno. En vídeo en directo esa suma es correcta."
+    pl: "Wyglądało to na błąd trzech bramek naraz, ale jedna też go miała: test mierzył do najbliższej linii i go nie zauważył. Przewidywanie dla żywego obrazu dodawało miniony czas, a przy zapisanym obrazie pod bramkami żaden nie mija. Przy żywym obrazie ta suma jest dobra."
+    ru: "Это казалось бедой трёх ворот сразу, но было и у одних: проверка мерила до ближайшей линии и не заметила. Предсказание для живого видео прибавляло прошедшее время, а под записанным кадром время не идёт. На живом видео та же сумма верна."
+    uk: "Це здавалося бідою трьох воріт одразу, але було й в одних: перевірка міряла до найближчої лінії й не помітила. Передбачення для живого відео додавало час, що минув, а під записаним кадром час не йде. На живому відео та сама сума правильна."
+  instead:
+    en: "Add no time when the picture under the gates is the stored one (function when_seen in goggles/layer/layer.c, now so): 1.5 points at the worst on a PC. On the goggles three gates have still to be measured again."
+    es: "No sumar tiempo si la imagen de debajo es la grabada (función when_seen en goggles/layer/layer.c, ya está así): 1,5 puntos en el peor caso en un PC. En las gafas falta volver a medir tres puertas."
+    pl: "Nie dodawać czasu, gdy pod bramkami jest zapisany obraz (funkcja when_seen w goggles/layer/layer.c, już tak jest): najwyżej 1,5 punktu na komputerze. W goglach trzy bramki trzeba zmierzyć jeszcze raz."
+    ru: "Не прибавлять время, если под воротами записанный кадр (функция when_seen в goggles/layer/layer.c, теперь так): в худшем случае 1,5 точки на компьютере. В очках трое ворот нужно измерить заново."
+    uk: "Не додавати час, якщо під воротами записаний кадр (функція when_seen у goggles/layer/layer.c, тепер так): у найгіршому разі 1,5 точки на комп'ютері. В окулярах троє воріт треба виміряти знову."
+  basis: measured
+  how:
+    en: "80 captures of the panel of DJI Goggles 3, then about 800 drawings for each case on a PC, 29 December 2026"
+    es: "80 capturas del panel de unas DJI Goggles 3 y unos 800 dibujos por caso en un PC, 29 de diciembre de 2026"
+    pl: "80 zrzutów ekranu DJI Goggles 3, potem ok. 800 rysunków na przypadek na komputerze, 29 grudnia 2026"
+    ru: "80 снимков экрана DJI Goggles 3, затем около 800 рисунков на случай на компьютере, 29 декабря 2026"
+    uk: "80 знімків екрана DJI Goggles 3, потім близько 800 малюнків на випадок на комп'ютері, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified
+
+- id: gates.failed.canvas_of_the_whole_screen
+  kind: failed
+  title:
+    en: "A canvas of the whole screen took two thirds of the drawing's memory in goggles that have little"
+    es: "Un lienzo de toda la pantalla ocupaba dos tercios de la memoria del dibujo en gafas que tienen poca"
+    pl: "Płótno wielkości całego ekranu zajmowało dwie trzecie pamięci rysowania w goglach, które mają jej mało"
+    ru: "Холст во весь экран занимал две трети памяти рисования в очках, где её мало"
+    uk: "Полотно на весь екран займало дві третини пам'яті малювання в окулярах, де її мало"
+  text:
+    en: "8.1 of 11.3 MB went into a picture that is nearly all empty. With little free memory the system takes pages away, and a drawing that waits for its own page hangs."
+    es: "8,1 de 11,3 MB iban a una imagen casi vacía. Con poca memoria libre el sistema retira páginas, y un dibujo que espera su propia página se atasca."
+    pl: "8,1 z 11,3 MB szło na obraz, który jest prawie pusty. Gdy wolnej pamięci jest mało, system odkłada strony, a rysowanie, które czeka na własną stronę, się zawiesza."
+    ru: "8,1 из 11,3 МБ уходило на почти пустую картинку. Когда свободной памяти мало, система забирает страницы, и рисование, ждущее свою страницу, зависает."
+    uk: "8,1 з 11,3 МБ йшло на майже порожню картинку. Коли вільної пам'яті мало, система забирає сторінки, і малювання, що чекає на свою сторінку, зависає."
+  instead:
+    en: "Keep only the lit parts, packed row by row (goggles/layer/tube.c): 3.6 MB in all, and 0 of 7693 pictures differ from the old ones. How much it is on the goggles has still to be measured."
+    es: "Guardar solo las partes iluminadas, fila por fila (goggles/layer/tube.c): 3,6 MB en total, y 0 de 7693 imágenes difieren de las anteriores. Falta medir cuánto es en las gafas."
+    pl: "Trzymać tylko świecące części, wiersz po wierszu (goggles/layer/tube.c): łącznie 3,6 MB, a 0 z 7693 obrazów różni się od poprzednich. Ile to jest w goglach, trzeba dopiero zmierzyć."
+    ru: "Хранить только светящиеся части, строка за строкой (goggles/layer/tube.c): всего 3,6 МБ, и 0 из 7693 кадров отличаются от прежних. Сколько это в очках, ещё нужно измерить."
+    uk: "Зберігати лише частини, що світяться, рядок за рядком (goggles/layer/tube.c): разом 3,6 МБ, і 0 з 7693 кадрів відрізняються від попередніх. Скільки це в окулярах, ще треба виміряти."
+  basis: measured
+  how:
+    en: "Memory counted on a PC with gates in sight, pictures of two whole flights compared, 29 December 2026"
+    es: "Memoria contada en un PC con puertas a la vista, imágenes de dos vuelos completos comparadas, 29 de diciembre de 2026"
+    pl: "Pamięć policzona na komputerze przy widocznych bramkach, porównane obrazy dwóch całych lotów, 29 grudnia 2026"
+    ru: "Память посчитана на компьютере при видимых воротах, сравнены кадры двух целых полётов, 29 декабря 2026"
+    uk: "Пам'ять пораховано на комп'ютері за видимих воріт, порівняно кадри двох цілих польотів, 29 грудня 2026"
+  checked: 2026-12-29
+  status: verified

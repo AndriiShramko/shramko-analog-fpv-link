@@ -5,6 +5,7 @@
 #   TEST_DL=<folder with platform-tools_r37.0.3-win.zip and python-3.12.10-embed-amd64.zip> bash release/oneclick/test_launcher_windows.sh
 # Without TEST_DL the cases that need the two real helper zips are skipped (they are the dry run and the good download).
 set -u
+export ADB_SERVER_SOCKET=tcp:192.0.2.1:5037      # no real goggles from here, see release/tests/no_goggles.py
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 PY=${TEST_PYTHON:-python}

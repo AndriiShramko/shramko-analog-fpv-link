@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+out/
+*.ply
+*.sog
+*.mp4
+*.mkv
+*.mov
+*.npz
+*.pt
+*.pth
+*.iq
+checks/.log/
+data/
+folders.env

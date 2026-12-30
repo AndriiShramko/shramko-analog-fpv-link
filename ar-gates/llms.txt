@@ -1,0 +1,26 @@
+# Shramko FPV AR
+
+> Open-source project (AGPL-3.0-or-later) by Andrii Shramko: virtual race gates drawn in DJI Goggles 3 over the live video of an analog FPV drone, so that they seem to stand in the real room. The place of the drone's camera is found from the video alone, by comparing it with a 3D scan of the room on a PC: no markers, no GPS. State on 29 December 2026: in development, not for flight, nothing to install. One gate has been drawn in real goggles on a table; the whole chain runs on one PC with made-up flights; no live drone has placed a gate yet.
+
+This is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The analog program around it receives and shows the video; the gates are a separate program beside it.
+
+## Knowledge for agents
+- [Start here: order of work](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/base/skills/fpv-ar-gates/SKILL.md): the state today, set-up, care for the goggles, open tasks, checks, how to send a change
+- [Rules and what did not work](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates/base/rules): each with how it is known and the day
+- [AGENTS.md](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/AGENTS.md): four ways to begin, what to ask first, the map of the code
+
+## What it is and how far
+- [README](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/README.md): what works today and where it was seen
+- [How it was measured](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/how-it-was-measured.md): the numbers, what each one covers, what failed
+- [What comes next](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/roadmap.md): open work, and ways that were tried and given up
+
+## Do something
+- [Try it without goggles](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/try-without-goggles.md): gates over a made-up flight with one command, then more
+- [Your own copy](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/your-own-copy.md): change it for yourself, send nothing
+- [The environment](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/environment.md): WSL and the PC part, the layer to the same SHA-256, a map from a scan
+- [Send a change](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/CONTRIBUTING.md) and [open tasks](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates)
+
+## It rests on
+- [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link): analog video in Goggles 3
+- [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link): the program it is meant to become a part of
+- [Credits](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/CREDITS.md): WhoopGates, ghostline, tinkerglass and everyone else, with licences

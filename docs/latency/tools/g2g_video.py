@@ -22,12 +22,15 @@ SAME image rows: the recording camera's rolling shutter skews rows by up to one 
 
 Synthetic verification fixtures: make_g2g_videos.py. Tests: test_g2g_video.py.
 Exit status: 0 = a response was measured; 1 = refused (NO RESPONSE / NO STIMULUS), no number
-printed.
+printed; 2 = a problem with the inputs (missing ffmpeg, a wrong file name, or a region that is
+not four numbers).
 This tool measures videos only. A synthetic run verifies the tool, never the goggles: do not
 publish a latency number for the real system from a synthetic clip (there is none yet).
 """
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
 
@@ -312,6 +315,23 @@ def analyze(path, stim_roi, eye_roi, fps=None, floor_ms=4.5, search_ms=250.0, n_
     return res
 
 
+def _parse_roi(s):
+    """Four comma-separated integers, or None when the region is not exactly that."""
+    parts = s.split(",")
+    if len(parts) != 4:
+        return None
+    try:
+        return tuple(int(x) for x in parts)
+    except ValueError:
+        return None
+
+
+def _input_error(msg):
+    """One clear line about a bad input, and the exit code 2 that marks it."""
+    print("g2g error: %s" % msg, file=sys.stderr)
+    return 2
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Glass-to-glass latency from a video "
                                  "(stimulus region + eyepiece region).")
@@ -335,8 +355,17 @@ def main(argv=None):
     v.add_argument("--events", action="store_true", help="print the per-event latencies")
     v.add_argument("--json", default=None, help="write the full result as JSON")
     a = ap.parse_args(argv)
-    roi = lambda s: tuple(int(x) for x in s.split(","))
-    res = analyze(a.file, roi(a.stim), roi(a.eye), fps=a.fps, floor_ms=a.floor_ms,
+    stim = _parse_roi(a.stim)
+    if stim is None:
+        return _input_error("--stim needs four numbers x,y,w,h, got %r" % a.stim)
+    eye = _parse_roi(a.eye)
+    if eye is None:
+        return _input_error("--eye needs four numbers x,y,w,h, got %r" % a.eye)
+    if not os.path.isfile(a.file):
+        return _input_error("video file not found: %r" % a.file)
+    if shutil.which("ffmpeg") is None:
+        return _input_error("ffmpeg is not installed (it is needed to read the video)")
+    res = analyze(a.file, stim, eye, fps=a.fps, floor_ms=a.floor_ms,
                   search_ms=a.search_ms, n_null=a.null, share=a.share, win_ms=a.win_ms,
                   panel_hz=a.panel_hz, stim_name=a.stim_name, eye_name=a.eye_name,
                   show_events=a.events)

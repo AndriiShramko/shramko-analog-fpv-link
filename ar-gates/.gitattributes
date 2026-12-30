@@ -1,0 +1,6 @@
+# Everything with the line ends of Linux, on Windows too: the scripts run in WSL and in Git Bash
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.jpg binary
+*.png binary
+checks/list.jsonl merge=union

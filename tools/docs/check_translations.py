@@ -47,7 +47,7 @@ class CheckResult:
 
 
 def _read(path: Path) -> str:
-    return path.read_text(encoding="utf-8", errors="replace")
+    return path.read_text(encoding="utf-8-sig", errors="replace")
 
 
 def _scan(text: str) -> tuple[int, list[str]]:

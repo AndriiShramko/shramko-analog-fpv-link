@@ -1,0 +1,14 @@
+/*
+ * red_calls.c - what must never be in c2dbench, for the red run of the build's own check ("build.sh goggles red"). Never linked into a program
+ * that goes anywhere: that build has to fail.
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+#include <fcntl.h>
+#include <sys/ioctl.h>
+#include <sys/system_properties.h>
+
+__attribute__((constructor)) static void red(void) {
+    const int f = open("/dev/mem", O_RDONLY);
+    ioctl(f, 0, 0);
+    __system_property_set("a.b", "0");
+}

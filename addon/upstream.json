@@ -1,0 +1,21 @@
+{
+  "about": "The TinkerGlass version our add-on is built on. port.py checks commit and tree before it uses a file; `port.py --pin` moves it.",
+  "receiver": {
+    "repo": "https://github.com/tinkerglass-org/tinkerglass-mod-analog",
+    "tag": "v0.9.0",
+    "commit": "bae86d2436886f311a7defcb132ba024c169c86f",
+    "tree": "454934100b4bdc88fad4761c0e95c8513a24230b"
+  },
+  "sdk": {
+    "repo": "https://github.com/tinkerglass-org/tinkerglass",
+    "about": "The platform our package is built on. Its SDK serves the receiver, whose mod.json asks for ^1.5.0. Headers only, for building without the platform.",
+    "version": "1.6.0",
+    "commit": "0274146026e1a9c7ed356454fd2ff2709ceb27d8",
+    "tree": "26613a0d261e6ae2d30057913f0add9534a901dc",
+    "headers": [
+      "device/sdk/*.h",
+      "device/lib/ui/*.h",
+      "device/runtime/common/tgc.h"
+    ]
+  }
+}

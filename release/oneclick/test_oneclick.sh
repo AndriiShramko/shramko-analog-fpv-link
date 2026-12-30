@@ -5,6 +5,7 @@
 # Env: TEST_PYTHON (python for the build and the report collector), TEST_PUBLISHED_ZIP (optional: the published
 # analog-v0.3.1-alpha.zip; _app must equal it byte for byte).
 set -u
+export ADB_SERVER_SOCKET=tcp:192.0.2.1:5037      # no real goggles from here, see release/tests/no_goggles.py
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 if [ -n "${TEST_PYTHON:-}" ]; then

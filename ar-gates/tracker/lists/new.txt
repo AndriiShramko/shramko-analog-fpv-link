@@ -1,0 +1,11 @@
+# runs of measure:new: 600 k splat and what it was made for
+a2 a2_light 60 17 0 0
+a3 a3_light 60 17 0 0
+a1 a1_light 60 17 0 0 fields=0,1800
+a4 a4 60 17 0 0
+a4 a4 40 17 0 0
+rs2 rs2 60 17 0 0 fields=3273,4669
+a2 a2_lens1 60 17 0 0 lens=1.01 fields=3273,4669
+a2 a2_lens3 60 17 0 0 lens=1.03 fields=3273,4669
+a2 a2_noroom 60 17 0 0 fields=1900,2200
+a2 a2_light 60 17 1 0 fields=3273,4669
