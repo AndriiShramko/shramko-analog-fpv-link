@@ -319,7 +319,9 @@ def collect_hashed_binaries(root: str) -> set:
 def _git(root: str, *args: str) -> str:
     # Always `git -C <root>`: the file list must come from the repository being scanned,
     # never from whatever checkout the scanner happens to be started in.
-    return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout
+    # git writes file names as bytes: UTF-8 whatever the locale, and a name that is not UTF-8 keeps its bytes
+    return subprocess.run(["git", "-C", root, *args], capture_output=True, check=True,
+                          encoding="utf-8", errors="surrogateescape").stdout
 
 
 def default_base(root: str) -> tuple:
@@ -341,12 +343,14 @@ def git_changed_files(root: str, base: str):
     """Files added/changed in base...HEAD of the repository at root; None when git fails
     (the caller fails closed: a diff that cannot be listed is not a clean scan)."""
     try:
-        out = _git(root, "diff", "--name-only", "--diff-filter=ACMR", f"{base}...HEAD")
+        # -z: without it git quotes an unusual name and the file is never found. --no-renames: a renamed file is
+        # listed as added under its new name. T: a link turned into a regular file is scanned too.
+        out = _git(root, "diff", "--name-only", "-z", "--no-renames", "--diff-filter=ACMRT", f"{base}...HEAD")
     except (subprocess.CalledProcessError, OSError) as exc:
         err = getattr(exc, "stderr", "") or str(exc)
         print(f"ERROR: cannot list changed files in {root} for {base}...HEAD: {err.strip()}", file=sys.stderr)
         return None
-    return [f.strip() for f in out.splitlines() if f.strip()]
+    return [f for f in out.split("\0") if f]
 
 
 def git_link_entries(root: str, base: str | None):
@@ -367,6 +371,23 @@ def git_link_entries(root: str, base: str | None):
         print(f"ERROR: cannot list git file modes in {root}: {err.strip()}", file=sys.stderr)
         return None
     return [(path, mode) for path, mode in entries if mode in LINK_MODES]
+
+
+def readable(path: str) -> bool:
+    if not os.path.isfile(path):
+        return False
+    try:
+        with open(path, "rb") as fh:
+            fh.read(1)
+        return True
+    except OSError:
+        return False
+
+
+def printable(name: str) -> str:
+    """A file name is the contributor's text: a line break in it must not start a CI command or a report line."""
+    return re.sub("[\x00-\x1f\x7f\x85\u2028\u2029\ud800-\udfff]",
+                  lambda m: m.group().encode("unicode_escape").decode("ascii"), name)
 
 
 def walk_all(root: str) -> list:
@@ -411,24 +432,34 @@ def main() -> int:
             return 2
         # Only the top-level security/ folder (the scanner and its patterns) is skipped. A folder named
         # security deeper in the tree, or work/, dist/ and the like, is scanned: if it is in the diff it is in the repo.
-        targets = [os.path.join(root, f) for f in changed
-                   if not f.replace("\\", "/").startswith("security/")]
+        # git always separates with "/": a backslash is part of the name, not a way into security/
+        targets = [os.path.join(root, f) for f in changed if not f.startswith("security/")]
+
+    links = git_link_entries(root, base)
+    if links is None and base is not None:
+        return 2  # a diff whose modes cannot be listed is not a clean scan
+    link_paths = {os.path.join(root, rel) for rel, _mode in links or []}
 
     findings = []
     for path in targets:
-        if not os.path.isfile(path):
+        if not readable(path):
+            # a link or a submodule gets its own finding below; in a diff nothing else may pass in silence
+            if base is not None and path not in link_paths:
+                findings.append(Finding("REVIEW", "not-scanned", path.replace("\\", "/"), 0,
+                                        "listed in the diff but not readable, not scanned", path.replace("\\", "/")))
             continue
         rel = os.path.relpath(path, root).replace("\\", "/")
         if args.all and rel.split("/")[0] in SKIP_DIRS:
             continue
         findings.extend(scan_file(path, hashed))
 
-    links = git_link_entries(root, base)
-    if links is None and base is not None:
-        return 2  # a diff whose modes cannot be listed is not a clean scan
     for rel, mode in links or []:
         findings.append(Finding("REVIEW", "agent-steering", os.path.join(root, rel).replace("\\", "/"), 0,
                                 f"{LINK_MODES[mode]} added/changed: {THIRD_PARTY_LABEL}", f"git mode {mode}"))
+    for f in findings:
+        if f.excerpt == f.path:
+            f.excerpt = printable(f.excerpt)
+        f.path = printable(f.path)
 
     order = {"BLOCK": 0, "REVIEW": 1, "INFO": 2}
     findings.sort(key=lambda f: (order.get(f.level, 9), f.category, f.path, f.line))

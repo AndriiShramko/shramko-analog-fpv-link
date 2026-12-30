@@ -265,5 +265,72 @@ class ThirdPartySteeringTest(_GitCase):
         self.assertEqual((rc, findings), (0, []), err)
 
 
+class UnusualNameTest(_GitCase):
+    """No file of the diff is passed over because of its name or its kind."""
+
+    def branch(self, repo):
+        self.git(repo, "checkout", "-q", "-b", "feature")
+
+    def check_blocked(self, rel):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n"})
+        self.branch(repo)
+        self.commit(repo, "add", {rel: BAD_SCRIPT})
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertTrue([f for f in findings if f["category"] == "destructive-shell" and f["level"] == "BLOCK"],
+                        (findings, err))
+        self.assertEqual(rc, 2, err)
+
+    def test_non_ascii_name(self):
+        self.check_blocked("tools/\u00e9.sh")
+
+    def test_leading_space_in_name(self):
+        self.check_blocked(" fetch.sh")
+
+    @unittest.skipIf(os.name == "nt", "Windows has no file name with a quote")
+    def test_quote_in_name(self):
+        self.check_blocked('a"b.sh')
+
+    @unittest.skipIf(os.name == "nt", "Windows has no file name with a tab")
+    def test_tab_in_name(self):
+        self.check_blocked("a\tb.sh")
+
+    @unittest.skipIf(os.name == "nt", "a backslash separates folders on Windows")
+    def test_backslash_name_is_not_the_security_folder(self):
+        self.check_blocked("security\\fetch.sh")
+
+    def test_link_turned_into_regular_file(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n"})
+        sha = self.git(repo, "rev-parse", "HEAD:README.md")
+        self.git(repo, "update-index", "--add", "--cacheinfo", f"120000,{sha},run.sh")
+        self.git(repo, "commit", "-q", "-m", "a link")
+        self.branch(repo)
+        with open(os.path.join(repo, "run.sh"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(BAD_SCRIPT)
+        sha = self.git(repo, "hash-object", "-w", "run.sh")
+        self.git(repo, "update-index", "--cacheinfo", f"100644,{sha},run.sh")
+        self.git(repo, "commit", "-q", "-m", "now a file")
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertTrue(self.hits(findings, "/run.sh", "BLOCK"), (findings, err))
+        self.assertEqual(rc, 2, err)
+
+    def test_listed_but_not_readable_is_reported(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n"})
+        self.branch(repo)
+        sha = self.git(repo, "rev-parse", "HEAD:README.md")
+        # in the commit but not in the working tree
+        self.git(repo, "update-index", "--add", "--cacheinfo", f"100644,{sha},gone.sh")
+        self.git(repo, "commit", "-q", "-m", "no file")
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertEqual([f["label"] for f in self.hits(findings, "/gone.sh", "REVIEW")],
+                         ["listed in the diff but not readable, not scanned"], (findings, err))
+        self.assertEqual(rc, 0, err)
+
+    def test_line_break_in_a_name_is_printed_escaped(self):
+        self.assertEqual(sc.printable("a\n::error::x\r\t\u00e9"), "a\\n::error::x\\r\\t\u00e9")
+
+
 if __name__ == "__main__":
     unittest.main()
