@@ -182,5 +182,155 @@ class ShebangTypingTest(unittest.TestCase):
         self.assertTrue([f for f in found if f.level == "REVIEW"], found)
 
 
+class ThirdPartySteeringTest(_GitCase):
+    """Files that steer other people's AI agents or the judging check are never silent."""
+
+    def branch(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n", "docs/target.md": "words\n"})
+        self.git(repo, "checkout", "-q", "-b", "feature")
+        return repo
+
+    def review_of(self, repo, rel, *args):
+        rc, findings, err = self.scan(repo, "--root", repo, *(args or ("--base", "main")))
+        self.assertEqual(rc, 0, (findings, err))
+        return [f for f in self.hits(findings, "/" + rel, "REVIEW")
+                if "steer other people's AI agents" in f["label"]]
+
+    def check_file(self, rel):
+        repo = self.branch()
+        self.commit(repo, "add", {rel: "{}\n"})
+        self.assertEqual(len(self.review_of(repo, rel)), 1, rel)
+
+    def test_claude_plugin_folder(self):
+        self.check_file("ar/.claude-plugin/extra.json")
+
+    def test_plugin_json(self):
+        self.check_file("tool/plugin.json")
+
+    def test_marketplace_json(self):
+        self.check_file("marketplace.json")
+
+    def test_skill_md(self):
+        self.check_file("tool/skills/x/SKILL.md")
+
+    def test_mcp_json(self):
+        self.check_file(".mcp.json")
+
+    def test_hooks_json(self):
+        self.check_file("tool/hooks/hooks.json")
+
+    def test_gitmodules(self):
+        self.check_file(".gitmodules")
+
+    def test_base_check(self):
+        self.check_file("ar-gates/tools/base_check.py")
+
+    def test_changed_file_is_reported_too(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"tool/plugin.json": "{}\n"})
+        self.git(repo, "checkout", "-q", "-b", "feature")
+        self.commit(repo, "edit", {"tool/plugin.json": "{\"name\": \"x\"}\n"})
+        self.assertEqual(len(self.review_of(repo, "tool/plugin.json")), 1)
+
+    def add_entry(self, repo, mode, sha, rel):
+        # written into the index directly: needs no right to make links on Windows
+        self.git(repo, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{rel}")
+        self.git(repo, "commit", "-q", "-m", "entry")
+
+    def blob(self, repo):
+        return self.git(repo, "rev-parse", "HEAD:docs/target.md")
+
+    def test_symbolic_link(self):
+        repo = self.branch()
+        self.add_entry(repo, "120000", self.blob(repo), "docs/link.md")
+        self.assertEqual(len(self.review_of(repo, "docs/link.md")), 1)
+        self.assertEqual(len(self.review_of(repo, "docs/link.md", "--all")), 1)
+
+    def test_file_turned_into_symbolic_link(self):
+        repo = self.branch()
+        self.add_entry(repo, "120000", self.blob(repo), "README.md")
+        self.assertEqual(len(self.review_of(repo, "README.md")), 1)
+
+    def test_submodule_entry(self):
+        repo = self.branch()
+        self.add_entry(repo, "160000", self.git(repo, "rev-parse", "HEAD"), "vendor-lib")
+        self.assertEqual(len(self.review_of(repo, "vendor-lib")), 1)
+
+    def test_harmless_files_stay_without_a_finding(self):
+        repo = self.branch()
+        self.commit(repo, "add", {"docs/plugin-guide.md": "how to\n", "tool/hooks.md": "words\n",
+                                  "ar-gates/tools/other.py": "X = 1\n", "data/settings.json": "{}\n"})
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertEqual((rc, findings), (0, []), err)
+
+
+class UnusualNameTest(_GitCase):
+    """No file of the diff is passed over because of its name or its kind."""
+
+    def branch(self, repo):
+        self.git(repo, "checkout", "-q", "-b", "feature")
+
+    def check_blocked(self, rel):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n"})
+        self.branch(repo)
+        self.commit(repo, "add", {rel: BAD_SCRIPT})
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertTrue([f for f in findings if f["category"] == "destructive-shell" and f["level"] == "BLOCK"],
+                        (findings, err))
+        self.assertEqual(rc, 2, err)
+
+    def test_non_ascii_name(self):
+        self.check_blocked("tools/\u00e9.sh")
+
+    def test_leading_space_in_name(self):
+        self.check_blocked(" fetch.sh")
+
+    @unittest.skipIf(os.name == "nt", "Windows has no file name with a quote")
+    def test_quote_in_name(self):
+        self.check_blocked('a"b.sh')
+
+    @unittest.skipIf(os.name == "nt", "Windows has no file name with a tab")
+    def test_tab_in_name(self):
+        self.check_blocked("a\tb.sh")
+
+    @unittest.skipIf(os.name == "nt", "a backslash separates folders on Windows")
+    def test_backslash_name_is_not_the_security_folder(self):
+        self.check_blocked("security\\fetch.sh")
+
+    def test_link_turned_into_regular_file(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n"})
+        sha = self.git(repo, "rev-parse", "HEAD:README.md")
+        self.git(repo, "update-index", "--add", "--cacheinfo", f"120000,{sha},run.sh")
+        self.git(repo, "commit", "-q", "-m", "a link")
+        self.branch(repo)
+        with open(os.path.join(repo, "run.sh"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(BAD_SCRIPT)
+        sha = self.git(repo, "hash-object", "-w", "run.sh")
+        self.git(repo, "update-index", "--cacheinfo", f"100644,{sha},run.sh")
+        self.git(repo, "commit", "-q", "-m", "now a file")
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertTrue(self.hits(findings, "/run.sh", "BLOCK"), (findings, err))
+        self.assertEqual(rc, 2, err)
+
+    def test_listed_but_not_readable_is_reported(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n"})
+        self.branch(repo)
+        sha = self.git(repo, "rev-parse", "HEAD:README.md")
+        # in the commit but not in the working tree
+        self.git(repo, "update-index", "--add", "--cacheinfo", f"100644,{sha},gone.sh")
+        self.git(repo, "commit", "-q", "-m", "no file")
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertEqual([f["label"] for f in self.hits(findings, "/gone.sh", "REVIEW")],
+                         ["listed in the diff but not readable, not scanned"], (findings, err))
+        self.assertEqual(rc, 0, err)
+
+    def test_line_break_in_a_name_is_printed_escaped(self):
+        self.assertEqual(sc.printable("a\n::error::x\r\t\u00e9"), "a\\n::error::x\\r\\t\u00e9")
+
+
 if __name__ == "__main__":
     unittest.main()
