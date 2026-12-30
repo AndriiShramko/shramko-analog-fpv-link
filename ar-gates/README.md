@@ -34,6 +34,8 @@ An agent that is already in this folder starts with [AGENTS.md](AGENTS.md). The 
 
 ## What works today, and where it was seen
 
+The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoever finishes a step updates it in the same pull request.
+
 | | Seen on | Day |
 |---|---|---|
 | One gate, a thin line, drawn beside the live analog receiver for ten minutes. The receiver took in 56.31 fields a second and lost at most 0.02 % of them. The gate followed a stored flight, not a live drone | real DJI Goggles 3 on a table, nobody wearing them; one pair, firmware 01.00.1600 | 29.12.2026 |

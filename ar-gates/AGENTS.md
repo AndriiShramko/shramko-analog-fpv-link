@@ -7,6 +7,8 @@ Trouble with the video belongs to the issues of the analog program, trouble with
 
 The `AGENTS.md` at the root of the repository is for work on the analog program. This page only adds bans to it and lifts none: what it forbids, and what it says about the texts of strangers, holds here too; what it allows on goggles does not. All paths on this page count from this folder: `cd shramko-analog-fpv-link/ar-gates` first.
 
+**Read second, right after this page: [STATUS.md](STATUS.md)**, what is done, what failed, what is being worked on and what comes next. Whoever finishes a step updates it in the same pull request.
+
 ## First: which of the four ways?
 
 Say in a few sentences what this is and how far it is (README.md, "What works today"). Say plainly: **in development, not for flight, nothing to install.** Then ask what your person wants, unless they have said it already:
