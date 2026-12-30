@@ -39,5 +39,5 @@ body:
     id: out
     attributes:
       label: The last lines of the output, for a fault or a result
-      description: With the commit (`git rev-parse --short HEAD`), and what `python3 tools/folders.py` says is missing
+      description: With the commit (`git rev-parse --short HEAD`), and what `python3 tools/folders.py` says is missing. It prints whole paths, and your user name may stand in them. Please write ~ in place of your home folder
       render: text

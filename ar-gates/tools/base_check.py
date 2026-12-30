@@ -9,7 +9,8 @@
   python -X utf8 tools/base_check.py --plugin [--root FOLDER]    the plugin alone, without PyYAML and git: for a check that comes from main and looks at a copy somebody sent
 
 Looked at: the files and folders that may lie there and no others, none of them a link or empty as a submodule is; the two files of the plugin, key by key, and the head of SKILL.md, line by line, for one more key
-could start a program on the computer of whoever installs it; signs that only some readers see or take for the end of a line; names beside them that Windows or a Mac takes for the same folder;
+could start a program on the computer of whoever installs it; signs that only some readers see or take for the end of a line; an @, which brings a file into the talk; names beside them that Windows or a Mac takes
+for the same folder; with --plugin also what an editor or an agent starts or reads by itself in the rest of this folder;
 five languages in each text; ids that rules, answers and pages name; pages that SKILL.md does not name; files of this repository that a text names; one commit in all links, and the quotation of each in the file
 at that commit. The server has a stricter check of its own for lengths, languages and orders to an agent, and it tests the rest: search, a page that does not exist, names like ../ (its repository, tools/build_base.py, api/tests/).
 Needs PyYAML and git.
@@ -51,6 +52,12 @@ NAMED = re.compile(r'(?<![\w/.:-])(' + FOLDERS + r'/[\w./-]*\.(?:py|sh|c|h|jsonl
 STARTS = re.compile(r'!`|(?:`{3,}|~{3,})\s*!')          # in a page of a skill: a command that runs while the page loads
 
 
+POINTER = re.compile(r'\s*version\s+https?://')          # Git LFS puts another text in its place on the computer of whoever has it
+BLANK = '\u115f\u1160\u2800\u3164\uffa0\U00013441\U00013442\U0001d159'          # Python calls them printable, and nobody sees them
+DOTS = {'.gitattributes', '.gitignore', '.gitkeep'}          # the names with a dot in front that this folder needs
+OPENS = re.compile(r'\..*|(?:claude|gemini|agents?|qwen|crush|warp)(?:\.[a-z]+)?\.md|(?:opencode|crush)\.jsonc?|.*\.code-workspace')          # settings, servers, tasks and orders that a program takes over unasked
+
+
 def git(root, *args):
     return subprocess.run(['git', '-C', str(root), *args], capture_output=True)
 
@@ -63,7 +70,7 @@ def differs(want, got, at):
     """What is not as it has to be, key by key."""
     if isinstance(want, type):          # words of our own: one line of them, or a list of such lines
         words = got if isinstance(got, list) else [got]
-        return [] if isinstance(got, want) and got and all(isinstance(w, str) and w.isprintable() for w in words) else [f'{at}: has to be a {want.__name__}, in words that everybody sees']
+        return [] if isinstance(got, want) and got and all(isinstance(w, str) and not unseen(w) for w in words) else [f'{at}: has to be a {want.__name__}, in words that everybody sees']
     if type(want) is not type(got):
         return [f'{at}: another kind of value']
     if isinstance(want, dict):
@@ -138,21 +145,38 @@ def entries(folder, at=''):
         yield from inside
 
 
+def unseen(text):
+    """The signs in it that somebody does not see, or not as a sign of its own: also those that change the one before them (category M), as an accent that stands alone does"""
+    return sorted({f'U+{ord(c):04X}' for c in text if not c.isprintable() or c in BLANK or unicodedata.category(c)[0] == 'M'})
+
+
 def shown(name):
     """A name from outside as it may stand in a log: no line of its own, nothing invisible"""
-    return name if name.isprintable() else ascii(name)
+    return ascii(name) if unseen(name) else name
 
 
 def alike(name):
     """A name as the least careful file system reads it: capitals, invisible signs, and blanks and dots at its end do not count"""
-    return ''.join(c for c in unicodedata.normalize('NFKC', name).casefold() if unicodedata.category(c) != 'Cf').rstrip('. ')
+    return ''.join(c for c in unicodedata.normalize('NFKC', name).casefold() if not unseen(c)).rstrip('. ')
+
+
+def opens(root):
+    """What a program takes over by itself for whoever opens this folder with an editor or an agent, at any depth. base/ has its own list; .git cannot come with a commit"""
+    bad = []
+    for at, folders, files in os.walk(root):
+        for n in sorted(folders + files):
+            name = (Path(at) / n).relative_to(root).as_posix()
+            if name in ('base', '.git') or n not in DOTS and name != 'AGENTS.md' and OPENS.fullmatch(alike(n)):
+                bad += [f'{shown(name)}: may start or order something for whoever opens the folder'] * (name not in ('base', '.git'))
+                folders[:] = [f for f in folders if f != n]
+    return bad
 
 
 def same_for_all(path, windows=False):
     """The text of a file when every reader sees the same in it: UTF-8, no mark at its start, no sign that is invisible or ends a line for some only. windows: git may have changed its line ends"""
     raw = path.read_bytes()
     text = (raw.replace(b'\r\n', b'\n') if windows else raw).decode('utf-8')
-    odd = sorted({f'U+{ord(c):04X}' for c in text if c != '\n' and not c.isprintable()})
+    odd = unseen(text.replace('\n', ''))
     if odd:
         raise ValueError('signs that not every reader sees the same: ' + ' '.join(odd[:5]))
     return text
@@ -168,11 +192,13 @@ def once(pairs):
 def plugin(root):
     """The files that lie in base/, and what is wrong with what a program takes over from it by itself. Whatever is not named here is wrong: a file, a folder, a link, a key, a line at the head of the skill."""
     base, market, files, bad = root / 'base', root.parent / '.claude-plugin', [], []
+    for p in (root, base, *([market] if os.path.lexists(market) else [])):
+        if not os.path.lexists(p):
+            return files, [f'{p.name}: is missing']
+        if kind(p) != 'folder':
+            return files, [f'{p.name}: has to be a folder, not a link']
     for folder, names in ((root.parent, {'.claude-plugin', FOLDER}), (root, {'base'})):          # .claude-plugin has a short name on Windows, CLAUDE~1; the other two are short themselves
         bad += [f'{shown(n)}: Windows or a Mac may take it for another folder' for n in sorted(os.listdir(folder)) if n not in names and (alike(n) in names or re.fullmatch(r'claude~\d+', alike(n)))]
-    for p in (root, base, *([market] if os.path.lexists(market) else [])):
-        if not os.path.lexists(p) or kind(p) != 'folder':
-            return files, bad + [f'{p.name}: has to be a folder, not a link']
     for f, k in entries(base):
         if k == 'file' and MAY.fullmatch(f):
             files.append(f)
@@ -194,8 +220,10 @@ def plugin(root):
         except (OSError, ValueError) as e:
             bad.append(f'{f}: cannot be read ({shown(str(e))})')
             continue
+        bad += [f'{f}: a pointer of Git LFS stands in place of the text'] * bool(POINTER.match(text))
         if not f.endswith('.md'):
             continue
+        bad += [f'{f}: holds an @: the text of a file that is named behind it would come into the talk by itself'] * ('@' in text)
         head = HEAD.match(text) if f.endswith('/SKILL.md') else None
         if f.endswith('/SKILL.md') and (not head or re.search(r':(?: |$)| #', head[1])):
             bad.append(f'{f}: its head has to be the lines ---, name, description, license, --- and nothing else')
@@ -207,6 +235,8 @@ def plugin(root):
 def check(root):
     """[what is wrong], and how much was looked at."""
     (files, bad), base = plugin(root), root / 'base'
+    if not files:
+        return bad, ''
     words = load((base / 'base.yaml').read_text('utf-8'))
     answers = load((base / 'answers.yaml').read_text('utf-8'))
     topics, rules, all_texts = [t['id'] for t in words['topics']], {}, [*texts(words, 'base.yaml'), *texts(answers, 'answers.yaml')]
@@ -282,6 +312,7 @@ def main():
     a = a.parse_args()
     if a.plugin:
         files, bad = plugin(Path(os.path.abspath(a.root)))          # not resolve(): a link has to be seen as one
+        bad += opens(Path(os.path.abspath(a.root))) if files else []          # here only: a person's own copy may hold settings of their own
         print('\n'.join('BAD ' + b for b in bad) or f'{len(files)} files in base/, nothing in them starts by itself')
         print(f'NUMBER base_plugin_bad {len(bad)}')
         return bool(bad)

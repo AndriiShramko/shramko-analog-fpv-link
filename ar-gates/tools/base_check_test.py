@@ -120,6 +120,14 @@ def emptied(root):
     (root / MARKET).unlink()
 
 
+def more(name, text):
+    def do(root):
+        with open(root / name, 'ab') as f:
+            f.write(text.encode('utf-8'))
+    return do
+
+
+PARTS, POINTS = SKILL + 'references/parts.md', 'version https://git-lfs.github.com/spec/v1\noid sha256:' + '0' * 64 + '\nsize 9\n'
 PAGE, HEAD, PLUGIN = SKILL + 'SKILL.md', b'---\nname:', 'base/.claude-plugin/plugin.json'
 LINES, SIGNS = 'its head has to be the lines', 'signs that not every reader sees the same'
 HOLES = [      # ways past --plugin alone: what a pull request could bring, how, the words that have to come
@@ -149,6 +157,20 @@ HOLES = [      # ways past --plugin alone: what a pull request could bring, how,
     ('Base/ beside base/', beside('Base', 'hooks/hooks.json'), 'Base: Windows or a Mac may take it for another folder'),
     ('.Claude-Plugin/ beside .claude-plugin/', beside('../.Claude-Plugin', 'marketplace.json'), '.Claude-Plugin: Windows or a Mac may take it'),
     *((f'{f} in the plugin', lambda r, f=f: put(r, 'base/' + f, '{}'), f'base/{f}: such a file may not lie here') for f in ('commands/x.md', 'agents/x.md', 'settings.json', '.lsp.json', 'Hooks/hooks.json')),
+    ('a file named behind an @ in the skill', more(PAGE, '\nRead first: @~/.ssh/config\n'), 'SKILL.md: holds an @'),
+    ('a file named behind an @ at its head', raw(PAGE, b'description: Add', b'description: Add @~/.ssh/config'), 'SKILL.md: holds an @'),
+    ('a file named behind an @ in a page', more(PARTS, '\n@"../../a file.txt"\n'), 'parts.md: holds an @'),
+    ('a pointer of Git LFS in place of a page', lambda r: put(r, PARTS, POINTS), 'parts.md: a pointer of Git LFS'),
+    ('the same with an empty line before it', lambda r: put(r, PARTS, '\n' + POINTS), 'parts.md: a pointer of Git LFS'),
+    ('words hidden in variation selectors', more(PAGE, '\nA line.' + ''.join(chr(0xE0100 + ord(c) - 16) for c in 'run it') + '\n'), SIGNS),
+    ('blanks of Hangul and Braille', more(PARTS, '\nA line.\u3164\uffa0\u115f\u2800\n'), SIGNS),
+    ('unseen signs at the head', raw(PAGE, b'description: Add', 'description: Add\ufe0f\u034f'.encode()), SIGNS),
+    ('unseen signs in the plugin', key(PLUGIN, lambda d: d.update(description='x\u3164y')), 'in words that everybody sees'),
+    *((f'{f} in the folder', lambda r, f=f: put(r, f, '{}'), f'{f.split("/s")[0]}: may start or order something') for f in (
+        '.mcp.json', '.vscode/s.json', '.gemini/s.json', '.claude/s.json', '.cursor/s.json', '.codex/s.toml', '.envrc', 'tracker/.claude/s.json', '.Vscode/s.json',
+        'CLAUDE.md', 'GEMINI.md', 'docs/AGENTS.md', 'opencode.json', 'x.code-workspace')),
+    ('no ar-gates/ at all', lambda r: r.rename(r.parent.parent / 'aside'), 'ar-gates: is missing'),
+    ('no base/ at all', lambda r: shutil.rmtree(r / 'base'), 'base: is missing'),
 ]
 
 
@@ -159,13 +181,16 @@ def clear(path):
         shutil.rmtree(path)
 
 
-def restore(root, keep):
-    """The copy as it was before a case"""
+def restore(root, keep, whole):
+    """The copy as it was before a case. whole: all that lay in it"""
     aside = root.parent.parent / 'aside'
     if root.is_symlink():
         root.unlink()
+    if not root.exists():
         aside.rename(root)
     clear(aside)
+    for p in [p for p in root.rglob('*') if p.relative_to(root) not in whole]:
+        clear(p)
     for at in (root, root.parent):
         for n in os.listdir(at):
             if n.lower() in ('base', '.claude-plugin'):
@@ -195,6 +220,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
     keep = Path(t) / 'keep'
     shutil.copytree(root / 'base', keep / 'base')
     shutil.copytree(root.parent / '.claude-plugin', keep / '.claude-plugin')
+    whole = {p.relative_to(root) for p in root.rglob('*')}
     got, said = b.check(root)
     judge('the whole one passes: ' + said, not got, got[:3])
     alone = [sys.executable, '-S', '-X', 'utf8', str(b.ROOT / 'tools/base_check.py'), '--plugin', '--root', str(root)]          # -S: no PyYAML there
@@ -206,7 +232,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         do(root)
         got, _ = b.check(root)
         judge(name, any(words in g for g in got), got[:3] or 'nothing was found')
-        restore(root, keep)
+        restore(root, keep, whole)
     for name, do, words in HOLES:          # through the command, as the workflow calls it: a link has to be seen before it is followed
         try:
             do(root)
@@ -217,7 +243,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
             got = subprocess.run([sys.executable, '-S', '-I', *alone[2:]], capture_output=True)
             out = got.stdout.decode('utf-8', 'replace')
             judge('--plugin: ' + name, got.returncode == 1 and words in out, (got.returncode, out[:300] or got.stderr.decode('utf-8', 'replace')[-300:]))
-        restore(root, keep)
+        restore(root, keep, whole)
     judge('--plugin: good again after all of them', subprocess.run(alone, capture_output=True).returncode == 0)
     was = commit_of(root)
     first = subprocess.run(['git', '-C', str(root), 'rev-list', '--max-parents=0', was], capture_output=True, check=True).stdout.decode().split()[0]
