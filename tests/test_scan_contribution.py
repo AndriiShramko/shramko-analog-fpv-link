@@ -182,5 +182,88 @@ class ShebangTypingTest(unittest.TestCase):
         self.assertTrue([f for f in found if f.level == "REVIEW"], found)
 
 
+class ThirdPartySteeringTest(_GitCase):
+    """Files that steer other people's AI agents or the judging check are never silent."""
+
+    def branch(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n", "docs/target.md": "words\n"})
+        self.git(repo, "checkout", "-q", "-b", "feature")
+        return repo
+
+    def review_of(self, repo, rel, *args):
+        rc, findings, err = self.scan(repo, "--root", repo, *(args or ("--base", "main")))
+        self.assertEqual(rc, 0, (findings, err))
+        return [f for f in self.hits(findings, "/" + rel, "REVIEW")
+                if "steer other people's AI agents" in f["label"]]
+
+    def check_file(self, rel):
+        repo = self.branch()
+        self.commit(repo, "add", {rel: "{}\n"})
+        self.assertEqual(len(self.review_of(repo, rel)), 1, rel)
+
+    def test_claude_plugin_folder(self):
+        self.check_file("ar/.claude-plugin/extra.json")
+
+    def test_plugin_json(self):
+        self.check_file("tool/plugin.json")
+
+    def test_marketplace_json(self):
+        self.check_file("marketplace.json")
+
+    def test_skill_md(self):
+        self.check_file("tool/skills/x/SKILL.md")
+
+    def test_mcp_json(self):
+        self.check_file(".mcp.json")
+
+    def test_hooks_json(self):
+        self.check_file("tool/hooks/hooks.json")
+
+    def test_gitmodules(self):
+        self.check_file(".gitmodules")
+
+    def test_base_check(self):
+        self.check_file("ar-gates/tools/base_check.py")
+
+    def test_changed_file_is_reported_too(self):
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"tool/plugin.json": "{}\n"})
+        self.git(repo, "checkout", "-q", "-b", "feature")
+        self.commit(repo, "edit", {"tool/plugin.json": "{\"name\": \"x\"}\n"})
+        self.assertEqual(len(self.review_of(repo, "tool/plugin.json")), 1)
+
+    def add_entry(self, repo, mode, sha, rel):
+        # written into the index directly: needs no right to make links on Windows
+        self.git(repo, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{rel}")
+        self.git(repo, "commit", "-q", "-m", "entry")
+
+    def blob(self, repo):
+        return self.git(repo, "rev-parse", "HEAD:docs/target.md")
+
+    def test_symbolic_link(self):
+        repo = self.branch()
+        self.add_entry(repo, "120000", self.blob(repo), "docs/link.md")
+        self.assertEqual(len(self.review_of(repo, "docs/link.md")), 1)
+        self.assertEqual(len(self.review_of(repo, "docs/link.md", "--all")), 1)
+
+    def test_file_turned_into_symbolic_link(self):
+        repo = self.branch()
+        self.add_entry(repo, "120000", self.blob(repo), "README.md")
+        self.assertEqual(len(self.review_of(repo, "README.md")), 1)
+
+    def test_submodule_entry(self):
+        repo = self.branch()
+        self.add_entry(repo, "160000", self.git(repo, "rev-parse", "HEAD"), "vendor-lib")
+        self.assertEqual(len(self.review_of(repo, "vendor-lib")), 1)
+
+    def test_harmless_files_stay_without_a_finding(self):
+        repo = self.branch()
+        self.commit(repo, "add", {"docs/plugin-guide.md": "how to\n", "tool/hooks.md": "words\n",
+                                  "ar-gates/tools/other.py": "X = 1\n", "data/settings.json": "{}\n"})
+        rc, findings, err = self.scan(repo, "--root", repo, "--base", "main")
+        self.assertEqual((rc, findings), (0, []), err)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -67,6 +67,13 @@ AGENT_STEERING = {
 }
 AGENT_STEERING_DIRS = (".claude/", ".cursor/", ".github/", ".codex/")
 
+# Plugins, skills, MCP servers, hooks and submodules steer the AI agent of whoever installs or clones the
+# repository; base_check.py judges a contribution. Treated like the agent-steering files: REVIEW, never silent.
+THIRD_PARTY_STEERING = {"plugin.json", "marketplace.json", "skill.md", ".mcp.json", "hooks.json", ".gitmodules"}
+THIRD_PARTY_LABEL = "such files steer other people's AI agents or the check that judges them"
+# git modes that the working tree does not always show: a link checked out as a plain file, a submodule folder
+LINK_MODES = {"120000": "symbolic link", "160000": "submodule entry"}
+
 BINARY_EXT = {
     ".so", ".bin", ".img", ".exe", ".dll", ".apk", ".o", ".a", ".ko",
     ".dex", ".elf", ".dylib", ".dmg", ".pkg", ".msi", ".jar", ".class",
@@ -197,6 +204,12 @@ def is_agent_steering(path: str) -> bool:
     return any(seg in p for seg in AGENT_STEERING_DIRS)
 
 
+def is_third_party_steering(path: str) -> bool:
+    p = "/" + path.replace("\\", "/").lower()
+    return (p.rsplit("/", 1)[-1] in THIRD_PARTY_STEERING or "/.claude-plugin/" in p
+            or p.endswith("/ar-gates/tools/base_check.py"))
+
+
 def looks_binary(path: str) -> bool:
     if os.path.splitext(path)[1].lower() in BINARY_EXT:
         return True
@@ -230,6 +243,8 @@ def scan_file(path: str, hashed_binaries: set) -> list:
     if is_agent_steering(rel):
         findings.append(Finding("REVIEW", "agent-steering", rel, 0,
                                  "agent-steering file added/changed: must be a separate owner-reviewed PR", rel))
+    elif is_third_party_steering(rel):
+        findings.append(Finding("REVIEW", "agent-steering", rel, 0, THIRD_PARTY_LABEL, rel))
 
     if looks_binary(path):
         name = os.path.basename(rel).lower()
@@ -334,6 +349,26 @@ def git_changed_files(root: str, base: str):
     return [f.strip() for f in out.splitlines() if f.strip()]
 
 
+def git_link_entries(root: str, base: str | None):
+    """(path, git mode) of the symbolic links and submodules that base...HEAD adds or changes, or of everything
+    tracked when base is None. None when git fails."""
+    try:
+        if base is None:
+            # "<mode> <sha> <stage>\t<path>\0"
+            out = _git(root, "ls-files", "-s", "-z")
+            entries = [(rec.split("\t", 1)[1], rec.split(" ", 1)[0]) for rec in out.split("\0") if rec]
+        else:
+            # ":<old mode> <new mode> <old sha> <new sha> <status>\0<path>\0"; T is a file turned into a link
+            out = _git(root, "diff", "--raw", "-z", "--no-renames", "--diff-filter=AMT", f"{base}...HEAD")
+            parts = out.split("\0")
+            entries = [(path, head.split()[1]) for head, path in zip(parts[::2], parts[1::2])]
+    except (subprocess.CalledProcessError, OSError, UnicodeError) as exc:
+        err = getattr(exc, "stderr", "") or str(exc)
+        print(f"ERROR: cannot list git file modes in {root}: {err.strip()}", file=sys.stderr)
+        return None
+    return [(path, mode) for path, mode in entries if mode in LINK_MODES]
+
+
 def walk_all(root: str) -> list:
     files = []
     for dirpath, dirnames, filenames in os.walk(root):
@@ -361,6 +396,7 @@ def main() -> int:
     hashed = collect_hashed_binaries(root)
 
     base_note = ""
+    base = None
     if args.all:
         targets = walk_all(root)
     else:
@@ -386,6 +422,13 @@ def main() -> int:
         if args.all and rel.split("/")[0] in SKIP_DIRS:
             continue
         findings.extend(scan_file(path, hashed))
+
+    links = git_link_entries(root, base)
+    if links is None and base is not None:
+        return 2  # a diff whose modes cannot be listed is not a clean scan
+    for rel, mode in links or []:
+        findings.append(Finding("REVIEW", "agent-steering", os.path.join(root, rel).replace("\\", "/"), 0,
+                                f"{LINK_MODES[mode]} added/changed: {THIRD_PARTY_LABEL}", f"git mode {mode}"))
 
     order = {"BLOCK": 0, "REVIEW": 1, "INFO": 2}
     findings.sort(key=lambda f: (order.get(f.level, 9), f.category, f.path, f.line))

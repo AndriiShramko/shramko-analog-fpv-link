@@ -38,7 +38,7 @@ jobs:
           echo "SCAN_BASE=$base" >> "$GITHUB_ENV"
           git show "$base:security/scan_contribution.py" > "$RUNNER_TEMP/scan_contribution.py"
           gate=$(git diff --name-only "$base...HEAD" \
-            | grep -E '^(security/|\.github/|\.claude/|\.cursor/|AGENTS\.md$|CLAUDE\.md$|llms\.txt$|REVIEW\.md$)' \
+            | grep -E '^(security/|\.github/|\.claude/|\.cursor/|AGENTS\.md$|CLAUDE\.md$|llms\.txt$|REVIEW\.md$|ar-gates/tools/base_check\.py$|tests/test_addon)|(^|/)\.claude-plugin/' \
             | tr -cd 'A-Za-z0-9._/\n-' | tr '\n' ' ' || true)
           if [ -n "$gate" ]; then
             echo "::warning::This change touches the safety gate, CI or agent files (owner review): $gate"
