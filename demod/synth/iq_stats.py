@@ -13,10 +13,43 @@ usage: iq_stats.py file.iq single|pair [--fs HZ] [--probe snap_probe] [--json]
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 
 import numpy as np
+
+
+def one_line(text):
+    """Show line breaks as escapes, so a message stays on one line."""
+    return "".join(repr(c)[1:-1] if c.splitlines() != [c] else c for c in text)
+
+
+class InputError(ValueError):
+    """The file is not a usable I/Q recording (missing, unreadable, or too short for the discriminator)."""
+
+
+def input_problem(path, layout):
+    """One-line reason the file cannot be measured, or None when it holds at least two samples per lane.
+
+    The FM discriminator needs two consecutive complex samples, so a shorter file has no defined numbers. Reporting
+    it here replaces the empty-array reduction traceback that an empty or truncated recording used to give (#291).
+    """
+    if not os.path.exists(path):
+        return "missing file"
+    if not os.path.isfile(path):
+        return "not a regular file"
+    try:
+        size = os.path.getsize(path)
+    except OSError as e:
+        return f"cannot read: {e.strerror or e}"
+    per_sample = 4 if layout == "single" else 8           # bytes per complex sample: 1 lane, or both lanes
+    need = 2 * per_sample
+    if size < need:
+        if size == 0:
+            return "empty file (no samples)"
+        return f"too short: {size} bytes, two samples need at least {need}"
+    return None
 
 
 def read_lanes(path, layout):
@@ -92,7 +125,15 @@ def probe(probe_bin, path, layout, lane, fs):
 
 
 def stats(path, layout, fs, probe_bin=None):
-    lanes, _ = read_lanes(path, layout)
+    why = input_problem(path, layout)
+    if why:
+        raise InputError(why)
+    try:
+        lanes, _ = read_lanes(path, layout)
+    except OSError as e:
+        raise InputError(f"cannot read: {e.strerror or e}") from e
+    except ValueError as e:                              # e.g. np.fromfile meeting a partial last element
+        raise InputError(f"cannot read: {e}") from e
     res = {"file": path, "layout": layout, "fs": fs, "samples": int(len(lanes[0])), "lanes": []}
     for li, z in enumerate(lanes):
         m = moments(z)
@@ -106,23 +147,28 @@ def stats(path, layout, fs, probe_bin=None):
     return res
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
     ap.add_argument("layout", choices=["single", "pair"])
     ap.add_argument("--fs", type=float, default=15.36e6)
     ap.add_argument("--probe")
     ap.add_argument("--json", action="store_true")
-    a = ap.parse_args()
-    r = stats(a.file, a.layout, a.fs, a.probe)
+    a = ap.parse_args(argv)
+    try:
+        r = stats(a.file, a.layout, a.fs, a.probe)
+    except InputError as e:
+        print(one_line(f"{a.file}: {e}"), file=sys.stderr)          # one line; --json leaves stdout empty
+        return 1
     if a.json:
         json.dump(r, sys.stdout, indent=1)
         print()
-        return
+        return 0
     for li, m in enumerate(r["lanes"]):
         print(f"{a.file} lane {li}: " + " ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}"
                                                   for k, v in m.items()))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
