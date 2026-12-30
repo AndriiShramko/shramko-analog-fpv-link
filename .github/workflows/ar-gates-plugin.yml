@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The plugin of ar-gates/ is taken over by the agents of whoever installs it: one key or one file more could start a program on their computers.
+# So a pull request that touches it is held against an exact list of files and keys (ar-gates/tools/base_check.py, --plugin). The check comes from the
+# base commit, never from the pull request, and it only reads. No secrets, a read-only token, no code of the pull request is run.
+name: ar-gates-plugin
+
+on:
+  pull_request:
+    paths: ['.claude-plugin/**', 'ar-gates/base/**', 'ar-gates/tools/base_check.py', '.github/workflows/ar-gates-plugin.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take the check from the base commit
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: git show "$PR_BASE:ar-gates/tools/base_check.py" > "$RUNNER_TEMP/base_check.py"
+      - name: Only the files and keys that are allowed
+        run: python3 -X utf8 -I "$RUNNER_TEMP/base_check.py" --plugin --root ar-gates

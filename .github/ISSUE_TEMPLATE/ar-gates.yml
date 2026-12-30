@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Virtual gates (the folder ar-gates)
+description: What you would like to fly through, something that does not work, or how a part of it ran on your PC. No code needed
+title: "ar-gates: "
+labels: ["ar-gates"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is for the virtual gates only. Trouble with the analog video itself (reception, channels, picture without gates) belongs into the other forms.
+        Write in the language you like best. The gates are in development and not for flight. Please leave out addresses, faces, user names and serial numbers.
+        Something that could hurt people or their devices does not belong into a public issue: SECURITY.md says where.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - An idea, or what I would like to fly through
+        - Something does not work
+        - I ran a part of it on my PC, also when it failed
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: say
+    attributes:
+      label: Tell us
+      description: "An idea: which gates, where in your room, how large it is. A fault or a result: the command, and what you saw"
+      placeholder: Three square gates around the sofa and a ring at the door...
+    validations:
+      required: true
+  - type: input
+    id: gear
+    attributes:
+      label: Your gear, as far as you have it
+      description: Drone, camera, goggles and their firmware; PC, graphics card, Windows or Linux
+      placeholder: 65 mm whoop, analog, NTSC; DJI Goggles 3, 01.00.1600; RTX 3060, Windows 11 with WSL2
+  - type: textarea
+    id: out
+    attributes:
+      label: The last lines of the output, for a fault or a result
+      description: With the commit (`git rev-parse --short HEAD`), and what `python3 tools/folders.py` says is missing
+      render: text
