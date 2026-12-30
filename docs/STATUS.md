@@ -1,8 +1,7 @@
 # Status log: Shramko Analog FPV Link
 
-What was done, when, and where the evidence is. Newest first. `main` is updated at every verified milestone;
-work in progress lives on the branch
-[`collab/analog-low-latency`](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/collab/analog-low-latency).
+What was done, when, and where the evidence is. Newest first. New work goes to `main`, by pull request; what is in
+progress is in the [open pull requests](https://github.com/AndriiShramko/shramko-analog-fpv-link/pulls).
 
 **Goal.** Live analog 5.8 GHz FPV video in DJI Goggles 3, received by the goggles' own radio, with a clean picture
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay

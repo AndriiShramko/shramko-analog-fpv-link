@@ -21,9 +21,10 @@ device-bricking operations, unhashed prebuilt binaries, and destructive shell. R
 - `tools/recon/goggles_recon.py` is **read-only**. It enumerates hardware, drivers and `/dev`, and reads
   information over the temporary in-memory root that Shramko Goggles Link provides. It does **not** write to the
   device: no `/system`, no bootloader, no modem, no partition writes, no dm-verity change.
-- The project as a whole **does** write to the goggles when the goal requires it, and **does** bypass a firmware
-  signature if that is the only way. The single hard rule is that the goggles stay bootable: every write needs an
-  offline copy of the original, its SHA-256, and a written restore command first. See
+- An official release writes what its README lists. Other writes, and a firmware signature bypass if that is the only
+  way, are for the maintainer's own test goggles only
+  ([whose goggles are these?](AGENTS.md#whose-goggles-are-these)). The single hard rule is that the goggles stay
+  bootable: every write needs an offline copy of the original, its SHA-256, and a written restore command first. See
   [docs/FEASIBILITY.md](docs/FEASIBILITY.md#where-this-project-stops).
 
 Using any goggles modification can affect your DJI warranty or account; the risk is yours.

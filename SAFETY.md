@@ -1,6 +1,11 @@
 # Safety: why this should not be able to brick your goggles
 
-I built the start and stop scripts so that nothing on the goggles is changed for good. This page says what they touch,
+**This page is about the start and stop scripts for firmware 01.00.1400** (`analog_start.sh`). The packages for firmware
+01.00.1600 (v0.5.0 and later) work differently: their `install` is permanent and writes to `/vendor`. What they write
+and how `remove` takes it off is in the [v0.6.0 README](release/v0.6.0/README.md) and in the
+[FAQ](docs/pilots/FAQ.md).
+
+I built these scripts so that nothing on the goggles is changed for good. This page says what they touch,
 so you can check it yourself in `analog_start.sh`, `analog_common.sh` and `bringup/`. It is not a guarantee: read
 [What I cannot promise](#what-i-cannot-promise) and the [disclaimer](DISCLAIMER.md).
 

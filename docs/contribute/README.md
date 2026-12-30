@@ -47,11 +47,12 @@ without a working link does not count. Then send it (step 3).
 
 **A coding agent (medium and heavy tasks).**
 
-1. Fork the repository on GitHub (untick "Copy the main branch only" so the branches come along), clone your fork, and check out the branch `collab/analog-low-latency`.
+1. Fork the repository on GitHub (an older fork: press "Sync fork" first), clone your fork, and start a new branch from
+   `main`: `git switch -c my-task main`. A task that names a `task/...` branch: [how to get that branch](TASKS.md#how-to-work-on-a-task-branch).
 2. Open the folder in your agent and paste the prompt.
 3. Read the change it made before you push. Run the checks the prompt names: the tests, and
    `python -X utf8 -I security/scan_contribution.py --all`, which must report 0 BLOCK.
-4. Push to your fork and open a pull request to `collab/analog-low-latency` (step 3).
+4. Push to your fork and open a pull request to `main` (step 3).
 
 **Pro tasks** have no prompt: the issue is the spec. If you use an agent, give it the issue and this page.
 
@@ -60,20 +61,19 @@ part was refused; we split the task or take that part ourselves.
 
 ## 3. Send the result
 
-- **Code, tests and documents:** a pull request to the branch `collab/analog-low-latency`, with `Closes #<issue>` in
-  its text. Sign off every commit (`git commit -s`, the [DCO](https://developercertificate.org/)). Say what you
-  checked and which AI model you used.
+- **Code, tests and documents:** a pull request to the branch `main`, with `Closes #<issue>` in its text. An issue may
+  still name the older branch `collab/analog-low-latency`: use `main` instead. Sign off every commit
+  (`git commit -s`, the [DCO](https://developercertificate.org/)). Say what you checked and which AI model you used.
 - **Reports** (research tasks): one Markdown file, `docs/reports/<issue>-<topic>-<your-github-login>.md`, unless the
   issue names another path.
-- **No git? Use the website.** Open the repository on GitHub and switch the branch to `collab/analog-low-latency`.
+- **No git? Use the website.** Open the repository on GitHub; it opens on the branch `main`.
   Click "Add file", then "Create new file", type the path (for example `docs/reports/25-analog-receivers-latency-yourname.md`),
   paste your text, and click "Commit changes". GitHub makes a copy (fork) for you and offers "Propose changes", then
-  "Create pull request". Check that the base branch is `collab/analog-low-latency`.
+  "Create pull request". Check that the base branch is `main`.
 - **Even simpler:** paste your report as a comment in the issue. We add it to the repository with your name.
 
 What happens next: every pull request goes through an automated scan, a security review and a code review before
-the owner merges it ([SECURITY-REVIEW.md](../../SECURITY-REVIEW.md)). We answer in the pull request. Work that we use
-reaches `main` at the next verified milestone.
+the owner merges it into `main` ([SECURITY-REVIEW.md](../../SECURITY-REVIEW.md)). We answer in the pull request.
 
 ## 4. Rules for everyone
 
@@ -89,8 +89,9 @@ reaches `main` at the next verified milestone.
 
 ## 5. Safety rules for anything that touches real goggles
 
-Most tasks never touch goggles. A task labelled `needs-goggles3` says exactly what to do; do nothing beyond it. For
-all goggles work in this project:
+Most tasks never touch goggles. A task labelled `needs-goggles3` says exactly what to do; do nothing beyond it. What
+may be done on which goggles: [whose goggles are these?](../../AGENTS.md#whose-goggles-are-these) For all goggles work
+in this project:
 
 - Volatile changes only: a power cycle must return the goggles to stock.
 - Never write `/system`.
