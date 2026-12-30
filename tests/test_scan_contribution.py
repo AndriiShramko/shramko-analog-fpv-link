@@ -10,6 +10,7 @@
 The dangerous sample line is built from pieces so that this test file itself stays clean under
 `scan_contribution.py --all`.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -330,6 +331,101 @@ class UnusualNameTest(_GitCase):
 
     def test_line_break_in_a_name_is_printed_escaped(self):
         self.assertEqual(sc.printable("a\n::error::x\r\t\u00e9"), "a\\n::error::x\\r\\t\u00e9")
+
+
+class SilentPassTest(_GitCase):
+    """Nothing that a contribution brings passes without a word."""
+
+    def branch_scan(self, files, *args):
+        """files: {path: bytes} added on a branch of a small repository."""
+        repo = self.new_repo("pr")
+        self.commit(repo, "base", {"README.md": "hello\n"})
+        self.git(repo, "checkout", "-q", "-b", "feature")
+        for rel, data in files.items():
+            path = os.path.join(repo, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as fh:
+                fh.write(data)
+        self.git(repo, "add", "--", *files)
+        self.git(repo, "commit", "-q", "-m", "add")
+        return self.scan(repo, "--root", repo, *(args or ("--base", "main")))
+
+    def pipes(self, findings):
+        return [(f["level"], f["line"]) for f in findings if f["category"] == "destructive-shell"]
+
+    def test_command_cut_by_an_odd_line_break(self):
+        head, tail = PIPE_TO_SHELL.split("|")
+        for name, ch in (("vt", "\x0b"), ("ls", "\u2028"), ("cr", "\r")):
+            with self.subTest(name):
+                self.tmp = tempfile.mkdtemp(dir=self.tmp)
+                rc, findings, err = self.branch_scan(
+                    {"run.sh": f"#!/bin/sh\n{head}{ch}|{tail}\n".encode("utf-8")})
+                self.assertEqual(self.pipes(findings), [("BLOCK", 2)], (findings, err))
+                self.assertEqual(rc, 2, err)
+
+    def test_one_finding_per_line_and_crlf_as_before(self):
+        text = f"#!/bin/sh\r\n{PIPE_TO_SHELL}\x0becho\r\n{PIPE_TO_SHELL}\r\n"
+        _rc, findings, err = self.branch_scan({"run.sh": text.encode("utf-8")})
+        self.assertEqual(self.pipes(findings), [("BLOCK", 2), ("BLOCK", 3)], (findings, err))
+        self.assertEqual([f["excerpt"] for f in findings if f["line"] == 3], [PIPE_TO_SHELL], findings)
+
+    def test_too_large_file(self):
+        rc, findings, err = self.branch_scan({"big.sh": b"#!/bin/sh\n" + b"# x\n" * (sc.MAX_BYTES // 4 + 1)})
+        self.assertEqual([(f["level"], f["category"], f["label"]) for f in findings],
+                         [("REVIEW", "not-scanned", f"larger than {sc.MAX_BYTES} bytes, not scanned")], err)
+        self.assertEqual(rc, 0, err)
+
+    def binary_findings(self, findings):
+        return [(f["level"], f["label"]) for f in findings if f["category"] == "prebuilt-binary"]
+
+    def with_list(self, digest, listed="evil.exe", *args):
+        return self.branch_scan({"tool/evil.exe": b"MZ\x00evil",
+                                 "tool/SHA256SUMS.txt": f"{digest} *{listed}\n".encode("utf-8")}, *args)
+
+    def test_new_binary_with_its_own_new_checksum_line(self):
+        rc, findings, err = self.with_list(hashlib.sha256(b"MZ\x00evil").hexdigest())
+        self.assertEqual(self.binary_findings(findings),
+                         [("REVIEW", "binary with a checksum entry, look at both")], (findings, err))
+        self.assertEqual(rc, 0, err)
+
+    def test_matching_checksum_is_quiet_in_all_mode(self):
+        rc, findings, err = self.with_list(hashlib.sha256(b"MZ\x00evil").hexdigest(), "evil.exe", "--all")
+        self.assertEqual((rc, self.binary_findings(findings)), (0, []), err)
+
+    def test_wrong_checksum_blocks(self):
+        for args in (("--base", "main"), ("--all",)):
+            with self.subTest(args=args):
+                self.tmp = tempfile.mkdtemp(dir=self.tmp)
+                rc, findings, err = self.with_list("0" * 64, "evil.exe", *args)
+                self.assertEqual(self.binary_findings(findings),
+                                 [("BLOCK", "binary does not match the checksum listed for it")], err)
+                self.assertEqual(rc, 2, err)
+
+    def test_entry_for_this_path_outweighs_another_list(self):
+        good = hashlib.sha256(b"MZ\x00evil").hexdigest()
+        rc, findings, err = self.branch_scan({
+            "tool/evil.exe": b"MZ\x00evil",
+            "tool/SHA256SUMS.txt": f"{'0' * 64}  evil.exe\n".encode("utf-8"),
+            "other/SHA256SUMS.txt": f"{good}  evil.exe\n".encode("utf-8")})
+        self.assertEqual([f[0] for f in self.binary_findings(findings)], ["BLOCK"], (findings, err))
+
+    def test_name_without_a_checksum_is_no_entry(self):
+        rc, findings, err = self.branch_scan({"evil.exe": b"MZ\x00evil", "SHA256SUMS.txt": b"see evil.exe\n"})
+        self.assertEqual([f[0] for f in self.binary_findings(findings)], ["BLOCK"], (findings, err))
+
+    # caught before this change as well; kept so that it stays so
+    def test_gitattributes_cannot_hide_a_script(self):
+        rc, findings, err = self.branch_scan({".gitattributes": b"*.sh -diff\n", "run.sh": BAD_SCRIPT.encode()})
+        self.assertEqual((rc, self.pipes(findings)), (2, [("BLOCK", 2)]), err)
+
+    def test_early_nul_byte(self):
+        rc, findings, err = self.branch_scan({"run.sh": b"#!/bin/sh\n\x00\n" + PIPE_TO_SHELL.encode()})
+        self.assertEqual((rc, [f[0] for f in self.binary_findings(findings)]), (2, ["BLOCK"]), err)
+
+    def test_late_nul_byte(self):
+        data = b"#!/bin/sh\n" + b"# x\n" * 2000 + b"\x00\n" + PIPE_TO_SHELL.encode() + b"\n"
+        rc, findings, err = self.branch_scan({"run.sh": data})
+        self.assertEqual((rc, self.pipes(findings)), (2, [("BLOCK", 2003)]), err)
 
 
 if __name__ == "__main__":
