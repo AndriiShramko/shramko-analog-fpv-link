@@ -7,6 +7,7 @@
 #   bash release/oneclick/test_oneclick_exe_windows.sh
 # The .exe can only be built on Windows with PyInstaller; anywhere else the cases are skipped, not failed.
 set -u
+export ADB_SERVER_SOCKET=tcp:192.0.2.1:5037      # no real goggles from here, see release/tests/no_goggles.py
 HERE=$(cd "$(dirname "$0")" && pwd)
 PY=${TEST_PYTHON:-python}
 W=$(mktemp -d); WW=$(cygpath -m "$W")
