@@ -2,6 +2,8 @@
 
 **Never written code?** [Start here](README.md#start-here-even-if-you-cant-code): one box to copy into your AI assistant.
 
+**Only want to fix your own copy?** [docs/your-own-copy.md](docs/your-own-copy.md): you do not have to send us anything.
+
 This is an open, community project. Programmers and non-programmers are both welcome: if you have an AI coding
 agent (Claude Code, Codex, Cursor…), open this repo with it, pick a prompt from
 [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14) or an issue, and send the result as a pull
