@@ -586,11 +586,29 @@ class SnapDecoder:
 # CLI: the same contract as demod/data/decode_data.c
 # --------------------------------------------------------------------------- #
 
+def _read_recording(path, keep=None):
+    """(samples, bytes read) of a recording of signed 16-bit little-endian I/Q.
+
+    An odd last byte is left out of the samples (not an error); `steps = nb // (2 * stride)`, as in
+    decode_data.c, then leaves out any incomplete complex sample. The byte count stays the file's.
+
+    `keep` caps the held bytes, like decode_data.c's fixed buffer: the file is still read to the
+    end, so the byte count and the readability check cover the whole file. decode_i16 caps the
+    steps it uses at MAX_N, so keeping 2 * stride * MAX_N bytes loses nothing it could look at."""
+    with open(path, "rb") as fh:
+        data = fh.read() if keep is None else fh.read(keep)
+        nb = len(data)
+        while True:
+            chunk = fh.read(1 << 20)
+            if not chunk:
+                break
+            nb += len(chunk)
+    return np.frombuffer(data[:len(data) - len(data) % 2], dtype="<i2"), nb
+
+
 def _read_iq(path):
     """Raw signed 16-bit little-endian I/Q, exactly as fopen/fread in decode_data.c."""
-    with open(path, "rb") as fh:
-        data = fh.read()
-    return np.frombuffer(data, dtype="<i2")
+    return _read_recording(path)[0]
 
 
 def _write_pgm(path, luma, out_h):
@@ -628,16 +646,23 @@ def main(argv=None):
 
     lane = {"0": 0, "1": 1, "mrc": LANE_MRC, "div": LANE_DIV}[args.lane]
     fs_hint = 0 if args.fs_auto else 15360000
-    st = SnapDecoder()
+
+    # Read every recording first: one that cannot be read stops the run before any decoding.
+    # Each file is still read to the end (counted, not decoded), but only the head the decoder
+    # can use is held: decode_i16 caps the steps at MAX_N, so 2 * stride * MAX_N bytes suffice.
+    recordings = []
     for i in range(0, len(args.files), 2):
         path, fmt = args.files[i], args.files[i + 1]
         stride = 4 if fmt == "pair" else 2
         try:
-            iq = _read_iq(path)
+            iq, nb = _read_recording(path, keep=2 * stride * MAX_N)
         except OSError as exc:
             ap.error(f"cannot read input file {path!r}: {exc.strerror}")
-        nb = iq.nbytes
         steps = nb // (2 * stride)
+        recordings.append((path, nb, steps, stride, iq))
+
+    st = SnapDecoder()
+    for path, nb, steps, stride, iq in recordings:
         st.decode_i16(iq, steps, stride, lane if stride == 4 else 0, fs_hint)
         print(_summary_line(path, nb, steps, stride, st), end="")
     filled = int(np.count_nonzero(st.row_seq[:st.out_h]))

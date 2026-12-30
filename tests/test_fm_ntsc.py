@@ -15,6 +15,7 @@ comparison is skipped, the number checks still run.
 
 import importlib.util
 import os
+from pathlib import Path
 import subprocess
 import sys
 
@@ -182,6 +183,186 @@ def test_cli_accepts_valid_input(tmp_path, capsys, file_name, fmt):
     assert fm.main([str(out), os.path.join(DATA, file_name), fmt]) == 0
     assert _read_pgm(out).shape == (240, fm.W)
     assert "field rows filled" in capsys.readouterr().out
+
+
+def test_missing_second_file_fails_before_decoding_first(tmp_path, capsys):
+    first = tmp_path / "first.iq"
+    first.write_bytes(Path(DATA).joinpath("s8_1.iq").read_bytes())
+    out = tmp_path / "out.pgm"
+    with pytest.raises(SystemExit) as exc:
+        fm.main([str(out), str(first), "single", str(tmp_path / "second.iq"), "single"])
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert "cannot read input file" in captured.err
+    assert "second.iq" in captured.err
+    assert "first.iq" not in captured.out
+    assert not out.exists()
+
+
+def test_odd_byte_recording_is_decoded_like_c(tmp_path, capsys):
+    original = Path(DATA).joinpath("s8_1.iq").read_bytes()
+    even_path = tmp_path / "even.iq"
+    even_path.write_bytes(original[:-2])  # even byte count, last complete sample dropped
+    odd_path = tmp_path / "odd.iq"
+    odd_path.write_bytes(original[:-2] + b"\x00")  # odd byte count; decoder drops last byte
+    out_even = tmp_path / "out_even.pgm"
+    out_odd = tmp_path / "out_odd.pgm"
+    assert fm.main([str(out_even), str(even_path), "single"]) == 0
+    assert fm.main([str(out_odd), str(odd_path), "single"]) == 0
+    assert _read_pgm(out_even).shape == (240, fm.W)
+    assert _read_pgm(out_odd).shape == (240, fm.W)
+    assert np.array_equal(_read_pgm(out_even), _read_pgm(out_odd))
+    out = capsys.readouterr().out
+    # the summary reports the file's own size, as the C program does
+    assert "%s: %d B " % (even_path, len(original) - 2) in out
+    assert "%s: %d B " % (odd_path, len(original) - 1) in out
+    assert "field rows filled" in out
+
+
+# --- the CLI reads all recordings first, but holds only what the decoder can use ---
+#
+# decode_i16 caps the steps it uses at MAX_N, so the CLI keeps 2 * stride * MAX_N bytes of
+# each file (its whole tail is still read: the byte count and the readability check cover it).
+# These tests pin the bound and that output is unchanged vs. holding the whole file.
+
+
+def _long_recording(tmp_path, fmt, repeats=3):
+    """A recording longer than the held-data cap, repeated content of a real one."""
+    src = Path(DATA) / ("s8_1.iq" if fmt == "single" else "t_a0c.iq")
+    path = tmp_path / ("long_%s.iq" % fmt)
+    path.write_bytes(src.read_bytes() * repeats)
+    stride = 4 if fmt == "pair" else 2
+    assert path.stat().st_size > 2 * stride * fm.MAX_N
+    return path
+
+
+def _held_spy(monkeypatch):
+    """Spy on fm._read_recording; returns the list of (held bytes, file nbytes) per call."""
+    held = []
+    orig = fm._read_recording
+
+    def spy(p, keep=None):
+        iq, nb = orig(p, keep=keep)
+        held.append((iq.size * 2, nb))
+        return iq, nb
+
+    monkeypatch.setattr(fm, "_read_recording", spy)
+    return held
+
+
+def _reference_decode(path, fmt, lane_arg):
+    """Decode holding the whole file, the issue-#325 change's way of reading: the reference
+    the bounded read must reproduce exactly (numbers and picture)."""
+    stride = 4 if fmt == "pair" else 2
+    iq, nb = fm._read_recording(str(path))  # no keep cap: the whole file is held
+    steps = nb // (2 * stride)
+    lane = {"0": 0, "1": 1, "mrc": fm.LANE_MRC, "div": fm.LANE_DIV}[lane_arg]
+    st = fm.SnapDecoder()
+    st.decode_i16(iq, steps, stride, lane if stride == 4 else 0, 15360000)
+    return fm._summary_line(str(path), nb, steps, stride, st), st.luma[:st.out_h]
+
+
+@pytest.mark.parametrize("fmt", ["single", "pair"])
+def test_cli_holds_only_what_the_decoder_can_use(tmp_path, capsys, monkeypatch, fmt):
+    path = _long_recording(tmp_path, fmt)
+    held = _held_spy(monkeypatch)
+    out = tmp_path / "out.pgm"
+    assert fm.main([str(out), str(path), fmt]) == 0
+    stride = 4 if fmt == "pair" else 2
+    [(held_bytes, nb)] = held
+    assert held_bytes == 2 * stride * fm.MAX_N  # exactly the decoder's usable head, no more
+    assert held_bytes < nb == path.stat().st_size
+    # the summary still describes the whole file
+    text = capsys.readouterr().out
+    assert "%s: %d B steps=%d" % (path, nb, nb // (2 * stride)) in text
+
+
+@pytest.mark.parametrize("fmt,lane", [
+    ("single", "0"),
+    ("pair", "0"),
+    ("pair", "1"),
+    ("pair", "mrc"),
+    ("pair", "div"),
+])
+def test_long_recording_decodes_like_the_whole_file_read(tmp_path, capsys, fmt, lane):
+    path = _long_recording(tmp_path, fmt)
+    summary_ref, luma_ref = _reference_decode(path, fmt, lane)
+    out = tmp_path / "out.pgm"
+    assert fm.main([str(out), str(path), fmt, "--lane", lane]) == 0
+    assert summary_ref in capsys.readouterr().out
+    assert np.array_equal(_read_pgm(out), luma_ref)
+
+
+@pytest.mark.parametrize("fmt", ["single", "pair"])
+def test_recording_exactly_at_the_cap_decodes_the_same(tmp_path, capsys, fmt):
+    stride = 4 if fmt == "pair" else 2
+    cap = 2 * stride * fm.MAX_N
+    src = Path(DATA) / ("s8_1.iq" if fmt == "single" else "t_a0c.iq")
+    raw = src.read_bytes()
+    path = tmp_path / ("at_cap_%s.iq" % fmt)
+    path.write_bytes((raw * (cap // len(raw) + 1))[:cap])
+    summary_ref, luma_ref = _reference_decode(path, fmt, "0")
+    out = tmp_path / "out.pgm"
+    assert fm.main([str(out), str(path), fmt]) == 0
+    assert summary_ref in capsys.readouterr().out
+    assert np.array_equal(_read_pgm(out), luma_ref)
+
+
+def test_read_iq_keeps_returning_the_whole_file(tmp_path):
+    # the gallery and the other callers of _read_iq must still get every sample
+    path = _long_recording(tmp_path, "single")
+    assert fm._read_iq(str(path)).size * 2 == path.stat().st_size
+
+
+# Both ends of the pipe run in child processes. open() on a pipe blocks until the other end is opened, which no thread
+# join can bound: here the reader has a deadline and the writer is always killed, if still running, and reaped.
+_FIFO_TIMEOUT = 60
+_FIFO_WRITER = """
+import shutil, sys
+with open(sys.argv[2], "wb") as out, open(sys.argv[1], "rb") as src:
+    shutil.copyfileobj(src, out)
+"""
+_FIFO_READER = """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("fm_ntsc", sys.argv[1])
+fm = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fm)
+read = fm._read_recording
+def spy(path, keep=None):
+    iq, nb = read(path, keep=keep)
+    print("held=%d nb=%d" % (iq.nbytes, nb), file=sys.stderr)
+    return iq, nb
+fm._read_recording = spy
+sys.exit(fm.main(sys.argv[2:]))
+"""
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs a posix fifo")
+def test_fifo_longer_than_the_cap_is_bounded_and_counted(tmp_path):
+    payload = Path(DATA).joinpath("s8_1.iq").read_bytes() * 2
+    assert len(payload) > 2 * 2 * fm.MAX_N
+    source = tmp_path / "long.iq"
+    source.write_bytes(payload)
+    fifo = tmp_path / "pipe.iq"
+    os.mkfifo(fifo)
+    out = tmp_path / "out.pgm"
+
+    writer = subprocess.Popen([sys.executable, "-c", _FIFO_WRITER, str(source), str(fifo)], stderr=subprocess.PIPE)
+    try:
+        # run() kills and reaps the reader itself if the deadline passes
+        reader = subprocess.run(
+            [sys.executable, "-c", _FIFO_READER, fm.__file__, str(out), str(fifo), "single"],
+            capture_output=True, text=True, timeout=_FIFO_TIMEOUT)
+        assert reader.returncode == 0, reader.stderr
+        assert writer.wait(timeout=_FIFO_TIMEOUT) == 0, writer.stderr.read()
+    finally:
+        if writer.poll() is None:
+            writer.kill()
+            writer.wait(timeout=_FIFO_TIMEOUT)
+        writer.stderr.close()
+
+    assert "held=%d nb=%d" % (2 * 2 * fm.MAX_N, len(payload)) in reader.stderr
+    assert "%s: %d B " % (fifo, len(payload)) in reader.stdout
 
 
 if __name__ == "__main__":
