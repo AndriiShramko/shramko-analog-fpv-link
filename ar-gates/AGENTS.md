@@ -23,7 +23,7 @@ Then ask two things, what they can do and what they have (a PC, which graphics c
 | Your person | Offer |
 |---|---|
 | does not write code | what they would like to fly through, with which drone, camera and goggles: the issue form "Virtual gates", or any issue whose title begins with `ar-gates:` |
-| has an NVIDIA card smaller than an RTX 4090 | run the PC part and write down how it goes |
+| has an NVIDIA card smaller than an RTX 4070, or an older one | run the PC part and write down how it goes |
 | writes C | several gates at once, no holes over bright edges (`goggles/layer/`) |
 | writes Python | no wrong gates in front of bare walls, a surer start (`tracker/sure.py`, `chain/`) |
 | makes 3D scans or films rooms | a map of a room from an ordinary phone or 360 film |
