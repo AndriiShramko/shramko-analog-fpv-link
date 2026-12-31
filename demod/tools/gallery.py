@@ -204,6 +204,11 @@ def render_html(entries: List[GalleryEntry]) -> str:
         files_text = " + ".join(e.files)
         lane_label = f"lane {e.lane}" if e.format == "pair" else "single antenna"
         vsync_text = "yes" if e.vsync_found else "no"
+        no_picture_html = ""
+        if e.rows_filled == 0:
+            no_picture_html = (
+                '\n          <p class="no-picture">No picture: the decoder found no usable line in this recording.</p>'
+            )
         cards.append(
             f"""      <article class="card">
         <a href="{html.escape(e.png)}" target="_blank" rel="noreferrer">
@@ -217,7 +222,7 @@ def render_html(entries: List[GalleryEntry]) -> str:
             <div><dt>FM clicks</dt><dd>{e.clicks_pm} &permil; ({e.clicks_pm}/1000)</dd></div>
             <div><dt>Sample rate</dt><dd>{_format_rate(e.sample_rate_hz)} ({e.sample_rate_hz:,} Hz)</dd></div>
             <div><dt>Pulses (H / EQ / BR)</dt><dd>{e.n_h} / {e.n_eq} / {e.n_broad} &middot; V-sync: {vsync_text}</dd></div>
-          </dl>
+          </dl>{no_picture_html}
         </div>
       </article>"""
         )
@@ -266,6 +271,7 @@ def render_html(entries: List[GalleryEntry]) -> str:
         background: #000;
       }}
       .meta {{ padding: 14px 16px; }}
+      .no-picture {{ margin: 12px 0 0 0; padding: 6px 8px; background: #3a1212; border-left: 3px solid #d9534f; color: #ffd7d5; font-size: 0.85rem; }}
       .meta h2 {{ margin: 0 0 4px 0; font-size: 1.05rem; }}
       .sub {{ margin: 0 0 12px 0; color: #9aa6b2; font-size: 0.85rem; }}
       .stats {{
@@ -401,6 +407,13 @@ def main(argv: List[str] | None = None) -> int:
         help="Allow writing output inside the repository tree (not recommended for git cleanliness).",
     )
     args = ap.parse_args(argv)
+
+    if args.out_dir.exists() and not args.out_dir.is_dir():
+        print(
+            f"error: output path is a file, not a directory: {args.out_dir}",
+            file=sys.stderr,
+        )
+        return 2
 
     if not args.allow_in_repo and _is_inside(args.out_dir, REPO_ROOT):
         print(
