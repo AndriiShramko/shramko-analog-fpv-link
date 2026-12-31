@@ -32,6 +32,7 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
+#include "about.h"
 #include "far.h"
 #include "tap.h"
 #include "tgc.h"
@@ -41,7 +42,7 @@ unsigned far_break;
 #endif
 
 enum { WAIT_MS = 20, AT_ONCE_MS = 3, TRACE_MAX = 36000 };
-static const char ABOUT[] = "Shramko FPV AR, layer. AGPL-3.0-or-later. Drawing and display: WhoopGates (Quintin-Online), based on tinkerglass (Zuim) and toolya - https://toolya.dev (grom-labs)";
+static const char *const ABOUT = FAR_ABOUT(", layer. AGPL-3.0-or-later. Drawing and display: WhoopGates (Quintin-Online), based on tinkerglass (Zuim) and toolya - https://toolya.dev (grom-labs)");
 
 typedef struct {
     const char *lens, *flight, *tap, *folder, *trace, *dump, *button;

@@ -114,8 +114,12 @@ goggles)
   "$BIN/llvm-readelf.exe" -hd "$OUT/far-layer" | grep -E "Machine|NEEDED"
   # nothing in it may name physical memory or be a test's switch
   if "$BIN/llvm-strings.exe" "$OUT/far-layer" | grep -E "/dev/mem|--break|--props"; then echo "that must not be in it" >&2; exit 1; fi
-  cp "$WG/NOTICE" "$OUT/far-layer.NOTICE"
-  cp "$WG/LICENSE" "$OUT/far-layer.LICENSE"
+  # and the author's mark has to be in it: whoever builds from here has it along by himself, as NOTICE asks
+  MARK=$(sed -n 's/^#define FAR_MARK "\(.*\)".*$/\1/p' about.h)
+  [ -n "$MARK" ] && "$BIN/llvm-strings.exe" "$OUT/far-layer" | grep -F "$MARK" || { echo "the author's mark of about.h is not in the program" >&2; exit 1; }
+  # NOTICE holds that of Whoop Gates and tinkerglass too, word for word; the licence of all of them is the same one
+  cp "$HERE/../../NOTICE" "$OUT/far-layer.NOTICE"
+  cp "$HERE/../../LICENSE" "$OUT/far-layer.LICENSE"
   keep far-layer "$DIR"
   ;;
 *) echo "usage: build.sh host|look|stand|bench|goggles" >&2; exit 2 ;;
