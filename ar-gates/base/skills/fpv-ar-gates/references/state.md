@@ -24,7 +24,7 @@ Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see 
 - Ending the drawing by force beside live video is not passed: the test that judged it was itself too slow (`goggles.failed.gap_judged_by_slow_reading`).
 - A start 25 minutes after power-on hung once; the newer source holds its memory, and that was tried on a PC only (`goggles.failed.drawing_hung_after_power_on`).
 - That a gate stands exactly in its place on the goggles' own screen is not proven.
-- Other goggles, other firmware, PAL cameras: not tried. All times come from one RTX 4090; there are none yet from the laptop of 31 December.
+- Other goggles, other firmware, PAL cameras: not tried. Times come from one RTX 4090 and, for the whole chain in the drawn room, from one RTX 4070 with 12 GB; no smaller card was tried, and there are none yet from the laptop of 31 December.
 
 ## What a person needs for the whole of it, later
 
