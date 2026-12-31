@@ -181,7 +181,7 @@ def test_without_a_listed_one_nothing_starts_and_one_sentence_says_what_to_do(cl
         put(tmp_path, '1.11.0')
     got, starts, _, _ = started(cli, monkeypatch, [[]])
     assert isinstance(got, cli.Refused) and got.code == 'needs_service_mode' and starts == []
-    assert 'save Shramko Goggles Link 1.10.2 from %s in your Downloads folder and run this command again' \
+    assert 'save Shramko Goggles Link 1.10.4 from %s in your Downloads folder and run this command again' \
         % cli.GGL_PAGE in str(got)
     assert (NAME % '1.11.0' in str(got)) == there
 
