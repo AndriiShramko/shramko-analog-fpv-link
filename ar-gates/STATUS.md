@@ -14,6 +14,7 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 | The same with the layer `far-layer-9`: one run with a gate for 61 of 71 s, one with a gate for 150 s without a break; no field lost; 56.2 to 56.4 fields a second | the same | 30 December |
 | The whole chain from camera picture to gate, judged against the true place | one PC with an RTX 4090, computed flights | 29 December |
 | The same chain on a card with 12 GB: half of the answers after 38.5 to 38.6 ms, 95 of 100 after 51 to 55 ms, at most 3.1 GB of graphics memory in use | one PC with an RTX 4070, the drawn room, three runs | 31 December |
+| A course written as a text file, and a checker that lists every fault in it; nothing draws from such a file yet ([docs/course-file.md](docs/course-file.md)) | a PC, Windows and Linux | 31 December |
 
 **What was shown on 31 December is not in this folder yet.** It was drawn by a newer layer. The source here is `far-layer-9`, which draws three gates at most.
 

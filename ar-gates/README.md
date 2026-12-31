@@ -104,6 +104,7 @@ flowchart LR
 | `chain/` | everything together on one PC, with a judge |
 | `sim/`, `noise/`, `rooms/` | made-up flights, analog noise, real rooms as test places |
 | `rich/`, `stand/` | how richer graphics could look; a real camera in front of a monitor as a test |
+| `courses/` | a course written as a text file, checked on a PC; nothing draws from it yet ([docs/course-file.md](docs/course-file.md)) |
 | `checks/`, `tools/` | the list of checks with their limits, and what looks after the tree |
 
 ## Where to start
