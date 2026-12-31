@@ -30,7 +30,8 @@ What is new in v0.10.0 and v0.11.0 is, by their release notes, from
 [Tangzlol-FPV](https://github.com/Tangzlol-FPV), [MacieGx](https://github.com/MacieGx),
 [zuim](https://github.com/zuim), [LAP87](https://github.com/LAP87), [alexmchughdev](https://github.com/alexmchughdev),
 [stv0g](https://github.com/stv0g), [mishanw](https://github.com/mishanw), [wrexik](https://github.com/wrexik) and
-[Auburn](https://github.com/Auburn) (fpvDROID), who also gave the ideas behind several of the picture filters.
+[Auburn](https://github.com/Auburn) (fpvDROID), who also gave the ideas behind several of the picture filters. Recording by pushing
+Back twice is the work of [FLORIANSV35](https://github.com/FLORIANSV35).
 Fixes that it does not have yet are carried as patches with author and commit in `addon/borrowed/`. There are none now: the seven
 we carried on v0.9.0, by [MacieGx](https://github.com/MacieGx) and TheHotseat ([MangoLambda](https://github.com/MangoLambda)), are
 all in v0.11.0. `addon/src/far_tap.h` is from our own Shramko FPV AR.

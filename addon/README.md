@@ -101,4 +101,10 @@ what you changed in it is lost.
 
 - `python -m pytest -q tests/test_addon.py tests/test_addon_tap.py`. The first compiles for the goggles (Android NDK r27d);
   the second runs the receiver on a made recording and needs Linux with gcc. What cannot run says so.
+- `python -X utf8 -I tests/test_addon_lock.py`: which lanes of the receiver lock on the same signal, for the pinned version and, with
+  `ADDON_OTHER_REF`, for a second one. CI runs it for the pin.
 - On the goggles: a picture, a search, a recording, and stop. No test here touches a radio or a panel.
+
+**Goggles N3.** v0.11.0 is for N3 firmware 01.00.1500 only, and the platform in `upstream.json` knows the N3 only as 01.00.0900. So
+`--platform zv300` builds, but the result fits no N3 until TinkerGlass has released a platform with that firmware and we have moved
+to it.
