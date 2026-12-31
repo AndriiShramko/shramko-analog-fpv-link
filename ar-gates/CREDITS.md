@@ -17,7 +17,14 @@ A file taken from another project keeps its licence header and gets a line here:
 
 **The term about toolya.** WhoopGates and OverLap are mods of tinkerglass, and tinkerglass is based on [toolya](https://toolya.dev) and natartos by grom-labs. toolya's notice asks, under
 section 7(b) of the licence, that "toolya — https://toolya.dev" and the NOTICE stay in every copy and every changed version, and in what the program says about itself.
-They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/layer/main.c`), and `goggles/layer/build.sh` lays WhoopGates' NOTICE and LICENSE beside the built program.
+They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/layer/main.c`), and `goggles/layer/build.sh` lays our `NOTICE`, which holds WhoopGates' word for word, and `LICENSE` beside what it builds for the goggles.
+
+## People who sent changes
+
+| Who | What |
+|---|---|
+| [dominikbundz-ui](https://github.com/dominikbundz-ui) | the course file: its page `docs/course-file.md`, the example `courses/example.toml`, the checker `tools/course_check.py` and its test (commit 552fc38) |
+| [Canaill51](https://github.com/Canaill51), in git as CedRic | `chain/signal.c` puts the picture where the receiver takes it from, and `chain/judge.py` measures it there (eab4a8d); the times of an RTX 4070, and what the set-up page `docs/environment.md` had left out (6ed9fa5) |
 
 ## Built in from their own checkout, not copied here
 

@@ -18,6 +18,7 @@ State: 31 December 2026. No dates here on purpose. The code is open although the
 - Wrong gates near bare walls; a surer start.
 - A map from an ordinary phone or 360 film. A map made from the drone's own video was built once, and not judged.
 - The lens found from the flight itself: `noise/calib.py` gives the direction, `noise/loop.py` was never run.
+- A page of the layer in the menu of the goggles, with who made it (`far_about()`). There is no menu yet. Over the live video nothing of it is shown: a pilot flies there.
 - A real camera in front of a monitor as a test without a flight: `stand/`.
 - Drawing with the goggles' 2D engine (`goggles/c2d/`): built, never run there.
 - English in place of the Russian captions in `chain/film.py`, `stand/judge.py`, `rich/page.html`, `rich/places.json`.
