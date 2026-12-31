@@ -1025,7 +1025,7 @@ def main(argv=None):
         if st is not None:
             settle(st)
             if warnings_of(st):
-                result['text'] = then('Removed.' if verb == 'remove' else text, warnings_of(st))
+                result['text'] = then('Removed.' if verb == 'remove' and text == done_text else text, warnings_of(st))
         run.say('DONE: %s' % verb)
         return finish(0)
     except Refused as e:
