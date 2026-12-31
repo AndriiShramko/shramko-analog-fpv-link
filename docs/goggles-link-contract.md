@@ -196,6 +196,9 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
     - `needs_power_cycle`: true when the goggles will settle to another state at the next power-on. Examples: a
       Temporary that still runs, a removed version still in memory, or a USB mode that changes at power-on. The
       program then asks the pilot to switch the goggles off and on.
+    - From v0.11.0 on `stock_now` is false and `needs_power_cycle` true also whenever `text` asks for a power-off for one of
+      the reasons in `result` of `status`: `vendor_open` true, `dji_down` not empty, `power_off_due` true (below). After every
+      verb that was done, `text` has these sentences too.
     - `tinkerglass_usb.now` comes from the goggles' `sys.usb.config`.
   - `firmware`: the goggles' `ro.build.version.incremental`, for example `38460`.
   - `pinned_bundle`: the tinkerglass version this package installs (`0.3.0-dev-f5042f0`).
@@ -219,10 +222,13 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
 may never start again, and nobody knows a way to repair them. So the pilot has to know when not to switch them off.
 
 - **Before the command:** the answer `needs_risk` of these four verbs says in `text` that the goggles must not be switched off
-  or unplugged while the program says `KEEP THE GOGGLES ON`. The program shows that before the pilot agrees.
-- **The battery stops nothing.** The package does not read it, no verb is refused because of it, and a program that calls the
+  or unplugged while the program says `KEEP THE GOGGLES ON`, and that a nearly empty battery can switch them off in the middle of a
+  write, so to charge them first. The program shows that before the pilot agrees.
+- **The battery refuses nothing.** The package does not read it, no verb is refused because of it, and a program that calls the
   package does not refuse for it either: the way out (`end`, `remove`) has to be open always, and the goggles switch themselves
-  off when they need to. Switching the goggles off always ends the Temporary mode.
+  off when they need to.
+- **After an `end` that did not go through** `text` says that switching the goggles off ends the Temporary mode, but it allows that at
+  once only when `OVER` was said and `/vendor` is closed. Else it says to leave them on and connected for a minute first.
 - **While it runs:** log lines on standard error are `HH:MM:SS <text>`. The program reads them as they come, and shows the
   text of these three where the pilot sees it:
 
@@ -253,12 +259,20 @@ then, and the pilot has to switch the goggles off and on, because of one of thes
 `status` has `result.dji_down`: those of the three services that do not run while analog does not run either. With one in it,
 `stock_now` is false, `needs_power_cycle` is true and `text` says so.
 
+**The answer stays until the goggles were off.** `end`, `remove`, `pause`, and an `install`, `try` or `resume` that was taken back,
+write the `boot_id` of the running start into `/data/shramko-analog/power_off_due` when a power-off is needed. While that is the
+goggles' current one, `status` has `result.power_off_due` true, `needs_power_cycle` is true, `stock_now` is false, and a second `remove`
+answers `needs_power_cycle` again. So a program that keeps a note of its own about the power-off may clear it when `status` says
+`needs_power_cycle` false. The first verb that reaches the goggles after the next start deletes the file, `status` too: that is the only
+thing `status` ever writes. Nothing else of `end` and `remove` stays but the empty folders `/data/shramko-analog` and `backup` in it.
+
 ### Pause and resume (v0.5.2, features `pause` and `resume`)
 
 - `pause`: only for the Permanent mode. With a session running it runs `tgd stop` (never `safe on`) and then checks
   that init's `dji_glasses` and `dji_sdrs_agent` run again within 15 s. It never sets their properties by hand.
   - `done`, `was_running` true: DJI's screen and O4 run; the ANALOG choice and the start at power-on stay.
-  - `done`, `was_running` false: nothing ran, nothing was changed.
+  - `done`, `was_running` false: nothing ran, nothing was changed. `text` says that the goggles show DJI's own screen only when
+    `dji_glasses` runs; else it says what does not run, with `needs_power_cycle` true.
   - `needs_power_cycle`: the session stopped, but one of DJI's services did not come back. Ask the pilot to switch the
     goggles off and on; analog then starts at power-on as before.
   - `refused`: nothing of ours is installed, or it is the Temporary mode (`end` ends that one).

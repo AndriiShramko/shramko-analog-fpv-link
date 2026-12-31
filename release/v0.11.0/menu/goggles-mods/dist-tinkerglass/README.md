@@ -74,4 +74,4 @@ dmitrii-galantsev, the screen-cast mod by rodrigoniebla-cyber. What is new in it
 [juliensnz](https://github.com/juliensnz), [Tangzlol-FPV](https://github.com/Tangzlol-FPV), [zuim](https://github.com/zuim), [LAP87](https://github.com/LAP87), [alexmchughdev](https://github.com/alexmchughdev), [stv0g](https://github.com/stv0g), [mishanw](https://github.com/mishanw), [wrexik](https://github.com/wrexik), [Auburn](https://github.com/Auburn) (fpvDROID). The changes above are by Andrii Shramko.
 
 **Attribution** (NOTICE section 7(b) of upstream, kept as asked): **toolya — https://toolya.dev**. See
-`NOTICE.tinkerglass` and `../../../NOTICE.md`. Not affiliated with DJI.
+`NOTICE.tinkerglass`, `THIRD-PARTY-NOTICES.tinkerglass`, `THIRD-PARTY-NOTICES.analog` and `../../../NOTICE.md`. Not affiliated with DJI.

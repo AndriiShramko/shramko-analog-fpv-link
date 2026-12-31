@@ -76,6 +76,10 @@ OUR_PARENT = '/data'
 PARENT_IDS = (0, 1000)                        # root or system may own the parent; no one else may write in it
 OUR_DIR = OUR_PARENT + '/shramko-analog'      # ours, root 0700: the backup and the copy of tgd for remove
 OLD_OUR_DIR = LOCAL_TMP + '/shramko-analog-menu'   # v0.5.1 and older: its backup is read, never written
+# While the goggles wait for a power-off and on: the boot_id of the start in which analog did not give everything back to DJI.
+# The removal deletes the log that told it, so without this file the next status would say that all is well.
+POWER_OFF_NOTE = 'power_off_due'
+BOOT_ID = '/proc/sys/kernel/random/boot_id'
 ANALOG_DIR = DATA_ROOT + '/data/analog'       # the analog mod's files (contract TG_PATH_ANALOG_DIR)
 ANALOG_CONF = ANALOG_DIR + '/analog.conf'     # mode=1: Analog is the choice at the next power-on; mode=0: O4
 # tgd's own file for its USB mode: "off", or anything else and also NO file = on. usb-on writes "on" into it, so that a
@@ -91,9 +95,10 @@ UI_SETTLE_S = 15                              # TG_LIMIT_UI_SETTLE_S: a start wa
 STOCK_SERVICES = ('dji_glasses', 'dji_sdrs_agent', 'dji_gfsk_agent')
 RECEIVER = 'analog_view'                      # the analog mod's program: it has DJI's radio while analog is on
 SERVICE_LOG = DATA_ROOT + '/run/analog/service.log'
-# What that log says after a picture that did not end by itself (view/service.c). On Goggles 3 nobody then gives the screen
-# DJI's timing back (panel_back does it only where TG_PANEL_OWN_MODE is set), also in v0.11.0.
-KILLED = 'does not stop; killing it|the picture hangs|the picture died of signal|could not be put back'
+# What that log says when the screen may have kept the timing of analog. The first three are of view/service.c: a picture that did
+# not end by itself, and on Goggles 3 nobody then gives DJI's timing back (panel_back does it only where TG_PANEL_OWN_MODE is set),
+# also in v0.11.0. The last is of view/screen.c: the picture ended in order, but the panel did not take DJI's timing.
+KILLED = 'does not stop; killing it|the picture hangs|the picture died of signal|could not be put back|the panel keeps our timing'
 STOCK_WAIT_S = 15
 CORE_ORDER = ['core.display', 'core.menu']
 # These commands of tgd write to /vendor: commit, settle, uninstall, and commit --ram once, for its empty mount point
@@ -695,24 +700,26 @@ def _refuse_not_ours(adb, st, zip_path):
 
 
 def _status(adb, zip_path=None):
+    due = power_off_due(adb)
     try:
         st = tgd_status(adb)
     except AnalogMenuError as e:      # its tgd answers nothing usable: Remove still works, with the bundle's own tgd
         return {'state': 'unknown', 'tgd': None, 'left': [], 'error': str(e), 'ours': None, 'ours_reason': None,
-                'session': None, 'vendor_open': vendor_open(adb), 'dji_down': []}
+                'session': None, 'vendor_open': vendor_open(adb), 'dji_down': [], 'power_off_due': due}
     left = [] if st else leftovers(adb)
     ours, why = ours_of(adb, st, zip_path)
     session = session_of(st)
     return {'state': 'leftovers' if left else state_word(st), 'tgd': st, 'left': left, 'ours': ours,
             'ours_reason': why, 'session': session, 'vendor_open': vendor_open(adb),
-            'dji_down': [] if session else dji_down(adb)}
+            'dji_down': [] if session else dji_down(adb), 'power_off_due': due}
 
 
 def status(adb, zip_path=None):
     """{'state': plain word, 'tgd': raw JSON or None, 'left': [paths], 'ours', 'ours_reason', 'session', 'vendor_open':
     whether /vendor can be written to (None: not known; also when no tgd is there to ask), 'dji_down': what of DJI's does not
-    run though no session of ours does}; read-only, on any Goggles 3 firmware. 'leftovers': nothing runs or starts, but folders or a start line of an earlier
-    tinkerglass are there (Remove clears them); 'unknown': its tgd gave no usable status (Remove clears it with the
+    run though no session of ours does, 'power_off_due': analog ended without giving everything back to DJI, and the goggles
+    were not switched off since}, on any Goggles 3 firmware. Read-only, but for our own POWER_OFF_NOTE, which it deletes when
+    the goggles were started since. 'leftovers': nothing runs or starts, but folders or a start line of an earlier tinkerglass are there (Remove clears them); 'unknown': its tgd gave no usable status (Remove clears it with the
     bundle's tgd)."""
     return _guard_exit(_status, adb, zip_path)
 
@@ -799,6 +806,29 @@ def in_our_dir(cmd):
 def _our_dir_ok(adb):
     """True when OUR_DIR is there as ensure_our_dir leaves it, under a parent it accepts. Read-only."""
     return _parent_ok(_stat(adb, OUR_PARENT)) and _stat(adb, OUR_DIR) == OURS and _stat(adb, OUR_DIR + '/backup') == OURS
+
+
+def power_off_due(adb):
+    """True while the goggles run on in the start that POWER_OFF_NOTE names. One of an earlier start has done its job: it is
+    deleted here, and that is all this ever writes."""
+    ids = re.findall(r'^[0-9a-f-]{36}$', sh(adb, 'cat %s %s 2>/dev/null' % (shq('%s/%s' % (OUR_DIR, POWER_OFF_NOTE)), BOOT_ID)),
+                     re.M)
+    if len(ids) == 2 and ids[0] != ids[1]:
+        sh(adb, in_our_dir('rm -f ./' + POWER_OFF_NOTE))
+    return len(ids) == 2 and ids[0] == ids[1]
+
+
+def _note_power_off(adb, log):
+    """POWER_OFF_NOTE for this start. When it cannot be written, that is said and nothing stops: the answer of this command
+    tells the person all the same."""
+    try:
+        ensure_our_dir(adb)
+        sh(adb, in_our_dir('umask 077; cat %s > ./%s; sync' % (BOOT_ID, POWER_OFF_NOTE)))
+        noted = power_off_due(adb)
+    except Exception:  # noqa: BLE001 - the goggles may be gone by now
+        noted = False
+    if not noted:
+        _say(log, 'This could not be noted on the goggles: a later status will not remind you of the power-off.')
 
 
 def _backup_where(adb):
@@ -1002,6 +1032,11 @@ def _install(adb, zip_path, arm, backup_dir, log):
     _take_back(adb, log, zip_path, 'the analog menu did not start healthy')
 
 
+def without_unchanged(e):
+    """The words of a failed removal inside a command that has changed the goggles before: without its "nothing was changed"."""
+    return re.sub(r'; nothing (else )?was changed', '', str(e))
+
+
 def _take_back(adb, log, zip_path, why):
     """Undo an install that has no start at power-on yet: the same removal as Remove, with its checks (only clean goggles
     get this far). Always raises, with `why` first."""
@@ -1009,8 +1044,9 @@ def _take_back(adb, log, zip_path, why):
     try:
         res = _guard_exit(_uninstall, adb, log, zip_path)
     except AnalogMenuError as e:
-        raise AnalogMenuError('%s, and taking it back failed (%s). It does not start at power-on: switch the goggles off '
-                              'and on, press Check, then Remove' % (why, e)) from None
+        raise AnalogMenuError('%s, and taking it back failed (%s). It does not start at power-on: leave the goggles on and '
+                              'connected for a minute, switch them off and on, press Check, then Remove'
+                              % (why, without_unchanged(e))) from None
     raise AnalogMenuError('%s, so it was taken back; %s' % (why, stock_or_not(res)))
 
 
@@ -1061,7 +1097,7 @@ def _try(adb, zip_path, log):
         sh(adb, '[ ! -L %s ] && [ ! -L %s ] && rm -rf %s' % (root, uploads, shq(stage)))
         raise
     if not commit.get('ram'):
-        _uninstall(adb, log, zip_path)
+        _end_try(adb, log, zip_path, 'tinkerglass did not confirm the RAM install')
         raise AnalogMenuError('tinkerglass did not confirm the RAM install; it was not started and was taken back')
     _say(log, 'Starting...')
     r = tgd(adb, 'start --detach', binary='runcon %s %s' % (SESSION_DOMAIN, TGD))
@@ -1074,8 +1110,15 @@ def _try(adb, zip_path, log):
         _restore(adb, log)
         return {'ok': True, 'dir': p['dir'], 'state': state_word(tgd_status(adb))}
     _say(log, 'It did not become healthy; ending it...')
-    res = _uninstall(adb, log, zip_path)
+    res = _end_try(adb, log, zip_path, 'the temporary analog did not start healthy')
     raise AnalogMenuError('the temporary analog did not start healthy and was ended; ' + stock_or_not(res))
+
+
+def _end_try(adb, log, zip_path, why):
+    try:
+        return _uninstall(adb, log, zip_path)
+    except AnalogMenuError as e:
+        raise AnalogMenuError('%s, and ending it failed (%s). %s' % (why, without_unchanged(e), TRY_BACK)) from None
 
 
 def _wait_healthy(adb, log, timeout_s=HEALTH_S + 25):
@@ -1160,7 +1203,10 @@ def _uninstall(adb, log, zip_path=None):
     src, why = None, []             # why: what only a power-off and on puts right
     if st:
         src = TGD
+        ensure_our_dir(adb)         # before anything is stopped: it says "nothing was changed"
         why = _end_session(adb, log, st)
+        if why:                     # now: the removal deletes the log that says it, and can be cut off
+            _note_power_off(adb, log)
     elif not broken:
         out = sh(adb, 'for d in %s/v*; do [ -x "$d"/bin/tgd ] && echo "$d/bin/tgd"; done' % VENDOR_ROOT)
         found = [ln.strip() for ln in out.splitlines() if ln.strip().endswith('/bin/tgd')]
@@ -1172,7 +1218,8 @@ def _uninstall(adb, log, zip_path=None):
         _say(log, 'Nothing is installed.')
     else:
         name = 'tgd.%s' % uuid.uuid4().hex[:16]
-        ensure_our_dir(adb)
+        if not st:                  # else it was made above; in_our_dir looks at it again in the shell that uses it
+            ensure_our_dir(adb)
         try:
             if src is None:     # its tgd is gone (RAM disk) or broken: the pinned bundle's tgd clears what is left,
                 # its start lines in the trigger files too (tgd uninstall always runs boot_trigger_remove)
@@ -1248,6 +1295,9 @@ def _uninstall(adb, log, zip_path=None):
     down = dji_down(adb, STOCK_WAIT_S)
     if down:
         why.append('%s within %d s' % (down_text(down), STOCK_WAIT_S))
+        _note_power_off(adb, log)
+    elif not why and power_off_due(adb):
+        why.append('the goggles were not switched off since analog ended without giving everything back to DJI')
     return {'ok': True, 'state': 'not_installed', 'compared_with_backup': where == 'new', 'notes': notes, 'power_cycle': why}
 
 
@@ -1434,6 +1484,12 @@ def o4_armed(adb):
     return sh(adb, '[ -e %s ] && echo FLYING' % shq(FLYING)).strip() == 'FLYING'
 
 
+def nothing_ran(svc):
+    """The answer of a pause that had nothing to stop. DJI's screen is promised only when its program runs."""
+    return 'Nothing was running%s.' % (": the goggles already show DJI's own screen" if svc.get(STOCK_SERVICES[0]) == 'running'
+                                       else '')
+
+
 def pause(adb, log=None):
     """Stop the session of a Permanent install (`tgd stop`, never `safe on`): DJI's screen program and the O4 radio's
     service come back, and the Analog choice and the start at power-on stay. {'ok', 'was_running', 'state', 'stock'}.
@@ -1451,15 +1507,16 @@ def _pause(adb, log):
         raise Refusal('the Temporary mode runs on these goggles: pause is for the Permanent one, End ends the Temporary; '
                       'nothing was changed')
     if not (st.get('session') or {}).get('running'):
-        _say(log, "Nothing was running: the goggles already show DJI's own screen.")
-        return {'ok': True, 'was_running': False, 'state': state_word(st), 'stock': stock_services(adb)}
+        svc = stock_services(adb)
+        _say(log, nothing_ran(svc))
+        return {'ok': True, 'was_running': False, 'state': state_word(st), 'stock': svc}
     _say(log, 'Pausing: tinkerglass stops its apps and gives the screen back to DJI (up to 30 s)...')
-    after, svc = _stop_session(adb, 'paused', was_running=True)
+    after, svc = _stop_session(adb, log, 'paused', was_running=True)
     _say(log, "Paused: DJI's screen and O4 run; the Analog choice and the start at power-on stay.")
     return {'ok': True, 'was_running': True, 'state': state_word(after), 'stock': svc}
 
 
-def _stop_session(adb, what, **fields):
+def _stop_session(adb, log, what, **fields):
     """`tgd stop` (a running session already made SELinux permissive), then wait until init runs both of DJI's
     services again. (tgd status after, services). AnalogMenuError when the session still runs, NeedsPowerCycle when a
     service is not back within STOCK_WAIT_S; both carry `fields`."""
@@ -1473,11 +1530,14 @@ def _stop_session(adb, what, **fields):
         SLEEP(1)
         svc = stock_services(adb)
     down = [k for k, v in svc.items() if v != 'running']
+    killed = picture_killed(adb)
+    if down or killed:
+        _note_power_off(adb, log)
     if down:
         raise NeedsPowerCycle("%s, but DJI's %s did not come back within %d s: switch the goggles off and on "
                               '(analog starts again at power-on as before)' % (what, ' and '.join(down), STOCK_WAIT_S),
                               **fields)
-    if picture_killed(adb):
+    if killed:
         raise NeedsPowerCycle('%s, but the analog picture was killed, and the screen can still have the timing of analog. Do '
                               "not play a video from DJI's Album before you have switched the goggles off and on (analog "
                               'starts again at power-on as before)' % what, **fields)
@@ -1527,7 +1587,7 @@ def _resume(adb, log):
     lost = '' if kept is not False else (' tinkerglass gave Analog up: at the next power-on the goggles start with '
                                          "DJI's O4; pick Analog again in Select Aircraft.")
     _say(log, 'It did not become healthy: stopping it again (review 7)...')
-    _stop_session(adb, 'it did not become healthy and was stopped', mode_kept=kept, was_running=False)
+    _stop_session(adb, log, 'it did not become healthy and was stopped', mode_kept=kept, was_running=False)
     raise AnalogMenuError("it did not become healthy within %d s and was stopped: DJI's screen and O4 run; switch the "
                           'goggles off and on to start it as at every power-on.%s' % (HEALTH_S + UI_SETTLE_S + 25, lost),
                           mode_kept=kept, was_running=False)

@@ -16,6 +16,10 @@ This release is free software under the GNU Affero General Public License v3.0 o
   notices, from the same commit, are kept whole in
   `menu/goggles-mods/dist-tinkerglass/LICENSE.tinkerglass` and `NOTICE.tinkerglass`, with a dated note on this build
   at the top.
+- What tinkerglass and its analog mod carry from others (packages and fonts; OpenDJI, MIT, Copyright (c) 2026 LAP87;
+  OpenN3Display, GPL-3.0-or-later, Copyright (C) 2026 nitinbngowda; Raven, AGPL-3.0-or-later): their two `THIRD-PARTY-NOTICES`, whole
+  and from the same commits, are `menu/goggles-mods/dist-tinkerglass/THIRD-PARTY-NOTICES.tinkerglass` and `THIRD-PARTY-NOTICES.analog`.
+  The GPL text that the second one names is `LICENSE.analog-n3` beside it.
 - What is new in the analog mod in its versions 0.10.0 and 0.11.0 is, by their release notes, from
   [MacieGx](https://github.com/MacieGx),
   [dmitrii-galantsev](https://github.com/dmitrii-galantsev),

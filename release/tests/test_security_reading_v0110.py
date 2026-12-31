@@ -55,6 +55,7 @@ class Goggles:
         self.mounted = 'ro'         # how /vendor is mounted, as /proc/mounts has it; None: no answer
         self.dji = {}               # what init says of DJI's services, 'running' when not named here
         self.receiver = False       # an analog_view runs
+        self.boot_id, self.note = '0' * 8 + '-1111-4111-8111-' + '1' * 12, None        # this start; power_off_due of ours
         self.killed = self.dies_on_leaving = False      # the service's log says that a picture was killed, or will at a stop
 
     # what a power-off and on does
@@ -63,6 +64,9 @@ class Goggles:
 
     def plug_in_again(self):
         self.cut, self.gone, self.running, self.pending, self.usb_off = None, False, False, False, 'works'
+        self.killed, self.dji, self.mounted, self.boot_id = False, {}, 'ro', '2' + self.boot_id[1:]
+        if self.ram:
+            self.dir, self.ram = None, False
 
     # adb
     def _step(self, do, failed):
@@ -100,6 +104,12 @@ class Goggles:
             return self.dji.get(cmd.split('init.svc.')[1], 'running') + '\n'
         if '/proc/mounts' in cmd:
             return '/dev/block/mmcblk0p16 /vendor ext4 %s,seclabel,relatime 0 0\n' % self.mounted if self.mounted else ''
+        if 'power_off_due' in cmd:
+            if cmd.startswith('cat '):
+                return ''.join(i + '\n' for i in (self.note, self.boot_id) if i)
+            assert cmd.startswith("cd '/data/shramko-analog' ") and "= '0 0 700 directory'" in cmd, cmd
+            self.note = None if 'rm -f ./power_off_due' in cmd else self.boot_id
+            return ''
         if cmd.startswith('pidof '):
             return '3390 4057\n' if self.receiver else ''
         if 'run/analog/service.log' in cmd:

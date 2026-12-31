@@ -11,7 +11,7 @@
 # Switches: -AcceptRisk, -Json, -ToolsDir <folder> (default %LOCALAPPDATA%\ShramkoAnalogFPVLink\tools),
 # -GogglesLinkSetup <installer>, -Offline (use only tools already there), -ExpectDevice <adb serial>,
 # -ExpectIncremental <firmware build>, -Label <run label>, -NoServiceMode (passed to analog_cli.py as
-# --expect-device and so on).
+# --expect-device and so on). Two goggles on one PC: set the variable SHRAMKO_GOGGLES to the name on USB.
 [CmdletBinding()]
 param(
   [Parameter(Position = 0)][string]$Verb = '',
@@ -27,7 +27,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Manifest = Get-Content -Raw -Path (Join-Path $Here 'tools.json') | ConvertFrom-Json
+$Manifest = Get-Content -Raw -LiteralPath (Join-Path $Here 'tools.json') | ConvertFrom-Json
 $Verbs = @('status', 'try', 'end', 'install', 'remove', 'boot-off', 'boot-on', 'usb-off', 'usb-on', 'pause', 'resume')
 
 function Say([string]$t) { if ($Json) { [Console]::Error.WriteLine($t) } else { Write-Host $t } }

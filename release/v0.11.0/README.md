@@ -43,14 +43,14 @@ the cable. With v0.6.1 they once did not, until they were switched off and on ag
 
 **New in the commands since v0.7.0:**
 - **`end` and `remove` look whether DJI's side is back:** DJI's screen, its radio and its 2.4 GHz service. If one of them does not
-  run, the answer is not "done" but `needs_power_cycle`: switch the goggles off and on. `status` says it too.
-- **The battery stops nothing.** The program does not ask for it, and no command is refused because of it. The goggles switch
+  run, the answer is not "done" but `needs_power_cycle`: switch the goggles off and on. `status` says so until they were off.
+- **The battery refuses nothing.** The program does not read it, and no command is refused because of it. The goggles switch
   themselves off when they need to. Switching the goggles off always ends the Temporary mode.
 - **When a `try` or an `end` was cut off, `status` says** whether the goggles' system memory was left open for writing.
 - **It says when the goggles must stay on.** See "Keep the goggles on while it writes".
 - A Permanent install of v0.7.0 or older is an earlier version of ours (`older_ours`): `remove` it, then install this one.
-- **Two goggles on one PC:** `--goggles <name on USB>` (for example `Goggles3-XXXXXXXXXXXXXX`) says which ones to use. A
-  Goggles 3 and an Integra report the same serial number to adb, so the serial cannot tell them apart. When there is any
+- **Two goggles on one PC:** `--goggles <name on USB>` (for example `Goggles3-XXXXXXXXXXXXXX`) says which ones to use (with
+  `analog_menu.ps1`: the variable `SHRAMKO_GOGGLES`). A Goggles 3 and an Integra report the same serial number to adb, so the serial cannot tell them apart. When there is any
   doubt the command refuses and changes nothing.
 - **A lock left by a session that was cut off no longer blocks the next one.** Busy means that session still works.
 - **`SHRAMKO_ADB` names the adb** for every program of the package, as `--adb` and `ANALOG_ADB` do.
@@ -168,16 +168,17 @@ of the two start files is refused when they already hold a tinkerglass start, an
 
 `try`, `end`, `install` and `remove` write to the goggles' system memory (`/vendor`) for some seconds. DJI's own start files are in
 the same memory. If the goggles lose power just then, these files can be damaged. Such goggles may never start again, and nobody
-knows a way to repair them. We have not seen this happen. It is easy to avoid:
+knows a way to repair them. We have not seen this happen. What to do:
 
+- **A nearly empty battery can switch the goggles off in the middle of a write, so charge them first.**
 - **When you read `KEEP THE GOGGLES ON`, do not switch them off and do not unplug them** until you read `OVER`. An `install` says
   it twice, at the beginning and near the end.
 - The goggles' screen can be black for some seconds meanwhile. That is normal. Do not switch them off because of it.
 - When you read `NOT SURE THAT IT IS OVER`, leave the goggles on and connected for one more minute. Then `status` says whether
   the system memory is still open for writing.
 
-Switching the goggles off always ends the Temporary mode, also when `end` did not go through. Do it when the program does not say
-`KEEP THE GOGGLES ON`. The program never stops because of a low battery, and it does not warn about one.
+Switching the goggles off always ends the Temporary mode, also when `end` did not go through. Do it only after you have read `OVER`.
+When `OVER` did not come (the program was cut off, or it says `NOT SURE`), leave the goggles on and connected for a minute first.
 
 ## When the answer is `needs_power_cycle`
 
@@ -185,9 +186,14 @@ Switch the goggles off and on, then run `status`. It means that analog was stopp
 
 - DJI's screen, its radio or its 2.4 GHz service did not start again in time.
 - The Temporary mode had already ended by itself, so nothing had given the radio and the screen back.
-- **The analog picture hung and was killed.** The screen's clock then stays as the picture left it, and a video from DJI's Album may
-  play wrong until the goggles were off and on. The receiver 0.11.0 does the same without our commands: whenever analog's picture
-  froze or went black and came back by itself, switch the goggles off and on before you watch a video from DJI's Album.
+- **The analog picture hung and was killed.** The screen's clock then stays as the picture left it, and a video from DJI's Album can
+  stop the screen and restart the goggles until they were off and on. The receiver 0.11.0 does the same without our commands:
+  whenever analog's picture froze or went black and came back by itself, switch the goggles off and on before you watch a video from
+  DJI's Album. The program reads this from the receiver's log, and the receiver empties a long one: after hours in analog it can miss
+  it.
+
+`status` goes on saying it until the goggles were off. For that one small file stays in `/data/shramko-analog`; the first command
+after the power-on deletes it.
 
 ## What you need
 
@@ -281,8 +287,10 @@ Later Goggles Link versions pause tinkerglass first and resume it afterwards.
 
 ## What the receiver changes while it runs
 
-Three things, all in the goggles' memory. Nothing of it is written to storage, and all of it is gone after a power-off:
+All of it is in the goggles' memory. Nothing of it is written to storage, and all of it is gone after a power-off:
 
+- **DJI's radio:** it puts its own small program on the radio, and DJI's radio service and 2.4 GHz service are stopped. So O4
+  does not work meanwhile. When you leave analog, the radio is loaded with DJI's program again and both services start.
 - **The panel's clock:** it is moved a little (at most 250 parts per million), so that the screen keeps step with the
   camera.
 - **Memory:** it looks for its own radio buffers in the goggles' free memory. It only reads there.
