@@ -53,6 +53,17 @@ are ours, same licence). The patch, how it was built and the one changed file (`
 | [grom-labs/toolya](https://toolya.dev) | Reference: session root on retail Goggles 3, framebuffer output. | AGPL-3.0 with a section 7(b) attribution term ("toolya — https://toolya.dev") |
 | fpv-viewer-rs / orecchiette-fpv-drone-analog-rs (community) | Reference: open analog-FPV FM/NTSC demodulation approaches. | see repos |
 
+## The folder `addon/` (our add-on to the TinkerGlass analog receiver)
+
+No file of theirs is in this folder: `addon/port.py` fetches them at the pinned commit and checks their git tree hash.
+
+| Project | Use here | License |
+|---|---|---|
+| [tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) v0.11.0, commit `aa861f961c38309f946aae69f21e63e66662eec0` | the receiver our add-on is put on top of; `addon/seams.json` holds single lines of it as anchors | AGPL-3.0-or-later; parts MIT (OpenDJI, (c) 2026 LAP87) and GPL-3.0-or-later (OpenN3Display, analog-n3), see its `THIRD-PARTY-NOTICES` |
+| [tinkerglass](https://github.com/tinkerglass-org/tinkerglass), commit `0274146026e1a9c7ed356454fd2ff2709ceb27d8` | the headers of its SDK 1.6.0, for a build without the platform | AGPL-3.0-or-later |
+
+Until 2026-12-31 the pin was v0.9.0 with seven of their later changes as patches, by MacieGx and TheHotseat (MangoLambda); v0.11.0 has them all.
+
 ## AnalG3N: the receiver gain method (release v0.2)
 
 [AnalG3N](https://github.com/0x796935/AnalG3N) (MIT, Copyright (c) 2026 LAP87, commit `0df2675`): `rx_gain.py` in

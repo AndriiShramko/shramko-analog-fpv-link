@@ -18,7 +18,7 @@ fetched once and kept in `~/.cache/shramko-addon`.
 | Part | What it is |
 |---|---|
 | `upstream.json` | The version we build on: repository, tag, commit and the git tree hash. The same for the platform's headers. |
-| `borrowed/*.patch` | Changes from other copies of the receiver that TinkerGlass does not have yet. One file per change, with its author, source, commit and licence. |
+| `borrowed/*.patch` | Changes from other copies of the receiver that TinkerGlass does not have yet. One file per change, with its author, source, commit and licence. None at present: v0.11.0 has all seven that we carried. |
 | `seams.json` | Every place where we touch their code: an anchor and one line of ours after or before it, with the reason. And, as `capability`, what a feature opens to other programs: with `tap` one line about it goes into the list in their `mod.json`. |
 | `src/` | Our code, in files of its own. |
 | `port.py` | Puts the four together, in this order, and checks. |
@@ -39,15 +39,15 @@ Features (`--features tap,menu`, `all` or `none`; without the option those marke
 | Feature | What it does |
 |---|---|
 | `menu` | The channel menu stays usable during the ~13 s of a search. Upstream takes only BACK in that time. |
-| `record` | When analog is left and DJI's recorder refuses to stop our recording, it is asked again for 5 s, or until somebody presses. Upstream asks once, and the recording runs on into O4. |
+| `record` | When analog is left and DJI's recorder refuses to stop our recording, it is asked again for 5 s, or until somebody presses. Upstream asks once there, and the recording runs on into O4 (since v0.10.0 it tries a refused stop again, but only while analog is on and only one that another mod, two pushes of Back or its automatic recording asked for). |
 | `tap` | Another program on the goggles can read each decoded field from shared memory. `src/far_tap.h` is the whole contract. It is a copy: the reader (Shramko FPV AR) owns the format, and the port stops when our copy differs from the noted hash. |
 | `standalone` | `analog_view` without TinkerGlass on the goggles, as in release v0.4. Not for the mod. |
 
 ## Take a new TinkerGlass version
 
 ```bash
-python addon/port.py --check --ref v0.10.0      # does it fit? prints what they changed around our lines
-python addon/port.py --pin v0.10.0              # the same, and writes it into upstream.json when it fits
+python addon/port.py --check --ref v0.12.0      # does it fit? prints what they changed around our lines
+python addon/port.py --pin v0.12.0              # the same, and writes it into upstream.json when it fits
 python -m pytest -q tests/test_addon.py         # compiles it, and compares "off" with the original
 ```
 
@@ -101,4 +101,10 @@ what you changed in it is lost.
 
 - `python -m pytest -q tests/test_addon.py tests/test_addon_tap.py`. The first compiles for the goggles (Android NDK r27d);
   the second runs the receiver on a made recording and needs Linux with gcc. What cannot run says so.
+- `python -X utf8 -I tests/test_addon_lock.py`: which lanes of the receiver lock on the same signal, for the pinned version and, with
+  `ADDON_OTHER_REF`, for a second one. CI runs it for the pin.
 - On the goggles: a picture, a search, a recording, and stop. No test here touches a radio or a panel.
+
+**Goggles N3.** v0.11.0 is for N3 firmware 01.00.1500 only, and the platform in `upstream.json` knows the N3 only as 01.00.0900. So
+`--platform zv300` builds, but the result fits no N3 until TinkerGlass has released a platform with that firmware and we have moved
+to it.
