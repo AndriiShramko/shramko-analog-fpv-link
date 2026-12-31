@@ -30,7 +30,7 @@ In Claude Code the same knowledge can also be added as a plugin. It is text only
 /plugin install fpv-ar-gates@shramko-analog-fpv-link
 ```
 
-An agent that is already in this folder starts with [AGENTS.md](AGENTS.md). The knowledge it reads (how it works, rules, what did not work) lies in [`base/`](base/).
+An agent that is already in this folder starts with [AGENTS.md](AGENTS.md). Does it take code from here into a project of yours, one file or a part too? Then [these steps](AGENTS.md#taking-this-code-into-another-project) go with it. The knowledge it reads (how it works, rules, what did not work) lies in [`base/`](base/).
 
 ## What works today, and where it was seen
 
@@ -152,6 +152,28 @@ This was checked on one pair of goggles.
 **Does it work with a digital drone, such as DJI O4?** No. It works on analog video that the goggles receive through Shramko Analog FPV Link.
 
 **When can I install it?** We name no date. It is meant to become a part of [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).
+
+## Take this code into your own project
+
+You are welcome to: as a mod, as a part of your own program, one file or a few lines of it, changed or not. You do not have to ask.
+**The mark is already in the files and in what the program prints. Leave it, add the line below to your README, put `NOTICE` and `LICENSE` beside the code, and you are done.** The whole of it:
+
+1. **Say where it comes from and who made it,** in your README and where your program tells about itself (`--version`, an "about" page or menu). You can copy this line:
+
+   ```
+   Based on Shramko FPV AR by Andrii Shramko - https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates
+   ```
+
+   `far_about()` in `goggles/layer/about.h` and `line()` in `about.py` give it to your program.
+2. **Keep `NOTICE` and `LICENSE`** with the code, and the lines at the top of the files you take. Only a part of a file, or the same thing written anew in another language? Then the line above, as a comment at the top of the new file.
+3. **Say that you changed it,** when you did: your name goes into `CHANGED_BY` in those two files.
+4. **Keep it open:** the same licence, and the source for everybody you give your program to.
+
+Does an AI agent do it for you? The same as steps for it: [AGENTS.md](AGENTS.md#taking-this-code-into-another-project). And `python -X utf8 tools/licence_note.py --carried YOUR_FOLDER` looks whether all is there and gives the text for what is missing; it only reads.
+
+The first three are terms of the licence too: `NOTICE`, by section 7 of the AGPL. The people whose work we stand on ask for the same, so their names in `NOTICE` and `CREDITS.md` stay as well.
+
+Want to talk about it, or build it together? Open an [issue](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues) whose title begins with `ar-gates:` and tell us about your project.
 
 ## Licence
 

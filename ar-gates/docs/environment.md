@@ -41,7 +41,7 @@ On Windows, in Git Bash. It needs the Android NDK r27d (`FPVAR_NDK`) and WhoopGa
 bash goggles/layer/build.sh goggles
 ```
 
-`<data>/build/far-layer-9/far-layer`, 133 984 bytes, SHA-256 `c172539e95c6ada3cd307d205dadbc02ec9785a4befb38be12d9fea56d5ad150`. On 29.12.2026 it came out with these very bytes from three builds in different folders. After a change of the source it is another program: `N=11 bash goggles/layer/build.sh goggles`.
+`<data>/build/far-layer-9/far-layer`, 134 080 bytes, SHA-256 `e738618ad7b5177b9f576c3b86c56ca706dd1e92595b9ac0c3653c3f86e7df7e` (31.12.2026, one build). On 29.12.2026 it was `c172539e95c6ada3cd307d205dadbc02ec9785a4befb38be12d9fea56d5ad150`, the same bytes from three builds in different folders; since then it only says more about who made it (`goggles/layer/about.h`). After a change of the source it is another program: `N=11 bash goggles/layer/build.sh goggles`.
 
 **Building it is harmless, putting it on goggles is not.** There is no page here that says how to start it on goggles, on purpose: this very build has not run on any, and nothing of it is for a person who flies.
 
