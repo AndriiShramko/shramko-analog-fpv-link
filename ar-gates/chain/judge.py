@@ -52,7 +52,7 @@ class Run:
         self.looked = len(moved); lo = [int(self.lines[i, 3]) for i in moved]; self.half_wrong = sum(a != (num[i] + self.off) % 2 for a, i in zip(lo, moved)); self.half_by_number_wrong = sum(int(num[i]) % 2 != a for a, i in zip(lo, moved))
 
 
-def geometry(u, start=10.9, wide=51.1, row=20):
+def geometry(u, start=9.583, wide=52.427, row=22):        # the defaults of signal.c: change them together
     out = []; num = u.lines[:, 0]
     for i in range(0, len(num), 41):
         k = num[i] + u.off

@@ -44,7 +44,7 @@
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/far.h"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/far.h"
     quote: "never drawn: the middle of the picture, where the pilot looks"
   checked: 2026-12-29
   status: verified
@@ -66,7 +66,7 @@
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/far.h"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/far.h"
     quote: "gates at most, the nearest"
   checked: 2026-12-29
   status: verified
@@ -88,7 +88,7 @@
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/far.h"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/far.h"
     quote: "and they come back when all answers have fitted for so long"
   checked: 2026-12-29
   status: verified

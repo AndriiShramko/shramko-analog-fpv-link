@@ -20,7 +20,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "Nobody has flown with it, and nobody"
   checked: 2026-12-31
   status: verified
@@ -66,7 +66,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "There is nothing to install. The parts work and have their tests, but there is no ready package."
   checked: 2026-12-29
   status: verified
@@ -88,7 +88,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "The live video never goes through the PC."
   checked: 2026-12-29
   status: verified
@@ -102,16 +102,16 @@
     ru: "Для всей системы нужны DJI Goggles 3, аналоговый дрон, компьютер с NVIDIA и скан комнаты"
     uk: "Для всієї системи потрібні DJI Goggles 3, аналоговий дрон, комп'ютер з NVIDIA і скан кімнати"
   text:
-    en: "The goggles were tried only with firmware 01.00.1600. The drone's camera is NTSC, and its lens is measured once with a printed board. The PC runs Windows with WSL2; all times are from one RTX 4090; it ran on a laptop too. The scan is of the kind Gaussian splats, in true metres. Other goggles, such as Integra or Goggles 2, were not tried."
-    es: "Las gafas solo se probaron con el firmware 01.00.1600. La cámara del dron es NTSC y su lente se mide una vez con un tablero impreso. El PC usa Windows con WSL2; todos los tiempos son de una RTX 4090; del portátil donde funcionó aún no hay. El escaneo es de tipo Gaussian splats, en metros reales. Otras gafas, como Integra o Goggles 2, no se probaron."
-    pl: "Gogle sprawdzono tylko z firmware 01.00.1600. Kamera drona to NTSC, a jej obiektyw mierzy się raz wydrukowaną tablicą. Komputer ma Windows z WSL2; wszystkie czasy są z jednej RTX 4090, z laptopa, na którym działało, jeszcze ich nie ma. Skan to Gaussian splats w prawdziwych metrach. Innych gogli, jak Integra czy Goggles 2, nie próbowano."
-    ru: "Очки проверены только с прошивкой 01.00.1600. Камера дрона NTSC, её объектив один раз измеряют по распечатанной доске. На компьютере Windows с WSL2; все времена измерены на одной RTX 4090, с ноутбука, где это работало, их пока нет. Скан вида Gaussian splats, в настоящих метрах. Другие очки, например Integra или Goggles 2, не пробовали."
-    uk: "Окуляри перевірено лише з прошивкою 01.00.1600. Камера дрона NTSC, її об'єктив один раз вимірюють за роздрукованою дошкою. На комп'ютері Windows з WSL2; усі часи виміряно на одній RTX 4090, з ноутбука, де це працювало, їх поки немає. Скан типу Gaussian splats, у справжніх метрах. Інших окулярів, наприклад Integra чи Goggles 2, не пробували."
+    en: "The goggles were tried only with firmware 01.00.1600. The drone's camera is NTSC, and its lens is measured once with a printed board. The PC runs Windows with WSL2; times are from an RTX 4090 and an RTX 4070 with 12 GB, none yet from the laptop where it ran too. The scan is of the kind Gaussian splats, in true metres. Other goggles, such as Integra or Goggles 2, were not tried."
+    es: "Las gafas solo se probaron con el firmware 01.00.1600. La cámara del dron es NTSC y su lente se mide una vez con un tablero impreso. El PC usa Windows con WSL2; los tiempos son de una RTX 4090 y de una RTX 4070 de 12 GB; del portátil donde también funcionó aún no hay. El escaneo es de tipo Gaussian splats, en metros reales. Otras gafas, como Integra o Goggles 2, no se probaron."
+    pl: "Gogle sprawdzono tylko z firmware 01.00.1600. Kamera drona to NTSC, a jej obiektyw mierzy się raz wydrukowaną tablicą. Komputer ma Windows z WSL2; czasy są z RTX 4090 i z RTX 4070 z 12 GB, z laptopa, na którym też działało, jeszcze ich nie ma. Skan to Gaussian splats w prawdziwych metrach. Innych gogli, jak Integra czy Goggles 2, nie próbowano."
+    ru: "Очки проверены только с прошивкой 01.00.1600. Камера дрона NTSC, её объектив один раз измеряют по распечатанной доске. На компьютере Windows с WSL2; времена измерены на RTX 4090 и на RTX 4070 с 12 ГБ, с ноутбука, где это тоже работало, их пока нет. Скан вида Gaussian splats, в настоящих метрах. Другие очки, например Integra или Goggles 2, не пробовали."
+    uk: "Окуляри перевірено лише з прошивкою 01.00.1600. Камера дрона NTSC, її об'єктив один раз вимірюють за роздрукованою дошкою. На комп'ютері Windows з WSL2; часи виміряно на RTX 4090 і на RTX 4070 з 12 ГБ, з ноутбука, де це теж працювало, їх поки немає. Скан типу Gaussian splats, у справжніх метрах. Інших окулярів, наприклад Integra чи Goggles 2, не пробували."
   basis: official
   source:
     name: "README of Shramko FPV AR, What you need"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
-    quote: "All times were measured on one RTX 4090"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
+    quote: "Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB."
   version: "DJI Goggles 3, firmware 01.00.1600"
   checked: 2026-12-31
   status: verified
@@ -157,7 +157,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, Safety"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "A gate you see may stand wrong. Fly by the room, not by the gate. If the gates jump, land."
   checked: 2026-12-29
   status: verified

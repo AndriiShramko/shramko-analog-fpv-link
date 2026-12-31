@@ -14,7 +14,7 @@ State: 31 December 2026. No dates here on purpose. The code is open although the
 
 ## Open, and good for others to take
 
-- The PC part on a card smaller than an RTX 4090: how long does an answer take?
+- The PC part on a card smaller than an RTX 4070, or an older one: how long does an answer take? With an RTX 4070 it is [38.5 ms for half and 51 to 55 ms for 95 of 100](how-it-was-measured.md#2-the-whole-chain-on-one-pc).
 - Wrong gates near bare walls; a surer start.
 - A map from an ordinary phone or 360 film. A map made from the drone's own video was built once, and not judged.
 - The lens found from the flight itself: `noise/calib.py` gives the direction, `noise/loop.py` was never run.

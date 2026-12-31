@@ -2,7 +2,7 @@
 """Host contract for the vendored OpenN3Display CVBS decoder (demod/dsp/cvbs/, PR #242).
 
 The decoder and its tests are carried UNMODIFIED from OpenN3Display (GPL-3.0-or-later, pin
-v0.6.3). This harness builds the three upstream C tests with zig cc -- the x86 scalar fallback,
+v0.7.0). This harness builds the three upstream C tests with zig cc -- the x86 scalar fallback,
 exactly the build demod/dsp/cvbs/README.md documents -- and runs them, so the contract is checked
 under the repo's pytest runner (the C tests were previously a manual zig cc step):
 
@@ -14,7 +14,7 @@ The three binaries are decoder-bound (each run decodes a batch of synthetic stre
 module fixture builds and runs them CONCURRENTLY -- on a many-core host the wall time is the
 slowest single test, not the sum.
 
-test_cvbs_quality carries the v0.6.3 golden hashes, which the test's own header says hold on any
+test_cvbs_quality carries the v0.7.0 golden hashes, which the test's own header says hold on any
 compiler that does not contract FMA (its generator uses the decoder's libm-free cvbs_math.h). zig
 cc's default native target enables FMA on AVX2 hosts, which moves the noisy cases and even the
 field count, so on x86_64 Windows/Linux the harness builds that one test with the matching

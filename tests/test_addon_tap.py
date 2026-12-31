@@ -702,6 +702,7 @@ def test_the_recorder_is_asked_again():
     original = t.program("record_original", "record_test", tree=t.plain, more=more)
     assert ends(original, "asked")[1].split() == ["1"] and ends(ours, "asked")[1].split() == ["4"]
     for what, program in t.broken("record_test", (
+            ("one that began by itself is asked again too", "record.c", "        SHRAMKO_STOP_ASK();", "        "),
             ("their recording goes on, although no round saw ours end", "record.c", "    SHRAMKO_STOP_PRESS();", "    "),
             ("their recording after ours ended goes on", RECORD, "if (analog || !record_runs())", "if (analog)"),
             ("back in analog nothing is stopped", RECORD, "if (analog || !record_runs())", "if (!record_runs())"),

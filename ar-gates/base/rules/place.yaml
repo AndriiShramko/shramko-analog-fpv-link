@@ -21,7 +21,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "It does not learn a room by itself, and you have to choose the right map yourself."
   checked: 2026-12-29
   status: verified
@@ -43,7 +43,7 @@
   basis: official
   source:
     name: "tracker/sure.py, the head of the file"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/tracker/sure.py"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/tracker/sure.py"
     quote: "no gate until a second view agrees with the first."
   checked: 2026-12-29
   status: verified

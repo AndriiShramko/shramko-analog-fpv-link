@@ -69,7 +69,7 @@ int screen_vsync(void)
 }
 
 int screen_timing(int *h, int *v) { *h = 3465; *v = 1144; return panel ? 0 : -1; }
-int screen_stop(int h, int v, int pal) { (void)h; (void)v; (void)pal; return panel ? 0 : -1; }
+int screen_stop(int h, int v) { (void)h; (void)v; return panel ? 0 : -1; }
 int screen_start(void) { return panel ? 0 : -1; }
 int screen_back(void) { return 0; }
 void screen_stats(screen_stats_t *s) { *s = st; }
@@ -100,5 +100,6 @@ void shramko_whole(unsigned number, const uint8_t *now, int h)
 
 int radio_load(const char *hook, const volatile int *stop) { (void)hook; (void)stop; return -1; }
 int radio_stock(int wait) { (void)wait; return -1; }
+int radio_hold(void) { return -1; }
 int gfsk_quiet(void) { return -1; }
 void gfsk_back(void) {}
