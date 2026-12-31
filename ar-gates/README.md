@@ -55,7 +55,7 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 - With the code in this folder gates can have holes over bright edges, and in the middle of the picture they are left out on purpose.
 - Close to a bare wall a wrong gate can flash up for a moment.
 - How long the whole way takes, from the drone's camera to your eye, has not been measured. So we give no number.
-- One PC, one laptop, one pair of goggles: ours.
+- One PC, one laptop, one pair of goggles: ours. The part on the PC also ran on the PC of one tester.
 
 How each of these was measured, with the numbers and what failed: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). What comes next: [docs/roadmap.md](docs/roadmap.md).
 
@@ -109,7 +109,7 @@ flowchart LR
 ## Where to start
 
 - **Without code:** tell us what you would like to fly through in your room, and which drone, camera and goggles you have.
-- **With an NVIDIA card smaller than an RTX 4090:** try the PC part and write down how it goes.
+- **With an NVIDIA card smaller than an RTX 4070, or an older one:** try the PC part and write down how it goes.
 - **C, on the goggles:** no holes over bright edges. Ask in [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) before you begin: a newer layer, which draws a whole track, is not in this folder yet.
 - **Python, on the PC:** no wrong gates in front of bare walls, and a surer start.
 - **Scans:** a good map of a room from an ordinary phone or 360 film.
