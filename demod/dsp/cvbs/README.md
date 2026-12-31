@@ -11,18 +11,25 @@ the same upstream, the same vendoring rules. cvbs is the one kernel of the serie
 
 The whole `cvbs/` directory is carried **unmodified** from
 [OpenN3Display](https://github.com/nitinbngowda/OpenN3Display), upstream path
-`device/analog-sdr/sdr/cvbs/`, pinned to tag **`v0.6.3`**, commit
-`9d6d3bab559fba1118f607877ee56fcafb686256` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
-The base port (#242) used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63` and an
-intermediate refresh moved cvbs to `v0.6.1`; this refresh moves cvbs to v0.6.3 while #229–#241
-stay at `2fa8927`, because v0.6.x adds genuinely new decoder work — `weak_adapt` / `chroma_smooth`
-(v0.6.1, opt-in behind the `ext_magic` gate) and the v0.6.2/v0.6.3 timing work: the `cvbs_timing()`
-telemetry (reset reasons, resume, clock-fit ppb), the PAL despiker immediate-neighbor guard and the
-40–50 ms latency path — the evaluation #251 asked for. Every file was verified byte-identical to
-the v0.6.3 blobs (`git hash-object` = the API blob sha, on the working copy and on the staged
-index). The files that are byte-identical between v0.6.1 and v0.6.3 (`channel.h`, `cvbs_math.h`,
-`cvbs_std.h`, `cvbs_yuv.c`, `cvbs_yuv_neon.h`, `test_neon_shim.h`) and `video_lock.h` (identical
-since `2fa8927`) are unchanged.
+`device/analog-sdr/sdr/cvbs/`, pinned to tag **`v0.7.0`**, commit
+`b5589e73089f2b954ca37b533dcc6fd0d6b8018e` (GPL-3.0-or-later, Copyright (c) 2026 nitinbngowda).
+The base port (#242) used the series pin `2fa8927fb0a380cc01d7dbeba7575f1363d5bc63`, then v0.6.1,
+then v0.6.3 (`9d6d3bab`); this refresh moves cvbs to v0.7.0 while #229–#241 stay at `2fa8927`,
+because v0.7.0 adds genuinely new decoder work — the **Low Latency Mode** (NTSC decoded in six
+strips with a shorter end, the last strip scaled while it is decoded, its rows out early: less
+latency — commits `5e96b62`/`f2b9729`/`75215d1`/`f2bad63`/`aac3f80`/`52d8e86`/`27d8a1d`), colours
+at 20 MHz as strong as at 10 MHz (`6e9c563`), and the decode-thread real-time / deinterlacer /
+sync-depth / comb fixes (`6cd76d2`/`4e923bf`/`bd4a43f`/`19e5729`) — the "lower latency" and "Quad
+at 20 MHz" the pilots notice. Every file was verified byte-identical to the v0.7.0 blobs
+(`git hash-object` = the API blob sha). The files that are byte-identical between v0.6.3 and v0.7.0
+(`channel.h`, `cvbs_field.c`, `cvbs_math.h`, `cvbs_std.h`, `test_cvbs_weak.c`) and `video_lock.h`
+(identical since `2fa8927`) are unchanged.
+
+The picture with the default settings changes with this version: upstream's own test has new expected
+values for all 11 cases, and all 11 differ from the decoder that lay here before. With
+`old_way = CVBS_OLD_ALL` upstream's test finds no case that differs from their decoder before
+23 December; six NTSC cases still differ from the one that lay here, because a field is now cut
+into other strips.
 
 `demod/dsp/video_lock.h` is carried with it (same upstream, same pin): the upstream test
 `test_cvbs.c` includes it as `../video_lock.h`, so the decoder and its test dependency ship
@@ -77,8 +84,8 @@ The upstream test suite is carried **unmodified** and is the contract:
   that does not contract FMA (the generator uses the decoder's libm-free `cvbs_math.h`), so on a
   host it is built with the matching baseline target (`-target x86_64-windows-gnu` on Windows,
   `x86_64-linux-gnu` on Linux — zig cc's native target enables FMA on AVX2 hosts, which would move
-  the noisy cases): all 11 golden hashes then match, which is the cross-platform proof that the
-  default output did not drift from the pin. Elsewhere (macOS, aarch64) it is built with
+  the noisy cases): all 11 golden hashes then match, which shows on each platform that the
+  build here gives the picture of upstream's v0.7.0, not that this picture is the one of an earlier version. Elsewhere (macOS, aarch64) it is built with
   `-DN3_NO_GOLDEN`: the in-binary opt-in invariance and the quality bench still run.
 
 All three were built with zig cc on x86 (the scalar fallback) and pass with exit 0. The build

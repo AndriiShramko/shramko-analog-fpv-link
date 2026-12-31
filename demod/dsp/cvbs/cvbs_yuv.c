@@ -336,6 +336,24 @@ void cvbs_cs_stage(cvbs_t *d, const cvbs_cs_job_t *j, int lo, int hi, int q)
     }
 }
 
+/* The last strip of a field while its rows are handed over (hand_over in cvbs.c): its rows [0, n) are drawn, the last
+ * call saw [0, seen). Smooths every row whose lower neighbour is drawn and puts back every row that no other reads any
+ * more; returns how many are final. The strip's last row goes back too: no strip of this field needs it as cs_last. */
+int cvbs_cs_live(cvbs_t *d, const cvbs_cs_job_t *j, int seen, int n)
+{
+    const int all = j->r0 + n == j->r1, smooth = all ? n : n - 1, final = all ? n : n > 2 ? n - 2 : 0;
+    for (int r = j->r0 + (seen > 2 ? seen - 2 : 0); r < j->r0 + smooth; r++) {
+        if (d->cs_st[r]) continue;
+        cs_row(d, j, r);
+        d->cs_st[r] = 1;
+    }
+    for (int r = j->r0 + (seen > 2 ? seen - 2 : 0); r < j->r0 + final; r++) {
+        cs_put(d, r);
+        d->cs_st[r] = 2;
+    }
+    return final;
+}
+
 /* After the slices (their writes visible): the rows at the slice edges, cs_last, the rows not yet copied back. */
 void cvbs_cs_finish(cvbs_t *d, const cvbs_cs_job_t *j)
 {
@@ -479,6 +497,7 @@ void cvbs_ela_row_ref(const uint8_t *A, const uint8_t *B, uint8_t *o)
             int xa = x + k, xb = x - k;
             if (xa < 0 || xb < 0 || xa >= W || xb >= W) continue;
             int e = __builtin_abs(A[xa] - B[xb]) + (k < 0 ? -k : k) * 2;
+            e = e > 255 ? 255 : e;                        /* the vector code works in 8 bits */
             if (e < be) { be = e; bd = k; }
         }
         o[x] = (uint8_t)((A[x + bd] + B[x - bd] + 1) >> 1);
@@ -518,6 +537,30 @@ void cvbs_adaptive_row_t_ref(const uint8_t *A, const uint8_t *B, const uint8_t *
     }
 }
 
+/* WA_PREV: motion = the larger of the change of the rows around (as above) and of the woven row itself, pr - p3 */
+void cvbs_adaptive_row_p_ref(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2,
+                             const uint8_t *pr, const uint8_t *p3, uint8_t *o, int thr)
+{
+    cvbs_ela_row_ref(A, B, o);
+    uint16_t wv[W];
+    for (int x = 0; x < W; x++) {
+        int sa = 0, sb = 0, sp = 0;
+        for (int k = -2; k <= 2; k++) {
+            const int i = clampi(x + k, 0, W - 1);
+            sa += A[i] - A2[i];
+            sb += B[i] - B2[i];
+            sp += pr[i] - p3[i];
+        }
+        const int s = __builtin_abs(sa) + __builtin_abs(sb), q = __builtin_abs(sp);
+        wv[x] = (uint16_t)clampi(((s > q ? s : q) / 5 - thr) * 32, 0, 256);
+        o[x] = (uint8_t)(pr[x] + (((o[x] - pr[x]) * (int)wv[x]) >> 8));
+    }
+    for (int i = 0; i < C2; i++) {
+        const int w = wv[2 * i] > wv[2 * i + 1] ? wv[2 * i] : wv[2 * i + 1];
+        for (int c = W + i; c < RB; c += C2) o[c] = (uint8_t)(pr[c] + (((o[c] - pr[c]) * w) >> 8));
+    }
+}
+
 void cvbs_gamma_row_ref(const uint8_t *lut, uint8_t *y, int n)
 {
     for (int i = 0; i < n; i++) y[i] = lut[y[i]];
@@ -529,6 +572,8 @@ void cvbs_adaptive_row(const uint8_t *A, const uint8_t *B, const uint8_t *A2, co
                        uint8_t *o) { adaptive_row_neon(A, B, A2, B2, pr, o); }
 void cvbs_adaptive_row_t(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2, const uint8_t *pr,
                          uint8_t *o, int thr) { adaptive_row_neon_t(A, B, A2, B2, pr, o, thr); }
+void cvbs_adaptive_row_p(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2, const uint8_t *pr,
+                         const uint8_t *p3, uint8_t *o, int thr) { adaptive_row_neon_p(A, B, A2, B2, pr, p3, o, thr); }
 void cvbs_gamma_row(const uint8_t *lut, uint8_t *y, int n) { gamma_row_neon(lut, y, n); }
 #else
 void cvbs_ela_row(const uint8_t *A, const uint8_t *B, uint8_t *o) { cvbs_ela_row_ref(A, B, o); }
@@ -536,6 +581,8 @@ void cvbs_adaptive_row(const uint8_t *A, const uint8_t *B, const uint8_t *A2, co
                        uint8_t *o) { cvbs_adaptive_row_ref(A, B, A2, B2, pr, o); }
 void cvbs_adaptive_row_t(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2, const uint8_t *pr,
                          uint8_t *o, int thr) { cvbs_adaptive_row_t_ref(A, B, A2, B2, pr, o, thr); }
+void cvbs_adaptive_row_p(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2, const uint8_t *pr,
+                         const uint8_t *p3, uint8_t *o, int thr) { cvbs_adaptive_row_p_ref(A, B, A2, B2, pr, p3, o, thr); }
 void cvbs_gamma_row(const uint8_t *lut, uint8_t *y, int n) { cvbs_gamma_row_ref(lut, y, n); }
 #endif
 
@@ -561,6 +608,9 @@ void cvbs_render_native_rows_yuv(const cvbs_t *d, uint8_t *dst, int pitch, int r
     const int k0 = d->pushed;
     const uint32_t *prev = cvbs_hist_k(d, 1 + k0, &pp), *p2 = cvbs_hist_k(d, 2 + k0, &pp2);
     const int prev_ok = prev && il && pp != d->par, p2_ok = p2 && pp2 == d->par;
+    int pp3 = 0;                                          /* the frame before prev: the oldest field still held */
+    const uint32_t *p3 = (d->wa & WA_PREV) && !(d->cfg.old_way & CVBS_OLD_DEINT) ? cvbs_hist_k(d, 3 + k0, &pp3) : 0;
+    if (p3 && pp3 != pp) p3 = 0;
     const int thr = cvbs_adaptive_thr(d);                 /* 6 unless weak_adapt */
     for (int y = r0; y < r1; y++) {
         uint8_t *o = dst + (long)y * pitch;
@@ -573,6 +623,8 @@ void cvbs_render_native_rows_yuv(const cvbs_t *d, uint8_t *dst, int pitch, int r
             const uint8_t *A = crow(d, ra), *B = crow(d, rb);
             const uint8_t *pr = prev ? frow(prev, clampi((y - (1 - p)) >> 1, 0, h - 1)) : 0;
             if (d->cfg.deint == CVBS_DEINT_WEAVE && prev_ok) m_copy32((uint32_t *)o, (const uint32_t *)pr, RB / 4);
+            else if (d->cfg.deint == CVBS_DEINT_ADAPTIVE && prev_ok && p2_ok && p3)
+                cvbs_adaptive_row_p(A, B, frow(p2, ra), frow(p2, rb), pr, frow(p3, clampi((y - (1 - p)) >> 1, 0, h - 1)), o, thr);
             else if (d->cfg.deint == CVBS_DEINT_ADAPTIVE && prev_ok && p2_ok && thr != 6)
                 cvbs_adaptive_row_t(A, B, frow(p2, ra), frow(p2, rb), pr, o, thr);
             else if (d->cfg.deint == CVBS_DEINT_ADAPTIVE && prev_ok && p2_ok) cvbs_adaptive_row(A, B, frow(p2, ra), frow(p2, rb), pr, o);

@@ -20,6 +20,7 @@
 #define CVBS_W      640
 #define CVBS_H_MAX  288
 #define CVBS_STRIPS 4                 /* default strips per field */
+#define CVBS_STRIPS_LOW 6             /* NTSC on the goggles: 64 64 32 32 24 24, a shorter wait after the last line */
 #define CVBS_STRIPS_MAX 8             /* cfg.n_strips range: CVBS_STRIPS .. CVBS_STRIPS_MAX */
 #define CVBS_ADJ_MAX 20               /* cfg.contrast / brightness / gamma range: -CVBS_ADJ_MAX .. +CVBS_ADJ_MAX */
 #define CVBS_SHARP_MAX 3              /* cfg.sharpness range: 0 .. CVBS_SHARP_MAX */
@@ -60,7 +61,7 @@ typedef struct {
 } cvbs_view_t;
 
 typedef void (*cvbs_slice_fn)(int i0, int i1, int slice, void *ctx);
-typedef void (*cvbs_parfor_fn)(int n, cvbs_slice_fn fn, void *ctx);   /* run fn over [0, n) in <= 4 slices */
+typedef void (*cvbs_parfor_fn)(int n, cvbs_slice_fn fn, void *ctx);   /* cover [0,n) once, <= 4 concurrent slice IDs */
 
 typedef struct {
     uint32_t fs;               /* sample rate, Hz */
@@ -90,8 +91,21 @@ typedef struct {
     /* Weak-signal experiments (overnight Goal 4), off by default; also behind ext_magic. With both 0 the output is
      * byte-identical to the decoder without them (test_cvbs_quality.c checks golden hashes). */
     uint8_t  weak_adapt;       /* 1: thresholds that follow the measured picture noise (ADAPTIVE motion test, grain filter, comb match) */
+    uint8_t  sideband;         /* colour gain follows luma where the 10 MHz channel cuts one chroma sideband: 0 off,
+                                * 1 FM made on the CP (its [1 1] / 2 IF filter), 2 FM made on the A55 (n3_iq_demod.h),
+                                * 3 A55, but only made to look like the uncorrected CP picture, 4 20 MHz with FM made on
+                                * the A55, made to look like the uncorrected 10 MHz picture. NTSC only */
+    uint8_t  old_way;          /* CVBS_OLD_* bits: that step as before 2026-12-23, to compare on the goggles; 0 = all new */
     uint8_t  chroma_smooth;    /* 1: HYBRID vertical chroma average on weak colour (burst-reference gated) + noise-power coring */
+    /* Called while the last strip of a field is drawn, each time more rows are final: field rows [0, rows) are. From
+     * any slice, one call at a time, all of them before cvbs_step returns. HYBRID only; 0 = off. */
+    void   (*rows_done)(int rows);
 } cvbs_cfg_t;
+#define CVBS_OLD_DEINT   1u    /* ADAPTIVE tests only the rows around, not the woven row itself */
+#define CVBS_OLD_DEPTH   2u    /* contrast from the average sync depth, not from the deep lines */
+#define CVBS_OLD_COMB    4u    /* line comb with its brightness error at medium line differences */
+#define CVBS_OLD_VDETAIL 8u    /* the line average also removes vertical detail above the noise */
+#define CVBS_OLD_ALL     15u
 #define CVBS_EXP_FLAGS 1       /* cvbs_cfg_t has weak_adapt / chroma_smooth */
 
 typedef struct {
@@ -120,6 +134,8 @@ void     cvbs_config(cvbs_t *d, const cvbs_cfg_t *cfg);
 void     cvbs_reset(cvbs_t *d);                         /* drop lock (retune, antenna, epoch restart) */
 
 int      cvbs_has_grid(const cvbs_t *d);
+int      cvbs_field_open(const cvbs_t *d);   /* strips of a field are out and it is not closed yet: a new deint or preset
+                                             now drops it and the lock; between fields it does not */
 uint64_t cvbs_need(const cvbs_t *d);
 void     cvbs_step(cvbs_t *d, const cvbs_view_t *v, cvbs_out_t *o);
 void     cvbs_close_field(cvbs_t *d, cvbs_out_t *o);    /* deadline: conceal the rest, close now */
