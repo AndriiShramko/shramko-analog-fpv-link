@@ -1,14 +1,14 @@
 # What comes next, and what was tried and given up
 
-State: 30 December 2026. No dates here on purpose. The code is open although the runs on goggles below are not done: **they are the condition for a package that people can install, not for reading the code and working on it.** What is proven stands in [how-it-was-measured.md](how-it-was-measured.md).
+State: 31 December 2026. No dates here on purpose. The code is open although the runs on goggles below are not done: **they are the condition for a package that people can install, not for reading the code and working on it.** What is proven stands in [how-it-was-measured.md](how-it-was-measured.md).
 
 ## Next, in this order
 
-1. **On the table, once more:** the kill of the drawing process beside live analog video, with the finer reading. Until this is clean nobody wears the goggles with our program running.
-2. **The layer of 29 December on goggles.** `far-layer-9` takes 3.6 instead of 11.3 MB of memory (counted on a PC) and was made because an earlier one ended by itself. It has not run there.
-3. **The gate on live analog video:** goggles on the table, a drone in the hand, the place from the real program. Not a flight.
-4. **The whole chain over the bridge,** judged on a quiet PC.
-5. **Several gates at once,** each in its place, and no holes over bright edges.
+1. **Gates that do not jump.** On 31 December a whole track was drawn over the video of a live drone, and the gates jumped ([STATUS.md](../STATUS.md)). A steadier way is being built.
+2. **On the table, once more:** the kill of the drawing process beside live analog video, with the finer reading. Until this is clean nobody flies with it.
+3. **The layer of 31 December into this folder.** What lies here is `far-layer-9`, which is older and draws three gates at most.
+4. **A gate in a real room:** goggles on the table, a drone in the hand, the place from the real program. Not a flight. So far this was shown before a monitor only, with the drone standing still.
+5. **The whole chain over the bridge,** judged on a quiet PC.
 6. **A program somebody else can start:** one window that looks whether everything is there, warms the PC part up and says plainly why no gate is shown. Meant to become a part of Shramko Goggles Link.
 7. Only then the question of a flight, with an observer beside the pilot.
 

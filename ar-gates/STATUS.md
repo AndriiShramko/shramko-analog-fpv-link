@@ -1,19 +1,28 @@
 # Where the work stands
 
-State of 2026-12-30.
+State of 2026-12-31.
 
-This page says what is done, what failed, what is being worked on and what to take up next. **Do not fly with this: no gate has been shown over a live drone's video yet.**
+This page says what is done, what failed, what is being worked on and what to take up next. **Do not fly with this.** Gates have been shown over a live drone's video, but the drone stood on a table before a monitor, and the gates jumped.
 Whoever finishes a step updates this page in the same pull request: the date, the step, what was measured and where. Proof and numbers in full: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). The wider plan: [docs/roadmap.md](docs/roadmap.md). Where this page is newer than those, this page holds.
 
 ## What works, and where it was measured
 
 | What | Where | Day |
 |---|---|---|
+| Gates over the live video of an analog drone, twice, ten minutes each (01:15 and 12:26). The drone stood before a monitor that showed a film of a flight through a scanned room; a program on a laptop found the place of the camera. The second time the whole track, up to 17 gate frames in sight at once, all drawn. The receiver lost no field | DJI Goggles 3 and a drone on a table | 31 December |
 | One gate beside the live analog receiver for ten minutes, following a recorded flight; 56.31 video fields a second, at most 0.02 % lost | DJI Goggles 3 on a table, nobody wearing them | 29 December |
 | The same with the layer `far-layer-9`: one run with a gate for 61 of 71 s, one with a gate for 150 s without a break; no field lost; 56.2 to 56.4 fields a second | the same | 30 December |
 | The whole chain from camera picture to gate, judged against the true place | one PC with an RTX 4090, computed flights | 29 December |
 
+**What was shown on 31 December is not in this folder yet.** It was drawn by a newer layer. The source here is `far-layer-9`, which draws three gates at most.
+
+**Not done:** nobody has flown with gates. No gate has stood in a real room, only before the monitor. A scan of the room is needed first.
+
 ## What failed, and what we know about why
+
+**The gates jump over live video (31 December).** In all directions, and worst when the picture turns. The cause was measured: the gates are carried from one field to the next by about 19 points followed in a small copy of the picture, and each of those is off by about half a small pixel.
+
+**3D things with faces and light do not keep their look (31 December).** They are drawn, but the look changes from second to second, because the time for drawing runs out.
 
 **The drawing fell silent (30 December).** After 150 s of gates beside the live analog video of the receiver, the gates coming from a recorded flight, the drawing stopped answering. Our watcher ended it, and the video was clean after that by its log.
 The layer of the screen that holds the gates went off **66 ms** later. Our limit is 48 ms. **Not understood:**
@@ -22,7 +31,7 @@ The layer of the screen that holds the gates went off **66 ms** later. Our limit
 - The watcher takes the gates off only when the drawing process has died, and that death has no upper bound. Ends of this kind measured so far: 10, 28 and 66 ms.
 - A repeat with the same build would give a second number, not a cause.
 
-So the layer needs the change of step 1 before it is started on goggles again.
+So the layer in this folder needs the change of step 1 before it is started on goggles again.
 
 **A real drone camera in front of a monitor (30 December, `stand/`).** 24 clean pictures of the drawn room, the camera did not move, its numbers on screen were read 24 of 24, and the place was known **0 of 24** times.
 The camera looks up by 16 degrees, and the views on the monitor were drawn as for a level camera, so much of each picture was ceiling. The tones of a monitor seen from below add to it.
@@ -30,9 +39,13 @@ A second run the same day, with the views turned by the camera's own tilt, gave 
 
 **The main cause, found on those pictures:** the first search over the whole map compares the whole small picture and tries only the 5 most similar map pictures (`RELOC_TOPK`). The slow change of brightness over the monitor leads it to the wrong ones. With 32 tried, the same real pictures give 12 of 24 places right within 5 cm and 1 wrong (11 cm off). This was reckoned afterwards, not a passed run. The program's own guard still refuses these answers, because the monitor fills only a part of the picture and the guard counts the whole of it.
 
+In the two shows of 31 December the place of a real drone's camera before a monitor was found, with a film on the monitor in place of these single pictures.
+
 ## What is being done now
 
-On a PC, with the saved pictures, no goggles and no drone needed: 32 candidates at the stand (first against the map of another room, because more candidates can bring more wrong places), the guard's share counted over the glass of the monitor only, and one fixed lens for the camera, so that the stand looks only for its position. The flying program keeps its 5 candidates and its guard until the price of 32 is measured.
+First of all, a steadier way to carry the gates from one field to the next. It is not in the goggles yet, and at three times the speed even that way is not good enough so far.
+
+For the stand, as of 30 December: on a PC, with the saved pictures, no goggles and no drone needed: 32 candidates at the stand (first against the map of another room, because more candidates can bring more wrong places), the guard's share counted over the glass of the monitor only, and one fixed lens for the camera, so that the stand looks only for its position. The flying program keeps its 5 candidates and its guard until the price of 32 is measured.
 
 ## What comes next, in this order
 
@@ -49,9 +62,9 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 - **Files:** `stand/place.py`, `stand/judge.py`, `stand/find.py`.
 - **Done when:** the stand passes with the real camera, and the number of places known and how far off they are stand in `docs/how-it-was-measured.md`.
 
-### 3. A gate over a live drone's video
+### 3. A gate in a real room
 
-- **What:** goggles on a table, a drone held in the hand, the place from the real place program. Not a flight.
+- **What:** goggles on a table, a drone held in the hand in the scanned room itself, the place from the real place program. Not a flight. Before a monitor, with the drone standing still, it was shown on 31 December.
 - **Files:** `bridge/`, `tracker/`, `goggles/layer/`.
 - **Done when:** a gate stands in its place in a room while the drone is moved, with the numbers written down.
 
@@ -79,7 +92,7 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 |---|---|
 | [#375](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375) | what people would like to fly through (no code) |
 | [#376](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/376) | the PC part on a card smaller than an RTX 4090 |
-| [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) | several gates at once, no holes over bright edges |
+| [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) | several gates at once, no holes over bright edges. Ask there first: a newer layer, which draws a whole track, is not in this folder yet |
 | [#378](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/378) | no wrong gates near bare walls, a surer start |
 | [#379](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/379) | a map from an ordinary phone or 360 film |
 
