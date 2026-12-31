@@ -62,6 +62,13 @@ No file of theirs is in this folder: `addon/port.py` fetches them at the pinned 
 | [tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog) v0.11.0, commit `aa861f961c38309f946aae69f21e63e66662eec0` | the receiver our add-on is put on top of; `addon/seams.json` holds single lines of it as anchors | AGPL-3.0-or-later; parts MIT (OpenDJI, (c) 2026 LAP87) and GPL-3.0-or-later (OpenN3Display, analog-n3), see its `THIRD-PARTY-NOTICES` |
 | [tinkerglass](https://github.com/tinkerglass-org/tinkerglass), commit `0274146026e1a9c7ed356454fd2ff2709ceb27d8` | the headers of its SDK 1.6.0, for a build without the platform | AGPL-3.0-or-later |
 
+The bundle of `release/v0.11.0/` is built from it ([`dist-tinkerglass`](release/v0.11.0/menu/goggles-mods/dist-tinkerglass/README.md)), with
+the platform tinkerglass at `0274146026e1a9c7ed356454fd2ff2709ceb27d8` (AGPL-3.0-or-later).
+
+The Goggles 2 module in `release/v0.11.0/models/g2/` is built from [LAP87/OpenDJI](https://github.com/LAP87/OpenDJI) at
+`804ef697a6eadf9945c5aa1c72784eb4aa00ed6d` (MIT, (c) 2026 LAP87), one file from `f9c889b84ccae71b6c5e5f67df78c19d3c1a7d20`; each
+file with its SHA-256 is in [`UPSTREAM-MANIFEST.txt`](release/v0.11.0/models/g2/source/opendji/UPSTREAM-MANIFEST.txt).
+
 Until 2026-12-31 the pin was v0.9.0 with seven of their later changes as patches, by MacieGx and TheHotseat (MangoLambda); v0.11.0 has them all.
 
 ## AnalG3N: the receiver gain method (release v0.2)

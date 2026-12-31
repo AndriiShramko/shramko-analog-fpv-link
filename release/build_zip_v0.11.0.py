@@ -20,7 +20,7 @@ import zipfile
 
 NAME = "analog-v0.11.0-alpha"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATE = (2026, 12, 28, 0, 0, 0)
+DATE = (2026, 12, 31, 0, 0, 0)
 DIST = "menu/goggles-mods/dist-tinkerglass/"
 PIN = "menu/orchestrator/bundle_pin.py"
 NOT_LISTED = ("SHA256SUMS.txt", ".gitattributes")

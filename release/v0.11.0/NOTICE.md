@@ -1,4 +1,4 @@
-# v0.8.0: licences, notices and source
+# v0.11.0: licences, notices and source
 
 This release is free software under the GNU Affero General Public License v3.0 or later (`LICENSE`).
 
@@ -6,8 +6,8 @@ This release is free software under the GNU Affero General Public License v3.0 o
 |---|---|---|
 | `analog_cli.py`, `analog_menu.ps1`, `analog_menu.sh`, `tools.json` | AGPL-3.0-or-later | the files themselves |
 | adb and Python that `analog_menu.ps1` downloads | Android SDK platform-tools licence; PSF licence | not in this zip: fetched from dl.google.com and python.org, checked by SHA-256 (`tools.json`) |
-| `menu/orchestrator/*.py` | AGPL-3.0-or-later | [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), branch `feat/analog-menu-switch`, commit `fcaca3a`; then changed for v0.8.0 (Andrii Shramko, 2026-12-28): the newer tinkerglass, its USB mode, SELinux that refuses to be read, the battery, the lines that say when the goggles must stay on, and that a named adb is the only one used (2026-12-29); `usb_names.py` is new, after its `winpnp.py`, and `bundle_pin.py` is new |
-| the zip in `menu/goggles-mods/dist-tinkerglass/` (named in `menu/orchestrator/bundle_pin.py`) | AGPL-3.0-or-later | <https://github.com/tinkerglass-org/tinkerglass/commit/0274146026e1a9c7ed356454fd2ff2709ceb27d8> and <https://github.com/tinkerglass-org/tinkerglass-mod-analog> tag v0.9.0 (`bae86d2436886f311a7defcb132ba024c169c86f`), the analog mod modified by Andrii Shramko on 2026-12-28 and 2026-12-29 (our add-on and seven borrowed fixes, as `tinkerglass-mod-analog-0.9.0-shramko.patch` in the same folder), built from source with `release/build_bundle_v0.8.0.py`. See `menu/goggles-mods/dist-tinkerglass/README.md` |
+| `menu/orchestrator/*.py` | AGPL-3.0-or-later | [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), branch `feat/analog-menu-switch`, commit `fcaca3a`; then changed for v0.11.0 (Andrii Shramko, 2026-12-28 to 2026-12-31): the newer tinkerglass, its USB mode, SELinux that refuses to be read, the lines that say when the goggles must stay on, a named adb is the only one used, and `end` and `remove` look whether DJI's services run again; `usb_names.py` is new, after its `winpnp.py`, and `bundle_pin.py` is new |
+| the zip in `menu/goggles-mods/dist-tinkerglass/` (named in `menu/orchestrator/bundle_pin.py`) | AGPL-3.0-or-later | <https://github.com/tinkerglass-org/tinkerglass/commit/0274146026e1a9c7ed356454fd2ff2709ceb27d8> and <https://github.com/tinkerglass-org/tinkerglass-mod-analog> tag v0.11.0 (`aa861f961c38309f946aae69f21e63e66662eec0`), the analog mod modified by Andrii Shramko between 2026-12-28 and 2026-12-31 (our add-on, as `tinkerglass-mod-analog-0.11.0-shramko.patch` in the same folder), built from source with `release/build_bundle_v0.11.0.py`. See `menu/goggles-mods/dist-tinkerglass/README.md` |
 
 ## Notices we keep
 
@@ -16,10 +16,13 @@ This release is free software under the GNU Affero General Public License v3.0 o
   notices, from the same commit, are kept whole in
   `menu/goggles-mods/dist-tinkerglass/LICENSE.tinkerglass` and `NOTICE.tinkerglass`, with a dated note on this build
   at the top.
-- Fixes in the analog mod that its version 0.9.0 does not have, from tinkerglass-mod-analog, AGPL-3.0-or-later: by
-  [MacieGx](https://github.com/MacieGx), commits `88b1fb8`, `b966e4a`, `74724da`, `d75c5ed` (the start after a power-off in
-  analog), `ed20b4e`, `d76a018` (frame times of recordings); by TheHotseat ([MangoLambda](https://github.com/MangoLambda)),
-  commit `badbb84` (bounds of radio frames). Taken as they are.
+- What is new in the analog mod in its versions 0.10.0 and 0.11.0 is, by their release notes, from
+  [MacieGx](https://github.com/MacieGx),
+  [dmitrii-galantsev](https://github.com/dmitrii-galantsev),
+  [LeoArs06](https://github.com/LeoArs06), TheHotseat ([MangoLambda](https://github.com/MangoLambda)),
+  [juliensnz](https://github.com/juliensnz), [Tangzlol-FPV](https://github.com/Tangzlol-FPV), [zuim](https://github.com/zuim), [LAP87](https://github.com/LAP87), [alexmchughdev](https://github.com/alexmchughdev), [stv0g](https://github.com/stv0g), [mishanw](https://github.com/mishanw), [wrexik](https://github.com/wrexik), [Auburn](https://github.com/Auburn) (fpvDROID). The mod's own README names everybody who worked on it.
+- The Goggles N3 module is built on [analog-n3](https://github.com/TamairNV/analog-n3) (GPL-3.0-or-later), and the Goggles 2 module on
+  [OpenDJI](https://github.com/LAP87/OpenDJI) (MIT). Their licences and sources are in `models/n3/` and `models/g2/`.
 - toolya — https://toolya.dev (grom-labs; AGPL-3.0 with a section 7(b) attribution term).
 - natartos, https://github.com/grom-labs/natartos: Copyright (c) 2026 grom-labs, AGPL-3.0.
 - Shramko Goggles Link, https://github.com/AndriiShramko/shramko-goggles-link (AGPL-3.0-or-later): the menu module in

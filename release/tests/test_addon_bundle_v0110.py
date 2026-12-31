@@ -168,7 +168,7 @@ def test_the_texts_say_what_is_in_the_bundle():
         assert not re.search(r'no program (in it )?is changed', text, re.I) and 'is not in this build' not in text
     assert 'built from their source without a change' not in credits
     for text in (dist, *notices):
-        assert re.search(r'modified by Andrii Shramko on 2026-12-28 and 2026-12-29', text, re.I)
+        assert re.search(r'modified by Andrii Shramko between 2026-12-28 and 2026-12-31', text, re.I)
     for text in (readme, dist):
         assert '`shramko-fpv-ar-tap`' in text and 'local socket' in text
     for text in (dist, notices[0], credits):

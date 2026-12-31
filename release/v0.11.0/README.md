@@ -1,53 +1,70 @@
-# v0.8.0-alpha: analog on DJI Goggles 3, DJI Goggles N3 and DJI Goggles 2
+# v0.11.0-alpha: analog on DJI Goggles 3, DJI Goggles N3 and DJI Goggles 2
 
-**Not run on goggles yet.** Everything below about v0.8.0 is checked on a PC only. "Checked on real goggles" further down is
-about earlier versions.
+**Built on the [TinkerGlass analog receiver](https://github.com/tinkerglass-org/tinkerglass-mod-analog) v0.11.0, and with the same
+number on purpose:** on Goggles 3 it is one and the same receiver, there and here. Our own number before was v0.7.0.
 
-**New in v0.8.0 for Goggles 3, from the TinkerGlass receiver 0.9.0** (v0.7.0 had 0.3.2):
+**What is ours on top, for Goggles 3:**
+- **The joystick works while a search runs**, for the ~13 s it takes: over the channels, the tabs and the last results. OK
+  tunes nothing until the search ends, and says so. Then the mark is on the channel you moved it to, or on the best one when
+  the new list does not have yours.
+- **Leaving analog while it records:** if DJI's recorder refuses to stop, it is asked again for 5 seconds. Else the
+  recording could run on into O4. As soon as you press Record, or DJI starts a recording with the motors, the asking ends.
+- **Another program on the goggles can read the picture** while analog is on. See "Another program can read the picture".
+- **The commands around it:** a Temporary mode that a power-off ends, a Permanent one with a way back, and checks before
+  anything is written.
+
+Everything else in the receiver is theirs, as they released it. What is off in theirs is off here too.
+
+**Not run on goggles yet.** Everything below about v0.11.0 is checked on a PC only. "Checked on real goggles" further down is
+about earlier versions and a draft.
+
+**New for Goggles 3 since our v0.7.0, from the TinkerGlass receiver** (v0.7.0 had 0.3.2):
 - **All channels on one page.** The menu opens on a grid of bands and channels, at your last channel, without a search first.
 - **Live Spectrum:** a search that goes on and on and marks the cleanest channel.
 - **The antennas in the headband are used too.** The left and the right antenna each come from the fold-out one or the one in
   the headband, whichever adds more.
-- **A weak picture is calmer:** less grain and fewer false colours, with softer detail. A strong picture stays as it was.
-- **Recordings keep every field:** 59.94 a second with NTSC and 50 with PAL. v0.7.0 recorded 29.97 with NTSC.
+- **A weak picture is calmer:** less grain and fewer false colours, with softer detail. At the edge of range it tears and jumps less.
+- **Fewer false colours with NTSC** on the edges of the flight controller's text and on thin branches.
+- **Picture** in the quick bar: brightness, contrast and colour, kept for up to four cameras.
+- **Push Back twice** over the picture to start or stop a recording.
+- **Recording by itself** (`Auto REC`, off until you switch it on): it starts when the picture locks and stops when it has been gone
+  for 5 seconds.
+- **Recordings keep every field:** 59.94 a second with NTSC and 50 with PAL. v0.7.0 recorded 29.97 with NTSC. Long ones play
+  at the right speed also when single frames were lost on the way.
+- **A smaller picture** (`Small`, 1024x768) as one more picture shape.
 - **The screen keeps step with the camera** by a small change of its clock.
-
-**New in v0.8.0 for Goggles 3, from us and from fixes we took over:**
-- **The joystick works while a search runs**, for the ~13 s it takes: over the channels, the tabs and the last results. OK
-  tunes nothing until the search ends, and says so. Then the mark is on the channel you moved it to, or on the best one when
-  the new list does not have yours. (Ours; v0.5.4 to v0.7.0 had it too.)
-- **Switched off in analog, then on again:** in 0.9.0 the menu could stay dead after the next power-on, OK opened nothing.
-  Analog now waits until DJI's screen knows its aircraft. (By MacieGx.)
-- **Leaving analog while it records:** if DJI's recorder refuses to stop, it is asked again for 5 seconds. Before, the
-  recording could run on into O4. As soon as you press Record, or DJI starts a recording with the motors, the asking ends,
-  so that it does not stop yours. (Ours.)
-- **Long recordings** play at the right speed also when single frames were lost on the way. (By MacieGx.)
-- **The size of each packet from the radio is checked** before it is used. (By TheHotseat.)
-- **Another program on the goggles can read the picture** while analog is on. See "Another program can read the picture".
-  (Ours.)
+- **Switched off in analog, then on again:** analog waits until DJI's screen knows its aircraft.
+- **The row in Select Aircraft** is now spelled `Analog`.
+- **Power save** and **Power off after** are experiments of theirs. Both are off, and we do not switch them on.
 
 **Not proven yet on goggles:** that this version starts, gives a picture and leaves DJI's menu as it was; every point of the
-two lists above; how much of the processor the reading by another program takes; the delay from camera to eye; that this
-program reads the battery's voltage and stops when it is low (another tool of ours read it from the same place); that the
-goggles answer over USB at every power-on after Screen Cast was used over the cable. With v0.6.1 they once did not, until
-they were switched off and on again.
+two lists above; the delay from camera to eye; that the goggles answer over USB at every power-on after Screen Cast was used over
+the cable. With v0.6.1 they once did not, until they were switched off and on again.
 
-**New in v0.8.0 in the commands:**
+**New in the commands since v0.7.0:**
+- **`end` and `remove` look whether DJI's side is back:** DJI's screen, its radio and its 2.4 GHz service. If one of them does not
+  run, the answer is not "done" but `needs_power_cycle`: switch the goggles off and on. `status` says it too.
+- **The battery stops nothing.** The program does not ask for it, and no command is refused because of it. The goggles switch
+  themselves off when they need to. Switching the goggles off always ends the Temporary mode.
+- **When a `try` or an `end` was cut off, `status` says** whether the goggles' system memory was left open for writing.
+- **It says when the goggles must stay on.** See "Keep the goggles on while it writes".
 - A Permanent install of v0.7.0 or older is an earlier version of ours (`older_ours`): `remove` it, then install this one.
 - **Two goggles on one PC:** `--goggles <name on USB>` (for example `Goggles3-XXXXXXXXXXXXXX`) says which ones to use. A
   Goggles 3 and an Integra report the same serial number to adb, so the serial cannot tell them apart. When there is any
   doubt the command refuses and changes nothing.
 - **A lock left by a session that was cut off no longer blocks the next one.** Busy means that session still works.
-- **Service mode with the Goggles Link you have:** versions up to 1.10.2 are taken now; v0.7.0 knew only 1.6.6 to 1.7.0.
-- **It says when the goggles must stay on**, and it stops when their battery is low. See "Keep the goggles on while it writes".
+- **`SHRAMKO_ADB` names the adb** for every program of the package, as `--adb` and `ANALOG_ADB` do.
 - **The same checks everywhere:** `analog_menu.sh` now only finds Python and hands the command to `analog_cli.py`. Before, it had
   checks of its own, and three were missing.
 - **When something ends half way, the last line says what to do next.**
 
-**Goggles N3 in v0.8.0:** unchanged, the Try of v0.7.0 (`models/n3/README.md`), still not verified by us. The analog
-receiver 0.9.0 also has a build for the N3, and its authors fly it there. This package does not install it: on the N3
-it can only be installed for good, and that install goes through a command injection in a DJI service, which this package
-does not use. If you want it on your N3, use tinkerglass' own web app and its instructions.
+**Goggles N3:** unchanged since v0.7.0, a Try for firmware 01.00.0900 (`models/n3/README.md`). No owner has reported a picture from
+our build yet, and we have no N3. A version for the N3 made from TinkerGlass' own code follows when TinkerGlass releases its
+platform for the N3.
+
+**Goggles 2:** Try only (`models/g2/README.md`). The receiver showed live colour NTSC on the OpenDJI maintainer's own Goggles 2 in
+December 2026. We have no Goggles 2 and have not run it. This version takes over OpenDJI's fix of a leak of picture memory
+([#137](https://github.com/LAP87/OpenDJI/pull/137)).
 
 **New in v0.7.0 (Goggles N3):**
 - **The N3 experimental Try now launches from the Shramko Goggles Link panel.** Every N3 write moved under
@@ -98,7 +115,7 @@ folder of the program that ran it, so Shramko Goggles Link's Clean up and Remove
 bundle cannot be read". Nothing else changed.
 
 **New in v0.5.2:**
-- `pause` and `resume` for the Permanent mode: DJI's own screen and O4 now, ANALOG again later, with no power-off and
+- `pause` and `resume` for the Permanent mode: DJI's own screen and O4 now, Analog again later, with no power-off and
   nothing uninstalled. See "Pause and resume" below.
 - `status` says whether the installed tinkerglass is this package's (`ours`, `ours_reason`) and how its session runs
   (`session`). `install`, `try` and `resume` refuse a tinkerglass this package did not install (`not_ours`) before any change.
@@ -114,19 +131,19 @@ after the power-off that a `remove` of a running Permanent needs anyway (see "Ch
 DJI Goggles 3 with firmware **01.00.1600**. Close DJI Assistant 2 first, and never
 start this while the goggles are updating their firmware.
 
-This release puts **ANALOG** in the goggles' *Select Aircraft* list (*Status > Switch*), next to your DJI air units.
-You pick ANALOG or your O4 in the goggles themselves. The engine is [tinkerglass](https://github.com/tinkerglass-org/tinkerglass)
+This release puts **Analog** in the goggles' *Select Aircraft* list (*Status > Switch*), next to your DJI air units.
+You pick Analog or your O4 in the goggles themselves. The engine is [tinkerglass](https://github.com/tinkerglass-org/tinkerglass)
 by Zuim with its analog mod by MacieGx, network mod by dmitrii-galantsev and screen-cast mod by rodrigoniebla-cyber
 (AGPL-3.0-or-later), from the pinned bundle in `menu/`: upstream commit
-0274146 with analog 0.9.0, our add-on and fixes by MacieGx and TheHotseat, built from source (see
-`menu/goggles-mods/dist-tinkerglass/README.md`).
+0274146 with analog 0.11.0 and our add-on, built from source (see `menu/goggles-mods/dist-tinkerglass/README.md`). Who
+worked on it: `NOTICE.md`.
 
 ## Two modes
 
 | | **Temporary: gone after power-off** | **Permanent: stays in the goggles** |
 |---|---|---|
 | Command | `try`, then `end` | `install`, then `remove` |
-| What you get | ANALOG in Select Aircraft until you switch the goggles off | ANALOG in Select Aircraft after every power-on, no PC needed after the install |
+| What you get | Analog in Select Aircraft until you switch the goggles off | Analog in Select Aircraft after every power-on, no PC needed after the install |
 | What it writes | tinkerglass in a RAM disk over `/vendor/tinkerglass`; its settings and log in `/data/tinkerglass` | tinkerglass in `/vendor/tinkerglass`, settings in `/data/tinkerglass`, two small start files in `/cache/upgrade_test` (backed up first, into `/data/shramko-analog` and to this PC) |
 | After power-off | nothing of it runs or starts; an empty `/vendor/tinkerglass` and `/data/tinkerglass` stay until you run `end` or `remove` | it starts again by itself |
 | How to undo | switch the goggles off, then `end`; or `end` at once | `remove`; or `boot-off` to keep it but not start it at power-on; `pause` for DJI's screen until `resume` or the next power-on |
@@ -153,37 +170,47 @@ of the two start files is refused when they already hold a tinkerglass start, an
 the same memory. If the goggles lose power just then, these files can be damaged. Such goggles may never start again, and nobody
 knows a way to repair them. We have not seen this happen. It is easy to avoid:
 
-- **Charge the goggles to at least half first.** When the battery is low (below 7400 mV) the program stops before it changes
-  anything. It does not trust the goggles' own percentage, because on ours that stayed at 100 while the battery ran down. When it
-  cannot read the battery it says so and goes on: then look at the battery yourself.
 - **When you read `KEEP THE GOGGLES ON`, do not switch them off and do not unplug them** until you read `OVER`. An `install` says
   it twice, at the beginning and near the end.
 - The goggles' screen can be black for some seconds meanwhile. That is normal. Do not switch them off because of it.
-- When you read `NOT SURE THAT IT IS OVER`, leave the goggles on and connected for one more minute.
+- When you read `NOT SURE THAT IT IS OVER`, leave the goggles on and connected for one more minute. Then `status` says whether
+  the system memory is still open for writing.
+
+Switching the goggles off always ends the Temporary mode, also when `end` did not go through. Do it when the program does not say
+`KEEP THE GOGGLES ON`. The program never stops because of a low battery, and it does not warn about one.
+
+## When the answer is `needs_power_cycle`
+
+Switch the goggles off and on, then run `status`. It means that analog was stopped or removed, and DJI's side was not all as before:
+
+- DJI's screen, its radio or its 2.4 GHz service did not start again in time.
+- The Temporary mode had already ended by itself, so nothing had given the radio and the screen back.
+- **The analog picture hung and was killed.** The screen's clock then stays as the picture left it, and a video from DJI's Album may
+  play wrong until the goggles were off and on. The receiver 0.11.0 does the same without our commands: whenever analog's picture
+  froze or went black and came back by itself, switch the goggles off and on before you watch a video from DJI's Album.
 
 ## What you need
 
-- Goggles that are charged to at least half.
 - Windows 10 or 11: nothing else. `analog_menu.ps1` downloads adb (Google) and an embeddable Python (python.org) once,
   from their official addresses, and checks each against the SHA-256 in `tools.json`.
 - Or any computer with Python 3.9 or newer ([python.org](https://www.python.org/downloads/)) and adb
-  ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH, or named with `--adb`
-  or `ANALOG_ADB`: run `analog_cli.py`. An adb you name is the only one it uses: when that one does not run, it stops. `analog_menu.sh` (Git Bash, Mac, Linux) takes the same commands and hands them to `analog_cli.py`.
+  ([Android platform-tools](https://developer.android.com/tools/releases/platform-tools)) on PATH, or named with `--adb`,
+  `ANALOG_ADB` or `SHRAMKO_ADB` (in this order): run `analog_cli.py`. An adb you name is the only one it uses: when that one does not run, it stops. `analog_menu.sh` (Git Bash, Mac, Linux) takes the same commands and hands them to `analog_cli.py`.
 - After a power-on the goggles have no adb. The command then starts Shramko Goggles Link from your Downloads folder, which
-  turns on service mode until power-off. It takes versions 1.6.6 to 1.10.2, the newest one that is there, and checks each
-  by SHA-256: a file it does not know is never started, and from the check until it has ended no other program can change or
+  turns on service mode until power-off. **You need Goggles Link 1.10.4 or newer:** older ones do not start beside this version of
+  analog. It takes the newest one that is there and checks each by SHA-256: a file it does not know is never started, and from the check until it has ended no other program can change or
   exchange it. The newest version is on
   [the download page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/). If Goggles Link is open, close it first.
   The first time on a PC, Windows may ask for permission to set up the USB driver: choose Yes. With no such file the
   command stops with `needs_service_mode` and changes nothing.
-- Started this way, Goggles Link only turns adb on and reads. It does not touch ANALOG, tinkerglass or the goggles' screen
-  program. For 1.7.1 to 1.10.2 this is read from their code and not yet run on goggles with this package.
+- Started this way, Goggles Link only turns adb on and reads. It does not touch Analog, tinkerglass or the goggles' screen
+  program.
 - Permanent does not bring adb either: only tinkerglass' USB mode (`usb-on`) has adb by itself.
 - An analog 5.8 GHz camera or drone to look at.
 
 ## Run it
 
-Unzip, open PowerShell in `analog-v0.8.0-alpha\v0.8.0`, then:
+Unzip, open PowerShell in `analog-v0.11.0-alpha\v0.11.0`, then:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 status               # read-only
@@ -193,7 +220,7 @@ powershell -ExecutionPolicy Bypass -File analog_menu.ps1 install -AcceptRisk  # 
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 remove -AcceptRisk
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 boot-off -AcceptRisk # installed, no start at power-on
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 pause -AcceptRisk    # Permanent: DJI's screen and O4 now
-powershell -ExecutionPolicy Bypass -File analog_menu.ps1 resume -AcceptRisk   # Permanent: ANALOG again
+powershell -ExecutionPolicy Bypass -File analog_menu.ps1 resume -AcceptRisk   # Permanent: Analog again
 powershell -ExecutionPolicy Bypass -File analog_menu.ps1 usb-off -AcceptRisk  # see "tinkerglass' USB mode" below
 ```
 
@@ -201,7 +228,7 @@ With Python and adb already there: `python -I analog_cli.py status`, `python -I 
 on; `--json` makes the last line one JSON object (what Shramko Goggles Link reads). In Git Bash:
 `bash analog_menu.sh <command> --accept-risk`.
 
-Then in the goggles: *Status > Switch > ANALOG*, pick the band and channel of your camera. To go back to digital, pick
+Then in the goggles: *Status > Switch > Analog*, pick the band and channel of your camera. To go back to digital, pick
 your O4 in the same list. The goggles do not go to sleep by themselves in analog and the receiver has no heat limit of its
 own, so switch them off when you stop flying. Each run keeps its log in `runs/`; the Permanent backup goes to
 `~/ShramkoGogglesLink/analog-menu-backup/`. `end` refuses on a Permanent install (use `remove`); `try` refuses over a
@@ -211,16 +238,16 @@ screen restarts, then the stock home comes back by itself.
 ## Pause and resume (Permanent)
 
 `pause` stops tinkerglass' session (`tgd stop`): DJI's own screen program and O4 radio come back within about 30
-seconds, and the ANALOG choice and the start at power-on stay. It checks that DJI's `dji_glasses` and `dji_sdrs_agent`
+seconds, and the Analog choice and the start at power-on stay. It checks that DJI's `dji_glasses` and `dji_sdrs_agent`
 run again; if one does not, the answer is `needs_power_cycle`: switch the goggles off and on (analog then starts again
 at power-on, as before). With nothing running it changes nothing (`was_running: false`).
 
 `resume` starts the session again from this PC and waits up to 75 s for its health check. Such a session lives in
 adb's group on the goggles: **it ends when adb restarts on the goggles or their USB layout changes**, and the next
 power-on starts analog again as always. `resume` refuses (`o4_armed`) while the analog module last saw an O4
-aircraft armed: starting then would make tinkerglass give ANALOG up for O4. Disarm, switch the goggles off and on.
+aircraft armed: starting then would make tinkerglass give Analog up for O4. Disarm, switch the goggles off and on.
 If a resume is not healthy in time, it stops tinkerglass again, so DJI's screen and O4 run, and the answer says
-whether the ANALOG choice is kept (`mode_kept`).
+whether the Analog choice is kept (`mode_kept`).
 
 Both need the Permanent mode; the Temporary one is ended with `end`.
 
@@ -245,11 +272,11 @@ that layout any program on the PC can also write or delete files on the goggles 
 through tinkerglass' link, with no pairing, and Shramko Goggles Link stops on such goggles, so the two do
 not fight over one USB. **Only `usb-on` turns the mode on.** `install` turns it off before anything starts, and takes
 itself back if it cannot; `boot-on` turns it off too, unless you chose it with `usb-on`, and says what the next power-on
-does. So ANALOG stays in Select Aircraft and Goggles Link works with the goggles. `usb-on` counts from the next power-on,
+does. So Analog stays in Select Aircraft and Goggles Link works with the goggles. `usb-on` counts from the next power-on,
 `usb-off` turns it off again; neither changes the USB of the current power-on. `status --json` reports it as `"tinkerglass_usb": {"now": ..., "at_power_on": ...}`.
 
 With the Permanent mode installed, Shramko Goggles Link 1.7.0 takes SELinux and the goggles' screen program for its
-own when it starts its PC screen mode. After you use it, switch the goggles off and on: ANALOG then works fully again.
+own when it starts its PC screen mode. After you use it, switch the goggles off and on: Analog then works fully again.
 Later Goggles Link versions pause tinkerglass first and resume it afterwards.
 
 ## What the receiver changes while it runs
@@ -268,7 +295,10 @@ While analog is on, the receiver offers its decoded picture to one other program
 
 - Only a program that already runs on the goggles, as the same user as the receiver, is let in. Nothing goes out over USB or
   Wi-Fi by this.
-- It can read only: half pictures of 640 by 240 or 288 dots, grey, without colour or sound.
+- It gets half pictures of 640 by 240 or 288 dots, grey, without colour or sound, as a copy in shared memory. Where the
+  goggles' kernel cannot lock that copy against writing, the reader could write into it. It then spoils only what it reads itself,
+  never your picture.
+- Any program on the goggles could take that name before the receiver does. So a reader should check who is on the other side.
 - One program at a time. As long as none reads, nothing is copied. There is no switch for it in the menu.
 - If another program already uses that name, the receiver tries again every 3 seconds until it is free. Your picture does not
   wait for it.
@@ -276,15 +306,18 @@ While analog is on, the receiver offers its decoded picture to one other program
 
 ## Checked on real goggles
 
-**None of this was done with v0.8.0:** its tinkerglass, its receiver and part of the commands are newer than what was checked.
+**None of this was done with v0.11.0:** its receiver and part of the commands are newer than what was checked.
+
+DJI Goggles 3, firmware 01.00.1600, 30 December 2026, a draft of this package with the receiver 0.9.0: `try`, Analog chosen in
+Select Aircraft, left again by the menu, `end`. DJI's screen, its radio and its 2.4 GHz service ran before and after.
 
 DJI Goggles 3, firmware 01.00.1600, 13 December 2026, v0.5.0 and v0.5.1. Proof: frames read from the goggles' display, not
 camera shots. The runs of v0.5.2 (`status`, `install`, `pause`, `resume`, `remove`) are in its release notes.
 
-- **Permanent:** after a power-off and on, the goggles started it by themselves; *Status > Switch > ANALOG* found the
+- **Permanent:** after a power-off and on, the goggles started it by themselves; *Status > Switch > Analog* found the
   drone on R1 5658 MHz and showed its picture; picking O4 Air Unit Pro brought the digital link back. `remove` left
   the start files as in the backup.
-- **Temporary:** ANALOG was in Select Aircraft while it ran. After a power-off and on, nothing of it ran or started,
+- **Temporary:** Analog was in Select Aircraft while it ran. After a power-off and on, nothing of it ran or started,
   the start files were stock, and the two folders above were there; `end` deleted them. `end` on a running session
   left nothing behind.
 - **The package of that time**, run with `analog_menu.sh`: on one boot `try`, `end`, `install`, the
@@ -292,7 +325,7 @@ camera shots. The runs of v0.5.2 (`status`, `install`, `pause`, `resume`, `remov
   the start files were stock and nothing was left. Then `install`, a power-off and on: Permanent started by itself.
   `remove` on that boot took the start off; the version that ran stays in `/vendor/tinkerglass`, with no start file,
   until the next power-off, and `try` and `install` refuse until then. After the next power-on `remove` clears it. The code in `menu/`
-  was the one of Shramko Goggles Link, branch `feat/analog-menu-switch`, commit `fcaca3a`; v0.8.0 changed it (`NOTICE.md`).
+  was the one of Shramko Goggles Link, branch `feat/analog-menu-switch`, commit `fcaca3a`; v0.11.0 changed it (`NOTICE.md`).
 
 ## If something goes wrong
 

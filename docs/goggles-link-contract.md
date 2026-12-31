@@ -173,16 +173,12 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
   - the lock `%TMP%\shramko-analog-goggles.lock`. A lock left by a CLI of ours whose process is gone is taken over;
     any other one answers `busy`;
   - for every verb except `status`, that DJI Assistant 2 is not running, whatever adb sees;
-  - that the adb named with `--adb` (or `ANALOG_ADB`) runs: it is the only one used, and when it does not answer the command
+  - that the adb named with `--adb` (or `ANALOG_ADB`, or from v0.11.0 on `SHRAMKO_ADB`, in this order) runs: it is the only one used, and when it does not answer the command
     stops with `refused`. Up to v0.7.0, `menu/orchestrator/analog_menu.py` started by itself went on to other places;
   - that exactly one adb device is connected, that it is a Goggles 3, and that it is the expected one;
-  - from v0.8.0 on, for `try`, `end`, `install` and `remove`: that the goggles' battery is at 7400 mV or more (`refused`, nothing
-    was changed). The voltage is the newest one in DJI's log, not older than two minutes by the goggles' own clock; the
-    goggles' own percentage is not used, because it stayed at 100 while the battery ran down. When there is no such voltage,
-    or it is not between 5000 and 9500 mV, a log line says that the battery could not be read and the command goes on;
   - service mode: only when adb sees nothing and `--no-service-mode` is not given, through a Shramko Goggles Link
-    installer checked by SHA-256: 1.6.6 to 1.7.0, and from v0.8.0 on 1.6.6 to 1.10.2, the newest one there. From v0.8.0
-    on it holds the file open from the check until the installer has ended, so on Windows nobody can exchange it.
+    installer checked by SHA-256: 1.6.6 to 1.7.0, and from v0.11.0 on the ones named in `analog_cli.py` (`GGL_SETUPS`), the
+    newest one there. Its window starts beside this analog from 1.10.4 on (`min_ggl_version`). From v0.11.0 on it holds the file open from the check until the installer has ended, so on Windows nobody can exchange it.
 - Output: log lines on stderr. The last stdout line is one JSON object:
   `{"contract", "protocol", "version", "verb", "ok", "code", "text", "state", "run_dir", "result", "tinkerglass_usb",
   "stock_now", "needs_power_cycle", "firmware", "pinned_bundle", "label"}`, and from v0.5.2 also `"ours",
@@ -217,13 +213,16 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
   - Exit codes: 0 done, 1 failed (also `needs_power_cycle`), 2 needs_risk, 3 refused, 64 usage.
 - Each run leaves `result.json` and its log in `run_dir`.
 
-### While the goggles must stay on (v0.8.0 and later)
+### While the goggles must stay on (v0.11.0 and later)
 
 `try`, `end`, `install` and `remove` write to `/vendor`, where DJI's own start files are too. Goggles that lose power just then
 may never start again, and nobody knows a way to repair them. So the pilot has to know when not to switch them off.
 
-- **Before the command:** the answer `needs_risk` of these four verbs says in `text` that the goggles have to be charged to at
-  least half first. The program shows that before the pilot agrees.
+- **Before the command:** the answer `needs_risk` of these four verbs says in `text` that the goggles must not be switched off
+  or unplugged while the program says `KEEP THE GOGGLES ON`. The program shows that before the pilot agrees.
+- **The battery stops nothing.** The package does not read it, no verb is refused because of it, and a program that calls the
+  package does not refuse for it either: the way out (`end`, `remove`) has to be open always, and the goggles switch themselves
+  off when they need to. Switching the goggles off always ends the Temporary mode.
 - **While it runs:** log lines on standard error are `HH:MM:SS <text>`. The program reads them as they come, and shows the
   text of these three where the pilot sees it:
 
@@ -238,7 +237,21 @@ may never start again, and nobody knows a way to repair them. So the pilot has t
   does not close without a question meanwhile.
 - This is new for Shramko Goggles Link. A version that does not look for these lines yet still works: the pilot then has
   only the text of `needs_risk` and the log.
-- `status` says in `text` when `/vendor` is still open for writing; `result.tgd.vendor_ro` is false then.
+- `status` says in `text` when `/vendor` is still open for writing. `result.vendor_open` is true then, false when it is closed,
+  null when the goggles gave no answer. It is there also when nothing of ours is on the goggles, as after a `try` or an `end`
+  that was cut off.
+
+### When only a power-off gives DJI's side back (v0.11.0 and later)
+
+`end` and `remove` answer `needs_power_cycle` too (exit 1, `ok` false, the field true, `stock_now` false). Tinkerglass is removed
+then, and the pilot has to switch the goggles off and on, because of one of these, named in `text`:
+
+- one of init's `dji_glasses`, `dji_sdrs_agent` and `dji_gfsk_agent` did not run again in time, or the receiver still runs;
+- the session of a Temporary had already ended by itself (adb on the goggles ended), so nobody gave DJI's side back;
+- the picture was killed: a video in DJI's Album may then play wrong until the power-off. `pause` answers this one too.
+
+`status` has `result.dji_down`: those of the three services that do not run while analog does not run either. With one in it,
+`stock_now` is false, `needs_power_cycle` is true and `text` says so.
 
 ### Pause and resume (v0.5.2, features `pause` and `resume`)
 
@@ -296,7 +309,7 @@ without service mode, so the CLI still works.
 
 In that layout any program on the PC can also write or delete files on the goggles through tinkerglass' link
 (everything except `/system` and `/vendor`, `/cache/upgrade_test` included), with no pairing. So `install` turns the
-USB mode off itself, after a healthy start (from v0.8.0 on before anything starts); only `usb-on` turns it on, and its result
+USB mode off itself, after a healthy start (from v0.11.0 on before anything starts); only `usb-on` turns it on, and its result
 text says what that opens.
 
 Order agreed on 13 December 2026:
