@@ -59,7 +59,7 @@ def main():
     la, aa = autocorr_peak_lag(discriminator(za), 800, 3000)
     print('  adc  (30.72 MS/s): peak lag %d samples -> %8.1f Hz  (NTSC line %.0f Hz, ac=%.3f)'
           % (la, FS_ADC / la, NTSC_LINE, aa))
-    print('  -> adc line period / post line period = %.2f  (≈ 2, so the adc rate is 2x the post rate)\n'
+    print('  -> adc line period / post line period = %.2f  (about 2, so the adc rate is 2x the post rate)\n'
           % (la / lp))
 
     print('=== drone-off noise spectrum centre (same window 5, both taps) ===')
