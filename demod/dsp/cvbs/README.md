@@ -26,8 +26,10 @@ at 20 MHz" the pilots notice. Every file was verified byte-identical to the v0.7
 (identical since `2fa8927`) are unchanged.
 
 The picture with the default settings changes with this version: upstream's own test has new expected
-values for all 11 cases. `old_way = CVBS_OLD_ALL` still
-gives the picture without the changes of 23 December.
+values for all 11 cases, and all 11 differ from the decoder that lay here before. With
+`old_way = CVBS_OLD_ALL` upstream's test finds no case that differs from their decoder before
+23 December; six NTSC cases still differ from the one that lay here, because a field is now cut
+into other strips.
 
 `demod/dsp/video_lock.h` is carried with it (same upstream, same pin): the upstream test
 `test_cvbs.c` includes it as `../video_lock.h`, so the decoder and its test dependency ship
@@ -82,8 +84,8 @@ The upstream test suite is carried **unmodified** and is the contract:
   that does not contract FMA (the generator uses the decoder's libm-free `cvbs_math.h`), so on a
   host it is built with the matching baseline target (`-target x86_64-windows-gnu` on Windows,
   `x86_64-linux-gnu` on Linux — zig cc's native target enables FMA on AVX2 hosts, which would move
-  the noisy cases): all 11 golden hashes then match, which is the cross-platform proof that the
-  default output did not drift from the pin. Elsewhere (macOS, aarch64) it is built with
+  the noisy cases): all 11 golden hashes then match, which shows on each platform that the
+  build here gives the picture of upstream's v0.7.0, not that this picture is the one of an earlier version. Elsewhere (macOS, aarch64) it is built with
   `-DN3_NO_GOLDEN`: the in-binary opt-in invariance and the quality bench still run.
 
 All three were built with zig cc on x86 (the scalar fallback) and pass with exit 0. The build
