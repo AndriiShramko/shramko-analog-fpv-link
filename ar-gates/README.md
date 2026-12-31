@@ -55,7 +55,7 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 - With the code in this folder gates can have holes over bright edges, and in the middle of the picture they are left out on purpose.
 - Close to a bare wall a wrong gate can flash up for a moment.
 - How long the whole way takes, from the drone's camera to your eye, has not been measured. So we give no number.
-- One PC, one laptop, one pair of goggles: ours.
+- One PC, one laptop, one pair of goggles: ours. The part on the PC also ran on the PC of one tester.
 
 How each of these was measured, with the numbers and what failed: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). What comes next: [docs/roadmap.md](docs/roadmap.md).
 
@@ -104,12 +104,13 @@ flowchart LR
 | `chain/` | everything together on one PC, with a judge |
 | `sim/`, `noise/`, `rooms/` | made-up flights, analog noise, real rooms as test places |
 | `rich/`, `stand/` | how richer graphics could look; a real camera in front of a monitor as a test |
+| `courses/` | a course written as a text file, checked on a PC; nothing draws from it yet ([docs/course-file.md](docs/course-file.md)) |
 | `checks/`, `tools/` | the list of checks with their limits, and what looks after the tree |
 
 ## Where to start
 
 - **Without code:** tell us what you would like to fly through in your room, and which drone, camera and goggles you have.
-- **With an NVIDIA card smaller than an RTX 4090:** try the PC part and write down how it goes.
+- **With an NVIDIA card smaller than an RTX 4070, or an older one:** try the PC part and write down how it goes.
 - **C, on the goggles:** no holes over bright edges. Ask in [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) before you begin: a newer layer, which draws a whole track, is not in this folder yet.
 - **Python, on the PC:** no wrong gates in front of bare walls, and a surer start.
 - **Scans:** a good map of a room from an ordinary phone or 360 film.
@@ -122,7 +123,7 @@ Open tasks: [the label `ar-gates`](https://github.com/AndriiShramko/shramko-anal
 - [Shramko Analog FPV Link](../README.md) in a version that hands its pictures on to other programs. No such version for the goggles is out yet.
   The format of these pictures (`goggles/layer/tap.h`, the same bytes as `addon/src/far_tap.h` of the analog program) changes only together with the analog program; `tools/tap_same.py` compares the two.
 - A small drone with an analog camera (NTSC), whose lens was measured once with a printed board.
-- A Windows PC with WSL2 and an NVIDIA graphics card. All times were measured on one RTX 4090. On 31 December the place program ran on a laptop; there are no times from it here yet.
+- A Windows PC with WSL2 and an NVIDIA graphics card. Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB. On 31 December the place program ran on a laptop; there are no times from it here yet.
 - A 3D scan of the room as Gaussian splats, with true sizes: [how to make one](https://gigasplat.flyreelstudio.eu). How a scan becomes a map: [docs/environment.md](docs/environment.md).
 
 For code, checks and ideas you need none of it.

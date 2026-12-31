@@ -37,9 +37,13 @@ static inline uint8x16_t vcombine_u8(uint8x8_t lo, uint8x8_t hi)
     for (int i = 0; i < 8; i++) { r.v[i] = lo.v[i]; r.v[i + 8] = hi.v[i]; }
     return r;
 }
+static inline uint8x16_t vqaddq_u8(uint8x16_t a, uint8x16_t b) { uint8x16_t r; SHIM_MAP(r, 16, (uint8_t)(a.v[i_] + b.v[i_] > 255 ? 255 : a.v[i_] + b.v[i_])); return r; }
+static inline uint8x16_t vcltq_u8(uint8x16_t a, uint8x16_t b) { uint8x16_t r; SHIM_MAP(r, 16, (uint8_t)(a.v[i_] < b.v[i_] ? 255 : 0)); return r; }
+static inline uint8x16_t vminq_u8(uint8x16_t a, uint8x16_t b) { uint8x16_t r; SHIM_MAP(r, 16, a.v[i_] < b.v[i_] ? a.v[i_] : b.v[i_]); return r; }
 static inline uint8x16_t vdupq_n_u8(uint8_t x) { uint8x16_t r; SHIM_MAP(r, 16, x); return r; }
 static inline uint16x8_t vdupq_n_u16(uint16_t x) { uint16x8_t r; SHIM_MAP(r, 8, x); return r; }
 static inline int16x8_t vdupq_n_s16(int16_t x) { int16x8_t r; SHIM_MAP(r, 8, x); return r; }
+static inline int16x8_t vextq_s16(int16x8_t a, int16x8_t b, int n) { int16x8_t r; SHIM_MAP(r, 8, i_ + n < 8 ? a.v[i_ + n] : b.v[i_ + n - 8]); return r; }
 static inline int16x8_t vreinterpretq_s16_u16(uint16x8_t a) { int16x8_t r; SHIM_MAP(r, 8, (int16_t)a.v[i_]); return r; }
 
 /* u8 */

@@ -17,21 +17,29 @@ You need Windows 10 or 11 with WSL2, a current NVIDIA driver, Git Bash, Python a
 3. In Git Bash, from the folder `ar-gates/` of the checkout, in this order. `R` is that folder as WSL sees it, for instance `/mnt/c/dev/shramko-analog-fpv-link/ar-gates`:
 
 ```bash
-export MSYS_NO_PATHCONV=1
 bash tracker/fetch_offline.sh indexes
-wsl -d fpv-ar -u root -- bash $R/tracker/setup_wsl.sh list
+MSYS_NO_PATHCONV=1 wsl -d fpv-ar -u root -- bash $R/tracker/setup_wsl.sh list
 bash tracker/fetch_offline.sh debs
 bash tracker/fetch_offline.sh cuda       # NVIDIA's compiler, from NVIDIA
 bash tracker/fetch_offline.sh python     # PyTorch, gsplat, TensorRT and the rest, each by version and SHA-256
 bash tracker/fetch_offline.sh models     # XFeat, LighterGlue, DINOv2
-wsl -d fpv-ar -u root -- bash $R/tracker/setup_wsl.sh install
+MSYS_NO_PATHCONV=1 wsl -d fpv-ar -u root -- bash $R/tracker/setup_wsl.sh install
 ```
+
+`MSYS_NO_PATHCONV=1` stands only before the two lines with `wsl`. Set for all of them, it stops the steps `python` and `models`: uv and Python, both Windows programs, then get paths that begin with `/c/` and do not find their files.
 
 Why the downloads are made on the Windows side: on our PC the network of WSL damages data. On yours it may not, and the way is the same.
 
 By fetching NVIDIA's libraries you accept NVIDIA's terms yourself; they are in no package of ours ([CREDITS.md](../CREDITS.md)). The engines for TensorRT are built once for each card: `bash tracker/run.sh engines`.
 
-*Not tried since 28.12.2026, when our distro was made with these steps; a second PC has not been set up with them.*
+*Our distro was made with these steps on 28.12.2026. A second PC was set up with them on 30.12.2026: Windows 11, WSL 3.0.5, an RTX 4070.*
+
+## What `chain/do.sh build` needs besides
+
+The [whole chain on one PC](try-without-goggles.md) builds the receiver and the layer. For that two more things have to be there:
+
+- **The receiver's cache.** On Windows, from the root of the repository: `python -X utf8 addon/port.py --check`. It goes to `.cache/shramko-addon` in your Windows user folder, and the build looks for it there. If it lies elsewhere, name the folder in `SHRAMKO_ADDON_CACHE`: for `port.py` as Windows sees it, for `chain/do.sh build` as WSL sees it (`/mnt/c/...`).
+- **WhoopGates** at commit `d9fd41c`, in `<data>/upstream/tinkerglass-mod-whoopgates` or where `FPVAR_WHOOPGATES` in `folders.env` says.
 
 ## The layer, to the same SHA-256
 

@@ -16,13 +16,14 @@ static inline uint8_t ela_px_c(const uint8_t *A, const uint8_t *B, int x)
         int xa = x + k, xb = x - k;
         if (xa < 0 || xb < 0 || xa >= W || xb >= W) continue;
         int e = __builtin_abs(A[xa] - B[xb]) + (k < 0 ? -k : k) * 2;
+        e = e > 255 ? 255 : e;
         if (e < be) { be = e; bd = k; }
     }
     return (uint8_t)((A[x + bd] + B[x - bd] + 1) >> 1);
 }
 
-/* ELA, 16 px per pass. Per direction k = -2 .. 2 (in the reference's order): cost |A[x+k] - B[x-k]| + 2|k| in 16 bits
- * (the sum reaches 259), taken where strictly below the best so far, so ties keep the earlier k as the reference. */
+/* ELA, 16 px per pass. Per direction k = -2 .. 2 (in the reference's order): cost |A[x+k] - B[x-k]| + 2|k| in 8 bits
+ * (saturating at 255, as the reference), taken where strictly below the best so far, so ties keep the earlier k as the reference. */
 static void ela_row_neon(const uint8_t *A, const uint8_t *B, uint8_t *o)
 {
     o[0] = ela_px_c(A, B, 0);
@@ -32,20 +33,14 @@ static void ela_row_neon(const uint8_t *A, const uint8_t *B, uint8_t *o)
     for (int x = 2;; x += 16) {
         if (x > W - 18) x = W - 18;                       /* last pass overlaps the one before (same values) */
         uint8x16_t a = vld1q_u8(A + x - 2), b = vld1q_u8(B + x + 2);
-        const uint16x8_t c4 = vdupq_n_u16(4);
-        uint16x8_t el = vaddq_u16(vabdl_u8(vget_low_u8(a), vget_low_u8(b)), c4);
-        uint16x8_t eh = vaddq_u16(vabdl_high_u8(a, b), c4);
+        uint8x16_t e = vqaddq_u8(vabdq_u8(a, b), vdupq_n_u8(4));
         uint8x16_t best = vrhaddq_u8(a, b);
         for (int k = -1; k <= 2; k++) {
-            const uint16x8_t ck = vdupq_n_u16((uint16_t)(2 * (k < 0 ? -k : k)));
             a = vld1q_u8(A + x + k);
             b = vld1q_u8(B + x - k);
-            uint16x8_t nl = vaddq_u16(vabdl_u8(vget_low_u8(a), vget_low_u8(b)), ck);
-            uint16x8_t nh = vaddq_u16(vabdl_high_u8(a, b), ck);
-            uint8x16_t m = vcombine_u8(vmovn_u16(vcltq_u16(nl, el)), vmovn_u16(vcltq_u16(nh, eh)));
-            el = vminq_u16(el, nl);
-            eh = vminq_u16(eh, nh);
-            best = vbslq_u8(m, vrhaddq_u8(a, b), best);
+            const uint8x16_t n = vqaddq_u8(vabdq_u8(a, b), vdupq_n_u8((uint8_t)(2 * (k < 0 ? -k : k))));
+            best = vbslq_u8(vcltq_u8(n, e), vrhaddq_u8(a, b), best);
+            e = vminq_u8(e, n);
         }
         vst1q_u8(o + x, best);
         if (x == W - 18) break;
@@ -101,6 +96,71 @@ static void adaptive_row_neon(const uint8_t *A, const uint8_t *B, const uint8_t 
                               const uint8_t *pr, uint8_t *o)
 {
     adaptive_row_neon_t(A, B, A2, B2, pr, o, 6);
+}
+
+/* |5-px sums of a - b| around the 8 px at x: p, c, n = the differences of the 8 px before, at and after x */
+static inline int16x8_t absum5(int16x8_t p, int16x8_t c, int16x8_t n)
+{
+    return vabsq_s16(vaddq_s16(vaddq_s16(vaddq_s16(vextq_s16(p, c, 6), vextq_s16(p, c, 7)), c),
+                               vaddq_s16(vextq_s16(c, n, 1), vextq_s16(c, n, 2))));
+}
+
+typedef struct { const uint8_t *u, *v; int16x8_t p, l, h; } absum_t;   /* u - v: the 8 px before, the 16 px at x */
+static inline void absum_start(absum_t *s, const uint8_t *u, const uint8_t *v)
+{
+    const uint8x16_t a = vld1q_u8(u), b = vld1q_u8(v);
+    s->u = u; s->v = v;
+    s->p = vdupq_n_s16((int16_t)(u[0] - v[0]));
+    s->l = vreinterpretq_s16_u16(vsubl_u8(vget_low_u8(a), vget_low_u8(b)));
+    s->h = vreinterpretq_s16_u16(vsubl_high_u8(a, b));
+}
+/* the sums of the 16 px at x, then on to x + 16 (past the row: the edge pixel repeated) */
+static inline void absum_step(absum_t *s, int x, int16x8_t *lo, int16x8_t *hi)
+{
+    int16x8_t nl, nh;
+    if (x + 16 < W) {
+        const uint8x16_t a = vld1q_u8(s->u + x + 16), b = vld1q_u8(s->v + x + 16);
+        nl = vreinterpretq_s16_u16(vsubl_u8(vget_low_u8(a), vget_low_u8(b)));
+        nh = vreinterpretq_s16_u16(vsubl_high_u8(a, b));
+    } else {
+        nl = nh = vdupq_n_s16((int16_t)(s->u[W - 1] - s->v[W - 1]));
+    }
+    *lo = absum5(s->p, s->l, s->h);
+    *hi = absum5(s->l, s->h, nl);
+    s->p = s->h; s->l = nl; s->h = nh;
+}
+
+/* cvbs_adaptive_row_p_ref: motion S = max(|sum A - A2| + |sum B - B2|, |sum pr - p3|), then adaptive_row_neon_t's
+ * arithmetic. The differences stay in registers (vext, no store and reload), 16 px per pass. */
+static void adaptive_row_neon_p(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2,
+                                const uint8_t *pr, const uint8_t *p3, uint8_t *o, int thr)
+{
+    ela_row_neon(A, B, o);
+    int16_t jv[W];
+    const int16x8_t z = vdupq_n_s16(0), ct = vdupq_n_s16((int16_t)thr), c8 = vdupq_n_s16(8);
+    absum_t da, db, dp;
+    absum_start(&da, A, A2);
+    absum_start(&db, B, B2);
+    absum_start(&dp, pr, p3);
+    for (int x = 0; x < W; x += 16) {
+        int16x8_t al, ah, bl, bh, pl, ph;
+        absum_step(&da, x, &al, &ah);
+        absum_step(&db, x, &bl, &bh);
+        absum_step(&dp, x, &pl, &ph);
+        const int16x8_t ml = vqdmulhq_n_s16(vmaxq_s16(vaddq_s16(al, bl), pl), 6554);
+        const int16x8_t mh = vqdmulhq_n_s16(vmaxq_s16(vaddq_s16(ah, bh), ph), 6554);
+        const int16x8_t jl = vminq_s16(vmaxq_s16(vsubq_s16(ml, ct), z), c8), jh = vminq_s16(vmaxq_s16(vsubq_s16(mh, ct), z), c8);
+        vst1q_s16(jv + x, jl);
+        vst1q_s16(jv + x + 8, jh);
+        blend_j8(o + x, pr + x, jl);
+        blend_j8(o + x + 8, pr + x + 8, jh);
+    }
+    for (int i = 0; i < C2; i += 8) {                     /* chroma: the stronger motion of the pixel pair */
+        const int16x8x2_t jj = vld2q_s16(jv + 2 * i);
+        const int16x8_t j = vmaxq_s16(jj.val[0], jj.val[1]);
+        blend_j8(o + W + i, pr + W + i, j);
+        blend_j8(o + W + C2 + i, pr + W + C2 + i, j);
+    }
 }
 
 /* y = lut[y], 16 px per pass: four 64-entry table lookups (an index past its table leaves the lane unchanged) */

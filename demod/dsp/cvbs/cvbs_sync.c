@@ -2,6 +2,9 @@
 /* cvbs_sync.c - stream access, H edges + levels, line grid, V-sync/parity, acquisition. */
 #include "cvbs_int.h"
 #include "cvbs_math.h"
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 
 /* ---------------------------------------------------------------- stream view */
 
@@ -23,9 +26,9 @@ static int avail(const cvbs_view_t *v, double s, double e)
 
 /* ---------------------------------------------------------------- statistics */
 
-static float median_f(float *a, int n)     /* selection; reorders a[] */
+static float quantile_f(float *a, int n, int k)     /* k-th smallest: selection; reorders a[] */
 {
-    int k = n / 2, lo = 0, hi = n - 1;
+    int lo = 0, hi = n - 1;
     while (lo < hi) {
         float p = a[(lo + hi) / 2];
         int i = lo, j = hi;
@@ -38,6 +41,8 @@ static float median_f(float *a, int n)     /* selection; reorders a[] */
     }
     return a[k];
 }
+
+static float median_f(float *a, int n) { return quantile_f(a, n, n / 2); }
 
 /* ---------------------------------------------------------------- line grid */
 
@@ -155,49 +160,88 @@ int cvbs_grid_resume(cvbs_t *d, float *errors, int n, int tried)
 
 /* ---------------------------------------------------------------- one H edge */
 
+/* k-th smallest (from 0) of n <= 160 samples: the smallest value with more than k samples at or below it, found by
+ * halving the 8-bit range. Always 8 passes over whole vectors: selecting among floats mispredicts on noise.
+ * a[] has to be readable up to the next multiple of 16; what is there does not count. */
+int cvbs_kth_s8(const int8_t *a, int n, int k)
+{
+    typedef int8_t v16 __attribute__((vector_size(16)));
+    typedef int8_t v16u __attribute__((vector_size(16), aligned(1), may_alias));   /* the same, unaligned */
+    int8_t b[176];
+    int lo = -128, hi = 127, nv = (n + 15) >> 4;
+    for (int i = 0; i < nv; i++) *(v16u *)(b + 16 * i) = *(const v16u *)(a + 16 * i);
+    *(v16u *)(b + n) = (v16){ 0 } + 127;            /* above every limit tried below (at most 126) */
+    while (lo < hi) {
+        const int t = (lo + hi) >> 1;
+        const v16 vt = (v16){ 0 } + (int8_t)t;
+        v16 c = { 0 };                               /* per lane, at most 10 */
+        for (int i = 0; i < nv; i++) c -= (v16)(*(const v16u *)(b + 16 * i) <= vt);
+        int m = 0;
+#if defined(__aarch64__)
+        m = vaddvq_u8((uint8x16_t)c);                /* n <= 160 fits */
+#else
+        for (int i = 0; i < 16; i++) m += c[i];
+#endif
+        if (m > k) hi = t; else lo = t + 1;
+    }
+    return lo;
+}
+
+/* median_f of the samples a[0..n) with the polarity applied: the k-th smallest of -a is the k-th largest of a */
+static float median_s8(const int8_t *a, int n, int invert)
+{
+    return (float)(invert ? -cvbs_kth_s8(a, n, n - 1 - n / 2) : cvbs_kth_s8(a, n, n / 2));
+}
+
 /* 50 % falling sync edge nearest to `pred` within +-win, with the line's tip and back-porch medians.
  * Returns 1 if found and the levels look like a sync pulse of the tracked height. */
 int cvbs_measure(const cvbs_t *d, const cvbs_view_t *v, double pred, double win, double *edge, float *tip, float *blank,
-                 float *x)
+                 int8_t *x)
 {
     const double spu = d->spu;
     int64_t s0 = (int64_t)m_floor(pred - win) - 2;
     int n = (int)(2.0 * win + 9.0 * spu) + 6;
     if (n > LRAW) return 0;
     if (s0 < 0 || !avail(v, (double)s0, (double)(s0 + n)) || cvbs_in_hole(v, (double)s0, (double)(s0 + n))) return 0;
-    for (int i = 0; i < n; i++) x[i] = cvbs_vget(d, v, (uint64_t)(s0 + i));
+    const uint64_t rs = (uint64_t)s0 & v->mask;
+    const int n1 = v->mask + 1 - rs < (uint64_t)n ? (int)(v->mask + 1 - rs) : n;    /* split at the ring wrap */
+    const int8_t *b1 = (const int8_t *)v->buf + rs, *b2 = (const int8_t *)v->buf;
+    for (int i = 0; i < n1; i++) x[i] = b1[i];
+    for (int i = n1; i < n; i++) x[i] = b2[i - n1];
 
+    /* [1 2 1] x 4 and the sum below in integers; the crossing itself in float */
     const float thr = d->tip + 0.5f * d->sync_h;
+    const int sg = d->cfg.invert ? -1 : 1, T = -(int)m_floor(-(double)(4.0f * thr));   /* c < 4 thr  <=>  c < T */
     const double c = pred - (double)s0;
     const int r0 = (int)(1.2 * spu), r1 = (int)(3.4 * spu);
     int lo = (int)(c - win), hi = (int)(c + win) + 1;
     if (lo < 2) lo = 2;
     if (hi > n - (int)(9.0 * spu)) hi = n - (int)(9.0 * spu);
     double best = -1.0, bestd = 1e9;
-    float prev = (x[lo - 2] + 2.0f * x[lo - 1] + x[lo]) * 0.25f;
+    int p4 = sg * (x[lo - 2] + 2 * x[lo - 1] + x[lo]);
     for (int i = lo; i <= hi; i++) {
-        float cur = (x[i - 1] + 2.0f * x[i] + x[i + 1]) * 0.25f;
-        if (prev >= thr && cur < thr) {
+        const int c4 = sg * (x[i - 1] + 2 * x[i] + x[i + 1]);
+        if (p4 >= T && c4 < T) {
+            const float prev = (float)p4 * 0.25f, cur = (float)c4 * 0.25f;
             double t = (double)(i - 1) + (double)((prev - thr) / (prev - cur));
             double dd = m_fabs(t - c);
             if (dd < bestd) {
-                float m = 0.0f;                            /* stays low: a sync pulse, not a dip */
+                int m = 0;                                 /* stays low: a sync pulse, not a dip */
                 for (int k = i + r0; k < i + r1; k++) m += x[k];
-                if (m / (float)(r1 - r0) < thr) { bestd = dd; best = t; }
+                if ((float)(sg * m) / (float)(r1 - r0) < thr) { bestd = dd; best = t; }
             }
         }
-        prev = cur;
+        p4 = c4;
     }
     if (best < 0.0 || bestd > win) return 0;
 
-    float tmp[160];
-    int a = (int)(best + 1.0 * spu), b = (int)(best + 3.8 * spu), k = 0;
-    for (int i = a; i < b && k < 160; i++) tmp[k++] = x[i];
-    *tip = median_f(tmp, k);
-    a = (int)(best + 5.0 * spu); b = (int)(best + 8.8 * spu); k = 0;
-    for (int i = a; i < b && i < n && k < 160; i++) tmp[k++] = x[i];
+    int a = (int)(best + 1.0 * spu), b = (int)(best + 3.8 * spu), k = b - a < 160 ? b - a : 160;
+    *tip = median_s8(x + a, k, d->cfg.invert);
+    a = (int)(best + 5.0 * spu); b = (int)(best + 8.8 * spu);
+    if (b > n) b = n;
+    k = b - a < 160 ? b - a : 160;
     if (k < 8) return 0;
-    *blank = median_f(tmp, k);
+    *blank = median_s8(x + a, k, d->cfg.invert);
     *edge = (double)s0 + best;
     float sh = *blank - *tip;
     return sh > 0.55f * d->sync_h && sh < 1.6f * d->sync_h && m_fabsf(*blank - d->blank) < 0.6f * d->sync_h;
@@ -400,9 +444,9 @@ int cvbs_acquire(cvbs_t *d, const cvbs_view_t *v, int probe)
     acq_smooth(d->acq, (int)(n - nq));                   /* the newest nq are done */
     int ne = h_edges(d->acq, (int)n, thr, spu, e, 4096);
     if (ne < 100) { DBG("acq: fail at line %d\n", __LINE__); return 0; }
-    float tips[96], blanks[96];
+    float tips[96], blanks[96], lv[96];
     int nm = 0;
-    for (int i = ne - 1; i >= 0 && nm < 96; i -= 3) { line_levels(d->acq, (int)n, e[i], spu, &tips[nm], &blanks[nm]); nm++; }
+    for (int i = ne - 1; i >= 0 && nm < 96; i -= 3) { line_levels(d->acq, (int)n, e[i], spu, &tips[nm], &blanks[nm]); lv[nm] = blanks[nm] - tips[nm]; nm++; }
     float tip = median_f(tips, nm), blank = median_f(blanks, nm);
     if (blank - tip < 4.0f) { DBG("acq: fail at line %d\n", __LINE__); return 0; }
     thr = 0.5f * (tip + blank);
@@ -513,6 +557,11 @@ int cvbs_acquire(cvbs_t *d, const cvbs_view_t *v, int probe)
     d->sync_h = blank - tip;
     d->black = blank;
     d->depth = d->depth_f = d->sync_h;
+    for (int i = 0; i < nm; i++) tips[i] = lv[i];
+    d->dep_hi = quantile_f(tips, nm, nm * 9 / 10);
+    d->bl_prev = blank;
+    d->bl_nz = 0.5f;
+    d->pw = 1.0f;
 
     /* Use the validated field and look one field back to learn its cadence. */
     d->lam0 = l0;

@@ -106,13 +106,15 @@ def render_luma_rows(d, h_pos, fs):
 
 def colour_from_P(P, luma, amp_med):
     """(gray, color) uint8 arrays from the demodulated phasors.  The chroma scale
-    is burst-referenced (ACC idea): in this signal model the full-saturation
-    chroma is ~1.5x the 40 IRE burst, so U/V = P / (1.5 * median burst amp)."""
+    is burst-referenced (ACC idea) at the SMPTE 170M levels: burst 20 IRE, NTSC
+    U/V weights 0.492/0.877 converted per axis to BT.601 (chroma.uv_from_phasor).
+    The former single 1/(1.5 * burst) scale came from the synthetic model and
+    over-amplified real chroma (U x2.7, V x3.8)."""
     good = np.isfinite(P).all(axis=1) & np.isfinite(luma).all(axis=1)
-    s = 1.0 / (1.5 * amp_med)
     y = luma[good] / 255.0
-    U = -P[good].real * s   # SMPTE 170M: burst on -U
-    V = -P[good].imag * s
+    # render_luma_rows maps blanking to 0 and 100 IRE to 255 (sync = 40 IRE -> 102 codes,
+    # no setup subtracted), so the chroma span is per 100 IRE as well: setup=0.
+    U, V = C.uv_from_phasor(P[good], amp_med, setup=0.0)   # SMPTE 170M: burst on -U
     rgb = np.clip(C.yuv_to_rgb(y, U, V), 0.0, 1.0)
     return luma[good].astype(np.uint8), (rgb * 255).astype(np.uint8)
 
@@ -149,7 +151,7 @@ def render_bars_figure():
     """The three chains the issue asks about, one decoded line each: float,
     int8 @ 127==pi, int8+fmk_decim2.  Stacked with labels."""
     v, info = C.gen_colorbars(int(FS * 0.0300), fs=FS, fh=C.FH_NTSC,
-                              fsc=C.FSC_NTSC, ppm=0.0, chroma_rad=0.45, burst_rad=0.30)
+                              fsc=C.FSC_NTSC, ppm=0.0, ntsc_levels=True)
     cases = [
         ("float phase", v, FS),
         ("int8 @ 127 codes == pi", C.dequantise_int8(C.quantise_int8(v)), FS),

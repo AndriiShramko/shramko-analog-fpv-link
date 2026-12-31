@@ -68,7 +68,7 @@
   basis: official
   source:
     name: "folders.example.env of Shramko FPV AR"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/folders.example.env"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/folders.example.env"
     quote: "without this file everything goes to data/ in this folder."
   checked: 2026-12-30
   status: verified
@@ -90,7 +90,7 @@
   basis: official
   source:
     name: "CONTRIBUTING of Shramko FPV AR"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/CONTRIBUTING.md"
     quote: "**A check that fails without your change.**"
   checked: 2026-12-29
   status: verified
@@ -112,7 +112,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, Licence"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "That is the GNU AGPL, version 3 or later (`LICENSE`)."
   checked: 2026-12-29
   status: verified
@@ -134,7 +134,7 @@
   basis: official
   source:
     name: "CONTRIBUTING of Shramko FPV AR"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/CONTRIBUTING.md"
     quote: "`python -X utf8 tools/open_check.py --stay` ends with `open_left 0`."
   checked: 2026-12-29
   status: verified
@@ -156,7 +156,7 @@
   basis: official
   source:
     name: "CONTRIBUTING of Shramko FPV AR, If you test changes of other people"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/CONTRIBUTING.md"
     quote: "**Read a pull request before you run anything of it.**"
   checked: 2026-12-29
   status: verified
@@ -178,7 +178,7 @@
   basis: official
   source:
     name: "CONTRIBUTING of Shramko FPV AR"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/CONTRIBUTING.md"
     quote: "Nothing is fetched without a fixed version and a SHA-256."
   version: "WhoopGates v0.2.4"
   checked: 2026-12-29

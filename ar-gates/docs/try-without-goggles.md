@@ -37,7 +37,7 @@ python3 goggles/layer/test/stand.py crash    # kill the drawing: how long until 
 
 *Tried on a clean copy on 29. and 30.12.2026, every one with exit 0: the first three took 263 s together on a PC that others used to 59 %, the last two half a minute; the gates were gone 17.8 ms after the drawing was killed.*
 
-`checks/list.jsonl` holds 248 checks, 183 of them quick ones for a PC. One of them: `python3 -X utf8 checks/run.py --only layer_crash_ms`. On Windows they go to a WSL distro called `fpv-ar` by themselves.
+`checks/list.jsonl` holds 249 checks, 184 of them quick ones for a PC. One of them: `python3 -X utf8 checks/run.py --only layer_crash_ms`. On Windows they go to a WSL distro called `fpv-ar` by themselves.
 
 ## 3. Tests in Python: no root, no card
 
@@ -64,7 +64,7 @@ bash chain/do.sh run first a                 # place program and layer together
 bash chain/do.sh judge first                 # how far off each gate stands
 ```
 
-*This is how it runs on our PC with an RTX 4090. It was not tried on a clean copy, nor on another card. If you try it, please write down how it goes, also when it fails: that is one of the open tasks.*
+*This is how it runs on our PC with an RTX 4090. On 31 December 2026 it also ran on a second PC, from a clean copy, with an RTX 4070 ([the times](how-it-was-measured.md#2-the-whole-chain-on-one-pc)). If you try it on another card, please write down how it goes, also when it fails: that is one of the open tasks.*
 
 ## 5. Your own room
 

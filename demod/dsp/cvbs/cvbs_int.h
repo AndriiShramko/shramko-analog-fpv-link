@@ -32,9 +32,13 @@ static inline double prof_now(void) { struct timespec t; clock_gettime(CLOCK_THR
 #define XB       64                  /* pixels kept before the active window (the burst runs through the chroma path) */
 #define PXO      (XB + 4)            /* index of pixel 0 in px[] (4 more for the filters) */
 #define PX_N     (PXO + CVBS_W + 8)  /* line on the 640-px grid: px[PXO + x], x = -XB-4 .. 647 */
+#define PX_PAD   8                   /* zeros after a line: the renderer's last vector reads them, no result uses them */
 
 typedef struct {
-    float   px[PX_N];                /* composite on the line-locked pixel grid (same offset from the H edge on all lines) */
+    float   px[PX_N + PX_PAD];       /* composite on the line-locked pixel grid (same offset from the H edge on all lines) */
+#if defined(__aarch64__)
+    uint16_t hx[PX_N + PX_PAD];      /* the same in IEEE half precision: the renderer (cfg.fp16) reads each line three times */
+#endif
     float   bre, bim;                /* burst phasor (absolute carrier phase) */
     float   porch_amp;               /* post-burst subcarrier amplitude */
     float   nre, nim;                /* post-burst phasor, like bre / bim */
@@ -47,15 +51,36 @@ typedef struct {
     float nzy;                     /* weak_adapt / chroma_smooth: mean |px - pedestal| on the porch after the burst */
 } cvbs_aline_t;
 
+#define AE_BINS 64
 typedef struct {                     /* per-slice line scratch */
     float    raw[LRAW];
     int8_t   fm[LRAW];
     int16_t  iq[2][LRAW];
     uint16_t hraw[LRAW + 8];   /* half-precision input (cfg.fp16 load path) */
-    uint32_t ae_hist[32];      /* per-slice active luma histogram when auto_level is active */
+    uint16_t hln[PX_N + PX_PAD];    /* a despiked line in half precision */
+    uint32_t ae_hist[AE_BINS]; /* per-slice active luma histogram, 1/31 of white per bin (up to 2x white) */
 } cvbs_scr_t;
 
 typedef struct { float rre, rim, gu, gv, blank; int color; } cvbs_rowc_t;
+
+/* cfg.sideband: 1 / (colour gain of channel + FM detector) against the distance |f| of the carrier from the channel
+ * centre, in FM codes (fs / 256 = 60 kHz) as the lines hold it: min(max(lo, a + b |f|), c + d |f|). Both chroma
+ * sidebands pass near the centre (lo), one of them is outside the +-5 MHz channel from about 1.9 MHz on (c, d). */
+typedef struct { float lo, a, b, c, d; } cvbs_sbc_t;
+static const cvbs_sbc_t CVBS_SBC[5] = {
+    { 1.0f, 1.0f, 0.0f, 1.0f, 0.0f },                 /* off: 1 everywhere, bit-identical output */
+    { 1.34f, 0.53f, 0.0465f, 2.47f, -0.0165f },       /* CP: [1 1] / 2 before the detector weakens a sideband pair */
+    { 1.03f, -0.11f, 0.066f, 2.10f, -0.003f },        /* A55: 9-tap 6 MHz filter, flat over the channel */
+    { 0.775f, 0.57f, 0.0138f, 0.75f, 0.009f },        /* A55 relative to CP: QUAD colours as strong as DUAL at every luma */
+    { 0.70f, 1.53f, -0.029f, 1.06f, 0.0f },           /* 20 MHz made to look like 10 MHz (A55): the gain of the 10 MHz channel over
+                                                       * that of 20 MHz with its pair average, from the measured filter curve */
+};
+static inline float cvbs_sbc_inv(const cvbs_sbc_t *t, float f)
+{
+    float x = f < 0.0f ? -f : f, r = t->a + t->b * x, h = t->c + t->d * x;
+    if (r < t->lo) r = t->lo;
+    return r < h ? r : h;
+}
 
 struct cvbs {
     cvbs_cfg_t        cfg;
@@ -90,6 +115,9 @@ struct cvbs {
     float   black, black_at[NAL];   /* picture black: follows the level drift along a field, one value per line */
     float   depth, depth_f;         /* picture contrast: sync depth averaged over fields / used for this field */
     float   ae_black, ae_gain;      /* OpenGoggles 32-bin p2/p98 auto-level black offset & gain */
+    float   dep_hi;                 /* 90 % quantile of the lines' sync depth: damage only makes a sync shallower */
+    float   bl_prev, bl_nz;         /* back porch of the line before, mean |change| from line to line (the levels' own noise) */
+    float   pw;                     /* peak-white guard: >= 1, times the sync depth */
 
     /* chroma */
     double  wsc;                     /* carrier, rad per input sample */
@@ -107,6 +135,9 @@ struct cvbs {
     float   bp[3];                    /* chroma band-pass on the pixel grid: centre, +-1, +-2 */
     float   mk[4];                    /* comb match: subcarrier notch, then 3-px mean (7 taps: centre .. +-3) */
     float   lo_c[PX_N], lo_s[PX_N];   /* cos / sin (dth * x), x = j - PXO: carrier phase past pixel 0 */
+#if defined(__aarch64__)
+    uint16_t lo_ch[PX_N], lo_sh[PX_N];   /* the same in IEEE half precision */
+#endif
     double  pp, th0, dth, lo_gb;      /* pixel pitch (samples); carrier phase of pixel 0 past the H edge; per pixel;
                                          line length the tables were made for */
     int16_t sine[256];
@@ -179,7 +210,8 @@ void   cvbs_grid_fit(cvbs_t *d);
 void   cvbs_coast_blanking(cvbs_t *d, const cvbs_view_t *v, int first, int end);
 int    cvbs_grid_resume(cvbs_t *d, float *errors, int n, int tried);
 int    cvbs_measure(const cvbs_t *d, const cvbs_view_t *v, double pred, double win, double *edge, float *tip, float *blank,
-                    float *x);   /* x: LRAW scratch */
+                    int8_t *x);  /* x: LRAW scratch */
+int    cvbs_kth_s8(const int8_t *a, int n, int k);           /* k-th smallest of n <= 160; a readable to the next 16 */
 void   cvbs_vsync_check(cvbs_t *d, const cvbs_view_t *v);
 enum { VSYNC_GRID, VSYNC_BLANKING, VSYNC_RAW_BLANKING };
 int    cvbs_vsync_at_level(cvbs_t *d, const cvbs_view_t *v, int64_t lam0,
@@ -193,6 +225,7 @@ void   cvbs_set_std(cvbs_t *d, const cvbs_std_t *s);
 /* cvbs_line.c */
 void   cvbs_line_init(cvbs_t *d);
 void   cvbs_line_grid(cvbs_t *d);
+void   cvbs_carrier_row(double dth, float *c, float *s);     /* cos / sin (dth * (j - PXO)), j = 0 .. PX_N - 1 */
 void   cvbs_line_load(cvbs_t *d, const cvbs_view_t *v, int64_t lam, cvbs_scr_t *sc);
 void   cvbs_line_chroma_ref(cvbs_t *d, int64_t lam, cvbs_rowc_t *rc);
 void   cvbs_line_flag_ahead(cvbs_t *d, int64_t lam);
@@ -240,6 +273,12 @@ void   cvbs_adaptive_row_t(const uint8_t *A, const uint8_t *B, const uint8_t *A2
                            uint8_t *o, int thr);
 void   cvbs_adaptive_row_t_ref(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2,
                                const uint8_t *pr, uint8_t *o, int thr);
+/* weak_adapt (WA_PREV): the woven row pr itself also has to match p3, the same row one frame before it. A / B alone miss
+ * whatever crossed the row in the other field only (branches, wires, poles in a pan): it stayed as a comb ghost. */
+void   cvbs_adaptive_row_p(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2, const uint8_t *pr,
+                           const uint8_t *p3, uint8_t *o, int thr);
+void   cvbs_adaptive_row_p_ref(const uint8_t *A, const uint8_t *B, const uint8_t *A2, const uint8_t *B2,
+                               const uint8_t *pr, const uint8_t *p3, uint8_t *o, int thr);
 int    cvbs_adaptive_thr(const cvbs_t *d);
 float  cvbs_noise_y(const cvbs_t *d);                                     /* nz_f in BT.709 Y codes */
 /* chroma_smooth row kernels, integer only; the NEON versions (cvbs_yuv_neon.h) are bit-identical to the _ref ones.
@@ -258,7 +297,8 @@ void   cvbs_cs_vert_row_ref(uint8_t *c, const uint8_t *y, const uint8_t *uy, con
 void   cvbs_cs_core_row(uint8_t *c, const int16_t *lut);
 void   cvbs_cs_core_row_ref(uint8_t *c, const int16_t *lut);
 /* chroma_smooth per strip, fused into the render slices (cvbs.c strip): cvbs_cs_begin before the render, cvbs_cs_stage
- * in each slice as its rows become final, cvbs_cs_finish after the slices (HYBRID, decoded rows of one strip) */
+ * in each slice as its rows become final, cvbs_cs_finish after the slices (HYBRID, decoded rows of one strip).
+ * cvbs_cs_live instead of cvbs_cs_stage for the strip whose rows cfg.rows_done gets. */
 typedef struct {
     int r0, r1, vert, core;
     cvbs_cs_gate_t g;
@@ -266,6 +306,7 @@ typedef struct {
 } cvbs_cs_job_t;
 void   cvbs_cs_begin(cvbs_t *d, int r0, int r1, cvbs_cs_job_t *j);
 void   cvbs_cs_stage(cvbs_t *d, const cvbs_cs_job_t *j, int lo, int hi, int q);
+int    cvbs_cs_live(cvbs_t *d, const cvbs_cs_job_t *j, int seen, int n);
 void   cvbs_cs_finish(cvbs_t *d, const cvbs_cs_job_t *j);
 _Static_assert(sizeof ((cvbs_t *)0)->cs_glut == CS_GLUT * sizeof(int16_t), "cs_glut holds CS_GLUT gains");
 /* weak_adapt: the grain filter with its motion sums scaled by qy / qc (256 = cvbs_grain_row) */
@@ -277,8 +318,9 @@ void   cvbs_grain_q(const cvbs_t *d, int *qy, int *qc);
 #define WA_ADAPT   1                 /* weak_adapt sub-rules (bits, for the bench; the flag turns on WA_ALL) */
 #define WA_GRAIN   2
 #define WA_COMB    4
+#define WA_PREV    8                 /* ADAPTIVE also tests the woven row against the frame before */
 #ifndef WA_ALL
-#define WA_ALL     (WA_ADAPT | WA_GRAIN | WA_COMB)
+#define WA_ALL     (WA_ADAPT | WA_GRAIN | WA_COMB | WA_PREV)
 #endif
 #ifndef WA_ADAPT_K
 #define WA_ADAPT_K 0.7f              /* ADAPTIVE motion threshold 6 + K x noise (Y codes) */
