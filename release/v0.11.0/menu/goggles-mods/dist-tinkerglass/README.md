@@ -23,8 +23,8 @@ is public. What you can do about it: "Screen Cast: who can see your picture" in 
 
 The core, `network` and `screencast` are upstream's, byte for byte. In the analog mod three programs differ from the same build
 without our layer, and the two lists that name them. The build script makes both bundles and stops at any other difference. With
-our three features left out (`addon/port.py --features none`) the source is upstream's, file for file. Nothing that is off in
-theirs is switched on here.
+our three features left out (`addon/port.py --features none`) every program comes out as upstream's, byte for byte;
+`tests/test_addon.py` builds both and compares. All settings and their defaults are upstream's.
 
 | File in `mods/analog/` | Why it differs (all of it is ours) |
 |---|---|

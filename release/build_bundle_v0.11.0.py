@@ -55,7 +55,7 @@ ADDON = Path(__file__).resolve().parents[1] / 'addon'
 PATCH = PIN_FILE.parents[1] / 'goggles-mods' / 'dist-tinkerglass' / ('tinkerglass-mod-analog-%s-shramko.patch' % MOD_VERSION)
 RECEIPT = 'shramko-addon.json'                                    # addon/port.py writes it into a tree it made
 # The only files that may differ from the bundle of the untouched mod, and which of our three features changes them. Without
-# them (addon/port.py --features none) the tree, and so the bundle, is upstream's, byte for byte.
+# them (addon/port.py --features none) every program is upstream's, byte for byte: tests/test_addon.py builds both.
 EXPLAINED = {
     'files/mods/analog/analog.so': 'our `record`',
     'files/mods/analog/bin/analog_view': 'our `tap`',
