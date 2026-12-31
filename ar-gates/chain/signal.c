@@ -2,10 +2,11 @@
 /* signal.c: fields of a flight as the analog signal a drone would send, in the file the receiver plays with -r in place of its radio: composite video (NTSC, with colour)
  * on an FM carrier, the carrier's phase as 8 bits at 15.36 MHz, with noise added to the carrier. After addon/test/make_recording.c of the receiver.
  *
- *   signal FIELDS.rgb FILE [--still 60] [--noise 0.10] [--fade SECOND:LENGTH:NOISE ...] [--from 10.9] [--long 51.1] [--row 20] [--grey] [--loss SECOND:LENGTH ...]
+ *   signal FIELDS.rgb FILE [--still 60] [--noise 0.10] [--fade SECOND:LENGTH:NOISE ...] [--from 9.583] [--long 52.427] [--row 22] [--grey] [--loss SECOND:LENGTH ...]
  *
  * FIELDS.rgb: 640 x 240 x 3 bytes a field. --still: the first field stands for so many fields, for the receiver to find the picture. --noise: of the carrier, sigma of each of
  * its two parts for a carrier of 1. --from, --long: where the picture begins in a line and how long it is, us; --row: the line of the half picture it begins at.
+ * Without them the picture lies where the receiver takes it from; judge.py --geometry measures that and has the same three numbers: change them together.
  * --loss: no carrier at all, only noise. */
 #include <math.h>
 #include <stdint.h>
@@ -28,8 +29,8 @@ typedef struct { double from, to, noise; int gone; } part;
 
 int main(int argc, char **argv)
 {
-    double noise = 0.10, from = 10.9, wide = 51.1;
-    int still = 60, row0 = 20, colour = 1, parts = 0;
+    double noise = 0.10, from = 9.583, wide = 52.427;
+    int still = 60, row0 = 22, colour = 1, parts = 0;
     part p[MOST];
     if (argc < 3) { fprintf(stderr, "usage: see the head of signal.c\n"); return 2; }
     for (int i = 3; i < argc; i++) {
