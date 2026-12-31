@@ -64,7 +64,7 @@ bash chain/do.sh run first a                 # place program and layer together
 bash chain/do.sh judge first                 # how far off each gate stands
 ```
 
-*This is how it runs on our PC with an RTX 4090. It was not tried on a clean copy, nor on another card. If you try it, please write down how it goes, also when it fails: that is one of the open tasks.*
+*This is how it runs on our PC with an RTX 4090. On 31 December 2026 it also ran on a second PC, from a clean copy, with an RTX 4070 ([the times](how-it-was-measured.md#2-the-whole-chain-on-one-pc)). If you try it on another card, please write down how it goes, also when it fails: that is one of the open tasks.*
 
 ## 5. Your own room
 
