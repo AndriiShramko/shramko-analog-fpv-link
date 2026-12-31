@@ -6,11 +6,11 @@ That is what is being built here, in the open: **AR FPV**, augmented reality dro
 **Two programs, one repository.** The analog program, [Shramko Analog FPV Link](../README.md), receives the video in the goggles and shows it; the gates in this folder are a separate program beside it that draws gates and nothing else.
 Trouble with the video, the channels or the reception goes to the [issues of the analog program](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues); trouble with the gates goes into an [issue whose title begins with `ar-gates:`](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?title=ar-gates%3A%20), and all of those carry the label [`ar-gates`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates).
 
-> **In development, 29 December 2026. Not for flight.** Nobody has flown with it, and nobody has worn the goggles with it. There is nothing to install. The parts work and have their tests, but there is no ready package. You can read it, run parts of it on a PC in a few minutes, change it, and help.
+> **In development, 31 December 2026. Not for flight.** Nobody has flown with it, and nobody should yet. There is nothing to install. The parts work and have their tests, but there is no ready package. On 31 December gates were drawn in real goggles over the video of a live drone for the first time: the drone stood on a table, and the gates jumped. You can read it, run parts of it on a PC in a few minutes, change it, and help.
 
 ![A furnished room in the picture of an FPV camera, with a violet, an orange and a yellow gate drawn into it](docs/media/gates-in-a-room.jpg)
 
-*A still of the film. It is a preview on a computer: the room is a 3D scan of a real one, flight and camera picture are computed, and a phone filmed the monitor. In the goggles there is one gate so far, a thin line without glow.
+*A still of the film. It is a preview on a computer: the room is a 3D scan of a real one, flight and camera picture are computed, and a phone filmed the monitor. In the goggles it does not look like this yet: a whole track is drawn there over live video, but the gates jump (31 December 2026).
 The film and more pictures: [the project's page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/ar-gates/).*
 
 ## Work on it with your own AI agent
@@ -38,6 +38,7 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 
 | | Seen on | Day |
 |---|---|---|
+| Gates over the live video of an analog drone, twice, ten minutes each. The drone stood on a table before a monitor that showed a film of a flight through a scanned room; a program on a laptop beside it found the place of the camera. The second time the whole track was drawn, up to 17 gate frames in sight at once. The receiver lost no field. **But the gates jump,** see below | real DJI Goggles 3, one pair | 31.12.2026 |
 | One gate, a thin line, drawn beside the live analog receiver for ten minutes. The receiver took in 56.31 fields a second and lost at most 0.02 % of them. The gate followed a stored flight, not a live drone | real DJI Goggles 3 on a table, nobody wearing them; one pair, firmware 01.00.1600 | 29.12.2026 |
 | The gate goes away when the PC falls silent, when it is told to stop, and when the drawing program is killed | the same | 29.12.2026 |
 | The whole chain: camera picture with analog noise, place, gate over the picture, and a judge that measures how far off the gate is | one PC, made-up flights through a drawn room and through the scan of a real one | 29.12.2026 |
@@ -45,14 +46,16 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 
 **Not proven, or not there:**
 
-- No live drone has placed a gate in a room.
+- **Nobody has flown with gates, and no gate has stood in a real room.** So far the drone has only stood before a monitor.
+- **The gates jump over live video,** in all directions, worst when the picture turns. They are carried from one field to the next by about 19 points followed in a small copy of the picture, and each of those is off by about half a small pixel. A steadier way is being built and is not in the goggles yet. At three times the speed even that is not good enough so far.
+- 3D things with faces and light are drawn too, but their look changes from second to second, because the time for drawing runs out.
+- **The program that drew this on 31 December is newer than the code in this folder, and it is not here yet.** The one here (`far-layer-9`) draws three gates at most.
 - It needs a scan (a map) of the room beforehand. It does not learn a room by itself, and you have to choose the right map yourself.
 - What the live video does when our program breaks off beside it is not tested to the end: in one reading the counter of the video stood behind by up to 1.07 s. That is one reason not to fly.
-- Three gates at once did not keep their place on the goggles in the one try we made. A cause was found and is not yet tried there.
-- Gates can have holes over bright edges, and in the middle of the picture they are left out on purpose.
+- With the code in this folder gates can have holes over bright edges, and in the middle of the picture they are left out on purpose.
 - Close to a bare wall a wrong gate can flash up for a moment.
 - How long the whole way takes, from the drone's camera to your eye, has not been measured. So we give no number.
-- One PC, one graphics card, one pair of goggles: ours.
+- One PC, one laptop, one pair of goggles: ours.
 
 How each of these was measured, with the numbers and what failed: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). What comes next: [docs/roadmap.md](docs/roadmap.md).
 
@@ -107,7 +110,7 @@ flowchart LR
 
 - **Without code:** tell us what you would like to fly through in your room, and which drone, camera and goggles you have.
 - **With an NVIDIA card smaller than an RTX 4090:** try the PC part and write down how it goes.
-- **C, on the goggles:** several gates at once, and no holes over bright edges.
+- **C, on the goggles:** no holes over bright edges. Ask in [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) before you begin: a newer layer, which draws a whole track, is not in this folder yet.
 - **Python, on the PC:** no wrong gates in front of bare walls, and a surer start.
 - **Scans:** a good map of a room from an ordinary phone or 360 film.
 
@@ -119,7 +122,7 @@ Open tasks: [the label `ar-gates`](https://github.com/AndriiShramko/shramko-anal
 - [Shramko Analog FPV Link](../README.md) in a version that hands its pictures on to other programs. No such version for the goggles is out yet.
   The format of these pictures (`goggles/layer/tap.h`, the same bytes as `addon/src/far_tap.h` of the analog program) changes only together with the analog program; `tools/tap_same.py` compares the two.
 - A small drone with an analog camera (NTSC), whose lens was measured once with a printed board.
-- A Windows PC with WSL2 and an NVIDIA graphics card. Most times were measured on one RTX 4090; the smallest card tried is an RTX 4070 with 12 GB.
+- A Windows PC with WSL2 and an NVIDIA graphics card. Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB. On 31 December the place program ran on a laptop; there are no times from it here yet.
 - A 3D scan of the room as Gaussian splats, with true sizes: [how to make one](https://gigasplat.flyreelstudio.eu). How a scan becomes a map: [docs/environment.md](docs/environment.md).
 
 For code, checks and ideas you need none of it.

@@ -1,6 +1,7 @@
 # How each number was measured, and what failed
 
 State: 29 December 2026. **On a table and on a PC only. Nobody has flown with it.** No number here covers the whole way from the drone's camera to the pilot's eye: that has not been measured.
+What came after that day, gates over the video of a live drone on 31 December among it, stands in [STATUS.md](../STATUS.md).
 
 Words used below. *Field*: one half picture of analog video, 59.94 a second. *Half / 95 / 99*: half of the cases, 95 and 99 of 100 stay under the number. *px*: pixels of the goggles' picture, 1440 wide, unless said otherwise. *Made-up flight*: a computed one; its true places are known, so an error can be measured.
 

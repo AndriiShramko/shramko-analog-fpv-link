@@ -1,4 +1,4 @@
-# What it is, and the state on 29 December 2026
+# What it is, and the state on 31 December 2026
 
 Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see gates that are not there: the gates stand still in the room, and one flies through them. This page is true on the day in its title. Newer things stand in the README of the repository and in its closed pull requests.
 
@@ -6,6 +6,7 @@ Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see 
 
 | What | Where | Result | Rule |
 |---|---|---|---|
+| Gates over the live video of an analog drone that stood on a table before a monitor with a film of a flight through a scanned room | DJI Goggles 3 with a laptop beside them, twice ten minutes, 31 December | up to 17 gate frames in sight at once, all drawn, no field lost by the receiver; **but the gates jump** | `today.shown_over_a_live_drone` |
 | The whole way: analog signal, real receiver code, place of the camera, gate drawn | one PC, drawn room and scan of a real room, 29 December | answer 39 to 44 ms after the picture for half, gate about 3 points off in a picture 1440 wide, none in a wrong place | `today.whole_chain_numbers` |
 | One gate on the panel of the goggles, over a stored flight | DJI Goggles 3 on a table, firmware 01.00.1600 | told to stop ten times, gone within 80 to 100 ms each time | `goggles.stop_measured` |
 | One gate beside the live analog receiver | the same goggles, ten minutes | at most 0.02 % of the receiver's pictures lost | `goggles.ten_minutes_beside_analog` |
@@ -15,13 +16,15 @@ Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see 
 
 ## What does not work, or was never tried
 
-- Nobody has flown with it. Nobody has worn the goggles with it. No real drone was in it.
+- Nobody has flown with it. No gate has stood in a real room, only before the monitor.
+- Over live video the gates jump in all directions, worst when the picture turns: about 19 followed points carry them from field to field, and each is off by about half a pixel of the small copy they are followed in. A steadier way is being built and is not in the goggles yet; at three times the speed even that is not good enough so far.
+- 3D things with faces and light are drawn, but their look changes from second to second, because the time for drawing runs out.
+- The layer that was shown on 31 December is newer than the code in this folder and is not here yet. The one here draws three gates at most (`gates.three_at_most`).
 - There is no package. The receiver that hands its pictures on has not been built for the goggles in a version for people.
-- Three gates at once on the goggles were not good enough; the cause is found and mended in the code, the measurement on the goggles has to be repeated (`gates.failed.one_field_ahead`).
 - Ending the drawing by force beside live video is not passed: the test that judged it was itself too slow (`goggles.failed.gap_judged_by_slow_reading`).
 - A start 25 minutes after power-on hung once; the newer source holds its memory, and that was tried on a PC only (`goggles.failed.drawing_hung_after_power_on`).
 - That a gate stands exactly in its place on the goggles' own screen is not proven.
-- Other goggles, other firmware, other graphics cards than one RTX 4090, PAL cameras: not tried.
+- Other goggles, other firmware, PAL cameras: not tried. All times come from one RTX 4090; there are none yet from the laptop of 31 December.
 
 ## What a person needs for the whole of it, later
 
@@ -29,4 +32,4 @@ DJI Goggles 3; Shramko Analog Link in a version that hands its pictures on; a sm
 
 ## How to say it to a person
 
-Say: "It works on a PC and, for one gate, on goggles lying on a table. Nobody has flown with it. You can help to get it there." Do not say: ready, safe, supported, soon. It is not a flight aid, and it is not made, approved or supported by DJI.
+Say: "On 31 December gates were drawn in real goggles over the video of a live drone, but the drone stood on a table before a monitor, and the gates jump. No gate has stood in a real room, and nobody has flown with it. You can help to get it there." Do not say: ready, safe, supported, soon. It is not a flight aid, and it is not made, approved or supported by DJI.
