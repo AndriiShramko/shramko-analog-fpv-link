@@ -94,8 +94,9 @@ bench)
   if "$BIN/llvm-strings.exe" "$OUT/far-bench" | grep -vx "/dev/ion0\|/dev/dji_display" | grep -E "/dev/|arhome|/proc/display"; then echo "that must not be in it" >&2; exit 1; fi
   "$BIN/llvm-strip.exe" "$OUT/far-bench"
   "$BIN/llvm-readelf.exe" -hd "$OUT/far-bench" | grep -E "Machine|NEEDED"
-  cp "$WG/NOTICE" "$OUT/far-bench.NOTICE"
-  cp "$WG/LICENSE" "$OUT/far-bench.LICENSE"
+  # code of ours is in it too: the same two as beside far-layer, see there
+  cp "$HERE/../../NOTICE" "$OUT/far-bench.NOTICE"
+  cp "$HERE/../../LICENSE" "$OUT/far-bench.LICENSE"
   keep far-bench "$DIR"
   ;;
 goggles)

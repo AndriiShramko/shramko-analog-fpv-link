@@ -157,7 +157,7 @@ This was checked on one pair of goggles.
 ## Take this code into your own project
 
 You are welcome to: as a mod, as a part of your own program, one file or a few lines of it, changed or not. You do not have to ask.
-**The mark is already in the files and in what the program prints. Leave it, add the line below to your README, put `NOTICE` and `LICENSE` beside the code, and you are done.** The whole of it:
+**The mark is already in the files and in what the program prints. Leave it, add the line below to your README, put `NOTICE` and `LICENSE` beside the code, say so when you change something, and keep it open.** The whole of it:
 
 1. **Say where it comes from and who made it,** in your README and where your program tells about itself (`--version`, an "about" page or menu). You can copy this line:
 
@@ -166,13 +166,13 @@ You are welcome to: as a mod, as a part of your own program, one file or a few l
    ```
 
    `far_about()` in `goggles/layer/about.h` and `line()` in `about.py` give it to your program.
-2. **Keep `NOTICE` and `LICENSE`** with the code, and the lines at the top of the files you take. Only a part of a file, or the same thing written anew in another language? Then the line above, as a comment at the top of the new file.
-3. **Say that you changed it,** when you did: your name goes into `CHANGED_BY` in those two files.
-4. **Keep it open:** the same licence, and the source for everybody you give your program to.
+2. **Keep `NOTICE` and `LICENSE`** with the code, and the lines at the top of the files you take. Only a part of a file, or a port into another language? Then the line above, as a comment at the top of the new file. Something written anew from memory may count too.
+3. **Say that you changed it, and when,** if you did: `Your Name, DATE` goes into `CHANGED_BY` in those two files, or into your README. Without a name: `others, DATE`.
+4. **Keep it open:** the same licence, and the whole source for everybody who gets your program or uses it over a network.
 
-Does an AI agent do it for you? The same as steps for it: [AGENTS.md](AGENTS.md#taking-this-code-into-another-project). And `python -X utf8 tools/licence_note.py --carried YOUR_FOLDER` looks whether all is there and gives the text for what is missing; it only reads.
+Does an AI agent do it for you? The same as steps for it: [AGENTS.md](AGENTS.md#taking-this-code-into-another-project). It asks you before it writes your name. And `python -X utf8 tools/licence_note.py --carried YOUR_FOLDER` looks whether all is there and gives the text for what is missing; it only reads.
 
-The first three are terms of the licence too: `NOTICE`, by section 7 of the AGPL. The people whose work we stand on ask for the same, so their names in `NOTICE` and `CREDITS.md` stay as well.
+The attribution in the code and where your program tells about itself, `NOTICE` and `LICENSE`, saying that you changed it and when, and the open source are terms of the licence (`LICENSE`, and `NOTICE` by section 7). The line in your README and your name are what we ask you for. The people whose work we stand on are named in `NOTICE` too, and their names stay as well.
 
 Want to talk about it, or build it together? Open an [issue](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues) whose title begins with `ar-gates:` and tell us about your project.
 

@@ -19,5 +19,5 @@ queue) shift; for x in "$@"; do IFS=: read -r kind p r <<< "$x"; rm -f $B; a="--
     for n in $(seq 1 15); do say "in the queue: $p $r ($kind), try $n"; $C --kind $kind $a run -- "$G" $R/rooms/turn.sh do $kind $p $r >> $Q 2>&1; rc=$?
       say "$p $r: coop exit $rc"; [ $rc = 75 ] && [ ! -e $B ] || break; sleep 60; done
     [ $rc = 0 ] || { [ $rc = 75 ] && [ -e $B ] && say "$p $r ran while others were busy: see COUNTS"; } || { say "$p $r FAILED: the rest is not queued"; exit 1; }; done; say "QUEUE-DONE $*" ;;
-*) sed -n 3,9p "$0"; exit 2 ;;
+*) sed -n 5,10p "$0"; exit 2 ;;
 esac
