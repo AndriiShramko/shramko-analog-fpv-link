@@ -24,7 +24,9 @@ This release is free software under the GNU Affero General Public License v3.0 o
   [MacieGx](https://github.com/MacieGx),
   [dmitrii-galantsev](https://github.com/dmitrii-galantsev),
   [LeoArs06](https://github.com/LeoArs06), TheHotseat ([MangoLambda](https://github.com/MangoLambda)),
-  [juliensnz](https://github.com/juliensnz), [Tangzlol-FPV](https://github.com/Tangzlol-FPV), [zuim](https://github.com/zuim), [LAP87](https://github.com/LAP87), [alexmchughdev](https://github.com/alexmchughdev), [stv0g](https://github.com/stv0g), [mishanw](https://github.com/mishanw), [wrexik](https://github.com/wrexik), [Auburn](https://github.com/Auburn) (fpvDROID). The mod's own README names everybody who worked on it.
+  [juliensnz](https://github.com/juliensnz), [Tangzlol-FPV](https://github.com/Tangzlol-FPV), [zuim](https://github.com/zuim), [LAP87](https://github.com/LAP87), [alexmchughdev](https://github.com/alexmchughdev), [stv0g](https://github.com/stv0g), [mishanw](https://github.com/mishanw), [wrexik](https://github.com/wrexik), [Auburn](https://github.com/Auburn) (fpvDROID). Live Spectrum in it is by
+  [kalabayevaltair](https://github.com/kalabayevaltair), and recording by pushing Back twice by [FLORIANSV35](https://github.com/FLORIANSV35).
+  The mod's own README names more of those who worked on it.
 - The Goggles N3 module is built on [analog-n3](https://github.com/TamairNV/analog-n3) (GPL-3.0-or-later), and the Goggles 2 module on
   [OpenDJI](https://github.com/LAP87/OpenDJI) (MIT). Their licences and sources are in `models/n3/` and `models/g2/`.
 - toolya — https://toolya.dev (grom-labs; AGPL-3.0 with a section 7(b) attribution term).

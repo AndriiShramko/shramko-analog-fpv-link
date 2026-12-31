@@ -69,6 +69,7 @@ MODEL = 'DJI Goggles N3'
 PRODUCT_BUILD = 'e3t_zv300'
 PRODUCT_DEVICE = 'zv300'
 FIRMWARE_WANT = '01.00.0900'          # the only firmware the experimental N3 work is built and tested on (issue #7)
+FIRMWARE_NAMES = (FIRMWARE_WANT, '01.00.09.00')    # the second: how an owner's N3 writes the same one (issue #73)
 FEATURES = ['session', 'pause', 'resume']   # what a reader of the result may rely on (no permanent install on N3)
 HERE = Path(__file__).resolve().parent
 BIN_DIR = HERE / 'bin'                 # built payload (source/build.sh writes here); shipped and pinned in v0.6.0
@@ -248,7 +249,8 @@ def adb_cmd(adb, *args, timeout=120):
             raise Deadline('the N3 pipeline ran past its %d s budget' % PIPELINE_TIMEOUT)
         timeout = max(1, min(timeout, int(remaining)))
     try:
-        proc = subprocess.Popen([adb, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        proc = subprocess.Popen([adb, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                encoding='utf-8', errors='replace')
     except OSError as e:
         return -1, '', str(e)
     try:
@@ -279,23 +281,17 @@ def sh(adb, serial, cmd, timeout=120):
     return adb_cmd(adb, '-s', serial, 'shell', 'ulimit -c 0; ' + cmd, timeout=timeout)
 
 
-def norm_fw(fw):
-    """A firmware string reduced to digits so 01.00.0900 and 01.00.09.00 compare equal (as n3_firmware._norm)."""
-    keep = ''.join(c for c in str(fw or '') if c.isdigit())
-    return keep.lstrip('0') or '0'
-
-
 def read_firmware(adb, serial):
-    """The N3 firmware string from getprop: a [*version*]: [NN.NN.NNNN] line (same scan as Goggles Link's N3
-    report). Returns the NN.NN.NNNN string or '' when none is found."""
+    """(firmware, build) of the N3 from getprop, '' for what is not there. On an owner's goggles (issue #73, 29.12.2026)
+    dji.prop.external_version is 01.00.09.00 and ro.build.version.incremental is 29024. That property counts, whatever it
+    says; only without it a [*version*]: [NN.NN.NNNN] line does (the scan of Goggles Link's N3 report)."""
     rc, out, _ = sh(adb, serial, 'getprop')
     if rc != 0:
-        return ''
-    for ln in out.splitlines():
-        m = re.match(r'\s*\[([^\]]*)\]:\s*\[([^\]]*)\]', ln)
-        if m and 'version' in m.group(1) and re.fullmatch(r'\d{2}\.\d{2}\.\d{4}', m.group(2).strip()):
-            return m.group(2).strip()
-    return ''
+        return '', ''
+    props = {m.group(1): m.group(2).strip() for m in re.finditer(r'^\s*\[([^\]]*)\]:\s*\[([^\]]*)\]', out, re.M)}
+    fw = props.get('dji.prop.external_version') or next(
+        (v for k, v in props.items() if 'version' in k and re.fullmatch(r'\d{2}\.\d{2}\.\d{4}', v)), '')
+    return fw[:40], props.get('ro.build.version.incremental', '')
 
 
 def is_root(adb, serial):
@@ -623,12 +619,12 @@ def main(argv=None):
             raise Refused('the adb device is not a DJI Goggles N3 (ro.build.product=%r, ro.product.device=%r)'
                           % (pb[:40], pd[:40]), code='not_goggles3', reason='not_n3')
         result['model'] = pb or pd or PRODUCT_BUILD
-        fw = read_firmware(a.adb, serial)
+        fw, build = read_firmware(a.adb, serial)
         result['firmware'] = fw or None
-        if a.expect_incremental and norm_fw(fw) != norm_fw(a.expect_incremental):
-            raise Refused('the goggles firmware is %s, not the expected build %s: nothing was changed'
-                          % (fw or '?', a.expect_incremental), code='wrong_device')
-        if norm_fw(fw) != norm_fw(FIRMWARE_WANT):
+        if a.expect_incremental and build != a.expect_incremental:
+            raise Refused('the goggles have firmware build %s, not the expected %s: nothing was changed'
+                          % (build[:40] or '?', a.expect_incremental), code='wrong_device')
+        if fw not in FIRMWARE_NAMES:
             raise Refused('the N3 firmware is %s, but the experimental N3 work is only for %s: nothing was changed'
                           % (fw or 'unknown', FIRMWARE_WANT), reason='wrong_firmware')
         # root adb is the entry; nothing of ours is written without it

@@ -56,10 +56,11 @@ the cable. With v0.6.1 they once did not, until they were switched off and on ag
 - **`SHRAMKO_ADB` names the adb** for every program of the package, as `--adb` and `ANALOG_ADB` do.
 - **The same checks everywhere:** `analog_menu.sh` now only finds Python and hands the command to `analog_cli.py`. Before, it had
   checks of its own, and three were missing.
-- **When something ends half way, the last line says what to do next.**
+- **When something ends half way, the last line says what to do next,** also when the cable came off.
 
-**Goggles N3:** unchanged since v0.7.0, a Try for firmware 01.00.0900 (`models/n3/README.md`). No owner has reported a picture from
-our build yet, and we have no N3. A version for the N3 made from TinkerGlass' own code follows when TinkerGlass releases its
+**Goggles N3:** a Try for firmware 01.00.0900 (`models/n3/README.md`). What runs on the goggles has not changed since v0.7.0. The
+firmware check has: v0.7.0 refused on a real N3, and the check now takes what an owner's goggles really say (issue #73). No owner has
+reported a picture from our build yet, and we have no N3. A version for the N3 made from TinkerGlass' own code follows when TinkerGlass releases its
 platform for the N3.
 
 **Goggles 2:** Try only (`models/g2/README.md`). The receiver showed live colour NTSC on the OpenDJI maintainer's own Goggles 2 in
@@ -69,7 +70,7 @@ December 2026. We have no Goggles 2 and have not run it. This version takes over
 **New in v0.7.0 (Goggles N3):**
 - **The N3 experimental Try now launches from the Shramko Goggles Link panel.** Every N3 write moved under
   `/data/local/tmp/odji/` — the only `/data/local/tmp` subfolder the channel allows a model other than Goggles 3 —
-  so the channel entry passes the program's model check and the N3 button on firmware 01.00.0900 can start it.
+  so the channel entry passes the program's model check. The firmware check of v0.7.0 still refused on a real N3 (see above).
   Goggles 3 and the install/remove flow are unchanged from v0.6.1. Still **experimental and not verified by us on an
   N3** — N3 owners test it (issue #73). The newer `release/next` receiver and the tinkerglass v0.8.1 zv300 port are a
   later milestone; this fast release keeps the OpenDJI receiver.

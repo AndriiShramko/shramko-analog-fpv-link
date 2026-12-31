@@ -170,15 +170,30 @@ def _guard_exit(fn, *a, **k):
         raise
     except SystemExit as e:
         raise AnalogMenuError(str(e.code) if e.code else 'the goggles refused; nothing was changed') from None
+    except RuntimeError as e:       # a copy to or from the goggles that failed: deploy_goggles3 says it in a sentence
+        raise AnalogMenuError(str(e)) from None
     except Exception as e:  # noqa: BLE001
         raise AnalogMenuError('%s: %s' % (type(e).__name__, e)) from None
 
 
 # ----------------------------------------------------------------------------------------------- route
+class NoAnswer(AnalogMenuError):
+    """The goggles do not answer at all: a cable that came off, not something wrong on them."""
+
+
+def must_answer(adb):
+    """The uid of the adb shell, as text. Raises NoAnswer when no number comes back: then nothing read before says anything."""
+    uid = sh(adb, 'id -u').strip()
+    if not uid.isdigit():
+        raise NoAnswer('the goggles do not answer (%s)' % (uid[:120] or 'an empty line'))
+    return uid
+
+
 def route(adb):
     """{'route': 'menu'|'pc'|'unsupported', 'firmware', 'build', 'incremental'}; Goggles 3 only (else AnalogMenuError)."""
     model = _prop(adb, 'ro.product.device')
     if model != deploy_goggles3.GOGGLES3_PRODUCT:
+        must_answer(adb)
         raise AnalogMenuError('these are not DJI Goggles 3 (model %s); the analog menu is offered for Goggles 3 only; '
                               'nothing was changed' % (model[:40] or 'unknown'))
     build = _prop(adb, 'ro.dji.build.version')
@@ -593,6 +608,7 @@ def tgd_status(adb):
         return None
     j = status_from_text(out) or _json_line(out)
     if j is None or not j.get('ok'):
+        must_answer(adb)
         raise AnalogMenuError('tinkerglass on the goggles gave no usable status (%s)' % ((j or {}).get('error') or out.strip()[-120:]))
     return j
 
@@ -703,15 +719,20 @@ def _status(adb, zip_path=None):
     due = power_off_due(adb)
     try:
         st = tgd_status(adb)
+    except NoAnswer:
+        raise
     except AnalogMenuError as e:      # its tgd answers nothing usable: Remove still works, with the bundle's own tgd
         return {'state': 'unknown', 'tgd': None, 'left': [], 'error': str(e), 'ours': None, 'ours_reason': None,
                 'session': None, 'vendor_open': vendor_open(adb), 'dji_down': [], 'power_off_due': due}
     left = [] if st else leftovers(adb)
     ours, why = ours_of(adb, st, zip_path)
     session = session_of(st)
+    down = [] if session else dji_down(adb)
+    if down:            # a service that says nothing counts as down
+        must_answer(adb)
     return {'state': 'leftovers' if left else state_word(st), 'tgd': st, 'left': left, 'ours': ours,
             'ours_reason': why, 'session': session, 'vendor_open': vendor_open(adb),
-            'dji_down': [] if session else dji_down(adb), 'power_off_due': due}
+            'dji_down': down, 'power_off_due': due}
 
 
 def status(adb, zip_path=None):
@@ -775,7 +796,7 @@ def ensure_our_dir(adb):
     folder of root or system closed to others for writing; each folder is made new by root (mkdir without -p, umask
     077, mode 0700), and an existing one is used only when it is a real folder of root's with exactly that mode: never
     a file or a symlink, and never fixed up by us. Returns OUR_DIR."""
-    if sh(adb, 'id -u').strip() != '0':
+    if must_answer(adb) != '0':
         raise AnalogMenuError('the adb shell on these goggles is not root; nothing was changed')
     par = _stat(adb, OUR_PARENT)
     if not _parent_ok(par):
@@ -1198,6 +1219,8 @@ def _uninstall(adb, log, zip_path=None):
     notes = []
     try:
         st, broken = tgd_status(adb), False
+    except NoAnswer:
+        raise
     except AnalogMenuError:
         st, broken = None, True     # its tgd answers nothing usable: the pinned bundle's tgd removes it
     src, why = None, []             # why: what only a power-off and on puts right

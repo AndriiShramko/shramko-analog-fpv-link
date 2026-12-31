@@ -149,6 +149,9 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
   device whose own serial is outside that set is refused with `not_goggles3`. `analog_menu.ps1` checks the same before
   it starts Python, because Windows PowerShell 5.1 does not escape quotes inside arguments.
   The CLI refuses with `wrong_device` before any change when the one adb device is another one.
+- `--goggles <name on USB>`, also from the variable `SHRAMKO_GOGGLES` (for example `Goggles3-XXXXXXXXXXXXXX`): which goggles to
+  use when two are connected, because a Goggles 3 and an Integra give adb the same serial number. 1 to 64 of
+  `A-Z a-z 0-9 . _ -` and blanks, not starting with `-`, else exit 64. When there is any doubt the CLI refuses.
 - `--label`: 1 to 40 of `A-Z a-z 0-9 . _ -`. It goes into `label` in the result and into the run folder's name.
 
 - Python 3.9 or newer, standard library only. Run it by full path with `-X utf8 -I`.
@@ -183,12 +186,13 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
   `{"contract", "protocol", "version", "verb", "ok", "code", "text", "state", "run_dir", "result", "tinkerglass_usb",
   "stock_now", "needs_power_cycle", "firmware", "pinned_bundle", "label"}`, and from v0.5.2 also `"ours",
   "ours_reason", "session", "was_running", "mode_kept", "features"`.
-  - `code`: `done`, `failed`, `needs_risk`, `refused`, `busy`, `tampered`, `needs_service_mode`, `not_goggles3` or
-    `wrong_device`; from v0.5.2 also `not_ours` and `o4_armed` (refusals, exit 3, nothing was changed) and
+  - `code`: `done`, `failed`, `needs_risk`, `refused`, `busy`, `tampered`, `needs_service_mode`, `not_goggles3`,
+    `wrong_device` or `model_not_ready` (this package has nothing for that model, exit 3); from v0.5.2 also `not_ours` and `o4_armed` (refusals, exit 3, nothing was changed) and
     `needs_power_cycle` (exit 1, `ok` false, field `needs_power_cycle` true: the step was done, but only a power-off
     and on brings the goggles to a working state).
   - `state`: `not_installed`, `temporary_until_power_off`, `on_at_power_on`, `installed_not_at_power_on`,
-    `turned_off`, `paused_after_failed_starts`, `firmware_changed` or `leftovers`.
+    `turned_off`, `paused_after_failed_starts`, `firmware_changed`, `leftovers` (files of an earlier one: `end` clears them) or
+    `unknown` (tinkerglass on the goggles gave no usable answer: `end` refuses, `remove` clears it).
     - `firmware_changed`: DJI firmware was updated after the install. tinkerglass then skips its start at every
       power-on, and `boot-on` does not help. The program offers `remove`, then `install`.
   - After every verb that reached the goggles, the CLI reads their state again (read-only), after a `failed` one too:
@@ -201,7 +205,8 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
       verb that was done, `text` has these sentences too.
     - `tinkerglass_usb.now` comes from the goggles' `sys.usb.config`.
   - `firmware`: the goggles' `ro.build.version.incremental`, for example `38460`.
-  - `pinned_bundle`: the tinkerglass version this package installs (`0.3.0-dev-f5042f0`).
+  - `pinned_bundle`: the tinkerglass version this package installs (`0.5.0-dev-0274146`).
+  - `model`: `e3t_zv902` for Goggles 3, `e3t_zv300` for N3, `e3t_zv900` for Goggles 2, `null` before it is known.
   - `null` in these fields means the CLI stopped before it could read them.
   - Feature `ours` (v0.5.2): `ours` is true when the installed tinkerglass is the one this package installs (its
     folder name is the one its pinned bundle makes, and a Permanent one has this package's backup of the start files),
@@ -315,7 +320,7 @@ The Permanent mode is [tinkerglass](https://github.com/tinkerglass-org/tinkergla
 
 With tinkerglass' USB mode enabled (its default), a start at power-on switches the goggles' USB to tinkerglass'
 layout:
-- the same 2CA3:0020, but `REV_0540` where DJI has `REV_0504`;
+- the same 2CA3:0020, but `REV_0542` where DJI has `REV_0504` (`REV_0540` with the bundle of v0.7.0);
 - its control and video interfaces next to DJI's mass storage, bulk and ADB.
 
 Goggles Link stops on goggles in that layout, so that two owners never share one USB. In that layout adb is there

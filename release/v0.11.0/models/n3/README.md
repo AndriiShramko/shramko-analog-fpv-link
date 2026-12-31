@@ -2,7 +2,8 @@
 
 Analog 5.8 GHz FPV in the **DJI Goggles N3** (`ro.build.product` = `e3t_zv300`), on firmware **01.00.0900**,
 received by the goggles' own Sparrow2 radio - no external receiver. This module is the N3 part of the v0.11.0
-package and has not changed since v0.7.0; the maintainer's dispatcher (`release/v0.11.0/analog_cli.py`) routes each goggles model to its module by
+package. What runs on the goggles has not changed since v0.7.0. New is the firmware check on the PC: up to v0.7.0 it refused on a
+real N3, and now it takes what an owner's goggles really say (firmware `01.00.09.00`, build `29024`, issue #73). The maintainer's dispatcher (`release/v0.11.0/analog_cli.py`) routes each goggles model to its module by
 `ro.build.product` and runs this entry for the N3.
 
 > **No owner has reported a picture from our build yet.** We have no DJI Goggles N3 and have not run it. A version for the N3

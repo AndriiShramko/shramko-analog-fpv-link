@@ -145,13 +145,15 @@ def unlisted_code(folder):
 
 
 def assistant_open():
-    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). ANALOG_TEST_TASKLIST: tests."""
+    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). ANALOG_TEST_TASKLIST: tests.
+    The heading of the list is in the language and the code page of the console, so it is read as it comes; the names we
+    look for are plain letters."""
     test = os.environ.get('ANALOG_TEST_TASKLIST')
     if test:
         text = Path(test).read_text(encoding='utf-8', errors='replace')
     elif os.name == 'nt':
         try:
-            text = subprocess.run(['tasklist'], capture_output=True, text=True, timeout=30).stdout
+            text = subprocess.run(['tasklist'], capture_output=True, encoding='ascii', errors='replace', timeout=30).stdout
         except (OSError, subprocess.SubprocessError):
             return False
     else:
@@ -162,7 +164,7 @@ def assistant_open():
 
 def adb_cmd(adb, *args, timeout=30):
     try:
-        r = subprocess.run([adb, *args], capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run([adb, *args], capture_output=True, encoding='utf-8', errors='replace', timeout=timeout)
         return r.returncode, (r.stdout or '').replace('\r', '')
     except (OSError, subprocess.SubprocessError) as e:
         return -1, str(e)
@@ -449,7 +451,7 @@ def run_pipeline(a, run, mode, serial):
         kw['start_new_session'] = True
     try:
         proc = subprocess.Popen([bash, str(PIPELINE_SH), mode], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, env=env, **kw)
+                                encoding='utf-8', errors='replace', env=env, **kw)
     except OSError as e:
         raise Refused('g2_pipeline.sh could not run (%s)' % e, code='failed')
     try:

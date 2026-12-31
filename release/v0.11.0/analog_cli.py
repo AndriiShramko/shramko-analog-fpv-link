@@ -256,13 +256,15 @@ def check_sums(folder):
 
 
 def assistant_open():
-    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). ANALOG_TEST_TASKLIST: tests."""
+    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). ANALOG_TEST_TASKLIST: tests.
+    The heading of the list is in the language and the code page of the console, so it is read as it comes; the names we
+    look for are plain letters."""
     test = os.environ.get('ANALOG_TEST_TASKLIST')
     if test:
         text = Path(test).read_text(encoding='utf-8', errors='replace')
     elif os.name == 'nt':
         try:
-            text = subprocess.run(['tasklist'], capture_output=True, text=True, timeout=30).stdout
+            text = subprocess.run(['tasklist'], capture_output=True, encoding='ascii', errors='replace', timeout=30).stdout
         except (OSError, subprocess.SubprocessError):
             return False
     else:
@@ -273,7 +275,7 @@ def assistant_open():
 
 def adb_cmd(adb, *args, timeout=30):
     try:
-        r = subprocess.run([adb, *args], capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run([adb, *args], capture_output=True, encoding='utf-8', errors='replace', timeout=timeout)
         return r.returncode, (r.stdout or '').replace('\r', '')
     except (OSError, subprocess.SubprocessError) as e:
         return -1, str(e)
@@ -459,7 +461,8 @@ def bring_up_adb(run, adb, ggl_setup, service_mode=True):
                       code='needs_service_mode')
     setup, unlisted = pick_ggl_setup(ggl_setup)
     if setup is None:
-        raise Refused('%sthe goggles are not in service mode: save Shramko Goggles Link %s from %s in your Downloads '
+        raise Refused('%sadb does not see the goggles: first switch them on and connect the USB cable. When they are on and '
+                      'connected, they are not in service mode: save Shramko Goggles Link %s from %s in your Downloads '
                       'folder and run this command again, or use its Analog page' % (
                           '%s is not a version this package knows, so it was not started; ' % ', '.join(unlisted[:3])
                           if unlisted else '', GGL_NEEDED, GGL_PAGE), code='needs_service_mode')
@@ -532,8 +535,8 @@ def process_started(pid):
         finally:
             k32.CloseHandle(h)
     try:
-        out = subprocess.run(['ps', '-o', 'lstart=', '-p', str(pid)], capture_output=True, text=True, timeout=10,
-                             env=dict(os.environ, LC_ALL='C')).stdout.strip()
+        out = subprocess.run(['ps', '-o', 'lstart=', '-p', str(pid)], capture_output=True, encoding='ascii', errors='replace',
+                             timeout=10, env=dict(os.environ, LC_ALL='C')).stdout.strip()
         return time.mktime(time.strptime(' '.join(out.split()), '%a %b %d %H:%M:%S %Y'))
     except (OSError, subprocess.SubprocessError, ValueError, OverflowError):
         return None
@@ -676,6 +679,22 @@ def power_fields(st, usb_config):
 def then(text, more):
     """One text of sentences: `text`, which may lack its full stop, and the ones in `more`."""
     return ' '.join([text if text.endswith(('.', '!', '?')) or not more else text + '.'] + list(more))
+
+
+CLEARS = {'try': 'end', 'install': 'remove'}        # what clears a command that ended half way; for the others: the same again
+LEFT = 'An earlier analog left files on the goggles: run end, it clears them.'
+
+
+def next_step(verb, state=None, why=''):
+    """The one place that says what to do after a command that broke off, [] when `why`, its own words, does. `state`: what
+    the goggles answered to a status after it, None when they gave no answer."""
+    if state is None:
+        return ['Connect the goggles again, run status%s.' % ('' if verb == 'status' else ', then ' + CLEARS.get(verb, verb))]
+    if state == 'leftovers':
+        return [LEFT]
+    if state == 'not_installed' and verb in CLEARS and why.startswith(('push ', 'pull ')):
+        return ['Nothing of analog is on the goggles: run %s again.' % verb]
+    return []
 
 
 def vendor_is_open(st):
@@ -959,7 +978,7 @@ def main(argv=None):
         if verb == 'end':       # end only a Temporary (or what one left); a Permanent install is removed by remove
             rc, st, err = run_menu(run, ['status'] + base[1:])
             if rc != 0:
-                raise Refused('status failed: %s' % err)
+                raise Refused(then('status failed: %s' % err, next_step(verb)))
             state = (st or {}).get('state')
             if state == 'not_installed':
                 result.update(ok=True, code='done', state=state,
@@ -983,18 +1002,19 @@ def main(argv=None):
             power = rc == 5     # done as far as it goes, but only a power-off and on brings the goggles back
             result.update(code='needs_power_cycle' if power else 'failed', text=err or 'analog_menu.py failed')
             run.say('FAILED: %s' % result['text'])
-            st_open = None
+            st_open = now = None
             if verb != 'status':    # it may have reached the goggles: say where they are now (read-only)
                 try:
                     rc2, st2, _ = run_menu(run, ['status'] + base[1:])
                     if rc2 == 0 and isinstance(st2, dict):
-                        result['state'] = st2.get('state')
+                        result['state'] = now = st2.get('state')
                         settle(st2)
                         st_open = vendor_is_open(st2)
                         result['text'] = then(result['text'], warnings_of(dict(st2, dji_down=None, power_off_due=None)
                                                                           if power else st2))
                 except Exception as e:  # noqa: BLE001 - the failure above is what this run reports
                     run.say('status after the failure failed too: %s' % e)
+            result['text'] = then(result['text'], next_step(verb, now, err))
             if power:
                 result.update(needs_power_cycle=True, stock_now=False)
             elif verb == 'end':
@@ -1003,6 +1023,8 @@ def main(argv=None):
         state = (res or {}).get('state')
         take(res)
         text = done_text or 'State of the goggles: %s.' % state
+        if verb == 'status' and state == 'leftovers':
+            text = then(text, [LEFT])
         if verb == 'pause' and (res or {}).get('was_running') is False:
             import analog_menu  # noqa: E402 - loaded by run_menu before this is called
             text = analog_menu.nothing_ran(res.get('stock') or {})
@@ -1024,6 +1046,8 @@ def main(argv=None):
                 result['state'] = (st or {}).get('state')
         if st is not None:
             settle(st)
+            if verb == 'remove' and text == done_text and result['needs_power_cycle'] and not warnings_of(st):
+                result['text'] = 'Removed, checked against the backup. Switch the goggles off and on to finish it.'
             if warnings_of(st):
                 result['text'] = then('Removed.' if verb == 'remove' and text == done_text else text, warnings_of(st))
         run.say('DONE: %s' % verb)
@@ -1034,6 +1058,8 @@ def main(argv=None):
         return finish(3)
     except Exception as e:  # noqa: BLE001 - the JSON line must still come out
         result.update(code='failed', text='%s: %s (report it: %s)' % (type(e).__name__, e, REPORT_URL))
+        if verb != 'status' and result['model']:        # it may have reached the goggles
+            result['text'] = then(result['text'] + '.', next_step(verb) + (way_out(None) if off_ends else []))
         run.say('FAILED: %s' % result['text'])
         return finish(1)
     finally:
