@@ -12,9 +12,9 @@ Python and hand the command over.
 It is also the entry that Shramko Goggles Link runs (docs/goggles-link-contract.md, protocol menu-cli/1).
 
     python analog_cli.py status [--json]                  read-only: what of ours is on the goggles
-    python analog_cli.py try --accept-risk [--json]       Temporary: ANALOG in Select Aircraft until power-off
+    python analog_cli.py try --accept-risk [--json]       Temporary: Analog in Select Aircraft until power-off
     python analog_cli.py end --accept-risk [--json]       end the Temporary now
-    python analog_cli.py install --accept-risk [--json]   Permanent: ANALOG in Select Aircraft after every power-on
+    python analog_cli.py install --accept-risk [--json]   Permanent: Analog in Select Aircraft after every power-on
     python analog_cli.py remove --accept-risk [--json]    back to stock, checked against the backup taken at install
     python analog_cli.py boot-off --accept-risk [--json]  keep it installed, do not start it at power-on (boot-on: again)
     python analog_cli.py pause --accept-risk [--json]     Permanent: DJI's screen and O4 now; the start at power-on stays
@@ -22,7 +22,7 @@ It is also the entry that Shramko Goggles Link runs (docs/goggles-link-contract.
     python analog_cli.py usb-on --accept-risk [--json]    tinkerglass' own USB mode from the next power-on: any program on
                                                           the PC can then run commands on the goggles as root (usb-off)
 
-Options: --adb PATH (default: adb on PATH), --ggl-setup PATH (a Shramko Goggles Link installer to turn on service mode, run
+Options: --adb PATH (else ANALOG_ADB, else SHRAMKO_ADB, else adb on PATH), --ggl-setup PATH (a Shramko Goggles Link installer to turn on service mode, run
 only when its SHA-256 is one listed below; without it the newest listed one in Downloads), --out DIR (run folder, also from
 ANALOG_OUT), --lock
 DIR, --serial SERIAL,
@@ -77,6 +77,8 @@ GGL_PAGE = 'https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/'
 # is the same in that project's release data and in the file itself. The options in bring_up_adb do the same in every one of
 # them: one command turns adb on until power-off, the rest only reads. Nothing on the goggles is installed, stopped or
 # removed. A new version is added here after the same reading, never by its name. This is the only list.
+# Beside this analog the window of Goggles Link starts from GGL_NEEDED on: older ones cannot read this tinkerglass' status.
+GGL_NEEDED = '1.10.4'
 GGL_SETUPS = {
     '5b9e3628502f29227c64ccdc28bfc7d1666f70db8602c9174049edce3612ade1': '1.10.2',
     '52712c59267043f2f8ccc63543ea799ab691f765bc2066e3b95d0494a18c073c': '1.10.1',
@@ -108,22 +110,22 @@ GGL_STOPPED = {
 # what each command does in analog_menu.py, and the plain-words result when it is done
 VERBS = {
     'status': ('status', None),
-    'try': ('try', 'ANALOG is in the goggles\' Select Aircraft list until you switch the goggles off.'),
-    'end': ('uninstall', 'The Temporary mode is ended; nothing of it is left on the goggles.'),
-    'install': ('install', "ANALOG is installed: it is in Select Aircraft after every power-on. tinkerglass' own USB "
+    'try': ('try', 'Analog is in the goggles\' Select Aircraft list until you switch the goggles off.'),
+    'end': ('uninstall', "The Temporary mode is ended and removed; DJI's screen and radio run again."),
+    'install': ('install', "Analog is installed: it is in Select Aircraft after every power-on. tinkerglass' own USB "
                            'mode is off.'),
     'remove': ('uninstall', 'Removed: the goggles are back to stock, checked against the backup.'),
     'boot-off': ('boot-off', 'It stays installed but does not start at power-on.'),
     'boot-on': ('boot-on', 'It starts at power-on again.'),
     'usb-off': ('usb-off', "From the next power-on tinkerglass' own USB mode stays off: Shramko Goggles Link works with "
-                           'these goggles, and ANALOG stays in Select Aircraft.'),
+                           'these goggles, and Analog stays in Select Aircraft.'),
     'usb-on': ('usb-on', "From the next power-on tinkerglass' own USB mode is on: any program on this PC can then write "
                          'or delete files on the goggles and run any command there as root, without pairing. '
                          "tinkerglass' web app and Screen Cast over USB use it; Shramko Goggles Link stops on goggles "
                          'in it. usb-off turns it off again.'),
-    'pause': ('pause', "Paused: the goggles show DJI's own screen and O4 works. The ANALOG choice and the start at "
+    'pause': ('pause', "Paused: the goggles show DJI's own screen and O4 works. The Analog choice and the start at "
                        'power-on stay; resume (or the next power-on) starts analog again.'),
-    'resume': ('resume', 'Analog runs again: ANALOG is in Select Aircraft.'),
+    'resume': ('resume', 'Analog runs again: Analog is in Select Aircraft.'),
 }
 MENU_FIELDS = ('ours', 'ours_reason', 'session', 'was_running', 'mode_kept')     # copied from analog_menu.py's answers
 OURS_REASONS = ('other_tinkerglass', 'other_mods', 'older_ours', 'no_backup')
@@ -150,14 +152,16 @@ SERIAL_RE = re.compile(r'[A-Za-z0-9._:][A-Za-z0-9._:-]{0,63}')      # an adb ser
 INCREMENTAL_RE = re.compile(r'[0-9]{1,12}')
 BUS_NAME_RE = re.compile(r'[A-Za-z0-9._][A-Za-z0-9._ -]{0,63}')       # a name on USB, as Goggles Link prints it
 WRITES_VENDOR = ('install', 'remove', 'try', 'end')     # they write to the goggles' system memory (KEEP_ON in analog_menu.py)
-CHARGE_FIRST = ('Charge the goggles to at least half first, and do not switch them off or unplug them while the program '
-                'says KEEP THE GOGGLES ON.')
+STAY_ON = 'Do not switch the goggles off or unplug them while the program says KEEP THE GOGGLES ON.'
+OFF_ENDS = ('Switching the goggles off always ends the Temporary mode, as soon as the program does not say KEEP THE GOGGLES '
+            'ON any more.')
+STILL_OPEN = ("The goggles' system memory is still open for writing: leave them on and connected for a minute, then switch "
+              'them off and on.')
 RISK_NOTICE = """RISK NOTICE. This changes your DJI goggles. It is not DJI software and DJI does not support it. Read README.md first.
 The points below are about DJI Goggles 3 with firmware 01.00.1600. DJI Goggles N3 and Goggles 2: models/n3/README.md and
 models/g2/README.md.
-- Charge the goggles to at least half first. As long as the program says KEEP THE GOGGLES ON, do not switch them off and do
-  not unplug them: DJI's own start files are in the memory that is written then, and goggles whose start files are damaged
-  may never start again.
+- As long as the program says KEEP THE GOGGLES ON, do not switch them off and do not unplug them: DJI's own start files are
+  in the memory that is written then, and goggles whose start files are damaged may never start again.
 - try: tinkerglass is loaded into the goggles' memory; /data/tinkerglass keeps its settings until you run end or
   remove. Switching the goggles off ends it.
 - install: tinkerglass is written to /vendor/tinkerglass and two start files in /cache/upgrade_test start it at every
@@ -195,8 +199,11 @@ class Run:
         self.lines.append(line)
         print(line, file=self.stream, flush=True)
         if self.dir:
-            with open(self.dir / 'timeline.txt', 'a', encoding='utf-8') as f:
-                f.write(line + '\n')
+            try:
+                with open(self.dir / 'timeline.txt', 'a', encoding='utf-8') as f:
+                    f.write(line + '\n')
+            except OSError:         # a full disk or a held file: no reason to leave the goggles half way
+                pass
 
 
 def sha256_file(path):
@@ -448,9 +455,9 @@ def bring_up_adb(run, adb, ggl_setup, service_mode=True):
     setup, unlisted = pick_ggl_setup(ggl_setup)
     if setup is None:
         raise Refused('%sthe goggles are not in service mode: save Shramko Goggles Link %s from %s in your Downloads '
-                      'folder and run this command again' % (
+                      'folder and run this command again, or use its Analog page' % (
                           '%s is not a version this package knows, so it was not started; ' % ', '.join(unlisted[:3])
-                          if unlisted else '', next(iter(GGL_SETUPS.values())), GGL_PAGE), code='needs_service_mode')
+                          if unlisted else '', GGL_NEEDED, GGL_PAGE), code='needs_service_mode')
     log = (run.dir / 'goggles_link.txt') if run.dir else None
     try:
         with setup, open(log or os.devnull, 'w', encoding='utf-8') as f:
@@ -653,10 +660,29 @@ def power_fields(st, usb_config):
     usb = analog_menu.usb_summary(tgd)
     now = ('tinkerglass' in usb_config) if usb_config is not None else usb['now']
     session = bool(((tgd or {}).get('session') or {}).get('running'))
-    stock_now = state == 'not_installed' and not now and not session
+    down = bool(st.get('dji_down'))         # something of DJI's does not run, though no session of ours does
+    stock_now = state == 'not_installed' and not now and not session and not down
     needs = (state in ('leftovers', 'temporary_until_power_off') or bool(now) != bool(usb['at_power_on'])
-             or (session and state != 'on_at_power_on'))
+             or (session and state != 'on_at_power_on') or down)
     return {'now': now, 'at_power_on': usb['at_power_on']}, stock_now, bool(needs)
+
+
+def then(text, more):
+    """One text of sentences: `text`, which may lack its full stop, and the ones in `more`."""
+    return ' '.join([text if text.endswith(('.', '!', '?')) or not more else text + '.'] + list(more))
+
+
+def warnings_of(st):
+    """What a person has to know of a status result, whatever the command was: sentences, [] when there is nothing."""
+    st = st if isinstance(st, dict) else {}
+    out = []
+    if st.get('vendor_open') is True or (st.get('tgd') or {}).get('vendor_ro') is False:
+        out.append(STILL_OPEN)
+    if st.get('dji_down'):
+        import analog_menu  # noqa: E402 - loaded by run_menu before this is called
+        down = analog_menu.down_text([str(k) for k in st['dji_down']])
+        out.append('%s after analog: switch the goggles off and on.' % (down[:1].upper() + down[1:]))
+    return out
 
 
 def use_menu_modules():
@@ -782,7 +808,8 @@ def main(argv=None):
     ap.add_argument('verb', choices=sorted(VERBS))
     ap.add_argument('--accept-risk', action='store_true')
     ap.add_argument('--json', action='store_true')
-    ap.add_argument('--adb', default=os.environ.get('ANALOG_ADB') or 'adb')
+    # the same names in the same order as find_adb in menu/orchestrator/deploy_goggles3.py
+    ap.add_argument('--adb', default=os.environ.get('ANALOG_ADB') or os.environ.get('SHRAMKO_ADB') or 'adb')
     ap.add_argument('--ggl-setup', default=os.environ.get('ANALOG_GGL_SETUP'))
     ap.add_argument('--out', default=os.environ.get('ANALOG_OUT') or None)
     ap.add_argument('--lock', default=os.environ.get('ANALOG_LOCK') or
@@ -838,7 +865,7 @@ def main(argv=None):
     run = Run(verb, a.json, None)
     if verb != 'status' and not a.accept_risk:
         result.update(code='needs_risk', text='%s changes the goggles: read README.md, then add --accept-risk%s'
-                      % (verb, '. ' + done_text if verb == 'usb-on' else '. ' + CHARGE_FIRST if verb in WRITES_VENDOR else ''))
+                      % (verb, '. ' + done_text if verb == 'usb-on' else '. ' + STAY_ON if verb in WRITES_VENDOR else ''))
         if not a.json:
             print(RISK_NOTICE, flush=True)
         return finish(2)
@@ -855,6 +882,7 @@ def main(argv=None):
 
     lock = Path(a.lock)
     have_lock = False
+    off_ends = verb == 'end'
     try:
         bad = check_sums(HERE) + ['menu/goggles-mods/dist-tinkerglass/' + n for n in check_sums(BUNDLE_DIR)]
         bad += ['%s (not in the package)' % n for n in unlisted_code(HERE)]
@@ -912,10 +940,11 @@ def main(argv=None):
             state = (st or {}).get('state')
             if state == 'not_installed':
                 result.update(ok=True, code='done', state=state,
-                              text='Nothing of ours runs or is left on the goggles.')
+                              text=then('Nothing of ours is installed on the goggles.', warnings_of(st)))
                 settle(st)
                 return finish(0)
             if state not in ('temporary_until_power_off', 'leftovers'):
+                off_ends = False
                 raise Refused('the goggles have the Permanent mode (state %s): use remove to take it off' % state)
         argv_menu = base + ([] if verb == 'status' else ['--accept-risk'])
         run.say('running: analog_menu.py %s' % menu_cmd)
@@ -933,21 +962,23 @@ def main(argv=None):
                     if rc2 == 0 and isinstance(st2, dict):
                         result['state'] = st2.get('state')
                         settle(st2)
+                        result['text'] = then(result['text'], warnings_of(dict(st2, dji_down=None) if power else st2))
                 except Exception as e:  # noqa: BLE001 - the failure above is what this run reports
                     run.say('status after the failure failed too: %s' % e)
             if power:
-                result['needs_power_cycle'] = True
+                result.update(needs_power_cycle=True, stock_now=False)
+            elif verb == 'end':
+                result['text'] = then(result['text'], [OFF_ENDS])
             return finish(1)
         state = (res or {}).get('state')
         take(res)
         text = done_text or 'State of the goggles: %s.' % state
-        if verb == 'status' and ((res or {}).get('tgd') or {}).get('vendor_ro') is False:
-            text += (" The goggles' system memory is still open for writing: leave them on and connected for a minute, then "
-                     'switch them off and on.')
+        if verb == 'status':
+            text = then(text, warnings_of(res))
         if verb == 'pause' and (res or {}).get('was_running') is False:
             text = "Nothing was running: the goggles already show DJI's own screen."
         elif verb == 'resume' and (res or {}).get('was_running') is True:
-            text = 'Analog already runs: ANALOG is in Select Aircraft.'
+            text = 'Analog already runs: Analog is in Select Aircraft.'
         elif verb == 'remove' and (res or {}).get('compared_with_backup') is False:
             text = ('Removed: tinkerglass and its start lines are gone; no backup of this version was there to compare '
                     'the start files with.')
@@ -967,7 +998,7 @@ def main(argv=None):
         run.say('DONE: %s' % verb)
         return finish(0)
     except Refused as e:
-        result.update(code=e.code, text=str(e))
+        result.update(code=e.code, text=then(str(e), [OFF_ENDS] if off_ends and result['model'] else []))
         run.say('REFUSED: %s' % e)
         return finish(3)
     except Exception as e:  # noqa: BLE001 - the JSON line must still come out

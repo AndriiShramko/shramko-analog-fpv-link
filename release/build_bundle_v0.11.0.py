@@ -5,10 +5,11 @@
     python -X utf8 release/build_bundle_v0.11.0.py --ndk <ndk r27b> --node <node 24.24.0> --out <folder>
         [--mod-dir <analog mod tree>] [--addon <addon folder>] [--platform-repo <tinkerglass clone>] [--target zv902]
 
-The analog mod is the one addon/port.py makes: upstream's version (addon/upstream.json), the borrowed fixes and our own
-sources. Without --mod-dir the script makes that tree itself; a tree given with --mod-dir is made a second time from --addon
-and has to be the same, file for file. So a tree that anybody changed afterwards is refused, with --new-pin too. A git checkout
-of the mod can be given as well; then its commit counts.
+The analog mod is the one addon/port.py makes: upstream's version (addon/upstream.json) and our own sources (and
+borrowed fixes, when addon/borrowed/ has some: for v0.11.0 there are none). Without --mod-dir the script makes that tree
+itself; a tree given with --mod-dir is made a second time from --addon and has to be the same, file for file. So a tree
+that anybody changed afterwards is refused, with --new-pin too. A git checkout of the mod can be given as well; then its
+commit counts.
 
 The tree also has to be the one named in v0.11.0/menu/orchestrator/bundle_pin.py (upstream's commit, and one SHA-256 over all
 files), and the finished zip for Goggles 3 has to have the name and the SHA-256 written there; else nothing is put into --out.
@@ -40,7 +41,7 @@ import zipfile
 from pathlib import Path
 
 PLATFORM_URL = 'https://github.com/tinkerglass-org/tinkerglass'
-PLATFORM_COMMIT = '0274146026e1a9c7ed356454fd2ff2709ceb27d8'      # SDK 1.6.0; the commit upstream built mod v0.9.0 with
+PLATFORM_COMMIT = '0274146026e1a9c7ed356454fd2ff2709ceb27d8'      # SDK 1.6.0; the commit upstream's own workflow of mod v0.11.0 names
 VERSION_SUFFIX = 'dev-0274146'
 SOURCE_DATE_EPOCH = '1797808452'                                  # commit time of PLATFORM_COMMIT
 MOD_VERSION = '0.11.0'
@@ -53,12 +54,11 @@ PIN_FILE = Path(__file__).resolve().parent / 'v0.11.0' / 'menu' / 'orchestrator'
 ADDON = Path(__file__).resolve().parents[1] / 'addon'
 PATCH = PIN_FILE.parents[1] / 'goggles-mods' / 'dist-tinkerglass' / ('tinkerglass-mod-analog-%s-shramko.patch' % MOD_VERSION)
 RECEIPT = 'shramko-addon.json'                                    # addon/port.py writes it into a tree it made
-# The only files that may differ from the bundle of the untouched mod, and what changes them. Seen by building the mod with
-# the borrowed fixes alone and with our features alone; with neither, the bundle is the plain one, byte for byte.
+# The only files that may differ from the bundle of the untouched mod, and which of our three features changes them. Without
+# them (addon/port.py --features none) the tree, and so the bundle, is upstream's, byte for byte.
 EXPLAINED = {
-    'files/mods/analog/analog.so': 'borrowed 0001-0004 (analog waits for the aircraft type), 0006, 0007 (recorder); our `record`',
-    'files/mods/analog/assets/radio_hook.bin': 'borrowed 0005 (bounds of packed radio frames)',
-    'files/mods/analog/bin/analog_view': 'borrowed 0005; our `tap`',
+    'files/mods/analog/analog.so': 'our `record`',
+    'files/mods/analog/bin/analog_view': 'our `tap`',
     'files/mods/analog/bin/channels': 'our `menu`',
     'files/mods/analog/release.json': 'lists the files with their sizes and SHA-256',
     'bundle.json': 'lists the files with their sizes and SHA-256',

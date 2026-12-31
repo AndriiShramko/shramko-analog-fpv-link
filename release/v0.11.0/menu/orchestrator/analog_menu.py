@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Analog in the goggles' own menu: installs, manages and removes tinkerglass' analog, network and screen-cast mods on DJI Goggles 3
-with firmware 01.00.1600 (ANALOG becomes one more aircraft in the stock Select Aircraft menu).
+with firmware 01.00.1600 (Analog becomes one more aircraft in the stock Select Aircraft menu).
 
 tinkerglass (https://github.com/tinkerglass-org/tinkerglass, AGPL-3.0-or-later, by Zuim; the analog mod by MacieGx, the network mod by dmitrii-galantsev, the screen-cast mod by rodrigoniebla-cyber;
 based on toolya https://toolya.dev and natartos by grom-labs) is installed from the bundle pinned in
@@ -15,7 +15,7 @@ Firmware routes: 10.00.67.17 / 38460 (01.00.1600) -> 'menu'; incremental 32055 (
 from this PC; not this module's job); anything else 'unsupported'. install, try and boot-on need 'menu'; status,
 uninstall, boot-off, boot-never and pause work on any Goggles 3 firmware (the way out is never gated); resume needs
 'menu'. install runs only on goggles with nothing of tinkerglass on them. pause stops a Permanent install's session
-(the stock screen program comes back; the ANALOG choice and the start at power-on stay) and resume starts it again
+(the stock screen program comes back; the Analog choice and the start at power-on stay) and resume starts it again
 from this PC. Public functions raise AnalogMenuError with one plain sentence and nothing else (NeedsPowerCycle when
 the goggles need a power-off and on).
 
@@ -23,7 +23,6 @@ the goggles need a power-off and on).
                                         resume} ...
 """
 import argparse
-import datetime
 import hashlib
 import io
 import json
@@ -55,7 +54,7 @@ SDK = '1.6.0'
 INDEX_FORMAT = 1
 MAX_FILES, MAX_PATH = 512, 200
 # The mods this package installs (plan.ts resolveSelection adds the core modules): analog gives
-# ANALOG in Select Aircraft, network + screencast give Screen Cast / LiveView over the tinkerglass USB mode.
+# Analog in Select Aircraft, network + screencast give Screen Cast / LiveView over the tinkerglass USB mode.
 INSTALL_MODS = ('analog', 'network', 'screencast')
 MENU_ENTRIES_MAX = 32
 HOME_ORDER, HOME_STATUS = 500, 'status'
@@ -78,7 +77,7 @@ PARENT_IDS = (0, 1000)                        # root or system may own the paren
 OUR_DIR = OUR_PARENT + '/shramko-analog'      # ours, root 0700: the backup and the copy of tgd for remove
 OLD_OUR_DIR = LOCAL_TMP + '/shramko-analog-menu'   # v0.5.1 and older: its backup is read, never written
 ANALOG_DIR = DATA_ROOT + '/data/analog'       # the analog mod's files (contract TG_PATH_ANALOG_DIR)
-ANALOG_CONF = ANALOG_DIR + '/analog.conf'     # mode=1: ANALOG is the choice at the next power-on; mode=0: O4
+ANALOG_CONF = ANALOG_DIR + '/analog.conf'     # mode=1: Analog is the choice at the next power-on; mode=0: O4
 # tgd's own file for its USB mode: "off", or anything else and also NO file = on. usb-on writes "on" into it, so that a
 # file that is not there means nobody ever chose the mode.
 USB_SETTING = DATA_ROOT + '/state/usb_mode'
@@ -87,7 +86,14 @@ USB_OPENS = ('any program on this PC can then write or delete files on the goggl
 FLYING = ANALOG_DIR + '/flying'               # there while an O4 aircraft is armed (mods/analog/entry.c flying_step)
 HEALTH_S = 35
 UI_SETTLE_S = 15                              # TG_LIMIT_UI_SETTLE_S: a start waits until the stock UI is this old
-STOCK_SERVICES = ('dji_glasses', 'dji_sdrs_agent')   # DJI's screen program and the O4 radio's service
+# DJI's screen program, the O4 radio's service and the 2.4 GHz link to DJI's remotes. All three ran on our stock Goggles 3
+# (01.00.1600, 30.12.2026); while analog is on, tinkerglass and the analog mod keep them stopped.
+STOCK_SERVICES = ('dji_glasses', 'dji_sdrs_agent', 'dji_gfsk_agent')
+RECEIVER = 'analog_view'                      # the analog mod's program: it has DJI's radio while analog is on
+SERVICE_LOG = DATA_ROOT + '/run/analog/service.log'
+# What that log says after a picture that did not end by itself (view/service.c). On Goggles 3 nobody then gives the screen
+# DJI's timing back (panel_back does it only where TG_PANEL_OWN_MODE is set), also in v0.11.0.
+KILLED = 'does not stop; killing it|the picture hangs|the picture died of signal|could not be put back'
 STOCK_WAIT_S = 15
 CORE_ORDER = ['core.display', 'core.menu']
 # These commands of tgd write to /vendor: commit, settle, uninstall, and commit --ram once, for its empty mount point
@@ -95,20 +101,10 @@ CORE_ORDER = ['core.display', 'core.menu']
 # write these goggles anew. So each of them runs between KEEP_ON and one of the two lines after it (tgd_on_vendor). A
 # program that starts this one finds the lines in the log (docs/goggles-link-contract.md).
 KEEP_ON = ('KEEP THE GOGGLES ON until this log says OVER: do not switch them off and do not unplug them, because their '
-           'system memory is being written; the battery has to be well charged for this.')
+           'system memory is being written.')
 KEEP_OVER = "OVER: the goggles' system memory is closed again. Wait until this program has ended."
 KEEP_UNSURE = ('NOT SURE THAT IT IS OVER: the goggles did not confirm that their system memory is closed again. Leave '
-               'them on and connected for one more minute.')
-BATTERY_LOG = '/blackbox/system/system.log'   # DJI's log: the voltage of the goggles' own battery, about once a second
-BATTERY_LINE = 'IntegratedBatteryManager: get battery dynamic info: voltage'
-# Below this many millivolts nothing is written to /vendor. The number is our choice, from one pair of goggles (Goggles 3,
-# 01.00.1600, the night of 28 to 29.12.2026, no drone, picture mostly off): at 7402 mV they still ran for more than two
-# and a half hours, down to 6988 mV. The goggles' own percentage (real_soc and percent in the same log) is used for
-# nothing: it stayed at 100 while the voltage fell from 8144 to 7430 mV.
-BATTERY_MIN_MV = 7400
-BATTERY_REAL_MV = (5000, 9500)                # outside of it the number cannot be this battery's voltage
-BATTERY_OLD_S = 120                           # an older line, by the goggles' own clock, says nothing about now
-BATTERY_AHEAD_S = 10                          # the clock is read before the log, so the line can be a little newer
+               'them on and connected for one more minute. After that, status says whether it is still open.')
 # what to do after an install or a try that ended half way: neither has a start at power-on then
 WAY_BACK = ('It does not start at power-on. Leave the goggles on and connected for a minute and run status, then switch '
             'them off and on, then remove')
@@ -522,54 +518,28 @@ def tgd_ok(adb, args, binary=TGD, timeout=90):
     return r
 
 
+def vendor_open(adb):
+    """True while /vendor can be written to, False when it is read-only, None when the goggles do not say. Read-only."""
+    try:
+        rows = re.findall(r'^\S+ /vendor \S+ (\S+) ', sh(adb, "grep ' /vendor ' /proc/mounts"), re.M)
+    except Exception:  # noqa: BLE001 - no answer is an answer here: nobody knows
+        return None
+    return 'ro' not in rows[-1].split(',') if rows else None
+
+
 def tgd_on_vendor(adb, args, log, binary=TGD, timeout=90):
-    """A tgd command that writes to /vendor: KEEP_ON before it, and after it whether the writing has surely ended."""
+    """A tgd command that writes to /vendor: KEEP_ON before it, and after it whether the writing has surely ended. tgd's word
+    is not enough: it does not always say when /vendor stayed open (install.c, "cannot remount /vendor read-write"), so the
+    goggles' own list of mounts has to say read-only too."""
     _say(log, KEEP_ON)
     sure = False
     try:
         r = tgd(adb, args, binary, timeout)
         said = str(r.get('error') or '')
-        sure = (not r.get('silent') or NOT_OUR_DIR in said) and 'NOT read-only' not in said
+        sure = (not r.get('silent') or NOT_OUR_DIR in said) and 'NOT read-only' not in said and vendor_open(adb) is False
     finally:
         _say(log, KEEP_OVER if sure else KEEP_UNSURE)
     return r
-
-
-def battery_mv(adb):
-    """The voltage of the goggles' own battery in mV, from the newest line about it in DJI's log; None when there is no
-    such line, when it is older than BATTERY_OLD_S by the goggles' own clock, or when it cannot be right. Read-only."""
-    out = sh(adb, "date '+%%Y-%%m-%%d %%H:%%M:%%S'; tail -c 400000 %s 2>/dev/null | grep -a %s | tail -n 1"
-             % (shq(BATTERY_LOG), shq(BATTERY_LINE)))
-    clock = re.search(r'^(\d{4})-(\d\d-\d\d \d\d:\d\d:\d\d)\s*$', out, re.M)
-    line = re.search(r'^(\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ .*%s\[(\d+)mv\]' % re.escape(BATTERY_LINE), out, re.M)
-    if not clock or not line:
-        return None
-
-    def at(year, text):
-        return datetime.datetime.strptime('%04d-%s' % (year, text), '%Y-%m-%d %H:%M:%S')
-    year = int(clock.group(1))
-    try:
-        now, written = at(year, clock.group(2)), at(year, line.group(1))
-        if (written - now).total_seconds() > BATTERY_AHEAD_S:       # the line names no year: it is from the year before
-            written = at(year - 1, line.group(1))
-    except ValueError:              # a day that this year does not have
-        return None
-    mv = int(line.group(2))
-    fresh = (now - written).total_seconds() <= BATTERY_OLD_S
-    return mv if fresh and BATTERY_REAL_MV[0] <= mv <= BATTERY_REAL_MV[1] else None
-
-
-def _need_battery(adb, log):
-    """Before the first change of a command that writes to /vendor. Not inside it: taking an install back must not stop."""
-    mv = battery_mv(adb)
-    if mv is None:
-        _say(log, "The goggles' battery level could not be read here, so look at it yourself: it has to be at least half "
-                  'full.')
-    elif mv < BATTERY_MIN_MV:
-        raise Refusal("the goggles' battery is low (%d mV): charge it to at least half first, because goggles that go off "
-                      'while their system memory is written may never start again; nothing was changed' % mv)
-    else:
-        _say(log, "The goggles' battery is charged enough (%d mV)." % mv)
 
 
 _YES_NO = {'yes': True, 'no': False}
@@ -729,16 +699,19 @@ def _status(adb, zip_path=None):
         st = tgd_status(adb)
     except AnalogMenuError as e:      # its tgd answers nothing usable: Remove still works, with the bundle's own tgd
         return {'state': 'unknown', 'tgd': None, 'left': [], 'error': str(e), 'ours': None, 'ours_reason': None,
-                'session': None}
+                'session': None, 'vendor_open': vendor_open(adb), 'dji_down': []}
     left = [] if st else leftovers(adb)
     ours, why = ours_of(adb, st, zip_path)
+    session = session_of(st)
     return {'state': 'leftovers' if left else state_word(st), 'tgd': st, 'left': left, 'ours': ours,
-            'ours_reason': why, 'session': session_of(st)}
+            'ours_reason': why, 'session': session, 'vendor_open': vendor_open(adb),
+            'dji_down': [] if session else dji_down(adb)}
 
 
 def status(adb, zip_path=None):
-    """{'state': plain word, 'tgd': raw JSON or None, 'left': [paths], 'ours', 'ours_reason', 'session'}; read-only,
-    on any Goggles 3 firmware. 'leftovers': nothing runs or starts, but folders or a start line of an earlier
+    """{'state': plain word, 'tgd': raw JSON or None, 'left': [paths], 'ours', 'ours_reason', 'session', 'vendor_open':
+    whether /vendor can be written to (None: not known; also when no tgd is there to ask), 'dji_down': what of DJI's does not
+    run though no session of ours does}; read-only, on any Goggles 3 firmware. 'leftovers': nothing runs or starts, but folders or a start line of an earlier
     tinkerglass are there (Remove clears them); 'unknown': its tgd gave no usable status (Remove clears it with the
     bundle's tgd)."""
     return _guard_exit(_status, adb, zip_path)
@@ -780,7 +753,7 @@ def _stat(adb, path):
         return int(m.group(1)), int(m.group(2)), int(m.group(3), 8), m.group(4)
     if 'No such file' in out:
         return None
-    raise AnalogMenuError('%s could not be checked on the goggles (%s); nothing was changed' % (path, out[:120]))
+    raise AnalogMenuError('%s could not be checked on the goggles (%s)' % (path, out[:120]))
 
 
 def _parent_ok(par):
@@ -972,7 +945,6 @@ def _install(adb, zip_path, arm, backup_dir, log):
     if left:
         raise AnalogMenuError('an earlier tinkerglass left %s on these goggles: Remove clears it; nothing was changed'
                               % ', '.join(left))
-    _need_battery(adb, log)
     _permissive(adb, log)
     left = leftovers(adb)       # now with the start files, which only a permissive shell can read
     if left:
@@ -1035,11 +1007,11 @@ def _take_back(adb, log, zip_path, why):
     get this far). Always raises, with `why` first."""
     _say(log, '%s; taking it back...' % (why[0].upper() + why[1:]))
     try:
-        _guard_exit(_uninstall, adb, log, zip_path)
+        res = _guard_exit(_uninstall, adb, log, zip_path)
     except AnalogMenuError as e:
         raise AnalogMenuError('%s, and taking it back failed (%s). It does not start at power-on: switch the goggles off '
                               'and on, press Check, then Remove' % (why, e)) from None
-    raise AnalogMenuError('%s, so it was taken back; the goggles run stock' % why)
+    raise AnalogMenuError('%s, so it was taken back; %s' % (why, stock_or_not(res)))
 
 
 def try_ram(adb, zip_path=None, log=None):
@@ -1058,7 +1030,6 @@ def _try(adb, zip_path, log):
     if before and not before.get('ram'):
         raise Refusal('Permanent is installed on these goggles: use it, or Remove it first; nothing was changed',
                       ours=ours)
-    _need_battery(adb, log)
     _permissive(adb, log)
     if before is None:      # the start files can be read only now (review 4: so these say what did change)
         marks = trigger_marks(adb)
@@ -1099,12 +1070,12 @@ def _try(adb, zip_path, log):
                                                                                       TRY_BACK))
     st = _wait_healthy(adb, log)
     if is_healthy(st):
-        _say(log, 'Running until the goggles are switched off: pick ANALOG in Status > Switch.')
+        _say(log, 'Running until the goggles are switched off: pick Analog in Status > Switch.')
         _restore(adb, log)
         return {'ok': True, 'dir': p['dir'], 'state': state_word(tgd_status(adb))}
     _say(log, 'It did not become healthy; ending it...')
-    _uninstall(adb, log, zip_path)
-    raise AnalogMenuError('the temporary analog did not start healthy and was ended; the goggles run stock')
+    res = _uninstall(adb, log, zip_path)
+    raise AnalogMenuError('the temporary analog did not start healthy and was ended; ' + stock_or_not(res))
 
 
 def _wait_healthy(adb, log, timeout_s=HEALTH_S + 25):
@@ -1129,9 +1100,10 @@ def uninstall(adb, log=None, zip_path=None):
 
 
 def _remove(adb, log, zip_path):
-    route(adb)
-    _need_battery(adb, log)     # the one thing that can stop the way out, and the person can change it: charge first
-    return _uninstall(adb, log, zip_path)
+    res = _uninstall(adb, log, zip_path)
+    if res['power_cycle']:
+        raise NeedsPowerCycle('it is removed, but ' + off_and_on(res['power_cycle']))
+    return res
 
 
 def _read_manifest(adb):
@@ -1149,7 +1121,35 @@ def _read_manifest(adb):
     return (man, where) if isinstance(man, dict) else (None, None)
 
 
+def _not_stopped(st):
+    return ("tinkerglass' session did not stop, so nothing was removed: %sswitch the goggles off and on, then %s again"
+            % (('', 'End') if st and st.get('ram') else ('run boot-off, ', 'Remove')))
+
+
+def _end_session(adb, log, st):
+    """Before a removal: stop the session with tgd's own `stop`, while its log is still there to be read (the removal deletes
+    it). Returns the reasons why the goggles need a power-off and on afterwards, [] when there is none."""
+    why = []
+    if (st.get('session') or {}).get('running'):
+        _say(log, 'Stopping analog: DJI gets its screen and its radio back...')
+        r = tgd(adb, 'stop')
+        try:
+            after = tgd_status(adb)
+        except AnalogMenuError:
+            after = None            # `uninstall` stops it too, and says when it cannot
+        if after and (after.get('session') or {}).get('running'):
+            raise AnalogMenuError('%s (%s)' % (_not_stopped(st), r.get('error') or 'still running'))
+    elif st.get('ram'):     # adb on the goggles ended, or the session was killed: nobody handed anything back
+        why.append('analog had already ended without giving everything back to DJI')
+    if picture_killed(adb):
+        why.append('the analog picture was killed, and the screen can still have the timing of analog: a video from '
+                   "DJI's Album can then stop the screen and restart the goggles")
+    return why
+
+
 def _uninstall(adb, log, zip_path=None):
+    """Takes everything off. {'ok', 'state', 'compared_with_backup', 'notes', 'power_cycle'}; 'power_cycle' holds the reasons
+    why only a power-off and on brings DJI's own state back, [] when DJI's programs run and nothing speaks against it."""
     route(adb)          # any Goggles 3 firmware: the way out is never gated (review M5)
     _permissive(adb, log, way_out=True)
     notes = []
@@ -1157,9 +1157,10 @@ def _uninstall(adb, log, zip_path=None):
         st, broken = tgd_status(adb), False
     except AnalogMenuError:
         st, broken = None, True     # its tgd answers nothing usable: the pinned bundle's tgd removes it
-    src = None
+    src, why = None, []             # why: what only a power-off and on puts right
     if st:
         src = TGD
+        why = _end_session(adb, log, st)
     elif not broken:
         out = sh(adb, 'for d in %s/v*; do [ -x "$d"/bin/tgd ] && echo "$d/bin/tgd"; done' % VENDOR_ROOT)
         found = [ln.strip() for ln in out.splitlines() if ln.strip().endswith('/bin/tgd')]
@@ -1189,9 +1190,7 @@ def _uninstall(adb, log, zip_path=None):
             _say(log, 'Removing tinkerglass...')
             r = tgd_on_vendor(adb, 'uninstall --purge', log, binary=in_our_dir(run))     # settings too: as in the backup
             if not r.get('ok') and 'session did not stop' in str(r.get('error')):     # tgd stops it before it removes
-                raise AnalogMenuError("tinkerglass' session did not stop, so nothing was removed: %sswitch the goggles "
-                                      'off and on, then %s again' % (('', 'End') if st and st.get('ram')
-                                                                     else ('run boot-off, ', 'Remove')))
+                raise AnalogMenuError(_not_stopped(st))
             if not r.get('ok'):
                 raise AnalogMenuError('%s is not a folder of root with mode 0700: delete it as root, then Remove again'
                                       % OUR_DIR if NOT_OUR_DIR in str(r.get('error'))
@@ -1246,7 +1245,10 @@ def _uninstall(adb, log, zip_path=None):
     if _backup_where(adb) == 'new':     # stock again and checked: our copies have done their job; Install takes new ones
         sh(adb, 'rm -f %s' % ' '.join(shq('%s/backup/%s' % (OUR_DIR, n)) for n in ('manifest.json',) + TRIGGER_FILES))
     _restore(adb, log)
-    return {'ok': True, 'state': 'not_installed', 'compared_with_backup': where == 'new', 'notes': notes}
+    down = dji_down(adb, STOCK_WAIT_S)
+    if down:
+        why.append('%s within %d s' % (down_text(down), STOCK_WAIT_S))
+    return {'ok': True, 'state': 'not_installed', 'compared_with_backup': where == 'new', 'notes': notes, 'power_cycle': why}
 
 
 def _boot(adb, log, fn, menu_only=False):
@@ -1352,7 +1354,7 @@ def usb_mode(adb, on, log=None):
     control interfaces next to ADB), which its web app and Screen Cast use and Shramko Goggles Link stops on;
     through it any program on the PC may also write files on the goggles and run any command there as root, without
     pairing. Nothing but this call with `on` switches it on: install and boot-on turn it off. With it off, USB stays as
-    DJI sets it; ANALOG stays in Select Aircraft either way. The USB of this power-on does not change."""
+    DJI sets it; Analog stays in Select Aircraft either way. The USB of this power-on does not change."""
     def go():
         if on:
             tgd_ok(adb, 'usb on')
@@ -1374,12 +1376,55 @@ def usb_summary(st):
 
 # ----------------------------------------------------------------------------------------------- pause and resume
 def stock_services(adb):
-    """{'dji_glasses': state, 'dji_sdrs_agent': state} from init (getprop init.svc.*). Read-only."""
+    """{service: state} of STOCK_SERVICES from init (getprop init.svc.*). Read-only."""
     return {s: _prop(adb, 'init.svc.' + s) for s in STOCK_SERVICES}
 
 
+def dji_down(adb, wait_s=0):
+    """What does not run of DJI's three services, and RECEIVER when that still runs: [] when all is DJI's again. With wait_s
+    it asks again for so long, and a service whose state cannot be read counts as down; without, only one that init calls
+    stopped does. Read-only."""
+    t0 = CLOCK()
+    while True:
+        down = [k for k, v in stock_services(adb).items()
+                if (v != 'running' if wait_s else v in ('stopped', 'stopping', 'restarting'))]
+        if re.search(r'^\d+( \d+)*\s*$', sh(adb, 'pidof ' + RECEIVER), re.M):
+            down.append(RECEIVER)
+        if not down or CLOCK() - t0 >= wait_s:
+            return down
+        SLEEP(1)
+
+
+def down_text(down):
+    """dji_down's list as a sentence without its end."""
+    parts = []
+    dji = [k for k in down if k != RECEIVER]
+    if dji:
+        parts.append("DJI's %s did not come back" % ' and '.join(dji))
+    if RECEIVER in down:
+        parts.append('the analog receiver (%s) did not end' % RECEIVER)
+    return ' and '.join(parts)
+
+
+def picture_killed(adb):
+    """True when the analog service's log of this power-on says that a picture was killed. The file outlives a power-off, so
+    one that was last written before the goggles were started does not count. Read-only."""
+    log = shq(SERVICE_LOG)
+    out = sh(adb, 'up=$(cut -d. -f1 /proc/uptime) && age=$(($(date +%%s) - $(stat -c %%Y %s))) && [ "$age" -lt "$up" ] && '
+                  "grep -aqE '%s' %s && echo KILLED" % (log, KILLED, log))
+    return out.strip().endswith('KILLED')
+
+
+def off_and_on(why):
+    return '%s. Switch the goggles off and on: that puts it right, and nothing of analog starts then' % '; '.join(why)
+
+
+def stock_or_not(res):
+    return off_and_on(res['power_cycle']) if res.get('power_cycle') else 'the goggles run stock'
+
+
 def analog_mode(adb):
-    """'1' when ANALOG is the choice in the analog mod's analog.conf, '0' when O4 is, None without the file. Read-only."""
+    """'1' when Analog is the choice in the analog mod's analog.conf, '0' when O4 is, None without the file. Read-only."""
     m = re.search(r'^mode=([01])\s*$', sh(adb, 'cat %s 2>/dev/null' % shq(ANALOG_CONF)), re.M)
     return m.group(1) if m else None
 
@@ -1391,7 +1436,7 @@ def o4_armed(adb):
 
 def pause(adb, log=None):
     """Stop the session of a Permanent install (`tgd stop`, never `safe on`): DJI's screen program and the O4 radio's
-    service come back, and the ANALOG choice and the start at power-on stay. {'ok', 'was_running', 'state', 'stock'}.
+    service come back, and the Analog choice and the start at power-on stay. {'ok', 'was_running', 'state', 'stock'}.
     Refusal when nothing of ours is installed or it is the Temporary; NeedsPowerCycle when DJI's services are not both
     running STOCK_WAIT_S seconds after the stop (their properties are never set by hand)."""
     return _guard_exit(_pause, adb, log)
@@ -1410,7 +1455,7 @@ def _pause(adb, log):
         return {'ok': True, 'was_running': False, 'state': state_word(st), 'stock': stock_services(adb)}
     _say(log, 'Pausing: tinkerglass stops its apps and gives the screen back to DJI (up to 30 s)...')
     after, svc = _stop_session(adb, 'paused', was_running=True)
-    _say(log, "Paused: DJI's screen and O4 run; the ANALOG choice and the start at power-on stay.")
+    _say(log, "Paused: DJI's screen and O4 run; the Analog choice and the start at power-on stay.")
     return {'ok': True, 'was_running': True, 'state': state_word(after), 'stock': svc}
 
 
@@ -1432,6 +1477,10 @@ def _stop_session(adb, what, **fields):
         raise NeedsPowerCycle("%s, but DJI's %s did not come back within %d s: switch the goggles off and on "
                               '(analog starts again at power-on as before)' % (what, ' and '.join(down), STOCK_WAIT_S),
                               **fields)
+    if picture_killed(adb):
+        raise NeedsPowerCycle('%s, but the analog picture was killed, and the screen can still have the timing of analog. Do '
+                              "not play a video from DJI's Album before you have switched the goggles off and on (analog "
+                              'starts again at power-on as before)' % what, **fields)
     return after, svc
 
 
@@ -1440,7 +1489,7 @@ def resume(adb, log=None):
     for its health check. {'ok', 'was_running', 'state', 'mode_kept', 'session'}. Such a session lives in adbd's
     group: it ends when adbd restarts or sys.usb.config changes (the contract says so); the next power-on starts it
     as init's own again. Refusal when there is nothing to resume or it must not start now (o4_armed: the analog mod
-    would give ANALOG up for O4 at its first start, mods/analog/view/service.c)."""
+    would give Analog up for O4 at its first start, mods/analog/view/service.c)."""
     return _guard_exit(_resume, adb, log)
 
 
@@ -1462,7 +1511,7 @@ def _resume(adb, log):
         raise Refusal('the DJI firmware changed since the install: Remove, then Install; nothing was changed')
     if o4_armed(adb):
         raise Refusal('an O4 aircraft was armed when analog last looked: starting now would make the goggles forget '
-                      'ANALOG; disarm it, then switch the goggles off and on; nothing was changed', code='o4_armed')
+                      'Analog; disarm it, then switch the goggles off and on; nothing was changed', code='o4_armed')
     mode = analog_mode(adb)
     _permissive(adb, log)
     _say(log, 'Starting tinkerglass from this PC...')
@@ -1473,10 +1522,10 @@ def _resume(adb, log):
     st = _wait_healthy(adb, log, HEALTH_S + UI_SETTLE_S + 25)
     kept = None if mode is None else analog_mode(adb) == mode
     if is_healthy(st):
-        _say(log, 'Running again: ANALOG is in Select Aircraft.')
+        _say(log, 'Running again: Analog is in Select Aircraft.')
         return {'ok': True, 'was_running': False, 'state': state_word(st), 'mode_kept': kept, 'session': session_of(st)}
-    lost = '' if kept is not False else (' tinkerglass gave ANALOG up: at the next power-on the goggles start with '
-                                         "DJI's O4; pick ANALOG again in Select Aircraft.")
+    lost = '' if kept is not False else (' tinkerglass gave Analog up: at the next power-on the goggles start with '
+                                         "DJI's O4; pick Analog again in Select Aircraft.")
     _say(log, 'It did not become healthy: stopping it again (review 7)...')
     _stop_session(adb, 'it did not become healthy and was stopped', mode_kept=kept, was_running=False)
     raise AnalogMenuError("it did not become healthy within %d s and was stopped: DJI's screen and O4 run; switch the "

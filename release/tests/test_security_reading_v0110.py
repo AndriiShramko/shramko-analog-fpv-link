@@ -52,6 +52,10 @@ class Goggles:
         self.usb, self.data, self.ours = None, False, set()
         self.cut, self.pending, self.usb_off, self.unhealthy, self.stuck = cut, pending, usb_off, unhealthy, stuck
         self.calls, self.gone, self.log = 0, False, []
+        self.mounted = 'ro'         # how /vendor is mounted, as /proc/mounts has it; None: no answer
+        self.dji = {}               # what init says of DJI's services, 'running' when not named here
+        self.receiver = False       # an analog_view runs
+        self.killed = self.dies_on_leaving = False      # the service's log says that a picture was killed, or will at a stop
 
     # what a power-off and on does
     def root_shell_open_after_power_on(self):
@@ -92,6 +96,14 @@ class Goggles:
             self.log.append(' '.join([m.group(1)] + [a for a in args if a in ('on', 'off', 'arm', 'disarm', '--ram')]))
             rc, text = getattr(self, '_' + m.group(1))(args)
             return '%s\nTG_RC=%d\n' % (text, rc)
+        if cmd.startswith('getprop init.svc.'):
+            return self.dji.get(cmd.split('init.svc.')[1], 'running') + '\n'
+        if '/proc/mounts' in cmd:
+            return '/dev/block/mmcblk0p16 /vendor ext4 %s,seclabel,relatime 0 0\n' % self.mounted if self.mounted else ''
+        if cmd.startswith('pidof '):
+            return '3390 4057\n' if self.receiver else ''
+        if 'run/analog/service.log' in cmd:
+            return 'KILLED\n' if self.killed and self.data else ''
         if cmd.startswith('getprop '):
             return {'ro.product.device': 'e3t_zv902', 'ro.dji.build.version': '10.00.67.17',
                     'ro.build.version.incremental': '38460'}.get(cmd.split()[1], '') + '\n'
@@ -172,7 +184,9 @@ class Goggles:
         return 0, 'kill switch'
 
     def _stop(self, args):
-        self.running = False
+        if self.stuck:
+            return 1, 'session did not stop'
+        self.running, self.killed = False, self.killed or self.dies_on_leaving
         return 0, 'stopped'
 
     def _uninstall(self, args):

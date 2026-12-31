@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline checks of the safety rules of v0.11.0, each written so that it fails when its rule is taken out (no goggles, no
 adb): firmware and model, the backup before the first write, no start at power-on without the health check, the sums of the
-bundle and the package, DJI Assistant 2, an unhealthy install taken back, what `remove` says, the battery, and the lines that
+bundle and the package, DJI Assistant 2, an unhealthy install taken back, what `remove` says, and the lines that
 tell a person to keep the goggles on. The goggles are the simulated ones of test_security_reading_v0110.py, with DJI's two
 start files, a battery and a firmware added.
 Run: python -X utf8 -m pytest -q release/tests/test_safety_rules_v0110.py"""
@@ -22,12 +22,15 @@ CACHE = '/cache/upgrade_test/'
 OURS = '/data/shramko-analog'
 START_FILES = {CACHE + 'upgrade_info': b'what DJI wrote', CACHE + 'UP_INFO_BLK_UP_TEST_SAVED_CMD': b'and a command'}
 READS = ('date ', 'getprop ', 'id -u', 'stat ', 'cat ', 'sha256sum ', 'tail ', 'head ', 'wc ', 'ls ', 'getenforce', '[ -e ', '[ -f ',
+         'grep ', 'pidof ', 'up=$(',
          'for p in', 'for d in', 'if [ -x ')
 G3, FW_1600 = 'e3t_zv902', ('10.00.67.17', '38460')
 OTHER_FW = [('10.00.67.17', '99999'), ('10.00.99.01', '38460'), ('10.00.60.00', '32055')]     # the last one: 01.00.1400
 
 
-# Lines of DJI's log as they were on our Goggles 3 (01.00.1600) in the night of 28 to 29.12.2026; both percentages stayed at 100
+# Lines of DJI's log as they were on our Goggles 3 (01.00.1600) in the night of 28 to 29.12.2026. The package does not read them
+# any more: a draft of it stopped below 7400 mV, and test_faults_v0110.py holds that no command does. For that the goggles
+# here still answer the way the draft asked.
 VOLTAGE = ('%s.980  5943  5996 I DUSS70  : [app_utils] handleGetBatteryInfoCb() line 71: IntegratedBatteryManager: get battery '
            'dynamic info: voltage[%smv], percent[100], temp[270]\n')
 SOC = ('%s.293  1271  1271 I DUSS7F  : 1,10,real_soc:100,bat_on_charge:0,full_capacity:2,batery_circle_time:0,current:0,'
@@ -59,7 +62,8 @@ class Stock(Goggles):
         self.battery_age, self.clock = battery_age, clock       # battery: mV
         self.battery, self.firmware, self.model, self.owners = battery, firmware, model, owners or {}
         self.bad_copy, self.bad_pull, self.leaves, self.vendor_open = bad_copy, bad_pull, leaves, vendor_open
-        self.flying, self.dji = False, 'running'    # an O4 aircraft was armed; what init says of DJI's two services
+        self.mounted = 'rw' if vendor_open else 'ro'
+        self.flying = False         # an O4 aircraft was armed
         self.answers = answers or {}        # tgd's command -> (exit code, its line), None: no answer comes
         self.files, self.events = dict(START_FILES), []
 
@@ -92,7 +96,7 @@ class Stock(Goggles):
                 self._commit([])            # it does its work, whatever is heard of it
             return 'adb timed out after 90 s' if answer is None else '%s\nTG_RC=%d\n' % (answer[1], answer[0])
         if cmd.startswith('getprop init.svc.'):
-            return self.dji + '\n'
+            return super()._shell(cmd)
         if cmd.endswith('echo FLYING'):
             return 'FLYING\n' if self.flying else ''
         if cmd.startswith('getprop '):
@@ -347,89 +351,6 @@ def test_stopped_by_hand_while_it_writes_it_says_that_it_is_not_over(menu, tmp_p
         assert not said or said[-1] != menu.KEEP_ON, n
 
 
-# ------------------------------------------------------------------------------------------------ the battery
-@pytest.mark.parametrize('command', ['install', 'try', 'remove'])
-def test_a_low_battery_stops_before_any_change(menu, tmp_path, command):
-    g = Stock(battery=7399)
-    if command == 'remove':
-        g.dir = 'v1-ab'
-    with pytest.raises(menu.Refusal, match=r'battery is low \(7399 mV\): charge it to at least half first.*nothing was changed'):
-        COMMANDS[command](menu, g, tmp_path)
-    assert g.changes() == [] and g.log == []
-    g.battery = 7400
-    COMMANDS[command](menu, g, tmp_path)
-    assert any('battery is charged enough (7400 mV)' in t for t in g.lines())
-
-
-# 7000 mV has to stop, whatever the two percentages in the same log say (always 100 there)
-@pytest.mark.parametrize('when', [{}, {'battery_age': 0}, {'battery_age': 120}, {'battery_age': -10},
-                                  {'clock': '2027-01-01 00:00:40', 'battery_age': 60},
-                                  {'clock': '2027-03-01 00:00:40', 'battery_age': 60},
-                                  {'clock': '2028-03-01 00:00:40', 'battery_age': 60}],
-                         ids=['100 percent', 'just written', 'two minutes old', 'newer than the clock that was read first',
-                              'the turn of the year', 'after 28 February', 'after 29 February'])
-def test_the_newest_voltage_decides_and_no_percentage(menu, tmp_path, when):
-    g = Stock(battery=7000, **when)
-    with pytest.raises(menu.Refusal, match=r'battery is low \(7000 mV\)') as e:
-        put_on(menu, g, tmp_path)
-    assert g.changes() == [] and '100' not in str(e.value) and '%' not in str(e.value)
-
-
-@pytest.mark.parametrize('what', [{'battery': None}, {'battery': 7000, 'battery_age': 121}, {'battery': 7976, 'battery_age': 121},
-                                  {'battery': 7000, 'battery_age': -11},
-                                  {'battery': 7000, 'clock': '2027-01-01 00:00:40', 'battery_age': 121},
-                                  {'battery': 7000, 'clock': '2027-01-01 00:00:40', 'battery_age': 364 * 86400},
-                                  {'battery': 0}, {'battery': 4999}, {'battery': 9501}, {'battery': 79760}, {'battery': '-1'}],
-                         ids=lambda w: ' '.join(str(v) for v in w.values()))
-def test_a_battery_that_cannot_be_read_is_said_and_does_not_stop(menu, tmp_path, what):
-    g = Stock(**what)
-    put_on(menu, g, tmp_path)
-    assert g.armed and any('could not be read' in t and 'at least half full' in t for t in g.lines())
-    assert not any('charged enough' in t for t in g.lines())        # nor does it fall back to the 100 percent
-
-
-@pytest.mark.parametrize('mv', [5000, 9500])
-def test_the_ends_of_what_can_be_right(menu, mv):
-    assert menu.battery_mv(Stock(battery=mv)) == mv
-
-
-def test_the_voltage_of_another_battery_is_not_taken(menu):
-    """No such line was seen; if one ever comes (an aircraft's battery), it says nothing about the goggles."""
-    class Other(Stock):
-        def _shell(self, cmd):
-            how = re.fullmatch(READ_BATTERY, cmd)
-            text = dji_log(self.clock, 8300, 1, VOLTAGE.replace('IntegratedBatteryManager', 'AircraftBatteryManager'))
-            return self.clock + '\n' + ''.join([r for r in text.splitlines(True) if how.group(2) in r][-1:])
-    assert menu.battery_mv(Other()) == 8144
-
-
-@needs_bash
-def test_the_command_that_reads_the_battery_works_in_a_real_shell(menu, tmp_path):
-    def bash(cmd):
-        p = subprocess.run([BASH, '-c', cmd], capture_output=True, timeout=60)
-        return (p.stdout + p.stderr).decode('utf-8', 'replace')
-
-    class Real:
-        def shell(self, cmd, check=False, timeout=60):
-            assert menu.BATTERY_LOG in cmd
-            return bash(cmd.replace(menu.BATTERY_LOG, (tmp_path / 'system.log').as_posix()))
-    assert menu.battery_mv(Real()) is None      # no log
-    clock = bash("date '+%Y-%m-%d %H:%M:%S'").strip()
-    (tmp_path / 'system.log').write_bytes(b'\0\xff' * 300000 + b'\n' + dji_log(clock, 7430, 1).encode())
-    assert menu.battery_mv(Real()) == 7430
-    (tmp_path / 'system.log').write_bytes(dji_log(clock, 7430, 1000).encode())
-    assert menu.battery_mv(Real()) is None
-
-
-def test_an_install_is_taken_back_whatever_the_battery_says_by_then(menu, tmp_path):
-    g = Stock(unhealthy=True)
-    start = g._start
-    g._start = lambda args: setattr(g, 'battery', 7000) or start(args)
-    with pytest.raises(menu.AnalogMenuError, match='was taken back'):
-        put_on(menu, g, tmp_path)
-    assert g.dir is None
-
-
 # ------------------------------------------------------------------------------------------------ what to do next
 @pytest.mark.parametrize('answers', [{'start': (1, 'index: cannot read')}, {'commit': (3, HALF)}, {'commit': None},
                                      {'commit': (1, 'hash mismatch: bin/tgd')}],
@@ -524,7 +445,7 @@ def test_only_goggles_3_get_this_package(whole, model):
 def test_a_program_that_starts_it_hears_when_to_keep_the_goggles_on(whole, menu):
     _cli, run = whole
     asked = run(Stock(), 'install')
-    assert asked[0] == 2 and 'at least half first' in asked[1]['text'] and 'KEEP THE GOGGLES ON' in asked[1]['text']
+    assert asked[0] == 2 and 'KEEP THE GOGGLES ON' in asked[1]['text']
     g = Stock()
     for command in ('install', 'remove'):
         rc, answer, err = run(g, command, '--accept-risk')
@@ -532,8 +453,6 @@ def test_a_program_that_starts_it_hears_when_to_keep_the_goggles_on(whole, menu)
         said = [ln.split(' ', 1)[1] for ln in err.splitlines() if re.match(r'\d\d:\d\d:\d\d ', ln)]
         on, over = said.index(menu.KEEP_ON), said.index(menu.KEEP_OVER)
         assert on < over
-    rc, answer, _ = run(Stock(battery=7000), 'install', '--accept-risk')
-    assert (rc, answer['code']) == (3, 'refused') and 'battery is low (7000 mV)' in answer['text']
 
 
 def test_status_says_when_the_system_memory_is_still_open(whole):
@@ -573,7 +492,7 @@ def test_pause_is_done_only_when_djis_programs_run_again(whole):
     rc, answer, _ = run(g, 'pause', '--accept-risk')
     assert rc == 0 and answer['was_running'] is True and g.log == ['stop'] and g.armed and not g.running
     g = permanent(running=True)
-    g.dji = 'stopped'
+    g.dji = {'dji_sdrs_agent': 'stopped'}
     rc, answer, _ = run(g, 'pause', '--accept-risk')
     assert (rc, answer['code'], answer['ok']) == (1, 'needs_power_cycle', False)
     assert 'switch the goggles off and on' in answer['text']
@@ -680,13 +599,13 @@ def test_the_shell_menu_only_hands_the_command_over(tmp_path):
         assert word not in code, 'a check or a start of its own: ' + word
 
 
-def test_every_text_a_person_reads_first_says_keep_on_and_charge():
+def test_every_text_a_person_reads_first_says_keep_on():
     contract = Path(__file__).resolve().parents[2] / 'docs' / 'goggles-link-contract.md'
     load_cli()
     import analog_menu as m
     for name, text in ((f.name, f.read_text(encoding='utf-8')) for f in (PKG / 'README.md', PKG / 'analog_menu.sh', contract)):
         text = ' '.join(text.replace('\n#', '\n').split())
-        assert 'KEEP THE GOGGLES ON' in text and 'at least half' in text, name
+        assert 'KEEP THE GOGGLES ON' in text, name
     text = ' '.join(contract.read_text(encoding='utf-8').split())
     for line in (m.KEEP_ON, m.KEEP_OVER, m.KEEP_UNSURE):        # the program that starts ours looks for these words
         assert '`%s`' % line.split(' until this')[0].split(':')[0] in text, line
