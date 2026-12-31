@@ -15,4 +15,4 @@ SHA256 = '70ce0691b65997a09304e4de690cd4d37bc7397aa7827e39b5eaffc2b79f03ee'
 # our add-on in them, and the commit of this project (shramko-analog-fpv-link) whose folder addon/ made that tree
 MOD_COMMIT = 'aa861f961c38309f946aae69f21e63e66662eec0'
 MOD_TREE_SHA256 = '173b98f2399c08f01d6de354c3c7594dce786ef5fa6227ff9e7579ad1c213935'
-ADDON_COMMIT = '47d28ac395b74061e011647bc9663cb6792dfd28'
+ADDON_COMMIT = '81f4ba95039e06b62e61ae3cef7bd10104da436d'
