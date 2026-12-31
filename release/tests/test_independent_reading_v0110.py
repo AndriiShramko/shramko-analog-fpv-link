@@ -90,7 +90,7 @@ def cable(monkeypatch):
     """A copy that fails says what deploy_goggles3.py says."""
     def lost(a, b):
         def failed():
-            raise RuntimeError("push %s -> %s failed: error: device 'X' not found" % (Path(a).name, b))
+            raise RuntimeError("push %s -> %s failed: error: device 'X' not found\n" % (Path(a).name, b))
         return failed
     monkeypatch.setattr(Stock, 'push', lambda self, a, b: self._step(lambda: self.files.__setitem__(b, Path(a).read_bytes()), lost(a, b)))
     monkeypatch.setattr(Stock, 'pull', lambda self, a, b: self._step(lambda: Path(b).write_bytes(self.files[a]), lost(a, b)))
@@ -110,6 +110,8 @@ def test_a_cable_pulled_out_at_any_moment_ends_with_the_next_step(whole, cable, 
             if rc == 0 or (rc == 3 and not g.log and command != 'end'):
                 continue            # it was done before the cable went, or refused before it began
             cuts += 1
+            if '\n' in text:             # the last line has to hold all of it
+                wrong.append((n, done, 'two lines', text))
             if answer['code'] != 'not_goggles3' and step not in text:
                 wrong.append((n, done, 'no next step', text))
             if g.log and 'nothing was changed' in text:
@@ -126,11 +128,11 @@ def test_a_cable_that_is_back_at_once_gets_the_step_for_what_is_there(whole, mon
     _cli, run = whole
 
     def lost(self, a, b):
-        raise RuntimeError("%s %s failed: error: device 'X' not found" % (at, Path(a).name))
+        raise RuntimeError("%s %s failed: error: device 'X' not found\n" % (at, Path(a).name))
     monkeypatch.setattr(Stock, at, lost)
     g = Stock()
     rc, answer, _ = run(g, command, '--accept-risk')
-    assert rc == 1 and answer['text'].endswith(step), answer['text']
+    assert rc == 1 and answer['text'].endswith("not found. " + step), answer['text']
 
 
 def test_status_names_the_step_for_leftovers(whole):      # noqa: F811

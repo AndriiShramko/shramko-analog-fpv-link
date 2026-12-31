@@ -170,8 +170,8 @@ def _guard_exit(fn, *a, **k):
         raise
     except SystemExit as e:
         raise AnalogMenuError(str(e.code) if e.code else 'the goggles refused; nothing was changed') from None
-    except RuntimeError as e:       # a copy to or from the goggles that failed: deploy_goggles3 says it in a sentence
-        raise AnalogMenuError(str(e)) from None
+    except RuntimeError as e:       # a copy to or from the goggles that failed: deploy_goggles3 says it, with adb's line end
+        raise AnalogMenuError(' '.join(str(e).split())) from None
     except Exception as e:  # noqa: BLE001
         raise AnalogMenuError('%s: %s' % (type(e).__name__, e)) from None
 
