@@ -18,6 +18,7 @@ This is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The an
 - [Try it without goggles](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/try-without-goggles.md): gates over a made-up flight with one command, then more
 - [Your own copy](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/your-own-copy.md): change it for yourself, send nothing
 - [The environment](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/environment.md): WSL and the PC part, the layer to the same SHA-256, a map from a scan
+- [Take code from here into another project](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/AGENTS.md), one file or a part too: the steps of the section "Taking this code into another project"
 - [Send a change](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/CONTRIBUTING.md) and [open tasks](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates)
 
 ## It rests on
