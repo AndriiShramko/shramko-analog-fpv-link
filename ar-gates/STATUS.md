@@ -1,6 +1,6 @@
 # Where the work stands
 
-State of 2026-12-30.
+State of 2026-12-31.
 
 This page says what is done, what failed, what is being worked on and what to take up next. **Do not fly with this: no gate has been shown over a live drone's video yet.**
 Whoever finishes a step updates this page in the same pull request: the date, the step, what was measured and where. Proof and numbers in full: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). The wider plan: [docs/roadmap.md](docs/roadmap.md). Where this page is newer than those, this page holds.
@@ -12,6 +12,7 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 | One gate beside the live analog receiver for ten minutes, following a recorded flight; 56.31 video fields a second, at most 0.02 % lost | DJI Goggles 3 on a table, nobody wearing them | 29 December |
 | The same with the layer `far-layer-9`: one run with a gate for 61 of 71 s, one with a gate for 150 s without a break; no field lost; 56.2 to 56.4 fields a second | the same | 30 December |
 | The whole chain from camera picture to gate, judged against the true place | one PC with an RTX 4090, computed flights | 29 December |
+| The same chain on a card with 12 GB: half of the answers after 38.5 to 38.6 ms, 95 of 100 after 51 to 55 ms, at most 3.1 GB of graphics memory in use | one PC with an RTX 4070, the drawn room, three runs | 31 December |
 
 ## What failed, and what we know about why
 
@@ -78,7 +79,6 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 | Issue | What |
 |---|---|
 | [#375](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375) | what people would like to fly through (no code) |
-| [#376](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/376) | the PC part on a card smaller than an RTX 4090 |
 | [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) | several gates at once, no holes over bright edges |
 | [#378](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/378) | no wrong gates near bare walls, a surer start |
 | [#379](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/379) | a map from an ordinary phone or 360 film |

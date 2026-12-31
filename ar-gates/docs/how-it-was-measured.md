@@ -42,6 +42,18 @@ The time in the first row is a part of the way only: camera, radio, cable and di
 - *On a PC that others use to 95 %* the place program answers too late (half after 116 ms in one run) and there would be next to no gate. The layer keeps a gate for 100 ms without an answer.
 - *A start failed* twice in an early series. One was a `KeyError`, mended; the log of the other is lost, so its cause is not known. Through the bridge 10 of 11 starts came up; the eleventh was a broken edit of ours.
 
+**On a smaller card: RTX 4070, 12 GB.** The drawn room, three runs in a row on 31 December 2026, commit 97829ad, with `chain/do.sh run` and `judge`. PC: Windows 11 (build 26300), WSL 3.0.5, driver 621.47, Ryzen 9 5900X, 32 GB of memory, nothing else open.
+
+| | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| from the last line of a field to its answer, ms, half / 95 / 99 | 38.46 / 51.24 / 55.50 | 38.46 / 51.37 / 59.00 | 38.63 / 55.13 / 63.23 |
+| of these, in the place program, ms, half / 95 | 38.20 / 52.06 | 38.65 / 52.20 | 39.26 / 53.23 |
+| answers with a place, of 1914 fields | 1290 | 1291 | 1262 |
+| fields without a gate, all / after the first gate | 9.8 % / 0.0 % | 9.9 % / 0.0 % | 10.0 % / 0.1 % |
+| first gate after | 2.60 s | 2.62 s | 2.60 s |
+
+At most 3.1 GB of graphics memory was in use, about 0.7 GB of it before the runs. The RTX 4090 had other work beside it, so the two tables do not say which card is faster. How far off the gate stood is left out here: the signal of these runs was made with `--from 10.9 --long 51.1 --row 20`, which is not where the receiver takes its picture from, and the gate stood about 22 px off for that reason ([#376](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/376)).
+
 ## 3. The bridge from Windows to WSL
 
 `bridge/stand.py` in place of the goggles, 59.94 fields a second of 180 x 120, the real place program: the way there and back adds 1.1 to 1.2 ms for half of the answers and 2.4 to 3.2 ms for 95 of 100, 4.8 ms on a very busy PC. The cable's own time comes on top. The whole chain with the bridge in it has run, and has not been judged.
@@ -50,7 +62,7 @@ The time in the first row is a part of the way only: camera, radio, cable and di
 
 `tracker/`. A made-up flight through a scan of a real flat, analog noise from a recording of a real receiver, pictures of 180 x 120. The map comes from other photos of the flat than the flight, so the map does not know the answer.
 
-- Time for a place on an RTX 4090: 37.3 ms half, 45.6 ms for 95 of 100. No other card was tried.
+- Time for a place on an RTX 4090: 37.3 ms half, 45.6 ms for 95 of 100. Alone it was tried on no other card; inside the whole chain an RTX 4070 has run too (section 2).
 - The layer follows 40 to 60 points between two answers and takes no answer that is older than 100 ms.
 - **No gate until a second, different view agrees** (`tracker/sure.py`). Before that rule a map of another room of the same house gave false places again and again: both rooms had the same windows and doors. Asking for more points did not end it: a false answer had 344 of them.
 - Control: with the truth shifted by one second the error grows from under 1 px to 124 px (half). So the score does see an error.

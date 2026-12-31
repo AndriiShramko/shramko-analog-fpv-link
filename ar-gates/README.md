@@ -119,7 +119,7 @@ Open tasks: [the label `ar-gates`](https://github.com/AndriiShramko/shramko-anal
 - [Shramko Analog FPV Link](../README.md) in a version that hands its pictures on to other programs. No such version for the goggles is out yet.
   The format of these pictures (`goggles/layer/tap.h`, the same bytes as `addon/src/far_tap.h` of the analog program) changes only together with the analog program; `tools/tap_same.py` compares the two.
 - A small drone with an analog camera (NTSC), whose lens was measured once with a printed board.
-- A Windows PC with WSL2 and an NVIDIA graphics card. All times were measured on one RTX 4090; nothing smaller has been tried.
+- A Windows PC with WSL2 and an NVIDIA graphics card. Most times were measured on one RTX 4090; the smallest card tried is an RTX 4070 with 12 GB.
 - A 3D scan of the room as Gaussian splats, with true sizes: [how to make one](https://gigasplat.flyreelstudio.eu). How a scan becomes a map: [docs/environment.md](docs/environment.md).
 
 For code, checks and ideas you need none of it.
