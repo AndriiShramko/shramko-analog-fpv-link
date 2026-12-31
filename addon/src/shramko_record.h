@@ -2,7 +2,8 @@
 /* shramko_record.h: a recording of ours that DJI's recorder did not want to stop when analog was left. Included in
  * record.c, whose state and helpers it uses.
  *
- * Upstream asks once. Refused, the recording runs on into O4 until the person notices. Here it is asked again, once in
+ * Upstream asks once (it tries a refused stop again only while analog is on: ask_done() in record.c). Refused, the
+ * recording runs on into O4 until the person notices. Here it is asked again, once in
  * every round of the worker (250 ms), and no call begins later than 5 s after the first.
  *
  * It is not to stop a recording the person started in O4 themselves. Such a one can only begin after ours has ended:
