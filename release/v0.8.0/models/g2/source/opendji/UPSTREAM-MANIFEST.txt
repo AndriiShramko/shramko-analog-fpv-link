@@ -1,0 +1,26 @@
+# OpenDJI vendored source - provenance
+# repo: https://github.com/LAP87/OpenDJI (MIT, see LICENSE.OpenDJI)
+# commit: f9c889b84ccae71b6c5e5f67df78c19d3c1a7d20
+# G2 analog pipeline by LAP87 (committed as Corradon); PRs #68, #69. See ../../NOTICE.md
+# Only the receive/display sources are vendored (byte-exact to upstream git blobs). The die bring-up
+# (pigeon_bringup.py, the pigeon_* image tools, the RTA7 hook, g2_analog_start.sh) is NOT shipped: it
+# flashes the radio die and stays the owner's own OpenDJI bench step (see ../../README.md).
+# sha256 of each file:
+
+4260600024d8481d80dea6a008ad2d4e90302c1d3c87245f04a6a181042c77da  LICENSE.OpenDJI
+568d224d2594b6d3d861dfa541d67cb5f37db6383af3cb48f2d7ec02edd4190a  mods/api.h
+90e343b4494c7b9abb28f72a617025357ba32c2a9b13f2390a9666bc63964770  mods/hookkit.h
+72e652732ef8c7c3c6a4403f19858d13243b400f781551b179cc544866b8c93f  mods/loader/loader.c
+e1919fe98d5e8f9554eaf1b5755dd9fc234d358355482b498b9efff9e5b92281  mods/loader/marker.h
+a37c6a6ba47ee4082e9ad8ee4114c0eb8021ef9d979d2778296adf986ba68562  mods/mods/display-hook/display_hook.c
+a6c85e1e0856c55eb0830680164632191aef49e3c05fdbc980d5942e61e10206  mods/mods/display-hook/mod.json
+abfc595bb5bf825ac7b0079b2fd90386b7923d0e432bdc1afc5771fac3f289ba  mods/mods/g2-video0/g2_video0.c
+e0b3c9a17e0b0ad95a055950333cec221523e5c7d864bc570b0f46d0b5acaeac  mods/mods/g2-video0/mod.json
+e0b49bfde9cd3ca1e251043e1a14912d8791ae901618b197eba4f98518182674  mods/mods/sdr-view/mod.json
+e31106ce30e7f5ae69428278afe25cc6fdd7a6bb596a22baf9b59327c1131674  mods/mods/sdr-view/sdr_view.c
+41e416f9ea4137021c420d1701bf406f3998b43e94d620713462a958c448aaba  sdr/canvas_shm.h
+8604213e8aca9a50f42c92e763ecb2214bcdde72c11d83798d51247d0a3bfeee  sdr/fm_cvbs_demod.c
+1cdf1eeb8697619369cf548cfa978c550a4f697c3158588c62cf38b76619a1d3  sdr/fm_cvbs_demod.h
+1f56a6b7fb2e80e644588bd930e800fe60f488b55785cbfa3bea5410dcf997b1  sdr/pigeon_adb.c
+77cff349330a00e8e2e96dcd6ed486917c5ff08bbad086d2596bfde60bfffe15  sdr/pigeon_iq_tx.c
+b9ab6e4b1d3a878523aba1ca7d722991d77267b0552335a05b3a87ca275bd2fc  sdr/pigeon_sdr_daemon.c
