@@ -15,7 +15,7 @@ import no_goggles
 from stand_in_adb import calls, stand_in
 
 RELEASE = Path(__file__).resolve().parents[1]
-PACKAGES = sorted(p for p in RELEASE.glob('v0.[4-9]*') if p.is_dir())
+PACKAGES = sorted(p for g in ('v0.[4-9]*', 'v0.1[0-9]*') for p in RELEASE.glob(g) if p.is_dir())
 STARTS = [(p.name, f) for p in PACKAGES + [RELEASE / 'legacy-1400']
           for f in ('analog_cli.py', 'analog_menu.sh', 'analog_v04.sh', 'menu/orchestrator/analog_menu.py') if (p / f).is_file()]
 

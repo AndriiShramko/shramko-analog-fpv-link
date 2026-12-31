@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Build the tinkerglass bundles of v0.8.0-alpha from source, byte for byte the same on every run.
+"""Build the tinkerglass bundles of v0.11.0-alpha from source, byte for byte the same on every run.
 
-    python -X utf8 release/build_bundle_v0.8.0.py --ndk <ndk r27b> --node <node 24.24.0> --out <folder>
+    python -X utf8 release/build_bundle_v0.11.0.py --ndk <ndk r27b> --node <node 24.24.0> --out <folder>
         [--mod-dir <analog mod tree>] [--addon <addon folder>] [--platform-repo <tinkerglass clone>] [--target zv902]
 
 The analog mod is the one addon/port.py makes: upstream's version (addon/upstream.json), the borrowed fixes and our own
@@ -10,7 +10,7 @@ sources. Without --mod-dir the script makes that tree itself; a tree given with 
 and has to be the same, file for file. So a tree that anybody changed afterwards is refused, with --new-pin too. A git checkout
 of the mod can be given as well; then its commit counts.
 
-The tree also has to be the one named in v0.8.0/menu/orchestrator/bundle_pin.py (upstream's commit, and one SHA-256 over all
+The tree also has to be the one named in v0.11.0/menu/orchestrator/bundle_pin.py (upstream's commit, and one SHA-256 over all
 files), and the finished zip for Goggles 3 has to have the name and the SHA-256 written there; else nothing is put into --out.
 With --new-pin neither is compared: the script prints the lines a new bundle needs in that file (another --tag with it). The
 tinkerglass commit, the NDK, Node, the build time and the version text are pinned here. The build runs in a new clone inside a
@@ -43,13 +43,13 @@ PLATFORM_URL = 'https://github.com/tinkerglass-org/tinkerglass'
 PLATFORM_COMMIT = '0274146026e1a9c7ed356454fd2ff2709ceb27d8'      # SDK 1.6.0; the commit upstream built mod v0.9.0 with
 VERSION_SUFFIX = 'dev-0274146'
 SOURCE_DATE_EPOCH = '1797808452'                                  # commit time of PLATFORM_COMMIT
-MOD_VERSION = '0.9.0'
+MOD_VERSION = '0.11.0'
 NDK_REVISION = '27.1.12297006'
 NODE_VERSION = 'v24.24.0'
 PNPM_VERSION = '12.23.0'
 # network and screencast declare Goggles 3 only, so the Goggles N3 bundle has the analog mod and the core
 TARGETS = {'zv902': ('analog', 'network', 'screencast'), 'zv300': ('analog',)}
-PIN_FILE = Path(__file__).resolve().parent / 'v0.8.0' / 'menu' / 'orchestrator' / 'bundle_pin.py'
+PIN_FILE = Path(__file__).resolve().parent / 'v0.11.0' / 'menu' / 'orchestrator' / 'bundle_pin.py'
 ADDON = Path(__file__).resolve().parents[1] / 'addon'
 PATCH = PIN_FILE.parents[1] / 'goggles-mods' / 'dist-tinkerglass' / ('tinkerglass-mod-analog-%s-shramko.patch' % MOD_VERSION)
 RECEIPT = 'shramko-addon.json'                                    # addon/port.py writes it into a tree it made

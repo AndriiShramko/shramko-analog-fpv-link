@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Offline checks of what release/v0.8.0 changed against v0.7.0 (no goggles, no adb): the lock a session left behind,
+"""Offline checks of what release/v0.11.0 changed against v0.7.0 (no goggles, no adb): the lock a session left behind,
 two goggles with one serial number, SELinux that refuses to be read, and the newer tinkerglass' answers in text.
-Run: python -X utf8 -m pytest -q release/tests/test_known_faults_v080.py"""
+Run: python -X utf8 -m pytest -q release/tests/test_known_faults_v0110.py"""
 import hashlib
 import importlib.util
 import os
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-PKG = Path(__file__).resolve().parents[1] / 'v0.8.0'
+PKG = Path(__file__).resolve().parents[1] / 'v0.11.0'
 MODULES = ('analog_menu', 'deploy_goggles3', 'tinkerglass_guard', '_paths', 'device_profiles', 'notices', 'usb_names')
 
 
@@ -23,14 +23,14 @@ def load_cli():
         sys.modules.pop(name, None)
     sys.path[:] = [p for p in sys.path if not p.replace('\\', '/').endswith('/menu/orchestrator')]
     sys.path.insert(0, str(PKG / 'menu' / 'orchestrator'))
-    spec = importlib.util.spec_from_file_location('analog_cli_v080', PKG / 'analog_cli.py')
+    spec = importlib.util.spec_from_file_location('analog_cli_v0110', PKG / 'analog_cli.py')
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
 def line(pid, when=None):
-    return 'analog v0.8.0-alpha install, pid %d, %s\n' % (
+    return 'analog v0.11.0-alpha install, pid %d, %s\n' % (
         pid, time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(when)))
 
 
@@ -234,7 +234,7 @@ STATUS = '''tgd: 0.5.0-dev-0274146
 installed: yes
 version: 0.5.0-dev-0274146
 dir: v0.5.0-dev-0274146-ed22a8da
-mods: core.display 1.1.1 (core), core.hub 1.0.0 (core), analog 0.9.0
+mods: core.display 1.1.1 (core), core.hub 1.0.0 (core), analog 0.11.0
 other_versions: -
 tree: /vendor/tinkerglass
 ram: no
@@ -263,7 +263,7 @@ def test_the_status_text_reads_as_the_old_json():
     st = am.status_from_text(STATUS)
     assert st['installed'] and st['armed'] and not st['ram'] and st['attempts_max'] == 2
     assert st['mods'][0] == {'id': 'core.display', 'version': '1.1.1', 'kind': 'core'}
-    assert st['mods'][-1] == {'id': 'analog', 'version': '0.9.0', 'kind': 'mod'}
+    assert st['mods'][-1] == {'id': 'analog', 'version': '0.11.0', 'kind': 'mod'}
     assert am.state_word(st) == 'on_at_power_on' and am.is_healthy(st)
     assert am.session_of(st) == {'running': True, 'healthy': True, 'mode': 'boot'}
     assert am.usb_summary(st) == {'now': False, 'at_power_on': False}

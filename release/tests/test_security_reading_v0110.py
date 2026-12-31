@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Offline checks of what the security reading of v0.8.0 asked for (no goggles, no adb): tinkerglass' USB mode, which
+"""Offline checks of what the security reading of v0.11.0 asked for (no goggles, no adb): tinkerglass' USB mode, which
 opens a root shell to every program on the PC, comes on only after usb-on; the texts that say so; the ways out; the one
 place that names the bundle; and the lock of analog_menu.sh.
-Run: python -X utf8 -m pytest -q release/tests/test_security_reading_v080.py"""
+Run: python -X utf8 -m pytest -q release/tests/test_security_reading_v0110.py"""
 import hashlib
 import importlib.util
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 RELEASE = Path(__file__).resolve().parents[1]
-PKG = RELEASE / 'v0.8.0'
+PKG = RELEASE / 'v0.11.0'
 MODULES = ('analog_menu', 'deploy_goggles3', 'tinkerglass_guard', '_paths', 'device_profiles', 'notices', 'usb_names',
            'bundle_pin')
 OPEN = 'the root shell is open at the next power-on'
@@ -37,7 +37,7 @@ def load_cli():
         sys.modules.pop(name, None)
     sys.path[:] = [p for p in sys.path if not p.replace('\\', '/').endswith('/menu/orchestrator')]
     sys.path.insert(0, str(PKG / 'menu' / 'orchestrator'))
-    return load(PKG / 'analog_cli.py', 'analog_cli_v080s')
+    return load(PKG / 'analog_cli.py', 'analog_cli_v0110s')
 
 
 # ------------------------------------------------------------------------------------------------ the goggles
@@ -129,7 +129,7 @@ class Goggles:
         session = 'start, tgd 1 (%s), ui 2, %s, dir %s' % (
             VERSION, 'not yet healthy' if self.unhealthy else 'healthy', self.dir) if self.running else '-'
         return '\n'.join((
-            'installed: yes', 'version: ' + VERSION, 'dir: ' + self.dir, 'mods: core.display 1.1.1 (core), analog 0.9.0',
+            'installed: yes', 'version: ' + VERSION, 'dir: ' + self.dir, 'mods: core.display 1.1.1 (core), analog 0.11.0',
             'ram: ' + yes[self.ram], 'armed: ' + yes[self.armed], 'disabled: ' + yes[self.disabled], 'attempts: 0 of 2',
             'usb: %s at boot start, not active now' % ('off' if self.usb == 'off' else 'on'), 'build: B',
             'build_installed: B', 'session: ' + session)) + '\n'
@@ -380,7 +380,7 @@ def test_the_readme_says_what_the_code_does():
 
 # ------------------------------------------------------------------------------------------------ N5 and the one place
 def pin():
-    return load(PKG / 'menu/orchestrator/bundle_pin.py', 'bundle_pin_v080')
+    return load(PKG / 'menu/orchestrator/bundle_pin.py', 'bundle_pin_v0110')
 
 
 def test_the_bundle_is_the_pinned_one_and_named_in_one_place():
@@ -394,7 +394,7 @@ def test_the_bundle_is_the_pinned_one_and_named_in_one_place():
     assert cli.PINNED_BUNDLE == p.VERSION and cli.PIN['ZIP'] == p.ZIP
     named = []
     for f in [f for f in PKG.rglob('*') if f.is_file() and 'runs' not in f.relative_to(PKG).parts] + \
-            sorted(RELEASE.glob('build_*_v0.8.0.py')):
+            sorted(RELEASE.glob('build_*_v0.11.0.py')):
         data = f.read_bytes()
         if f.suffix != '.zip' and (p.ZIP.encode() in data or p.SHA256.encode() in data or b"'%s'" % p.TAG.encode() in data):
             named.append(f.name)
@@ -402,7 +402,7 @@ def test_the_bundle_is_the_pinned_one_and_named_in_one_place():
 
 
 def test_the_build_compares_the_mod_and_the_zip_with_the_pin(tmp_path):
-    b = load(RELEASE / 'build_bundle_v0.8.0.py', 'build_bundle_v080')
+    b = load(RELEASE / 'build_bundle_v0.11.0.py', 'build_bundle_v0110')
     p = b.read_pin()
     assert p['SHA256'] == pin().SHA256 and re.fullmatch('[0-9a-f]{40}', p['MOD_COMMIT'])
     mod = tmp_path / 'mod'
@@ -478,7 +478,7 @@ def start_sh(tmp_path, *args, package=PKG, **more):
 
 
 def owner(pid):
-    return 'analog v0.8.0-alpha install, pid %d, %s\n' % (pid, time.strftime('%Y-%m-%d %H:%M:%S'))
+    return 'analog v0.11.0-alpha install, pid %d, %s\n' % (pid, time.strftime('%Y-%m-%d %H:%M:%S'))
 
 
 @needs_bash

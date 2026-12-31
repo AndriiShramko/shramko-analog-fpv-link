@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Offline checks of the safety rules of v0.8.0, each written so that it fails when its rule is taken out (no goggles, no
+"""Offline checks of the safety rules of v0.11.0, each written so that it fails when its rule is taken out (no goggles, no
 adb): firmware and model, the backup before the first write, no start at power-on without the health check, the sums of the
 bundle and the package, DJI Assistant 2, an unhealthy install taken back, what `remove` says, the battery, and the lines that
-tell a person to keep the goggles on. The goggles are the simulated ones of test_security_reading_v080.py, with DJI's two
+tell a person to keep the goggles on. The goggles are the simulated ones of test_security_reading_v0110.py, with DJI's two
 start files, a battery and a firmware added.
-Run: python -X utf8 -m pytest -q release/tests/test_safety_rules_v080.py"""
+Run: python -X utf8 -m pytest -q release/tests/test_safety_rules_v0110.py"""
 import datetime
 import hashlib
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from test_security_reading_v080 import BASH, PKG, Goggles, am, install, load, load_cli, needs_bash, start_sh  # noqa: F401
+from test_security_reading_v0110 import BASH, PKG, Goggles, am, install, load, load_cli, needs_bash, start_sh  # noqa: F401
 
 CACHE = '/cache/upgrade_test/'
 OURS = '/data/shramko-analog'
@@ -479,7 +479,7 @@ def test_a_remove_and_a_resume_that_fail_say_what_to_do(menu, tmp_path):
 @pytest.fixture
 def whole(menu, monkeypatch, tmp_path, capsys):
     """(cli, run): run(goggles, command...) is `analog_cli.py <command> --json` with these goggles on adb."""
-    cli = load(PKG / 'analog_cli.py', 'analog_cli_v080_rules')
+    cli = load(PKG / 'analog_cli.py', 'analog_cli_v0110_rules')
     monkeypatch.setattr(cli, 'check_sums', lambda f: [])        # the sums have their own test below
     monkeypatch.setattr(cli, 'unlisted_code', lambda f: [])
     (tmp_path / 'tasks.txt').write_text('explorer.exe    4711 Console    1    100 K\n', encoding='utf-8')
@@ -598,7 +598,7 @@ def test_a_resume_that_is_not_healthy_is_stopped_again(whole):
 # ------------------------------------------------------------------------------------------------ the package itself
 def package(tmp_path):
     """A copy of the package as it is now, with its lists of sums written for it."""
-    pkg = tmp_path / 'v0.8.0'
+    pkg = tmp_path / 'v0.11.0'
     shutil.copytree(PKG, pkg, ignore=shutil.ignore_patterns('runs', '__pycache__', 'SHA256SUMS.txt'))
     for folder in (pkg / 'menu/goggles-mods/dist-tinkerglass', pkg):
         rows = ['%s *%s\n' % (sha(p.read_bytes()), p.relative_to(folder).as_posix())
@@ -631,7 +631,7 @@ SPOILED = ['changed module', 'changed bundle', 'file added', 'pyc added']
 @pytest.mark.parametrize('how', SPOILED)
 def test_a_package_with_changed_files_does_not_run(tmp_path, monkeypatch, capsys, how):
     pkg = package(tmp_path)
-    cli = load(pkg / 'analog_cli.py', 'analog_cli_v080_copy')
+    cli = load(pkg / 'analog_cli.py', 'analog_cli_v0110_copy')
     asked = []
     monkeypatch.setattr(cli, 'adb_cmd', lambda *a, **k: asked.append(a) or (1, ''))
     argv = ['install', '--accept-risk', '--json', '--no-service-mode', '--lock', str(tmp_path / 'lock'), '--out',

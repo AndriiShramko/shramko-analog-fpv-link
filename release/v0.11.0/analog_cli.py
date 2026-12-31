@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""analog_cli.py - Shramko Analog FPV Link v0.8.0-alpha: analog in DJI Goggles 3's own menu (firmware 01.00.1600),
+"""analog_cli.py - Shramko Analog FPV Link v0.11.0-alpha: analog in DJI Goggles 3's own menu (firmware 01.00.1600),
 plus DJI Goggles N3 (firmware 01.00.0900) and DJI Goggles 2 in models/n3 and models/g2 (Permanent first, Temporary too).
 
 The model is read from the goggles (getprop ro.product.device), never from USB names: e3t_zv902 runs the Goggles 3
@@ -48,7 +48,7 @@ import time
 from contextlib import redirect_stdout
 from pathlib import Path
 
-VERSION = 'v0.8.0-alpha'
+VERSION = 'v0.11.0-alpha'
 FEATURES = ('ours', 'session', 'pause', 'resume')     # what a reader of the result may rely on
 PROTOCOL = 'menu-cli/1'
 # other goggles models: ro.product.device part -> (folder under models/, plain name, product)
@@ -537,7 +537,7 @@ def computer_started():
     return time.time() - ticks() / 1000.0
 
 
-# The line in <lock>/owner: "analog v0.8.0-alpha install, pid 4711, 2026-12-28 10:00:00" (every version since v0.5,
+# The line in <lock>/owner: "analog v0.11.0-alpha install, pid 4711, 2026-12-28 10:00:00" (every version since v0.5,
 # models/n3, models/g2 and Shramko Goggles Link write this form).
 OWNER_LINE = re.compile(r'\s*analog\S* .{1,80}?pid (\d{1,10}), (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)')
 OWNER_GRACE_S = 3.0     # a program writes its line right after it made the folder: no line for this long is nobody's

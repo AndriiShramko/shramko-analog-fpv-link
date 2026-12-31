@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""An adb that is named is the only one v0.8.0 uses. At every other place where it could look there is a stand-in that writes
+"""An adb that is named is the only one v0.11.0 uses. At every other place where it could look there is a stand-in that writes
 down each call: when the named one does not run, none of them is called.
-Run: python -X utf8 -m pytest -q release/tests/test_named_adb_v080.py"""
+Run: python -X utf8 -m pytest -q release/tests/test_named_adb_v0110.py"""
 import json
 import os
 import re
@@ -11,7 +11,7 @@ import sys
 import pytest
 
 from stand_in_adb import calls, stand_in
-from test_security_reading_v080 import BASH, PKG, am, load_cli, needs_bash  # noqa: F401
+from test_security_reading_v0110 import BASH, PKG, am, load_cli, needs_bash  # noqa: F401
 
 MENU = PKG / 'menu' / 'orchestrator' / 'analog_menu.py'
 PLACES = ['--adb', 'ANALOG_ADB', 'SHRAMKO_ADB', 'bundled', 'Homebrew', 'PATH']

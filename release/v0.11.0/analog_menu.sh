@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# analog_menu.sh - Shramko Analog FPV Link v0.8.0-alpha: analog in the goggles' own menu, DJI Goggles 3, 01.00.1600.
+# analog_menu.sh - Shramko Analog FPV Link v0.11.0-alpha: analog in the goggles' own menu, DJI Goggles 3, 01.00.1600.
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 #   bash analog_menu.sh status                     read-only: what of ours is on the goggles

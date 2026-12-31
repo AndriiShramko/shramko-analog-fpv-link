@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Offline checks of the installers release/v0.8.0 may start for service mode: which file is taken, how it is started and
+"""Offline checks of the installers release/v0.11.0 may start for service mode: which file is taken, how it is started and
 what its exit code means. The installers here are a few bytes of text, or a small program of Windows (hostname.exe); no
 installer is ever started, and adb is not used.
-Run: python -X utf8 -m pytest -q release/tests/test_goggles_link_installers_v080.py"""
+Run: python -X utf8 -m pytest -q release/tests/test_goggles_link_installers_v0110.py"""
 import hashlib
 import importlib.util
 import os
@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
-PKG = Path(__file__).resolve().parents[1] / 'v0.8.0'
+PKG = Path(__file__).resolve().parents[1] / 'v0.11.0'
 CLI = PKG / 'analog_cli.py'
 NAME = 'ShramkoGogglesLink-Setup-%s.exe'
 
 
 def load_cli(path=CLI):
-    spec = importlib.util.spec_from_file_location('analog_cli_v080_installers', path)
+    spec = importlib.util.spec_from_file_location('analog_cli_v0110_installers', path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

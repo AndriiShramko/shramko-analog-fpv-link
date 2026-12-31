@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The tinkerglass bundle this package installs, named here and nowhere else.
 
-analog_menu.py imports it. analog_cli.py and the two build scripts of the repository (release/build_bundle_v0.8.0.py,
-release/build_zip_v0.8.0.py) read it as text, so every line below stays NAME = 'value'.
+analog_menu.py imports it. analog_cli.py and the two build scripts of the repository (release/build_bundle_v0.11.0.py,
+release/build_zip_v0.11.0.py) read it as text, so every line below stays NAME = 'value'.
 
 To change the bundle: put the new zip and patch into goggles-mods/dist-tinkerglass/ and take the old ones out, copy the lines
-that `build_bundle_v0.8.0.py --new-pin` prints to here, then run `build_zip_v0.8.0.py --write-sums`.
+that `build_bundle_v0.11.0.py --new-pin` prints to here, then run `build_zip_v0.11.0.py --write-sums`.
 """
 VERSION = '0.5.0-dev-0274146'
 TAG = 'shramko4'

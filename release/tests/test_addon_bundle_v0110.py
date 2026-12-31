@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Offline checks of the v0.8.0 bundle with our add-on in it (no goggles, no network): the build takes only the tree that
+"""Offline checks of the v0.11.0 bundle with our add-on in it (no goggles, no network): the build takes only the tree that
 addon/ makes, only the files our layer explains differ from the bundle of the untouched mod, and the texts of the package
 say what is in the bundle.
-Run: python -X utf8 -m pytest -q release/tests/test_addon_bundle_v080.py"""
+Run: python -X utf8 -m pytest -q release/tests/test_addon_bundle_v0110.py"""
 import importlib.util
 import json
 import re
@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 RELEASE = Path(__file__).resolve().parents[1]
-PKG = RELEASE / 'v0.8.0'
+PKG = RELEASE / 'v0.11.0'
 DIST = PKG / 'menu/goggles-mods/dist-tinkerglass'
 
 
@@ -25,7 +25,7 @@ def load(path, name):
     return mod
 
 
-b = load(RELEASE / 'build_bundle_v0.8.0.py', 'build_bundle_v080_addon')
+b = load(RELEASE / 'build_bundle_v0.11.0.py', 'build_bundle_v0110_addon')
 PIN = b.read_pin()
 
 # ------------------------------------------------------------------------------------------------ the tree
@@ -181,10 +181,10 @@ def test_the_texts_say_what_is_in_the_bundle():
     assert ('does not name the local socket yet' in dist) is not told
 
 
-def test_the_readme_does_not_lend_v080_the_checks_of_older_versions():
+def test_the_readme_does_not_lend_v0110_the_checks_of_older_versions():
     text = flat('README.md')
     head, checked = text.split('## Checked on real goggles')
-    assert '**Not run on goggles yet.**' in head and checked.strip().startswith('**None of this was done with v0.8.0:**')
+    assert '**Not run on goggles yet.**' in head and checked.strip().startswith('**None of this was done with v0.11.0:**')
     assert 'the files in this zip' not in checked and 'is the same that was checked above' not in checked
 
 
