@@ -76,6 +76,22 @@ static void leaves(int n) { goes(n); record_step(0, NULL); }
 
 static void rounds(int n) { for (int i = 0; i < n; i++) { ns_now += 250000000; record_step(0, NULL); } }
 
+/* The same, but nobody pressed: upstream's Auto REC began the recording when the picture locked (since v0.10.0) */
+static void leaves_by_itself(int n)
+{
+    static const char picture[] = "state=viewing\nlink=1\nvideo=1\n";
+    leaves(0);
+    state_now = IDLE; rounds(1);
+    analog_ui = 1;
+    record_auto(0, NULL);
+    record_auto(1, picture);
+    record_step(1, picture);
+    CHECK(state_now == RECORDING && F_GET(g_ours), "Auto REC began a recording of ours");
+    stops = lines = warns = 0; refuse = n; analog_ui = 0;
+    record_auto(0, NULL);
+    record_step(0, NULL);
+}
+
 static void presses_during_the_call(void)
 {
     goes(1000);                                 /* the first call: ours ends, theirs begins, then the refusal comes back */
@@ -113,6 +129,10 @@ int main(int argc, char **argv)
     if (argc > 1) { printf("%d\n", stops); return 0; }
     CHECK(stops == 4 && state_now == STOPPING && F_GET(F.t1), "refused three times: stopped at the fourth, its end is noted for the frame times");
     CHECK(lines == 2 && !warns && strstr(last, "after all, asked 3 times more"), "with one line more");
+
+    leaves_by_itself(3);
+    rounds(10);
+    CHECK(stops == 4 && state_now == STOPPING, "one that began by itself is asked again too");
 
     leaves(0);
     rounds(10);
