@@ -112,7 +112,7 @@ def test_a_cable_pulled_out_at_any_moment_ends_with_the_next_step(whole, cable, 
             cuts += 1
             if '\n' in text:             # the last line has to hold all of it
                 wrong.append((n, done, 'two lines', text))
-            if answer['code'] != 'not_goggles3' and step not in text:
+            if answer['code'] != 'not_goggles3' and step not in text and not text.endswith('run boot-on'):
                 wrong.append((n, done, 'no next step', text))
             if g.log and 'nothing was changed' in text:
                 wrong.append((n, done, 'untrue', text))

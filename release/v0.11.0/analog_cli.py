@@ -154,12 +154,14 @@ BUS_NAME_RE = re.compile(r'[A-Za-z0-9._][A-Za-z0-9._ -]{0,63}')       # a name o
 WRITES_VENDOR = ('install', 'remove', 'try', 'end')     # they write to the goggles' system memory (KEEP_ON in analog_menu.py)
 STAY_ON = 'Do not switch the goggles off or unplug them while the program says KEEP THE GOGGLES ON.'
 BATTERY = 'A nearly empty battery can switch the goggles off in the middle of a write, so charge them first.'
+# what an answer begins with (wait_first): /vendor is open, or nobody knows that the writing is over
+STILL_OPEN = ('Do not switch the goggles off now: their system memory is still open for writing. Leave them on and connected for a '
+              'minute, then switch them off and on.')
+WAIT_FIRST = 'Do not switch the goggles off now: leave them on and connected for a minute first.'
 # after an `end` that did not go through: the first only when the writing is surely over
 OFF_ENDS = 'Switching the goggles off always ends the Temporary mode.'
-OFF_LATER = ('Do not switch the goggles off now: leave them on and connected for a minute first. After that, switching them off ends '
-             'the Temporary mode.')
-STILL_OPEN = ("The goggles' system memory is still open for writing: leave them on and connected for a minute, then switch "
-              'them off and on.')
+OFF_AFTER = 'After that minute, switching the goggles off ends the Temporary mode.'
+UNREAD = 'not read'       # Run.vendor before anybody has looked
 RISK_NOTICE = """RISK NOTICE. This changes your DJI goggles. It is not DJI software and DJI does not support it. Read README.md first.
 The points below are about DJI Goggles 3 with firmware 01.00.1600. DJI Goggles N3 and Goggles 2: models/n3/README.md and
 models/g2/README.md.
@@ -196,6 +198,9 @@ class Run:
         self.verb, self.as_json, self.dir = verb, as_json, out_dir
         self.lines = []
         self.writing = False        # tgd was started on /vendor, and nobody has said OVER since
+        self.vendor = UNREAD        # vendor_is_open of the last status after which nothing was started
+        self.to = None              # adb's words for the one device, once it is known to be a Goggles 3
+        self.notes = []             # sentences for the end of the answer
         self.fields = {}            # analog_menu.py's fields of its last failure or refusal (code, was_running...)
         self.stream = sys.stderr if as_json else sys.stdout     # taken now: run_menu redirects stdout later
 
@@ -254,10 +259,12 @@ def check_sums(folder):
             bad.append(name)
     return bad
 
+UNCHECKED = 'It could not be checked whether DJI Assistant 2 is open: make sure that it is not.'
+
 
 def assistant_open():
-    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). ANALOG_TEST_TASKLIST: tests.
-    The heading of the list is in the language and the code page of the console, so it is read as it comes; the names we
+    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). None: tasklist did not say. ANALOG_TEST_TASKLIST:
+    tests. The heading of the list is in the language and the code page of the console, so it is read as it comes; the names we
     look for are plain letters."""
     test = os.environ.get('ANALOG_TEST_TASKLIST')
     if test:
@@ -266,7 +273,9 @@ def assistant_open():
         try:
             text = subprocess.run(['tasklist'], capture_output=True, encoding='ascii', errors='replace', timeout=30).stdout
         except (OSError, subprocess.SubprocessError):
-            return False
+            return None
+        if not text.strip():
+            return None
     else:
         return False
     names = {ln.strip().strip('"').split('  ')[0].strip().lower() for ln in text.splitlines()}
@@ -669,7 +678,7 @@ def power_fields(st, usb_config):
     usb = analog_menu.usb_summary(tgd)
     now = ('tinkerglass' in usb_config) if usb_config is not None else usb['now']
     session = bool(((tgd or {}).get('session') or {}).get('running'))
-    warned = bool(warnings_of(st))          # the text asks for a power-off and on, so the fields do too
+    warned = bool(vendor_is_open(st) or warnings_of(st))        # the text asks for a power-off and on, so the fields do too
     stock_now = state == 'not_installed' and not now and not session and not warned
     needs = (state in ('leftovers', 'temporary_until_power_off') or bool(now) != bool(usb['at_power_on'])
              or (session and state != 'on_at_power_on') or warned)
@@ -688,6 +697,8 @@ LEFT = 'An earlier analog left files on the goggles: run end, it clears them.'
 def next_step(verb, state=None, why=''):
     """The one place that says what to do after a command that broke off, [] when `why`, its own words, does. `state`: what
     the goggles answered to a status after it, None when they gave no answer."""
+    if verb == 'install' and 'run boot-o' in why:       # all but its start at power-on is done, and `why` says how to get that
+        return []
     if state is None:
         return ['Connect the goggles again, run status%s.' % ('' if verb == 'status' else ', then ' + CLEARS.get(verb, verb))]
     if state == 'leftovers':
@@ -703,13 +714,21 @@ def vendor_is_open(st):
     return True if (st.get('tgd') or {}).get('vendor_ro') is False else st.get('vendor_open')
 
 
+def wait_first(text, vendor, writing, ends=False):
+    """The text of an answer about Goggles 3. Every one goes through here (`finish` in main), so no sentence can send a person to
+    the power button before the writing is known to be over: unless /vendor is read-only (`vendor` False) and the log said OVER
+    after the last write (`writing` False), the word to wait comes before all others. `ends`: an `end` that did not go through."""
+    over = vendor is False and not writing
+    if ends and vendor is not True:
+        text = then(text, [OFF_ENDS if over else OFF_AFTER])
+    return text if over else '%s %s' % (STILL_OPEN if vendor is True else WAIT_FIRST, text[:1].upper() + text[1:])
+
+
 def warnings_of(st):
     """What a person has to know of a status result, whatever the command was: sentences, [] when there is nothing. Each of them
-    asks for a power-off and on."""
+    asks for a power-off and on. An open /vendor is not among them: wait_first says that."""
     st = st if isinstance(st, dict) else {}
     out = []
-    if vendor_is_open(st):
-        out.append(STILL_OPEN)
     if st.get('dji_down'):
         import analog_menu  # noqa: E402 - loaded by run_menu before this is called
         down = analog_menu.down_text([str(k) for k in st['dji_down']])
@@ -744,7 +763,7 @@ def run_menu(run, argv):
     buf = io.StringIO()
     with redirect_stdout(buf):          # prints of the helpers it calls go to the log, never into the JSON line
         try:
-            rc = analog_menu.main(argv, out=out)
+            rc = analog_menu.main(argv, out=out, err=said.append)       # said in the answer, not before it
         except SystemExit as e:         # its argparse: still one JSON line from us, never exit 2 (needs_risk)
             out('analog_menu.py refused its arguments (%s)' % e.code)
             rc = 1
@@ -757,6 +776,8 @@ def run_menu(run, argv):
         except ValueError:
             res = None
     err = '' if rc == 0 else (said[-1] if said else 'analog_menu.py ended with exit code %s' % rc)
+    if err and argv[0] == 'status':
+        run.say(err)
     run.fields = {}
     if rc in (1, 3, 5) and len(said) >= 2:      # analog_menu.main prints its fields as the line before the sentence
         try:
@@ -891,7 +912,30 @@ def main(argv=None):
             if isinstance(src, dict) and k in src:
                 result[k] = src[k]
 
-    def finish(rc):
+    def vendor_now():
+        """vendor_is_open of the last status, or of the goggles themselves when none was read since the last command."""
+        if run.vendor != UNREAD:
+            return run.vendor
+        try:
+            use_menu_modules()
+            import analog_menu  # noqa: E402 - run.to is set only after the sums were checked
+            rc, rows = adb_cmd(a.adb, *run.to, 'shell', 'ulimit -c 0; ' + analog_menu.VENDOR_ROWS)
+            return analog_menu.vendor_in(rows) if rc == 0 else None
+        except Exception:  # noqa: BLE001 - the answer must still come out
+            return None
+
+    def finish(rc, word=None):
+        """The one way out for every answer. `word`: how the log names a failure."""
+        if run.to:
+            vendor = vendor_now()
+            result['text'] = wait_first(result['text'], vendor, run.writing, off_ends and not result['ok'])
+            if vendor is True:          # as the text says; settle may have read it a moment before
+                result.update(stock_now=False, needs_power_cycle=True)
+            if result['ok'] and isinstance(result['result'], dict):
+                result['result'].setdefault('vendor_open', vendor)
+        result['text'] = then(result['text'], run.notes)
+        if word:
+            run.say('%s: %s' % (word, result['text']))
         if run.dir:
             (run.dir / 'result.json').write_text(json.dumps(result, indent=1, default=str) + '\n', encoding='utf-8')
         if a.json:
@@ -901,6 +945,7 @@ def main(argv=None):
         return rc
 
     run = Run(verb, a.json, None)
+    off_ends = verb == 'end'        # until the Permanent mode is seen
     if verb != 'status' and not a.accept_risk:
         result.update(code='needs_risk', text='%s changes the goggles: read README.md, then add --accept-risk%s'
                       % (verb, '. ' + done_text if verb == 'usb-on' else '. %s %s' % (STAY_ON, BATTERY) if verb in WRITES_VENDOR else ''))
@@ -920,11 +965,6 @@ def main(argv=None):
 
     lock = Path(a.lock)
     have_lock = False
-    off_ends, writes_on = verb == 'end', True       # writes_on: nobody knows that /vendor is closed
-
-    def way_out(st_open):
-        """The last sentence after an `end` that did not go through; STILL_OPEN says it all when /vendor is open."""
-        return [] if st_open is True else [OFF_ENDS] if st_open is False and not run.writing else [OFF_LATER]
     try:
         bad = check_sums(HERE) + ['menu/goggles-mods/dist-tinkerglass/' + n for n in check_sums(BUNDLE_DIR)]
         bad += ['%s (not in the package)' % n for n in unlisted_code(HERE)]
@@ -934,7 +974,11 @@ def main(argv=None):
         take_lock(lock, verb)
         have_lock = True
         run.say('Shramko Analog FPV Link %s: %s (run folder %s)' % (VERSION, verb, out_dir))
-        if verb != 'status' and assistant_open():     # whatever adb sees: never next to a DJI firmware update
+        dji = verb != 'status' and assistant_open()
+        if dji is None:
+            run.notes.append(UNCHECKED)
+            run.say(UNCHECKED)
+        if dji:         # whatever adb sees: never next to a DJI firmware update
             raise Refused('DJI Assistant 2 or its DJIService is running: close DJI Assistant 2 first; never start this '
                           'during a firmware update; nothing was changed')
         devs = bring_up_adb(run, a.adb, a.ggl_setup, service_mode=not a.no_service_mode)
@@ -949,15 +993,18 @@ def main(argv=None):
             raise Refused('the adb device is %s, not the expected %s: nothing was changed' % (serial, a.expect_device),
                           code='wrong_device')
         rc, model = adb_cmd(a.adb, *to, 'shell', 'ulimit -c 0; getprop ro.product.device')
-        other = next((v for k, v in MODELS.items() if rc == 0 and k in model), None)
+        if rc != 0:
+            raise Refused('the goggles did not answer (%s): switch them on, connect the USB cable and run %s again; nothing was '
+                          'changed' % (' '.join(model.split())[:120] or 'no word from adb', verb))
+        other = next((v for k, v in MODELS.items() if k in model), None)
         if other is not None:
             if transport:       # its module asks adb by serial number only
                 raise Refused('%s and other goggles are connected: leave only the %s connected; nothing was changed'
                               % (other[1], other[1]))
             return finish(run_model(run, a, verb, other, serial, out_dir, result))
-        result['model'] = 'e3t_zv902' if rc == 0 and 'zv902' in model else None
-        if rc != 0 or 'zv902' not in model:
+        if 'zv902' not in model:
             raise Refused('the adb device is not a DJI Goggles 3 (e3t_zv902)', code='not_goggles3')
+        result['model'], run.to = 'e3t_zv902', to
         rc, inc = adb_cmd(a.adb, *to, 'shell', 'ulimit -c 0; getprop ro.build.version.incremental')
         result['firmware'] = inc.strip() if rc == 0 else None
         if a.expect_incremental and result['firmware'] != a.expect_incremental:
@@ -969,6 +1016,7 @@ def main(argv=None):
             rc_u, cfg = adb_cmd(a.adb, *to, 'shell', 'ulimit -c 0; getprop sys.usb.config')
             usb, stock, needs = power_fields(st, cfg.strip() if rc_u == 0 else None)
             result.update(tinkerglass_usb=usb, stock_now=stock, needs_power_cycle=needs)
+            run.vendor = vendor_is_open(st)
             if isinstance(st, dict):
                 result.update(ours=st.get('ours'), ours_reason=st.get('ours_reason'), session=st.get('session'))
         base = [menu_cmd, '--adb', a.adb, '--serial=' + serial,
@@ -985,7 +1033,7 @@ def main(argv=None):
                               text=then('Nothing of ours is installed on the goggles.', warnings_of(st)))
                 settle(st)
                 return finish(0)
-            writes_on = vendor_is_open(st) is not False
+            run.vendor = vendor_is_open(st)
             if state == 'unknown':
                 raise Refused('the goggles do not say whether the Temporary or the Permanent mode is on them (%s): use remove, '
                               'it takes off either' % (st or {}).get('error'))
@@ -994,6 +1042,7 @@ def main(argv=None):
                 raise Refused('the goggles have the Permanent mode (state %s): use remove to take it off' % state)
         argv_menu = base + ([] if verb == 'status' else ['--accept-risk'])
         run.say('running: analog_menu.py %s' % menu_cmd)
+        run.vendor = UNREAD
         rc, res, err = run_menu(run, argv_menu)
         take(run.fields)
         if rc == 3:         # analog_menu.py refused before any change
@@ -1001,25 +1050,21 @@ def main(argv=None):
         if rc != 0:
             power = rc == 5     # done as far as it goes, but only a power-off and on brings the goggles back
             result.update(code='needs_power_cycle' if power else 'failed', text=err or 'analog_menu.py failed')
-            run.say('FAILED: %s' % result['text'])
-            st_open = now = None
+            now = None
             if verb != 'status':    # it may have reached the goggles: say where they are now (read-only)
                 try:
                     rc2, st2, _ = run_menu(run, ['status'] + base[1:])
                     if rc2 == 0 and isinstance(st2, dict):
                         result['state'] = now = st2.get('state')
                         settle(st2)
-                        st_open = vendor_is_open(st2)
-                        result['text'] = then(result['text'], warnings_of(dict(st2, dji_down=None, power_off_due=None)
-                                                                          if power else st2))
+                        result['text'] = then(result['text'], [] if power else warnings_of(st2))
                 except Exception as e:  # noqa: BLE001 - the failure above is what this run reports
                     run.say('status after the failure failed too: %s' % e)
             result['text'] = then(result['text'], next_step(verb, now, err))
             if power:
                 result.update(needs_power_cycle=True, stock_now=False)
-            elif verb == 'end':
-                result['text'] = then(result['text'], way_out(st_open))
-            return finish(1)
+            off_ends = off_ends and not power       # analog is gone then: there is no Temporary mode to end
+            return finish(1, 'FAILED')
         state = (res or {}).get('state')
         take(res)
         text = done_text or 'State of the goggles: %s.' % state
@@ -1046,22 +1091,21 @@ def main(argv=None):
                 result['state'] = (st or {}).get('state')
         if st is not None:
             settle(st)
-            if verb == 'remove' and text == done_text and result['needs_power_cycle'] and not warnings_of(st):
-                result['text'] = 'Removed, checked against the backup. Switch the goggles off and on to finish it.'
-            if warnings_of(st):
-                result['text'] = then('Removed.' if verb == 'remove' and text == done_text else text, warnings_of(st))
+            more = warnings_of(st)
+            if verb == 'remove' and text == done_text and result['needs_power_cycle']:       # not back to stock yet
+                text = 'Removed.' if more or run.vendor else ('Removed, checked against the backup. Switch the goggles off and on to '
+                                                              'finish it.')
+            result['text'] = then(text, more)
         run.say('DONE: %s' % verb)
         return finish(0)
     except Refused as e:
-        result.update(code=e.code, text=then(str(e), way_out(writes_on) if off_ends and result['model'] else []))
-        run.say('REFUSED: %s' % e)
-        return finish(3)
+        result.update(code=e.code, text=str(e))
+        return finish(3, 'REFUSED')
     except Exception as e:  # noqa: BLE001 - the JSON line must still come out
         result.update(code='failed', text='%s: %s (report it: %s)' % (type(e).__name__, e, REPORT_URL))
-        if verb != 'status' and result['model']:        # it may have reached the goggles
-            result['text'] = then(result['text'] + '.', next_step(verb) + (way_out(None) if off_ends else []))
-        run.say('FAILED: %s' % result['text'])
-        return finish(1)
+        if verb != 'status' and run.to:         # it may have reached the goggles
+            result['text'] = then(result['text'] + '.', next_step(verb))
+        return finish(1, 'FAILED')
     finally:
         if have_lock:
             free_lock(lock)

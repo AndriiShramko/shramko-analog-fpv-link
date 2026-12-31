@@ -203,6 +203,10 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
     - From v0.11.0 on `stock_now` is false and `needs_power_cycle` true also whenever `text` asks for a power-off for one of
       the reasons in `result` of `status`: `vendor_open` true, `dji_down` not empty, `power_off_due` true (below). After every
       verb that was done, `text` has these sentences too.
+    - **`needs_power_cycle` is not a permission to switch the goggles off at once.** Unless `result.vendor_open` is false, first
+      let the goggles stay on and connected for a minute: true means that `/vendor` is open for writing, and null, or no `result` at
+      all as after a failure, that nobody knows. `result` has `vendor_open` after every verb that was done, `end` and `remove` too.
+      In all these cases `text` begins with "Do not switch the goggles off now", also when the log did not end with `OVER`.
     - `tinkerglass_usb.now` comes from the goggles' `sys.usb.config`.
   - `firmware`: the goggles' `ro.build.version.incremental`, for example `38460`.
   - `pinned_bundle`: the tinkerglass version this package installs (`0.5.0-dev-0274146`).
@@ -229,7 +233,7 @@ may never start again, and nobody knows a way to repair them. So the pilot has t
 - **Before the command:** the answer `needs_risk` of these four verbs says in `text` that the goggles must not be switched off
   or unplugged while the program says `KEEP THE GOGGLES ON`, and that a nearly empty battery can switch them off in the middle of a
   write, so to charge them first. The program shows that before the pilot agrees.
-- **The battery refuses nothing.** The package does not read it, no verb is refused because of it, and a program that calls the
+- **No command is refused because of the battery.** The package does not read it, and a program that calls the
   package does not refuse for it either: the way out (`end`, `remove`) has to be open always, and the goggles switch themselves
   off when they need to.
 - **After an `end` that did not go through** `text` says that switching the goggles off ends the Temporary mode, but it allows that at
@@ -248,7 +252,7 @@ may never start again, and nobody knows a way to repair them. So the pilot has t
   does not close without a question meanwhile.
 - This is new for Shramko Goggles Link. A version that does not look for these lines yet still works: the pilot then has
   only the text of `needs_risk` and the log.
-- `status` says in `text` when `/vendor` is still open for writing. `result.vendor_open` is true then, false when it is closed,
+- `text` says it when `/vendor` is still open for writing. `result.vendor_open` is true then, false when it is closed,
   null when the goggles gave no answer. It is there also when nothing of ours is on the goggles, as after a `try` or an `end`
   that was cut off.
 

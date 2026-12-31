@@ -44,7 +44,7 @@ the cable. With v0.6.1 they once did not, until they were switched off and on ag
 **New in the commands since v0.7.0:**
 - **`end` and `remove` look whether DJI's side is back:** DJI's screen, its radio and its 2.4 GHz service. If one of them does not
   run, the answer is not "done" but `needs_power_cycle`: switch the goggles off and on. `status` says so until they were off.
-- **The battery refuses nothing.** The program does not read it, and no command is refused because of it. The goggles switch
+- **No command is refused because of the battery.** The program does not read it. The goggles switch
   themselves off when they need to. Switching the goggles off always ends the Temporary mode.
 - **When a `try` or an `end` was cut off, `status` says** whether the goggles' system memory was left open for writing.
 - **It says when the goggles must stay on.** See "Keep the goggles on while it writes".
@@ -194,7 +194,7 @@ Switch the goggles off and on, then run `status`. It means that analog was stopp
   it.
 
 `status` goes on saying it until the goggles were off. For that one small file stays in `/data/shramko-analog`; the first command
-after the power-on deletes it.
+after the power-on deletes it. What `end` and `remove` always leave on the goggles are two empty folders, `/data/shramko-analog` and `backup` in it.
 
 ## What you need
 

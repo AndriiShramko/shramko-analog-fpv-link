@@ -143,10 +143,12 @@ def unlisted_code(folder):
             out.append(rel)
     return sorted(out)
 
+UNCHECKED = 'It could not be checked whether DJI Assistant 2 is open: make sure that it is not.'
+
 
 def assistant_open():
-    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). ANALOG_TEST_TASKLIST: tests.
-    The heading of the list is in the language and the code page of the console, so it is read as it comes; the names we
+    """True when DJI Assistant 2 or its service runs (Windows only; elsewhere False). None: tasklist did not say. ANALOG_TEST_TASKLIST:
+    tests. The heading of the list is in the language and the code page of the console, so it is read as it comes; the names we
     look for are plain letters."""
     test = os.environ.get('ANALOG_TEST_TASKLIST')
     if test:
@@ -155,7 +157,9 @@ def assistant_open():
         try:
             text = subprocess.run(['tasklist'], capture_output=True, encoding='ascii', errors='replace', timeout=30).stdout
         except (OSError, subprocess.SubprocessError):
-            return False
+            return None
+        if not text.strip():
+            return None
     else:
         return False
     names = {ln.strip().strip('"').split('  ')[0].strip().lower() for ln in text.splitlines()}
@@ -223,6 +227,7 @@ def device_root_uid(adb, serial):
 
 
 def main(argv=None):
+    os.environ['NoDefaultCurrentDirectoryInExePath'] = '1'      # Windows: no adb.exe or tasklist.exe of the folder one stands in
     ap = argparse.ArgumentParser(prog='analog_cli_g2.py', description=__doc__.split('\n')[0])
     ap.add_argument('verb')
     ap.add_argument('--accept-risk', action='store_true')
@@ -344,7 +349,10 @@ def main(argv=None):
             have_lock = True
         run.say('Shramko Analog FPV Link %s (Goggles 2, Try): %s (run folder %s)' % (VERSION, a.verb, out_dir))
 
-        if a.verb != 'status' and assistant_open():
+        dji = a.verb != 'status' and assistant_open()
+        if dji is None:
+            run.say(UNCHECKED)
+        if dji:
             raise Refused('DJI Assistant 2 or its DJIService is running: close it first; never start this during a '
                           'firmware update; nothing was changed')
 

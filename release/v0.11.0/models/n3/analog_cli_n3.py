@@ -70,6 +70,7 @@ PRODUCT_BUILD = 'e3t_zv300'
 PRODUCT_DEVICE = 'zv300'
 FIRMWARE_WANT = '01.00.0900'          # the only firmware the experimental N3 work is built and tested on (issue #7)
 FIRMWARE_NAMES = (FIRMWARE_WANT, '01.00.09.00')    # the second: how an owner's N3 writes the same one (issue #73)
+BUILD_WANT = '29024'                   # and its ro.build.version.incremental there
 FEATURES = ['session', 'pause', 'resume']   # what a reader of the result may rely on (no permanent install on N3)
 HERE = Path(__file__).resolve().parent
 BIN_DIR = HERE / 'bin'                 # built payload (source/build.sh writes here); shipped and pinned in v0.6.0
@@ -491,6 +492,7 @@ def emit(result, as_json, rc):
 
 def main(argv=None):
     global _DEADLINE
+    os.environ['NoDefaultCurrentDirectoryInExePath'] = '1'      # Windows: no adb.exe of the folder one stands in
     raw = list(sys.argv[1:] if argv is None else argv)
     as_json = '--json' in raw
 
@@ -627,6 +629,9 @@ def main(argv=None):
         if fw not in FIRMWARE_NAMES:
             raise Refused('the N3 firmware is %s, but the experimental N3 work is only for %s: nothing was changed'
                           % (fw or 'unknown', FIRMWARE_WANT), reason='wrong_firmware')
+        if verb in ('try', 'resume') and build != BUILD_WANT:       # status and the ways out work on any build of it
+            raise Refused('the N3 firmware build is %s, but %s starts analog only on build %s of %s: nothing was changed'
+                          % (build[:40] or 'unknown', verb, BUILD_WANT, FIRMWARE_WANT), reason='wrong_firmware')
         # root adb is the entry; nothing of ours is written without it
         if not is_root(a.adb, serial):
             raise Refused('needs root ADB on %s: the N3 adb shell is not uid 0. Open a root adb first (v0.6.0 brings '

@@ -538,13 +538,21 @@ def tgd_ok(adb, args, binary=TGD, timeout=90):
     return r
 
 
+VENDOR_ROWS = "grep ' /vendor ' /proc/mounts"
+
+
+def vendor_in(rows):
+    """From the goggles' list of mounts: True while /vendor can be written to, False when it is read-only, None when it is not in it."""
+    rows = re.findall(r'^\S+ /vendor \S+ (\S+) ', rows, re.M)
+    return 'ro' not in rows[-1].split(',') if rows else None
+
+
 def vendor_open(adb):
-    """True while /vendor can be written to, False when it is read-only, None when the goggles do not say. Read-only."""
+    """vendor_in now, None too when the goggles do not say. Read-only."""
     try:
-        rows = re.findall(r'^\S+ /vendor \S+ (\S+) ', sh(adb, "grep ' /vendor ' /proc/mounts"), re.M)
+        return vendor_in(sh(adb, VENDOR_ROWS))
     except Exception:  # noqa: BLE001 - no answer is an answer here: nobody knows
         return None
-    return 'ro' not in rows[-1].split(',') if rows else None
 
 
 def tgd_on_vendor(adb, args, log, binary=TGD, timeout=90):
@@ -1041,9 +1049,13 @@ def _install(adb, zip_path, arm, backup_dir, log):
         r = tgd_on_vendor(adb, 'settle %s %s' % (receipt, 'arm' if arm else 'disarm'), log)
         want = 'armed' if arm else 'off'
         if not r.get('ok') or r.get('boot') != want:
+            # settle writes to /vendor: a minute first, whatever comes after it. Without an answer it may have done its work.
+            word, there = ('boot-on', 'on_at_power_on') if arm else ('boot-off', 'installed_not_at_power_on')
             raise AnalogMenuError("installed and running, with tinkerglass' own USB mode off, but its start at power-on "
-                                  'is not confirmed (%s): switch the goggles off and on, then run %s'
-                                  % (r.get('error') or 'no confirmation', 'boot-on' if arm else 'boot-off'))
+                                  'is not confirmed (%s). Leave the goggles on and connected for a minute and run status%s'
+                                  % (r.get('error') or 'no confirmation',
+                                     '. If it does not say %s, run %s' % (there, word) if r.get('silent') else
+                                     ', then switch them off and on, then run %s' % word))
         _say(log, 'Installed and running; it %s at power-on; its own USB mode is off.'
              % ('starts' if arm else 'does not start'))
         if arm:
@@ -1678,7 +1690,8 @@ def build_parser():
     return ap
 
 
-def main(argv=None, connect_fn=None, out=print):
+def main(argv=None, connect_fn=None, out=print, err=None):
+    """`err` gets the sentence of a failure instead of `out`: analog_cli.py says it only with the word to wait in front of it."""
     ap = build_parser()
     a = ap.parse_args(argv)
     if a.command in NEEDS_RISK and not a.accept_risk:
@@ -1717,7 +1730,7 @@ def main(argv=None, connect_fn=None, out=print):
             fields['code'] = e.code
         if fields:      # the line before the sentence: analog_cli.py puts these into its result
             out(json.dumps({'menu_fields': fields}, default=str))
-        out(str(e))
+        (err or out)(str(e))
         return RC_REFUSED if isinstance(e, Refusal) else RC_POWER_CYCLE if isinstance(e, NeedsPowerCycle) else 1
     out(json.dumps(res, indent=1, default=str))
     return 0
