@@ -125,21 +125,24 @@ def find_compiler():
         ["clang"],
         ["cc"],
     ]
-    probe = os.path.join(tempfile.gettempdir(), "t0_probe.c")
-    with open(probe, "w") as f:
-        f.write("int main(void){return 0;}\n")
     print("[build] looking for a C compiler; the first time can take 10 minutes", flush=True)
-    for cmd in candidates:
-        if shutil.which(cmd[0]) is None and cmd[0] != sys.executable:
-            continue
-        try:
-            r = subprocess.run(cmd + ["-o", probe + ".exe" if os.name == "nt" else probe, probe],
-                               capture_output=True, timeout=BUILD_TIMEOUT_S)
-            if r.returncode == 0:
-                print(f"[build] compiler: {' '.join(cmd)}")
-                return cmd
-        except Exception:
-            continue
+    with tempfile.TemporaryDirectory(prefix="t0_probe_") as probe_dir:
+        source = os.path.join(probe_dir, "probe.c")
+        # Never the name of the source: gcc refuses to write over its input.
+        result = os.path.join(probe_dir, "probe.exe" if os.name == "nt" else "probe")
+        with open(source, "w") as f:
+            f.write("int main(void){return 0;}\n")
+        for cmd in candidates:
+            if shutil.which(cmd[0]) is None and cmd[0] != sys.executable:
+                continue
+            try:
+                r = subprocess.run(cmd + ["-o", result, source],
+                                   capture_output=True, timeout=BUILD_TIMEOUT_S)
+                if r.returncode == 0:
+                    print(f"[build] compiler: {' '.join(cmd)}")
+                    return cmd
+            except Exception:
+                continue
     return None
 
 
