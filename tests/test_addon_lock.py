@@ -16,8 +16,8 @@ It needs a C compiler and the upstream source; without one of them it skips and 
 does (ADDON_REQUIRE=1 makes a skip a failure). The pinned receiver comes from the cache of an earlier run or from
 GitHub, checked against upstream.json; the other version is resolved as addon/port.py --ref resolves one.
 
-Run: python3 -X utf8 -I -m pytest -q tests/test_addon_lock.py
-     ADDON_OTHER_REF=v0.10.0 python3 -X utf8 -I -m pytest -q tests/test_addon_lock.py
+Run: python3 -X utf8 -I -m pytest -q -s tests/test_addon_lock.py    (-s: without it pytest hides the table)
+     ADDON_OTHER_REF=v0.10.0 python3 -X utf8 -I -m pytest -q -s tests/test_addon_lock.py
 (or, without pytest: python3 -X utf8 -I tests/test_addon_lock.py [names of tests])
 """
 import hashlib

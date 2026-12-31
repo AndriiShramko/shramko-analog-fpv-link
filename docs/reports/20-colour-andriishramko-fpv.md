@@ -124,7 +124,7 @@ saturation is burst-referenced at the SMPTE 170M levels (`chroma.uv_from_phasor`
 burst amplitude read on its flat top (`BURST_AMP_US`, 5.9–7.6 µs).  Correction (14 Dec):
 the first renderer used one scale, 1/(1.5 × burst), taken from the synthetic model, and
 read the burst over its rising edge (0.237 instead of 0.279 rad on s8_1); together that
-over-amplified real chroma ×3.2 on U and ×4.5 on V and turned a small camera cast into a
+over-amplified real chroma ×3.4 on U and ×4.8 on V (s8_1; ×3.1 and ×4.4 on s8_6) and turned a small camera cast into a
 strong green/teal tint of every mid-grey (V −24…−29 on s8_1, −38…−40 on s8_6, in 8-bit
 Cr units).  Fixed, the mid-grey V is −5…−6 (s8_1) and −7…−10 (s8_6); OSD white, which the
 OSD chip inserts without chroma, decodes neutral either way, and a synthetic grey ramp

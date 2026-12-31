@@ -48,7 +48,7 @@ unless `--force-model` is given.
 In `--out`:
 
 - the pulled images,
-- `sha256sums.txt` — one `<sha>  <name>` line per file,
+- `sha256sums.txt` — one `<sha>  <name>` line per copied file (one that failed is only in `manifest.json`),
 - `manifest.json` — per file: device path, size, on-device SHA-256, local SHA-256,
   `match`, `pull_ok`.
 
