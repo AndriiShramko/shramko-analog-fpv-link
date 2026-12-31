@@ -15,7 +15,7 @@ These need Python alone:
 | Command | Good |
 |---|---|
 | `python -X utf8 tools/leak_check_test.py` | last line `NUMBER leak_check_bad 0`, exit code 0 |
-| `python -X utf8 tools/licence_note_test.py` | `NUMBER licence_note_bad 0 of 19 files` (the count grows) |
+| `python -X utf8 tools/licence_note_test.py` | `NUMBER licence_note_bad 0 of 30 files` (the count grows) |
 | `python -X utf8 tools/open_check_test.py` | `NUMBER open_check_bad 0` |
 | `python -X utf8 tools/pins_test.py` | `NUMBER pins_bad 0` |
 
