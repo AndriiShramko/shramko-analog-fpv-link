@@ -1,11 +1,11 @@
 # Shramko Analog FPV Link — DJI Goggles 2 (experimental Try)
 
 Show an analog 5.8 GHz FPV camera on a **DJI Goggles 2** (`e3t_zv900`), on the goggles' own OLEDs, through the
-goggles' own **Pigeon** radio die — no external receiver. Part of the v0.6.0 package.
+goggles' own **Pigeon** radio die — no external receiver. Part of the v0.11.0 package.
 
-> **Not verified live on a Goggles 2 by us.** We have no Goggles 2 to test on. The receive path and the stock
-> restore were verified on a real Goggles 2 bench by OpenDJI on 2026-12-13/14 (see `NOTICE.md`); we build their
-> source and wrap the **no-flash** half in Try verbs. **Owners verify it** — join
+> **We have no Goggles 2 and have not run it.** The receiver showed live colour NTSC on the OpenDJI maintainer's own
+> Goggles 2 in December 2026 (see `NOTICE.md`). We build that source and wrap the **no-flash** half in Try verbs. **Try only:**
+> nothing of it starts at power-on. **Owners verify it** — join
 > [issue #75](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75). Treat it as a bench experiment
 > on your own hardware. Reports (good and bad) go in #75.
 
@@ -33,13 +33,13 @@ internal-radio analog exists for the Goggles 2 yet. The result JSON carries a `g
 ## Try only (permanent mode is the goal, not available yet)
 
 The aim for Goggles 2 is a **permanent** mode — analog that starts at every power-on and survives a reboot, with
-`install` / `remove` / `boot-off` / `boot-on`, like Goggles 3. That is **not available yet**, and v0.6.0 does not
+`install` / `remove` / `boot-off` / `boot-on`, like Goggles 3. That is **not available yet**, and this package does not
 ship it: the way analog reaches the Goggles 2 radio die is OpenDJI's **volatile, PC-driven** bring-up (it needs a
 host PC over USB and a power-cycle returns the die to stock), and there is **no power-on-start mechanism** for
 Goggles 2 analog in the MIT code we build on (OpenG2's analog is "in progress"). A persistent install would mean
 either a radio-firmware flash or a `/system` boot hook — writes we will not ship unverified, with no Goggles 2 here
 to confirm the rollback. So `install` / `remove` / `boot-off` / `boot-on` are **refused** (nothing changed), and
-v0.6.0 ships only the volatile **Try** mode. Progress toward permanent is tracked in
+this package has only the volatile **Try** mode. Progress toward permanent is tracked in
 [issue #75](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75).
 
 `usb-*`, `pause` and `resume` are also refused.

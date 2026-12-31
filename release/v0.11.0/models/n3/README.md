@@ -1,11 +1,12 @@
-# Shramko Analog FPV Link v0.6.0 - DJI Goggles N3 module
+# Shramko Analog FPV Link v0.11.0 - DJI Goggles N3 module
 
 Analog 5.8 GHz FPV in the **DJI Goggles N3** (`ro.build.product` = `e3t_zv300`), on firmware **01.00.0900**,
-received by the goggles' own Sparrow2 radio - no external receiver. This module is the N3 half of the v0.6.0
-package; the maintainer's dispatcher (`release/v0.6.0/analog_cli.py`) routes each goggles model to its module by
+received by the goggles' own Sparrow2 radio - no external receiver. This module is the N3 part of the v0.11.0
+package and has not changed since v0.7.0; the maintainer's dispatcher (`release/v0.11.0/analog_cli.py`) routes each goggles model to its module by
 `ro.build.product` and runs this entry for the N3.
 
-> **NOT verified on N3 hardware by us.** There is no DJI Goggles N3 on the maintainer's bench. The on-goggles
+> **No owner has reported a picture from our build yet.** We have no DJI Goggles N3 and have not run it. A version for the N3
+> made from TinkerGlass' own code follows when TinkerGlass releases its platform for the N3. The on-goggles
 > binaries are built from the sources in [`source/`](source/) and are **not** committed to the repository. The
 > whole N3 path is experimental and is verified by N3 owners - please help in
 > [issue #73](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/73).

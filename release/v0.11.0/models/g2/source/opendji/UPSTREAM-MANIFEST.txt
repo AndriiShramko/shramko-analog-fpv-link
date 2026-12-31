@@ -1,6 +1,10 @@
 # OpenDJI vendored source - provenance
 # repo: https://github.com/LAP87/OpenDJI (MIT, see LICENSE.OpenDJI)
-# commit: f9c889b84ccae71b6c5e5f67df78c19d3c1a7d20
+# commit: 804ef697a6eadf9945c5aa1c72784eb4aa00ed6d (2026-12-29), except mods/loader/marker.h: commit
+#   f9c889b84ccae71b6c5e5f67df78c19d3c1a7d20. Every other file is the same in both, but for the two that
+#   pull request #137 changed (f214bc3): mods/mods/g2-video0/g2_video0.c and mods/loader/loader.c.
+# marker.h stays as it was on purpose: the newer one loads no mod without marker files, and neither our launcher
+#   (g2_pipeline.sh) nor OpenDJI's sdr/g2_analog_start.sh writes them, so there would be no picture.
 # G2 analog pipeline by LAP87 (committed as Corradon); PRs #68, #69. See ../../NOTICE.md
 # Only the receive/display sources are vendored (byte-exact to upstream git blobs). The die bring-up
 # (pigeon_bringup.py, the pigeon_* image tools, the RTA7 hook, g2_analog_start.sh) is NOT shipped: it
@@ -10,11 +14,11 @@
 4260600024d8481d80dea6a008ad2d4e90302c1d3c87245f04a6a181042c77da  LICENSE.OpenDJI
 568d224d2594b6d3d861dfa541d67cb5f37db6383af3cb48f2d7ec02edd4190a  mods/api.h
 90e343b4494c7b9abb28f72a617025357ba32c2a9b13f2390a9666bc63964770  mods/hookkit.h
-72e652732ef8c7c3c6a4403f19858d13243b400f781551b179cc544866b8c93f  mods/loader/loader.c
+7469af1cf8374e4622e30e0a568c8948f189b7d86301401baec41790406c327e  mods/loader/loader.c
 e1919fe98d5e8f9554eaf1b5755dd9fc234d358355482b498b9efff9e5b92281  mods/loader/marker.h
 a37c6a6ba47ee4082e9ad8ee4114c0eb8021ef9d979d2778296adf986ba68562  mods/mods/display-hook/display_hook.c
 a6c85e1e0856c55eb0830680164632191aef49e3c05fdbc980d5942e61e10206  mods/mods/display-hook/mod.json
-abfc595bb5bf825ac7b0079b2fd90386b7923d0e432bdc1afc5771fac3f289ba  mods/mods/g2-video0/g2_video0.c
+8fdf00e932e2b8dc6a512b36bd4a914beebb86b7b8b17866ec42dc928551356f  mods/mods/g2-video0/g2_video0.c
 e0b3c9a17e0b0ad95a055950333cec221523e5c7d864bc570b0f46d0b5acaeac  mods/mods/g2-video0/mod.json
 e0b49bfde9cd3ca1e251043e1a14912d8791ae901618b197eba4f98518182674  mods/mods/sdr-view/mod.json
 e31106ce30e7f5ae69428278afe25cc6fdd7a6bb596a22baf9b59327c1131674  mods/mods/sdr-view/sdr_view.c

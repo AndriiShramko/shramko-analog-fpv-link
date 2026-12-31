@@ -174,6 +174,17 @@ static void *g2v_worker_main(void *arg)
     g2v_log("fb_mem_init=%d fmt=%u va0=%p va1=%p", init_rc, fmt, (void *)va[0], (void *)va[1]);
     if (!va[0] || !va[1]) {
         g2v_log("ION frame alloc failed; aborting Route C");
+        /* Partial failure: free the successful half so its ION handle does
+         * not leak (review finding g2.md A8).  Only a buffer whose alloc
+         * returned non-NULL is touched — the failed alloc's frame info is
+         * undefined, so cleanup_mem's unconditional handle read is not safe
+         * here.  Handle offset (+0x20) matches cleanup_mem below. */
+        for (int i = 0; i < 2; i++) {
+            if (!va[i] || !p_fb_free) continue;
+            void *h = NULL;
+            memcpy(&h, fb[i].raw + 0x20, sizeof h);
+            if (h) p_fb_free(h);
+        }
         return NULL;
     }
 

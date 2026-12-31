@@ -246,8 +246,9 @@ static int cmp_str(const void *a, const void *b)
 }
 
 /* Per-process mod selection (our take on natartos's enabled/<so> markers,
- * mods/host/dji_sys-inject.md): the UI keeps the historical behavior (every
- * .so in the mods dir); any other target loads mods ONLY from
+ * mods/host/dji_sys-inject.md): the UI needs no per-process list (every
+ * marked .so in the mods dir is a candidate, subject to the fail-closed
+ * enabled/ markers in marker.h); any other target loads mods ONLY from
  * <state_dir>/preload.<exe>.list (one per line), none without it. */
 static int exe_basename(char *out, size_t n)
 {
