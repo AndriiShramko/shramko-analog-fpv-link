@@ -35,3 +35,6 @@ jobs:
       - name: The receiver on a made recording, with readers of the tap and with the menu
         if: always()
         run: python -X utf8 -I tests/test_addon_tap.py
+      - name: The lock of every lane at the pinned receiver
+        if: always()
+        run: python -X utf8 -I tests/test_addon_lock.py test_the_lock_table_of_the_pinned_receiver
