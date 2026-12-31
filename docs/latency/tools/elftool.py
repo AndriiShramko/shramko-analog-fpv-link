@@ -324,8 +324,36 @@ def resolve_call_targets(e, spec):
             _die('elftool: %s: neither imported nor exported' % target)
     return tset
 
+# Words needed after LIB, per command (in addition to LIB itself).
+REQUIRED_WORDS = {'info': 0, 'strings': 0, 'calls': 1, 'xref': 1, 'func': 1}
+WORD_NAMES = {'calls': 'a symbol', 'xref': 'a substring', 'func': 'an address or symbol'}
+
+def _usage_die(msg):
+    print('elftool: %s' % msg, file=sys.stderr)
+    print(__doc__.strip(), file=sys.stderr)
+    sys.exit(2)
+
+def _check_library(path):
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(5)
+    except OSError as ex:
+        _die('elftool: %s: cannot read file: %s' % (path, ex.strerror or ex))
+    if head[:4] != b'\x7fELF' or len(head) < 5 or head[4] != 2:
+        _die('elftool: %s: not a 64-bit ELF file' % path)
+
 def main():
-    cmd, path = sys.argv[1], sys.argv[2]
+    if len(sys.argv) < 2:
+        _usage_die('no command given')
+    cmd = sys.argv[1]
+    if cmd not in REQUIRED_WORDS:
+        _usage_die('unknown command %r' % cmd)
+    if len(sys.argv) < 3:
+        _usage_die('%s needs a library file' % cmd)
+    if len(sys.argv) < 3 + REQUIRED_WORDS[cmd]:
+        _usage_die('%s needs %s' % (cmd, WORD_NAMES[cmd]))
+    path = sys.argv[2]
+    _check_library(path)
     e = Elf(path)
     if cmd == 'info':
         print('NEEDED:', ' '.join(e.needed))

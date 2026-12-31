@@ -180,6 +180,67 @@ def test_different_heading_count_is_an_error(tmp_path: Path):
     assert "headings" in errors[0].message
 
 
+ENGLISH_COMMANDS = """
+Run `analog.sh --seconds 60`, then read [the notes](../NOTES.md#start), [the FAQ](FAQ.md#sound)
+and [the site](https://example.com/en).
+
+```bash
+`not a command` [not a link](nowhere.md)
+```
+"""
+GERMAN_COMMANDS = """
+Lies [die Notizen](../../NOTES.md#start), [die FAQ](FAQ.de.md#ton) und [die Seite](https://example.com/en),
+dann starte `analog.sh --seconds 60`.
+"""
+
+
+def _repo_with_commands(tmp_path: Path, translated: str) -> None:
+    """The English page with commands and links, and its translation with `translated` at the end."""
+    _make_repo(tmp_path)
+    page = tmp_path / "docs" / "pilots" / "PAGE.md"
+    page.write_text(ENGLISH_PAGE + ENGLISH_COMMANDS, encoding="utf-8")
+    _git(tmp_path, "commit", "-am", "commands and links")
+    rev = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+    )
+    _write_translation(tmp_path, _good_translation(rev.stdout.strip()) + translated)
+
+
+def _messages(tmp_path: Path) -> list:
+    res = check_translations.check_repo(tmp_path)
+    assert _errors(res) == []
+    return [f.message for f in _warnings(res)]
+
+
+def test_same_commands_and_links_give_no_warning(tmp_path: Path):
+    _repo_with_commands(tmp_path, GERMAN_COMMANDS)
+    assert _messages(tmp_path) == []
+
+
+def test_changed_command_is_a_warning(tmp_path: Path):
+    _repo_with_commands(tmp_path, GERMAN_COMMANDS.replace("--seconds", "--sekunden"))
+    assert _messages(tmp_path) == ["command: `analog.sh --seconds 60` of docs/pilots/PAGE.md is missing"]
+
+
+def test_changed_link_is_a_warning(tmp_path: Path):
+    changed = GERMAN_COMMANDS.replace("example.com/en", "example.com/de").replace("NOTES.md", "NOTIZEN.md")
+    _repo_with_commands(tmp_path, changed)
+    assert _messages(tmp_path) == [
+        "link: docs/NOTES.md#start of docs/pilots/PAGE.md is missing",
+        "link: https://example.com/en of docs/pilots/PAGE.md is missing",
+    ]
+
+
+def test_command_only_in_a_newer_english_page_is_just_stale(tmp_path: Path):
+    _repo_with_commands(tmp_path, GERMAN_COMMANDS)
+    page = tmp_path / "docs" / "pilots" / "PAGE.md"
+    page.write_text(page.read_text(encoding="utf-8") + "\nNew: `--later`.\n", encoding="utf-8")
+    _git(tmp_path, "commit", "-am", "a new command")
+    messages = _messages(tmp_path)
+    assert len(messages) == 1
+    assert "stale" in messages[0]
+
+
 def test_cli_exit_codes(tmp_path: Path):
     good_dir = tmp_path / "good"
     good_hash = _make_repo(good_dir)
@@ -190,7 +251,7 @@ def test_cli_exit_codes(tmp_path: Path):
         text=True,
     )
     assert ok.returncode == 0
-    assert "0 error(s), 0warning(s)" in ok.stdout
+    assert "0 error(s), 0 warning(s)" in ok.stdout
 
     bad_dir = tmp_path / "bad"
     _make_repo(bad_dir)
