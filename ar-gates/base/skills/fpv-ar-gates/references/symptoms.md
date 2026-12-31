@@ -1,9 +1,10 @@
 # What a person sees, why, where to look
 
-29 December 2026. "Proved by" is the check or the number that has to change when it is mended.
+29 December 2026, the row about jumping gates 31 December. "Proved by" is the check or the number that has to change when it is mended.
 
 | What is seen | Why | Where | Proved by | State |
 |---|---|---|---|---|
+| Over live video the gates jump in all directions, worst when the picture turns | about 19 followed points carry them from field to field, each off by about half a small pixel | seen with a layer newer than the one in this folder, rule `today.shown_over_a_live_drone` | | **open**; a steadier way is being built by the maintainers |
 | No gate for the first seconds | the drone stands still: two views that agree are asked for | `tracker/sure.py`, rule `place.two_views_before_a_gate` | `tracker/test_sure.py` | wanted; move the drone |
 | The gate has holes over lamps, books, window frames | the mask for the flight text takes bright edges for text | `mask_text` in `goggles/layer/layer.c`, rule `gates.failed.text_mask` | share of the gate seen, `chain/film.py` with `--holes` | **open**, task 2 |
 | A side of the gate is cut in the middle of the picture | the middle is kept free | `FAR_WINDOW_W` in `goggles/layer/far.h`, rule `gates.middle_stays_free` | | wanted |

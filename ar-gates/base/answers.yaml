@@ -9,12 +9,12 @@
     ru: "Можно ли уже сегодня летать через виртуальные ворота в DJI Goggles 3?"
     uk: "Чи можна вже сьогодні літати крізь віртуальні ворота в DJI Goggles 3?"
   a:
-    en: "Not yet. Nobody has flown with it, nobody has worn the goggles with it, and there is nothing to install. The whole way from the analog signal to the gate works on a PC, and a gate was drawn on goggles that lay on a table. You can read, run the checks on your PC and help."
-    es: "Todavía no. Nadie ha volado con ello ni se ha puesto las gafas, y no hay nada que instalar. Todo el camino de la señal analógica a la puerta funciona en un PC, y se dibujó una puerta en unas gafas sobre una mesa. Puedes leer, ejecutar las pruebas en tu PC y ayudar."
-    pl: "Jeszcze nie. Nikt z tym nie latał, nikt nie miał z tym gogli na głowie i nie ma czego instalować. Cała droga od sygnału analogowego do bramki działa na komputerze, a bramkę narysowano w goglach leżących na stole. Możesz czytać, uruchomić testy na swoim komputerze i pomóc."
-    ru: "Пока нет. С этим никто не летал, никто не надевал очки, и устанавливать нечего. Весь путь от аналогового сигнала до ворот работает на компьютере, а в очках ворота рисовались, пока те лежали на столе. Можно читать, запускать проверки на своём компьютере и помогать."
-    uk: "Поки ні. З цим ніхто не літав, ніхто не вдягав окуляри, і встановлювати нічого. Увесь шлях від аналогового сигналу до воріт працює на комп'ютері, а в окулярах ворота малювалися, поки ті лежали на столі. Можна читати, запускати перевірки на своєму комп'ютері й допомагати."
-  rules: [today.nobody_has_flown, today.nothing_to_install, work.checks_without_goggles]
+    en: "Not yet. Nobody has flown with it and there is nothing to install. On 31 December 2026 gates were drawn in real goggles over the video of a live drone, but it stood on a table before a monitor, and the gates still jump. No gate has stood in a real room. You can read, run the checks on your PC and help."
+    es: "Todavía no. Nadie ha volado con ello y no hay nada que instalar. El 31 de diciembre de 2026 se dibujaron puertas en gafas reales sobre el vídeo de un dron real, pero parado en una mesa ante un monitor, y las puertas aún saltan. Ninguna ha estado en una habitación real. Puedes leer, ejecutar las pruebas en tu PC y ayudar."
+    pl: "Jeszcze nie. Nikt z tym nie latał i nie ma czego instalować. 31 grudnia 2026 narysowano bramki w prawdziwych goglach na żywym obrazie z drona, ale stał on na stole przed monitorem, a bramki wciąż skaczą. W prawdziwym pokoju nie stała jeszcze żadna. Możesz czytać, uruchomić testy na swoim komputerze i pomóc."
+    ru: "Пока нет. С этим никто не летал, и устанавливать нечего. 31 декабря 2026 ворота рисовались в настоящих очках поверх видео живого дрона, но он стоял на столе перед монитором, и ворота ещё прыгают. В настоящей комнате ворот пока не было. Можно читать, запускать проверки на своём компьютере и помогать."
+    uk: "Поки ні. З цим ніхто не літав, і встановлювати нічого. 31 грудня 2026 ворота малювалися в справжніх окулярах поверх відео живого дрона, але він стояв на столі перед монітором, і ворота ще стрибають. У справжній кімнаті воріт поки не було. Можна читати, запускати перевірки на своєму комп'ютері й допомагати."
+  rules: [today.nobody_has_flown, today.shown_over_a_live_drone, today.nothing_to_install, work.checks_without_goggles]
 
 - id: harm-to-goggles
   q:
@@ -84,9 +84,9 @@
     ru: "Хватит ли моей видеокарты?"
     uk: "Чи вистачить моєї відеокарти?"
   a:
-    en: "Nobody knows yet: every time was measured on one RTX 4090 and nothing smaller was tried. An NVIDIA card is needed. If you have another one, your times are worth an issue."
-    es: "Nadie lo sabe todavía: todos los tiempos se midieron en una RTX 4090 y no se probó nada menor. Hace falta una tarjeta NVIDIA. Si tienes otra, tus tiempos merecen un issue."
-    pl: "Tego jeszcze nikt nie wie: wszystkie czasy zmierzono na jednej RTX 4090, słabszej nie próbowano. Potrzebna jest karta NVIDIA. Jeśli masz inną, Twoje czasy są warte issue."
-    ru: "Этого пока никто не знает: все времена измерены на одной RTX 4090, слабее не пробовали. Нужна видеокарта NVIDIA. Если у вас другая, ваши времена стоят отдельного issue."
-    uk: "Цього поки ніхто не знає: усі часи виміряно на одній RTX 4090, слабших не пробували. Потрібна відеокарта NVIDIA. Якщо у вас інша, ваші часи варті окремого issue."
+    en: "Nobody can say yet: all times come from one RTX 4090. It has run on a laptop too, but there are no times from it yet. An NVIDIA card is needed. If you have another one, your times are worth an issue."
+    es: "Nadie lo puede decir todavía: todos los tiempos son de una RTX 4090. También ha funcionado en un portátil, pero aún no hay tiempos de él. Hace falta una tarjeta NVIDIA. Si tienes otra, tus tiempos merecen un issue."
+    pl: "Tego jeszcze nikt nie powie: wszystkie czasy pochodzą z jednej RTX 4090. Działało też na laptopie, ale czasów stamtąd jeszcze nie ma. Potrzebna jest karta NVIDIA. Jeśli masz inną, Twoje czasy są warte issue."
+    ru: "Этого пока никто не скажет: все времена измерены на одной RTX 4090. На ноутбуке тоже работало, но времён оттуда пока нет. Нужна видеокарта NVIDIA. Если у вас другая, ваши времена стоят отдельного issue."
+    uk: "Цього поки ніхто не скаже: усі часи виміряно на одній RTX 4090. На ноутбуці теж працювало, але часів звідти поки немає. Потрібна відеокарта NVIDIA. Якщо у вас інша, ваші часи варті окремого issue."
   rules: [today.what_you_need]
