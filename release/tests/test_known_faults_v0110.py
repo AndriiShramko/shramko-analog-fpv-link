@@ -311,9 +311,9 @@ def test_the_install_plan_is_upstreams_own():
     load_cli()
     import analog_menu as am
     p = am._plan(am.verify_bundle(am.default_zip()), am.INSTALL_MODS, am.FIRMWARE_MENU, True)
-    assert p['dir'] == 'v0.5.0-dev-0274146-d241aca9' and len(p['files']) == 40
+    assert p['dir'] == 'v0.5.0-dev-0274146-488c133e' and len(p['files']) == 40
     assert hashlib.sha256(p['index'].encode()).hexdigest() == \
-        '150923196ea405168634c3edd7d2745b58798d60cf4423d47fc7907b151d9181'
+        'fb7741dfbdaee68cad049edef4059621c18d866b3435944b60f84c5dad6fda94'
 
 
 @pytest.mark.parametrize('rev', ['0542', '0541', '0540'])
