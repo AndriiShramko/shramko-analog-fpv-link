@@ -1,14 +1,14 @@
 # What is open, and how to take one
 
-29 December 2026. Look into the issues with the label `ar-gates` and the closed pull requests first: a task may be done or taken. The numbers are only for pointing at.
+31 December 2026. Look into the issues with the label `ar-gates` and the closed pull requests first: a task may be done or taken. The numbers are only for pointing at. Before work in `goggles/layer/` ask in the issue: the layer that was shown on 31 December is newer than the one in this folder and is not here yet.
 
 ## For a PC, no goggles
 
-1. **Try it on your PC and say what broke.** Every script was written on one PC. The folders stand in one file now (`folders.example.env`, rule `work.big_files_in_data`), and it was tried on clean copies on that one PC only. Wanted: `bash tools/first_look.sh` and the checks of `references/checks.md` on another system, with its name and what came. Worth as much as code, and the best first task.
+1. **Try it on your PC and say what broke.** Every script was written on one PC. The folders stand in one file now (`folders.example.env`, rule `work.big_files_in_data`), and clean copies were tried on that PC and on one tester's PC with Windows 11, nowhere else. Wanted: `bash tools/first_look.sh` and the checks of `references/checks.md` on another system, with its name and what came. Worth as much as code, and the best first task.
 2. **Holes in the gate over bright edges.** Function `mask_text` in `goggles/layer/layer.c`. The text of a flight controller stands still on the screen while the room moves; the mask does not use that yet. It must not cover real text: that is the hard half. Proved by: the share of the gate that is seen grows, `layer_text_tiles_wrong` stays as it is. Needs Linux or WSL and a compiler; the first look builds the layer and gives pictures to look at. Rule `gates.failed.text_mask`.
 3. **A recording of a real analog picture that rolls, tears or fades.** All such faults are made up so far. Whoever has an analog receiver and a capture card can help without a line of code: some minutes with the drone far away, behind walls, with a second pilot on a near channel. No faces, no home, no address in it, and do not put the film into the repository: open an issue and say what you have. Rule `place.failed.rolling_picture`.
 4. **Notice the jump into another drone's picture.** The other picture is of the same room, so the present rules pass it. An idea: no drone moves two metres within one picture; `tracker/sure.py` has the last sure place. Proved by: `noise/tally.py` on the cases `take`. Rule `place.failed.second_drone_on_the_channel`.
-5. **Times of another graphics card.** Everything was measured on one RTX 4090. Wanted: half and 95 of 100 of the time for an answer, name of the card, what else ran. Needs the tracker set up in WSL (`tracker/setup_wsl.sh`, `tracker/fetch_offline.sh`) in a distro named `fpv-ar`, and a scan of a room. Work for a patient person.
+5. **Times of a smaller graphics card.** Measured so far: one RTX 4090 and one RTX 4070 with 12 GB (`docs/how-it-was-measured.md`, section 2). Wanted: a card with less memory than that, or an older one; half and 95 of 100 of the time for an answer, the most graphics memory in use, name of the card, what else ran. The steps are in `docs/try-without-goggles.md`, section 4, with a drawn room. Needs the tracker set up in WSL (`tracker/setup_wsl.sh`, `tracker/fetch_offline.sh`) in a distro named `fpv-ar`; a scan of a room is not needed. Work for a patient person.
 6. **Gates back sooner after a bare wall.** A softer form is proposed (300 ms of agreement instead of 1000 when nothing contradicted) and showed no more wrong gates on one drawn flight. Wanted: more flights, more rooms, before anybody builds it in. `goggles/layer/test/hides.sh forms`. Needs a safety review.
 7. **"Measure your lens again".** The points of some 250 answers show a wrong lens (`noise/calib.py`). Wanted: a line after the flight that says so, and never a gate that is hidden for it.
 8. **Checks that start in a fresh clone.** `goggles/layer/test/sender_test.py` ends with a Python error there, for its flight is not in the repository. Wanted: a tiny made-up flight written by the test itself, or a clear line that says what is missing. A good first task.
@@ -16,7 +16,7 @@
 
 ## Only with DJI Goggles 3, and only after a word with the maintainer in an issue
 
-These wait for a build that a safety review has let through: ending the drawing by force beside live video, with a better counter; three gates once more; the memory the layer takes there; the pilot's button. Do not try them alone at home. `references/goggles.md` says why.
+These wait for a build that a safety review has let through: ending the drawing by force beside live video, with a better counter; gates that do not jump over live video, which the maintainers are working on; the memory the layer takes there; the pilot's button. Do not try them alone at home. `references/goggles.md` says why.
 
 ## Taking one
 

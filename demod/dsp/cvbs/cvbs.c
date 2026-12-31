@@ -27,8 +27,12 @@ static void apply_cfg(cvbs_t *d, const cvbs_cfg_t *c)
         k->despike = k->mono_comb = k->sharpness = k->n_strips = 0;
         k->contrast = k->brightness = k->gamma = 0;
         k->weak_adapt = k->chroma_smooth = 0;
+        k->sideband = 0;
+        k->old_way = 0;
+        k->rows_done = 0;
     }
     k->despike = k->despike != 0;
+    if (k->sideband > 4 || k->fs != 15360000u) k->sideband = 0;
     k->mono_comb = k->mono_comb != 0;
     k->contrast = clamp_adj(k->contrast);
     k->brightness = clamp_adj(k->brightness);
@@ -59,16 +63,38 @@ static void ae_reset(cvbs_t *d)
     d->ae_black = 0.0f;
     d->ae_gain = 1.0f;
     for (int s = 0; s < NSL; s++)
-        for (int b = 0; b < 32; b++) d->scr[s].ae_hist[b] = 0u;
+        for (int b = 0; b < AE_BINS; b++) d->scr[s].ae_hist[b] = 0u;
+}
+
+/* Peak-white guard. The contrast is 1 / sync depth, and a sync pulse cut by the channel edge or compressed by
+ * overload reads too shallow: the picture goes white. A camera does not send much above white, so when more than
+ * 2 % of the picture lies above PW_TOP the depth must be wrong. Fast to darken, slow (~4 s) to give back.
+ * Part of auto level: it also dims a camera that really sends more than 100 % white. */
+#define PW_TOP 1.0f
+#define PW_MAX 3.5f
+#define PW_RELEASE (1.0f / 256)
+static void peak_white(cvbs_t *d, const uint32_t *hist, uint32_t total)
+{
+    if (!d->locked || total < 256u || d->active_h_edges * 10 < d->rows) return;   /* a coasting field shows noise */
+    uint32_t acc = 0u, t2 = total / 50u;
+    int b = AE_BINS - 1;
+    for (; b > 0; b--) { acc += hist[b]; if (acc > t2) break; }
+    /* the noise's own share of the top 2 %: nz is a mean |deviation|, 2 sigma = 2.5 nz on the porch,
+     * about half of that after the picture filters */
+    const float noise = 1.25f * d->nz_f / ((float)d->std->span_ratio * (d->depth_f > 4.0f ? d->depth_f : 4.0f));
+    const float want = d->pw * ((float)b * (1.0f / 31.0f) - noise) / PW_TOP;
+    if (want > d->pw) d->pw += 0.25f * (want - d->pw);
+    else d->pw += ((want > 1.0f ? want : 1.0f) - d->pw) * PW_RELEASE;
+    d->pw = clampf(d->pw, 1.0f, PW_MAX);
 }
 
 /* OpenGoggles 32-bin p2/p98 fast auto-exposure / contrast stretch per field. */
 static void ae_finalize(cvbs_t *d)
 {
-    uint32_t hist[32], total = 0u;
-    for (int b = 0; b < 32; b++) hist[b] = 0u;
+    uint32_t hist[AE_BINS], total = 0u;
+    for (int b = 0; b < AE_BINS; b++) hist[b] = 0u;
     for (int s = 0; s < NSL; s++) {
-        for (int b = 0; b < 32; b++) {
+        for (int b = 0; b < AE_BINS; b++) {
             uint32_t c = d->scr[s].ae_hist[b];
             d->scr[s].ae_hist[b] = 0u;
             hist[b] += c;
@@ -76,17 +102,19 @@ static void ae_finalize(cvbs_t *d)
         }
     }
     if (!d->cfg.auto_level) {
+        d->pw = 1.0f;
         d->ae_black = 0.0f;
         d->ae_gain = 1.0f;
         return;
     }
     if (!d->locked || total < 256u) return;
+    peak_white(d, hist, total);
     uint32_t t2 = total / 50u;
     uint32_t t98 = (total * 49u) / 50u;
     uint32_t acc = 0u;
-    int b2 = 0, b98 = 31;
+    int b2 = 0, b98 = AE_BINS - 1;
     int got2 = 0;
-    for (int b = 0; b < 32; b++) {
+    for (int b = 0; b < AE_BINS; b++) {
         acc += hist[b];
         if (!got2 && acc >= t2) { b2 = b; got2 = 1; }
         if (acc >= t98) { b98 = b; break; }
@@ -96,10 +124,10 @@ static void ae_finalize(cvbs_t *d)
     float span = p98 - p2;
     if (span < (24.0f / 255.0f)) return; /* flat/black scene: avoid amplifying noise */
     float tb = 0.0f, tg = 1.0f;
-    if (span < (240.0f / 255.0f)) {
+    if (span < (240.0f / 255.0f) || p98 > 1.0f) {
         tb = (p2 > 0.02f) ? (p2 - 0.02f) : 0.0f;
         tg = 0.96f / span;
-        tg = clampf(tg, 0.75f, 2.50f);
+        tg = clampf(tg, 0.40f, 2.50f);
     }
     float ag = (tg < d->ae_gain) ? 0.35f : 0.10f;
     float ab = (tb < d->ae_black) ? 0.35f : 0.10f;
@@ -160,13 +188,20 @@ void cvbs_config(cvbs_t *d, const cvbs_cfg_t *cfg)
 {
     int restart = cfg->fs != d->cfg.fs || cfg->std != d->cfg.std || cfg->invert != d->cfg.invert;
     int fmt = (cfg->preset == CVBS_PRESET_HYBRID) != d->yuv;
+    /* Half a field cannot change its frame geometry or pixel format: it is dropped with the lock. (fp16 can change: each
+     * line has both formats, cvbs_aline_t.) Between two fields nothing of the signal is lost, so callers change these there (cvbs_field_open). */
+    int cut = (fmt || cfg->deint != d->cfg.deint) && cvbs_field_open(d);
     if ((cfg->auto_level != 0) != (d->cfg.auto_level != 0)) ae_reset(d);
     apply_cfg(d, cfg);
-    if (fmt) {                       /* the field buffers change pixel format: no history, rebuild the field */
+    if (fmt) {                       /* the fields held are in the other pixel format */
         d->hist_n = 0;
-        cvbs_reset(d);
+        d->yh_ok[0] = d->yh_ok[1] = 0;
+        d->cs_lam = INT64_MIN;
     }
-    if (!restart) return;
+    if (!restart) {
+        if (cut) cvbs_reset(d);
+        return;
+    }
     if (cfg->std) cvbs_set_std(d, cfg->std == CVBS_PAL ? &CVBS_STD_PAL_BG : &CVBS_STD_NTSC_M);
     cvbs_line_init(d);
     cvbs_reset(d);
@@ -216,8 +251,19 @@ int cvbs_carrier_khz(const cvbs_t *d)
 /* strip k of d->n_str (fixed within a field: a cfg change waits for field_advance) */
 static void strip_rows(const cvbs_t *d, int k, int *r0, int *r1)
 {
-    *r0 = k * d->rows / d->n_str;
-    *r1 = (k + 1) * d->rows / d->n_str;
+    if (d->rows == 240 && d->n_str == 4) {     /* NTSC: 64 + 64 + 64 + 48, the field ends on the shortest strip */
+        *r0 = k * 64;
+        *r1 = k == 3 ? 240 : *r0 + 64;
+    } else if (d->rows == 240 && d->n_str == CVBS_STRIPS_LOW) {
+        /* Two of 64: the first rows are out as soon as with 4 strips.
+         * Two of 24 at the end: the least that three threads share (n3_parfor_plan.h). */
+        static const uint8_t edge[CVBS_STRIPS_LOW + 1] = { 0, 64, 128, 160, 192, 216, 240 };
+        *r0 = edge[k];
+        *r1 = edge[k + 1];
+    } else {
+        *r0 = k * d->rows / d->n_str;
+        *r1 = (k + 1) * d->rows / d->n_str;
+    }
 }
 
 static int64_t row_lam(const cvbs_t *d, int r) { return d->lam0 + d->std->first_active + r; }
@@ -232,6 +278,7 @@ static uint64_t strip_need(const cvbs_t *d, int k)
 }
 
 int cvbs_has_grid(const cvbs_t *d) { return d->have_grid; }
+int cvbs_field_open(const cvbs_t *d) { return d->strip > 0 && !d->adv_pending; }
 
 uint64_t cvbs_need(const cvbs_t *d)
 {
@@ -265,7 +312,8 @@ static void field_advance(cvbs_t *d)
 
 static void close_field(cvbs_t *d, cvbs_out_t *o)
 {
-    int r0 = d->strip * d->rows / d->n_str;
+    int r0 = d->rows, r1;
+    if (d->strip < d->n_str) strip_rows(d, d->strip, &r0, &r1);
     if (r0 < d->rows) {
         hold_lost_lines(d, r0, d->rows);
         o->rows_from = r0;
@@ -440,6 +488,9 @@ typedef struct {
     cvbs_t *d; const cvbs_view_t *v; int64_t lam_first; int r0;
     int gqy, gqc;                    /* weak_adapt grain filter scale (cvbs_grain_q), fixed per field: once per strip */
     const cvbs_cs_job_t *cs;         /* chroma_smooth of this strip, run in the render slices, 0 = off */
+    /* render_live_slice: rows not taken yet, drawn rows dealt with, one hands over at a time, rows drawn */
+    int rows, next, given, busy;
+    uint8_t drawn[CVBS_H_MAX / CVBS_STRIPS];
 } strip_job_t;
 
 static void load_slice(int i0, int i1, int sl, void *ctx)
@@ -453,6 +504,14 @@ static void load_slice(int i0, int i1, int sl, void *ctx)
  * (average over ~BLACK_LINES), and its contrast from many fields (~DEPTH_LINES), fixed within a field. */
 #define BLACK_LINES 16
 #define DEPTH_LINES 1024
+#define DEP_SLACK 1.0f                /* codes: a healthy sync keeps its plain average */
+/* Sync damage (channel edge, overload, clicks) is one-sided: the deep lines still show the true depth. dep_hi follows
+ * the 90 % quantile of the lines; what plain noise adds to a quantile is taken off (1.28 sigma of a difference of two
+ * levels = 1.28 * |line-to-line change| / 0.8), so a clean or evenly noisy signal keeps its average. */
+#define DEP_Q 0.9f
+#define DEP_STEP 0.05f
+#define DEP_NZ 1.6f
+#define DEP_MAX_HZ 2.7e6f             /* a tip lost in noise also reads too deep: no correction beyond this (usual 2.3 MHz) */
 #define MEAS_MAX 128                 /* lines measured per strip (a strip + comb look-ahead + 10) */
 typedef struct {
     cvbs_t *d; const cvbs_view_t *v; int64_t lo;
@@ -468,7 +527,7 @@ static void meas_slice(int i0, int i1, int sl, void *ctx)
         double pred = cvbs_gt(d, j->lo + i);
         if (cvbs_in_hole(j->v, pred - 2.0 * d->spu, pred + 10.0 * d->spu)) { j->st[i] = -1; continue; }
         j->st[i] = (signed char)cvbs_measure(d, j->v, pred, j->win, &j->e[i], &j->tp[i], &j->bl[i],
-                                             d->scr[sl & (NSL - 1)].raw);
+                                             d->scr[sl & (NSL - 1)].fm);
     }
 }
 
@@ -500,6 +559,39 @@ static void render_slice(int i0, int i1, int sl, void *ctx)
         if (j->cs && i > i0) cvbs_cs_stage(d, j->cs, j->r0 + i0, j->r0 + i1, r - 1);   /* row r - 1's neighbours final */
     }
     if (j->cs && i1 > i0) cvbs_cs_stage(d, j->cs, j->r0 + i0, j->r0 + i1, j->r0 + i1 - 1);
+}
+
+/* Rows [r0 + given ..) that are drawn without a gap go to cfg.rows_done, with chroma_smooth two rows later (each waits
+ * for its neighbours). A thread that finds another one here leaves its row to it: that one looks again after it has let
+ * go. A lost row stays undrawn, so nothing after it goes out. */
+static void hand_over(strip_job_t *j)
+{
+    for (;;) {
+        const int given = __atomic_load_n(&j->given, __ATOMIC_SEQ_CST);
+        int n = given;
+        while (n < j->rows && __atomic_load_n(&j->drawn[n], __ATOMIC_SEQ_CST)) n++;
+        if (n == given || __atomic_exchange_n(&j->busy, 1, __ATOMIC_SEQ_CST)) return;
+        if (n > j->given) {
+            const int final = j->cs ? cvbs_cs_live(j->d, j->cs, j->given, n) : n;
+            if (final) j->d->cfg.rows_done(j->r0 + final);
+            __atomic_store_n(&j->given, n, __ATOMIC_SEQ_CST);
+        }
+        __atomic_store_n(&j->busy, 0, __ATOMIC_SEQ_CST);
+    }
+}
+
+/* The last strip with cfg.rows_done: the threads take its rows in order, one at a time, instead of a third each, so the
+ * rows are finished from the top down and the display can scale them meanwhile. The bytes are those of render_slice. */
+static void render_live_slice(int i0, int i1, int sl, void *ctx)
+{
+    strip_job_t *j = (strip_job_t *)ctx;
+    (void)i0; (void)i1;
+    for (int i; (i = __atomic_fetch_add(&j->next, 1, __ATOMIC_RELAXED)) < j->rows;) {
+        render_slice(i, i + 1, sl, ctx);
+        if (j->d->row_ok[j->r0 + i] != 1) continue;
+        __atomic_store_n(&j->drawn[i], 1, __ATOMIC_SEQ_CST);
+        hand_over(j);
+    }
 }
 
 static void run_slices(cvbs_t *d, int n, cvbs_slice_fn fn, void *ctx)
@@ -707,7 +799,7 @@ void cvbs_vsync_check(cvbs_t *d, const cvbs_view_t *v)
 static void render_tracked_strip(cvbs_t *d, const cvbs_view_t *v, int r0, int r1, int cd)
 {
     /* render: load the strip's lines (parallel), burst PLL per row (sequential), rows (parallel) */
-    strip_job_t job = { d, v, row_lam(d, r0) - cd, r0, 256, 256, 0 };
+    strip_job_t job = { d, v, row_lam(d, r0) - cd, r0, 256, 256, 0, r1 - r0, 0, 0, 0, { 0 } };
     cvbs_cs_job_t csj;
     PROF_T(tl);
     cvbs_line_grid(d);
@@ -741,7 +833,8 @@ static void render_tracked_strip(cvbs_t *d, const cvbs_view_t *v, int r0, int r1
     }
     if (d->grain_prev && (d->wa & WA_GRAIN)) cvbs_grain_q(d, &job.gqy, &job.gqc);
     if (d->cs && d->yuv) { cvbs_cs_begin(d, r0, r1, &csj); job.cs = &csj; }   /* chroma_smooth in the render slices */
-    run_slices(d, r1 - r0, render_slice, &job);
+    const int live = d->cfg.rows_done && d->yuv && r1 == d->rows && r1 - r0 <= (int)sizeof job.drawn;
+    run_slices(d, r1 - r0, live ? render_live_slice : render_slice, &job);
     if (job.cs) cvbs_cs_finish(d, &csj);
     PROF_ADD(4, tr);
 }
@@ -873,7 +966,11 @@ void cvbs_step(cvbs_t *d, const cvbs_view_t *v, cvbs_out_t *o)
             d->sync_h = d->blank - d->tip;
             d->black += (mj.bl[i] - d->black) * (1.0f / BLACK_LINES);
             d->black_at[lam & (NAL - 1)] = d->black;
-            d->depth += (mj.bl[i] - mj.tp[i] - d->depth) * (1.0f / DEPTH_LINES);
+            const float dep = mj.bl[i] - mj.tp[i], bd = mj.bl[i] - d->bl_prev;
+            d->depth += (dep - d->depth) * (1.0f / DEPTH_LINES);
+            d->dep_hi += dep > d->dep_hi ? DEP_Q * DEP_STEP : -(1.0f - DEP_Q) * DEP_STEP;
+            d->bl_nz += (m_fabsf(bd) - d->bl_nz) * (1.0f / DEPTH_LINES);
+            d->bl_prev = mj.bl[i];
         }
         found++;
     }
@@ -883,7 +980,12 @@ void cvbs_step(cvbs_t *d, const cvbs_view_t *v, cvbs_out_t *o)
     /* Keep the normal fit while tracking. Recovery uses the retained clock. */
     if (!recovering && found >= 3) cvbs_grid_fit(d);
     PROF_ADD(2, tf);
-    if (k == 0) d->depth_f = d->depth;
+    if (k == 0) {
+        float hi_dep = d->dep_hi - DEP_NZ * d->bl_nz - DEP_SLACK;
+        const float most = DEP_MAX_HZ * 256.0f / (float)d->cfg.fs;
+        if (hi_dep > most) hi_dep = most;
+        d->depth_f = (hi_dep > d->depth && !(d->cfg.old_way & CVBS_OLD_DEPTH) ? hi_dep : d->depth) * d->pw;
+    }
     if (k == 0) d->nz_f = d->nz;
     o->err = CVBS_OK;
     if (tried >= 8) {

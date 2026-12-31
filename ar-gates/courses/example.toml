@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# A made-up course: a square, a cube of 70 cm and a ring. No real room, all sizes are invented.
+#
+# place  x, y, z in metres. The floor is at y = 0 and y points up: y is the height of the middle of the gate.
+# turn   degrees round the vertical, the way the pilot looks when he flies in: 0 along z, 90 along x.
+#        Seen by a pilot who looks along z, x is on his LEFT. So a larger turn is a turn to the left.
+# size   width and height of the opening in metres; for a cube width, height and depth.
+
+version = 1
+name = "Square, cube, ring"
+
+[[gate]]
+number = 1
+name = "start"
+shape = "square"
+place = [0.0, 1.2, 2.0]
+turn = 0
+size = [0.9, 0.9]
+
+# The front of a cube is the side a pilot meets who flies the way "turn" says. Back, left and right are as he sees them.
+[[gate]]
+number = 2
+name = "cube"
+shape = "cube"
+place = [1.5, 0.75, 3.5]       # the middle of the cube: it hangs from 0.40 to 1.10 m above the floor
+turn = 30
+size = [0.7, 0.7, 0.7]
+
+[[gate]]
+number = 3
+name = "ring"
+shape = "ring"
+place = [-1.0, 1.4, 4.5]
+turn = 270
+size = [0.8, 0.8]
+
+[lap]                          # the gates in the order they are flown
+order = [
+  { gate = 1 },
+  { gate = 2, in = "front", out = "right" },
+  { gate = 3 },
+]

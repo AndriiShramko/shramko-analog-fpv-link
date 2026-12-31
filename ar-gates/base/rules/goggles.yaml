@@ -18,7 +18,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it does to the goggles"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "Nothing is built in for good. Our programs lie in one folder, `/data/local/tmp/fpvar`, and are deleted from it."
   version: "DJI Goggles 3, firmware 01.00.1600"
   checked: 2026-12-29
@@ -41,7 +41,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it does to the goggles"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "While gates are drawn, DJI's own AR service is off, because it uses the same layer of the screen."
   version: "DJI Goggles 3, firmware 01.00.1600"
   checked: 2026-12-29
@@ -64,7 +64,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it does to the goggles"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "lifts a protection of the goggles' system (SELinux) until they are switched off."
   version: "DJI Goggles 3, firmware 01.00.1600"
   checked: 2026-12-29
@@ -87,7 +87,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it does to the goggles"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "take the goggles off your head and switch them off with the power button. After the next start they are as before"
   version: "DJI Goggles 3, firmware 01.00.1600"
   checked: 2026-12-29
@@ -110,7 +110,7 @@
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/far.h"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/far.h"
     quote: "A picture with gates stands no longer than FAR_LATE_MS after it"
   checked: 2026-12-29
   status: verified
@@ -157,7 +157,7 @@
   basis: official
   source:
     name: "goggles/layer/guard.c, the head of the file"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/guard.c"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/guard.c"
     quote: "two processes: one draws (far-draw), the other only watches it and the pilot's button (far-layer)."
   checked: 2026-12-29
   status: verified
@@ -179,7 +179,7 @@
   basis: official
   source:
     name: "goggles/layer/main.c, the head of the file"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/goggles/layer/main.c"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/main.c"
     quote: "Every word, the lens, the source, the port, the goggles and the button are looked at before anything of the goggles is touched."
   checked: 2026-12-29
   status: verified
@@ -226,7 +226,7 @@
   basis: official
   source:
     name: "CONTRIBUTING of Shramko FPV AR, What we do not take"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/CONTRIBUTING.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/CONTRIBUTING.md"
     quote: "Anything that builds itself into the goggles for good, changes DJI's files, or opens the goggles or the PC to the network."
   checked: 2026-12-29
   status: verified

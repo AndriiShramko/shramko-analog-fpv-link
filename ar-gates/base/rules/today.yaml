@@ -4,23 +4,47 @@
 - id: today.nobody_has_flown
   kind: rule
   title:
-    en: "This is a first test: nobody has flown with it and nobody has worn the goggles with it"
-    es: "Es una primera prueba: nadie ha volado con él ni se ha puesto las gafas con él"
-    pl: "To pierwsza próba: nikt z tym nie latał i nikt nie miał z tym gogli na głowie"
-    ru: "Это первая проба: с ней никто не летал и никто не надевал с ней очки"
-    uk: "Це перша спроба: з нею ніхто не літав і ніхто не вдягав з нею окуляри"
+    en: "This is a first test: nobody has flown with it"
+    es: "Es una primera prueba: nadie ha volado con él"
+    pl: "To pierwsza próba: nikt z tym nie latał"
+    ru: "Это первая проба: с ней никто не летал"
+    uk: "Це перша спроба: з нею ніхто не літав"
   text:
-    en: "The whole way from an analog signal to a gate has run only on a PC. On the goggles the gate was drawn while they lay on a table. Say this first to anybody who asks whether it works."
-    es: "El recorrido completo, de la señal analógica a la puerta, solo ha funcionado en un PC. En las gafas la puerta se dibujó mientras estaban sobre una mesa. Dilo primero a quien pregunte si funciona."
-    pl: "Cała droga od sygnału analogowego do bramki działała tylko na komputerze. W goglach bramka była rysowana, gdy leżały na stole. Powiedz to najpierw każdemu, kto pyta, czy to działa."
-    ru: "Весь путь от аналогового сигнала до ворот прошёл только на компьютере. В очках ворота рисовались, пока очки лежали на столе. Скажите это первым тому, кто спросит, работает ли это."
-    uk: "Весь шлях від аналогового сигналу до воріт пройдено лише на комп'ютері. В окулярах ворота малювалися, поки вони лежали на столі. Скажіть це першим тому, хто запитає, чи це працює."
+    en: "In the goggles gates were drawn over the video of a live drone, but the drone stood on a table before a monitor. No gate has stood in a real room, and nobody has flown through one. Say this first to anybody who asks whether it works."
+    es: "En las gafas se dibujaron puertas sobre el vídeo de un dron real, pero el dron estaba en una mesa ante un monitor. Ninguna puerta ha estado en una habitación real y nadie ha volado por una. Dilo primero a quien pregunte si funciona."
+    pl: "W goglach rysowano bramki na żywym obrazie z drona, ale dron stał na stole przed monitorem. Żadna bramka nie stała w prawdziwym pokoju i nikt przez żadną nie przeleciał. Powiedz to najpierw każdemu, kto pyta, czy to działa."
+    ru: "В очках ворота рисовались поверх видео живого дрона, но дрон стоял на столе перед монитором. В настоящей комнате ворот пока не было, и никто через них не летал. Скажите это первым тому, кто спросит, работает ли это."
+    uk: "В окулярах ворота малювалися поверх відео живого дрона, але дрон стояв на столі перед монітором. У справжній кімнаті воріт поки не було, і ніхто крізь них не літав. Скажіть це першим тому, хто запитає, чи це працює."
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
-    quote: "Nobody has flown with it, and nobody has worn the goggles with it."
-  checked: 2026-12-29
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
+    quote: "Nobody has flown with it, and nobody"
+  checked: 2026-12-31
+  status: verified
+
+- id: today.shown_over_a_live_drone
+  kind: rule
+  title:
+    en: "Gates were drawn twice over the video of a live drone that stood on a table, and they jump"
+    es: "Se dibujaron puertas dos veces sobre el vídeo de un dron real parado en una mesa, y saltan"
+    pl: "Bramki dwa razy narysowano na żywym obrazie z drona stojącego na stole, ale skaczą"
+    ru: "Ворота дважды рисовались поверх видео живого дрона, стоявшего на столе, и они прыгают"
+    uk: "Ворота двічі малювалися поверх відео живого дрона, що стояв на столі, і вони стрибають"
+  text:
+    en: "Ten minutes each. The drone stood before a monitor with a film of a flight through a scanned room, and a laptop found the place of the camera. Up to 17 gate frames were in sight at once; the receiver lost no field. The gates jump, worst when the picture turns. The program that drew them is newer than the one in this folder."
+    es: "Diez minutos cada vez. El dron estaba ante un monitor con la película de un vuelo por una habitación escaneada, y un portátil halló el lugar de la cámara. Hasta 17 marcos de puertas a la vista; el receptor no perdió ningún campo. Las puertas saltan, sobre todo al girar la imagen. El programa que las dibujó es más nuevo que el de esta carpeta."
+    pl: "Po dziesięć minut. Dron stał przed monitorem z filmem lotu przez zeskanowany pokój, a laptop znajdował położenie kamery. Naraz było widać do 17 ram bramek; odbiornik nie zgubił żadnego pola. Bramki skaczą, najmocniej gdy obraz się obraca. Program, który je rysował, jest nowszy niż ten w tym folderze."
+    ru: "По десять минут. Дрон стоял перед монитором с фильмом о полёте по отсканированной комнате, место камеры находил ноутбук. На виду было до 17 рамок ворот сразу; приёмник не потерял ни одного поля. Ворота прыгают, сильнее всего при повороте картинки. Программа, которая их рисовала, новее той, что лежит в этой папке."
+    uk: "По десять хвилин. Дрон стояв перед монітором із фільмом про політ відсканованою кімнатою, місце камери знаходив ноутбук. На виду було до 17 рамок воріт одразу; приймач не втратив жодного поля. Ворота стрибають, найсильніше під час повороту картинки. Програма, що їх малювала, новіша за ту, що лежить у цій теці."
+  basis: measured
+  how:
+    en: "Two shows of ten minutes on one pair of DJI Goggles 3, 31 December 2026"
+    es: "Dos demostraciones de diez minutos en un par de DJI Goggles 3, 31 de diciembre de 2026"
+    pl: "Dwa pokazy po dziesięć minut na jednej parze DJI Goggles 3, 31 grudnia 2026"
+    ru: "Два показа по десять минут на одних DJI Goggles 3, 31 декабря 2026"
+    uk: "Два покази по десять хвилин на одних DJI Goggles 3, 31 грудня 2026"
+  checked: 2026-12-31
   status: verified
 
 - id: today.nothing_to_install
@@ -40,7 +64,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "There is nothing to install. The parts work and have their tests, but there is no ready package."
   checked: 2026-12-29
   status: verified
@@ -62,7 +86,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "The live video never goes through the PC."
   checked: 2026-12-29
   status: verified
@@ -76,18 +100,18 @@
     ru: "Для всей системы нужны DJI Goggles 3, аналоговый дрон, компьютер с NVIDIA и скан комнаты"
     uk: "Для всієї системи потрібні DJI Goggles 3, аналоговий дрон, комп'ютер з NVIDIA і скан кімнати"
   text:
-    en: "The goggles were tried only with firmware 01.00.1600. The drone's camera is NTSC, and its lens is measured once with a printed board. The PC runs Windows with WSL2; every time was measured on one RTX 4090 and nothing smaller was tried. The scan is of the kind Gaussian splats, in true metres. Other goggles, such as Integra or Goggles 2, were not tried."
-    es: "Las gafas solo se probaron con el firmware 01.00.1600. La cámara del dron es NTSC y su lente se mide una vez con un tablero impreso. El PC usa Windows con WSL2; todos los tiempos se midieron en una RTX 4090 y no se probó nada menor. El escaneo es de tipo Gaussian splats, en metros reales. Otras gafas, como Integra o Goggles 2, no se probaron."
-    pl: "Gogle sprawdzono tylko z firmware 01.00.1600. Kamera drona to NTSC, a jej obiektyw mierzy się raz wydrukowaną tablicą. Komputer ma Windows z WSL2; wszystkie czasy zmierzono na jednej RTX 4090, słabszej nie próbowano. Skan to Gaussian splats w prawdziwych metrach. Innych gogli, jak Integra czy Goggles 2, nie próbowano."
-    ru: "Очки проверены только с прошивкой 01.00.1600. Камера дрона NTSC, её объектив один раз измеряют по распечатанной доске. На компьютере Windows с WSL2; все времена измерены на одной RTX 4090, слабее не пробовали. Скан вида Gaussian splats, в настоящих метрах. Другие очки, например Integra или Goggles 2, не пробовали."
-    uk: "Окуляри перевірено лише з прошивкою 01.00.1600. Камера дрона NTSC, її об'єктив один раз вимірюють за роздрукованою дошкою. На комп'ютері Windows з WSL2; усі часи виміряно на одній RTX 4090, слабших не пробували. Скан типу Gaussian splats, у справжніх метрах. Інших окулярів, наприклад Integra чи Goggles 2, не пробували."
+    en: "The goggles were tried only with firmware 01.00.1600. The drone's camera is NTSC, and its lens is measured once with a printed board. The PC runs Windows with WSL2; times are from an RTX 4090 and an RTX 4070 with 12 GB, none yet from the laptop where it ran too. The scan is of the kind Gaussian splats, in true metres. Other goggles, such as Integra or Goggles 2, were not tried."
+    es: "Las gafas solo se probaron con el firmware 01.00.1600. La cámara del dron es NTSC y su lente se mide una vez con un tablero impreso. El PC usa Windows con WSL2; los tiempos son de una RTX 4090 y de una RTX 4070 de 12 GB; del portátil donde también funcionó aún no hay. El escaneo es de tipo Gaussian splats, en metros reales. Otras gafas, como Integra o Goggles 2, no se probaron."
+    pl: "Gogle sprawdzono tylko z firmware 01.00.1600. Kamera drona to NTSC, a jej obiektyw mierzy się raz wydrukowaną tablicą. Komputer ma Windows z WSL2; czasy są z RTX 4090 i z RTX 4070 z 12 GB, z laptopa, na którym też działało, jeszcze ich nie ma. Skan to Gaussian splats w prawdziwych metrach. Innych gogli, jak Integra czy Goggles 2, nie próbowano."
+    ru: "Очки проверены только с прошивкой 01.00.1600. Камера дрона NTSC, её объектив один раз измеряют по распечатанной доске. На компьютере Windows с WSL2; времена измерены на RTX 4090 и на RTX 4070 с 12 ГБ, с ноутбука, где это тоже работало, их пока нет. Скан вида Gaussian splats, в настоящих метрах. Другие очки, например Integra или Goggles 2, не пробовали."
+    uk: "Окуляри перевірено лише з прошивкою 01.00.1600. Камера дрона NTSC, її об'єктив один раз вимірюють за роздрукованою дошкою. На комп'ютері Windows з WSL2; часи виміряно на RTX 4090 і на RTX 4070 з 12 ГБ, з ноутбука, де це теж працювало, їх поки немає. Скан типу Gaussian splats, у справжніх метрах. Інших окулярів, наприклад Integra чи Goggles 2, не пробували."
   basis: official
   source:
     name: "README of Shramko FPV AR, What you need"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
-    quote: "All times were measured on one RTX 4090; nothing smaller has been tried"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
+    quote: "Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB."
   version: "DJI Goggles 3, firmware 01.00.1600"
-  checked: 2026-12-29
+  checked: 2026-12-31
   status: verified
 
 - id: today.whole_chain_numbers
@@ -131,7 +155,7 @@
   basis: official
   source:
     name: "README of Shramko FPV AR, Safety"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/b34a53bbdf1e26fb84d59c5e1b42e2a8d3002e17/ar-gates/README.md"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "A gate you see may stand wrong. Fly by the room, not by the gate. If the gates jump, land."
   checked: 2026-12-29
   status: verified

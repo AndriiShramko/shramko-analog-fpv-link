@@ -23,8 +23,8 @@ Then ask two things, what they can do and what they have (a PC, which graphics c
 | Your person | Offer |
 |---|---|
 | does not write code | what they would like to fly through, with which drone, camera and goggles: the issue form "Virtual gates", or any issue whose title begins with `ar-gates:` |
-| has an NVIDIA card smaller than an RTX 4090 | run the PC part and write down how it goes |
-| writes C | several gates at once, no holes over bright edges (`goggles/layer/`) |
+| has an NVIDIA card smaller than an RTX 4070, or an older one | run the PC part and write down how it goes |
+| writes C | no holes over bright edges (`goggles/layer/`); ask in the issue first, because a newer layer, which draws a whole track, is not in this folder yet |
 | writes Python | no wrong gates in front of bare walls, a surer start (`tracker/sure.py`, `chain/`) |
 | makes 3D scans or films rooms | a map of a room from an ordinary phone or 360 film |
 
@@ -54,6 +54,7 @@ What this project is, how it works, what is open and what is known to fail: star
 | `tracker/carry.py`, `score.py` | what the goggles would draw from a finished run, and how far off that is |
 | `chain/do.sh`, `chain/judge.py` | the whole chain on one PC, step by step, and its judge |
 | `bridge/bridge.py` | Windows to WSL: `start`, `state`, `stop` ([docs/bridge.md](docs/bridge.md)) |
+| `courses/`, `tools/course_check.py` | a course as a text file, and what finds the faults in one ([docs/course-file.md](docs/course-file.md)) |
 | `checks/list.jsonl`, `checks/run.py` | every check with its limit and the control that must fail |
 | `tools/folders.py` | where the big things lie on this PC, and what is missing |
 | `tools/tap_same.py` | `goggles/layer/tap.h` is the same file as `addon/src/far_tap.h` of the analog program: it changes only together with that program |
