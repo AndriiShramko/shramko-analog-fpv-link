@@ -25,6 +25,10 @@ at 20 MHz" the pilots notice. Every file was verified byte-identical to the v0.7
 (`channel.h`, `cvbs_field.c`, `cvbs_math.h`, `cvbs_std.h`, `test_cvbs_weak.c`) and `video_lock.h`
 (identical since `2fa8927`) are unchanged.
 
+The picture with the default settings changes with this version: upstream's own test has new expected
+values for all 11 cases. `old_way = CVBS_OLD_ALL` still
+gives the picture without the changes of 23 December.
+
 `demod/dsp/video_lock.h` is carried with it (same upstream, same pin): the upstream test
 `test_cvbs.c` includes it as `../video_lock.h`, so the decoder and its test dependency ship
 together. It is also one of the series' remaining small kernels (video-lock detection).
