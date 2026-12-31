@@ -263,7 +263,8 @@ def test_the_other_two_programs_start_nothing_of_the_folder_either(tmp_path, mod
     here, path, record = tmp_path / 'here', tmp_path / 'path', tmp_path / 'record.txt'
     stand_in(here, record, name='planted')
     stand_in(path, record, name='on PATH')
-    env = {k: v for k, v in os.environ.items() if k not in ('ANALOG_ADB', 'SHRAMKO_ADB', 'NoDefaultCurrentDirectoryInExePath')}
+    env = {k: v for k, v in os.environ.items() if k.upper() not in (
+        'ANALOG_ADB', 'SHRAMKO_ADB', 'NODEFAULTCURRENTDIRECTORYINEXEPATH')}      # the last one: from tests that ran before
     env['PATH'] = str(path) + os.pathsep + env['PATH']
     subprocess.run([sys.executable, '-X', 'utf8', '-I', str(MODULES[module]), 'status', '--json', '--lock', str(tmp_path / 'lock'),
                     '--out', str(tmp_path / 'run')], cwd=here, env=env, capture_output=True, timeout=60)
