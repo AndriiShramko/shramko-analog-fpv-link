@@ -22,7 +22,7 @@ def course(path):
 class Line:
     def __init__(self, port):
         import tell; self.tell = tell             # now: it brings scipy, 0.7 s, and the first answer is no moment for that
-        self.port, self.s, self.lower = int(port), None, {}; self.log = os.environ.get("FAR_LOG"); self.course = os.environ.get("COURSE"); self.fields, self.answers, self.small, self.said, self.meets = [], [], [], [], 0
+        self.port, self.s, self.lower = int(port), None, {}; self.log = os.environ.get("FAR_LOG"); self.course = os.environ.get("COURSE"); self.fields, self.answers, self.small, self.said, self.meets, self.ns = [], [], [], [], 0, 0       # ns: the receiver's own time of the field that give() gets
 
     def meet(self, most):
         end = time.monotonic() + most
@@ -58,7 +58,7 @@ class Line:
                             if size != PICTURE.size + w * h: raise ValueError("a picture of another size than it says")
                             t, tw, grey = time.perf_counter(), time.time(), np.frombuffer(body, np.uint8, w * h, PICTURE.size).reshape(h, w); most = GONE_S; self.lower[n] = lower; self.lower.pop(n - 240, None)       # as long as rt_track.py keeps the picture
                             if self.log: self.fields.append((n, time.monotonic_ns(), ns, lower, clear, w, h)); self.small.append(grey) if PICTURES else None
-                            give(n, grey, t, tw, lower)
+                            self.ns = ns; give(n, grey, t, tw, lower)
                 except OSError: pass
                 except ValueError as e: print(f"far_line: {e}, the line is closed", flush=True)            # one bad line does not end the program
                 s, self.s = self.s, None; s.close()

@@ -39,6 +39,7 @@ env: LIVE (1), NKF (2) keyframes matched per frame, MIN_INL (30), LOST (0.33 s w
      KFOUT / KF_MIN / KF_STEP / KF_ROT / KF_WINDOW / RKF / MAPWATCH (the day's frames grown into the map between heats, below),
      MEMLOG (0; 1 = the GPU memory in the log after each load, at a map swap and every minute)"""
 import os
+if __name__ == "__main__": import sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); import about; about.begin()   # AR: who made our part
 # One BLAS thread. numpy's matrices here are small (the BA's system is about 150 x 150), and OpenBLAS otherwise starts a
 # thread per core for them: on a 32-core machine that took the tracker from 54 to 33 Hz with BA on, the solve itself 0.2 ms.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")

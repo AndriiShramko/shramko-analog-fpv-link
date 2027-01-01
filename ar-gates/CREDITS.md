@@ -19,6 +19,12 @@ A file taken from another project keeps its licence header and gets a line here:
 section 7(b) of the licence, that "toolya — https://toolya.dev" and the NOTICE stay in every copy and every changed version, and in what the program says about itself.
 They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/layer/main.c`), and `goggles/layer/build.sh` lays our `NOTICE`, which holds WhoopGates' word for word, and `LICENSE` beside what it builds for the goggles.
 
+## Tracks
+
+| Who | What |
+|---|---|
+| [RaceGOW](https://racegow.com/), the whoop race flown at home | the ten tracks in `gates/racegow/`, from RaceGOW5 Track 6 to RaceGOW6 Track 7: how the gates stand and in which order they are flown is RaceGOW's design. The numbers were worked out here from its public pages and videos, each named in the file under `[source]`. No drawing, text or file of theirs is here. Its site states no licence (read on 30.12.2026); should RaceGOW want a track out, an issue is enough |
+
 ## People who sent changes
 
 | Who | What |
@@ -49,6 +55,11 @@ They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/l
 | **NVIDIA TensorRT 11.3** | **NVIDIA's own, closed** ("Proprietary") | **no** | makes XFeat and LighterGlue faster. By its code the tracker also runs without it; how fast was not measured |
 | [plyfile](https://github.com/dranjan/python-plyfile) 1.1.5 | GPL-3.0-or-later | yes | reads the scan |
 | OpenCV 5 | Apache-2.0 | yes | pictures, the lens |
+| [stella_vslam](https://github.com/stella-cv/stella_vslam), commit c85cbec, with FBoW and tinycolormap in it | BSD-2-Clause, MIT, MIT | yes | the map out of the drone's own video, before a flight or during it. Fetched and built by `slam/setup_wsl.sh`; one small change lies here as `slam/small_picture.patch` |
+| [g2o](https://github.com/RainerKuemmerle/g2o) 20230223_git, with Eigen and SuiteSparse of Ubuntu | BSD-2-Clause, some of its libraries LGPL-3.0-or-later; MPL-2.0; LGPL and GPL-2.0-or-later parts | yes | the sums of stella_vslam |
+| OpenCV 4.10.0 | Apache-2.0 | yes | pictures for stella_vslam, built in WSL |
+| [FBoW_orb_vocab](https://github.com/stella-cv/FBoW_orb_vocab), commit 708407a | MIT | yes | the words of stella_vslam, 45 MB, fetched by its SHA-256 |
+| **[LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) by Robbyant**, code at commit 27cf2bde, weights [lingbot-map-v2-base-streaming](https://huggingface.co/robbyant/lingbot-map-v2-base-streaming) at b089a8a9; [paper](https://arxiv.org/abs/2611.36099) | **CC BY-NC 4.0; its encoder, by Meta, under the DINOv3 License and the FAIR Noncommercial Research License v1** | **not in this repository and in no package of ours** | the room that grows on the screen while it is scanned (`grow/`). A program of its own: whoever wants it fetches it from its authors with `ar.py setup --grow`, by commit and SHA-256, and accepts its terms himself. **Not for commercial use.** Our part of `grow/` is under the AGPL |
 | NumPy, SciPy | BSD-3-Clause (NumPy: also 0BSD, MIT, Zlib, CC0) | yes | sums |
 | ONNX, onnxscript | Apache-2.0, MIT | yes | on the way to TensorRT |
 | Pillow, psutil, websockets | MIT-CMU, BSD-3-Clause, BSD-3-Clause | yes | captions, load of the PC, tests of pages |
@@ -88,7 +99,7 @@ Ubuntu 24.04 in WSL2. None of them is in this repository. Only Spirula's licence
 | [FlightAR](https://arxiv.org/abs/2410.16943) | a paper | video windows in a headset |
 | [autonomous-whoop-drone](https://github.com/bryanlear/autonomous-whoop-drone), [DroneAR_Game](https://github.com/alikomuska/DroneAR_Game) | **not found** | only read about |
 
-**Never to be used here,** they are not for commercial use or forbid it: MASt3R and MASt3R-SLAM, SuperPoint, ACE and ACE0, the first 3D Gaussian Splatting code of Inria, lingbot-map v2.
+**Never to be used here,** they are not for commercial use or forbid it: MASt3R and MASt3R-SLAM, SuperPoint, ACE and ACE0, the first 3D Gaussian Splatting code of Inria.
 GPL-2.0 programs (fpvDROID, kepyur) may only run beside ours: their code cannot be put into it.
 
 ## What does not fit

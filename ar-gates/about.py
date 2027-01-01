@@ -13,14 +13,19 @@
 A part of it counts too, and so does a port into another language; written anew from memory may count too. Such a file begins with the line of step 3.
 "python tools/licence_note.py --carried YOUR_FOLDER" looks whether all is there, and gives the text for what is missing.
 
+  about.begin()                                first thing in a program that a person starts: "--version", and one line at its start
+  about.label(window, bg=..., font=...)        for a window of tkinter: small, a click opens the link
   print(about.line())                          the line alone
   print(about.line(', my program, version 3')) with words of your own behind it
   html += about.page()                         the same for a page, small, with a link that can be clicked
   python about.py                              prints it"""
 import html
+import os
+import sys
 
 MARK = 'Shramko FPV AR by Andrii Shramko - https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates'
 CHANGED_BY = ''
+SAID = 'SHRAMKO_FPV_AR_SAID'
 
 
 def line(more=''):
@@ -29,7 +34,29 @@ def line(more=''):
 
 def page(more=''):
     name, link = MARK.split(' - ')
-    return '<small class="about"><a href="%s">%s</a>%s</small>' % (link, name, html.escape(line(more)[len(MARK):]))
+    return '<small class="about" style="opacity:.7"><a href="%s" style="color:inherit">%s</a>%s</small>' % (link, name, html.escape(line(more)[len(MARK):]))
+
+
+def begin(quiet=False):
+    """"--version" alone: the line, and the end. Else the line goes to stderr, for what a program prints on stdout is often read by another one. The programs that this one starts do not say it again."""
+    if sys.argv[1:] == ['--version']:
+        print(line())
+        sys.exit(0)
+    if not (quiet or os.environ.get(SAID)) and sys.stderr:
+        try:
+            print(line(), file=sys.stderr, flush=True)
+        except OSError:                     # nobody reads it: no reason to stop
+            pass
+    os.environ[SAID] = '1'
+
+
+def label(window, **look):
+    import tkinter
+    import webbrowser
+    name, link = MARK.split(' - ')
+    it = tkinter.Label(window, text=name + line()[len(MARK):], cursor='hand2', **look)
+    it.bind('<Button-1>', lambda _: webbrowser.open(link))
+    return it
 
 
 if __name__ == '__main__':
