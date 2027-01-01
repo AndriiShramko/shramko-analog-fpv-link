@@ -11,8 +11,8 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 |---|---|---|
 | Gates over the live video of an analog drone, twice, ten minutes each (01:15 and 12:26). The drone stood before a monitor that showed a film of a flight through a scanned room; a program on a laptop found the place of the camera. The second time the whole track, up to 17 gate frames in sight at once, all drawn. The receiver lost no field | DJI Goggles 3 and a drone on a table | 31 December |
 | A drone in the hand was carried through a room for 90 s and its small pictures were recorded beside the live receiver (`record/take.py`); out of such a recording a PC makes a map and a way with gates (`scan/my_room.py`), not out of every one: see below | DJI Goggles 3, a laptop | 1 January |
-| `ar.py fly --map` and `ar.py stop` with a recording in place of the goggles: @@DRYMAP | a laptop | 1 January |
-| `ar.py fly --no-map` with a recording in place of the goggles: @@DRYFREE | a laptop | 1 January |
+| `ar.py fly --map` and `ar.py stop` with a recording in place of the goggles: it starts, answers and ends clean. A made recording through a scanned room: 3955 answers, 1486 with a place, the first after 8.4 s. With the wrong lens file the same recording gets no place at all | a laptop | 1 January |
+| `ar.py fly --no-map` with a recording in place of the goggles: not run through from this folder yet | a laptop | 1 January |
 | One gate beside the live analog receiver for ten minutes, following a recorded flight; 56.31 video fields a second, at most 0.02 % lost | DJI Goggles 3 on a table, nobody wearing them | 29 December |
 | The same with the layer `far-layer-9`: one run with a gate for 61 of 71 s, one with a gate for 150 s without a break; no field lost; 56.2 to 56.4 fields a second | the same | 30 December |
 | The whole chain from camera picture to gate, judged against the true place | one PC with an RTX 4090, computed flights | 29 December |

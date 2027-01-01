@@ -164,7 +164,7 @@ Open tasks: [the label `ar-gates`](https://github.com/AndriiShramko/shramko-anal
 - DJI Goggles 3. Tried only with firmware 01.00.1600.
 - [Shramko Analog FPV Link](../README.md) in a version that hands its pictures on to other programs. No such version for the goggles is out yet.
   The format of these pictures (`goggles/layer/tap.h`, the same bytes as `addon/src/far_tap.h` of the analog program) changes only together with the analog program; `tools/tap_same.py` compares the two.
-- A small drone with an analog camera (NTSC), whose lens was measured once with a printed board.
+- A small drone with an analog camera (NTSC), whose lens was measured once with a printed board. With the file of another lens the program finds no place at all, so no gates.
 - A Windows PC with WSL2. For the place in a 3D scan (`tracker/`) also an NVIDIA graphics card; `ar.py` does without one. Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB. On 31 December the place program ran on a laptop; there are no times from it here yet.
 - For a flight with a scan: a 3D scan of the room as Gaussian splats, with true sizes: [how to make one](https://gigasplat.flyreelstudio.eu). How a scan becomes a map: [docs/environment.md](docs/environment.md).
 

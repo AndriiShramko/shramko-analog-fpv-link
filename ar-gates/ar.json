@@ -3,6 +3,7 @@
  "distro": "fpv-ar",
  "in_wsl": "/root/run/ar",
  "analog_needs": "v0.11.0-alpha",
+ "analog_zips": {"899e9a92bea5669ac75e861c0738dd840dc188b14834a2b027ae23c0c558026f": "v0.11.0-alpha"},
  "layer": {
   "name": "far-layer-21",
   "port": 42431,

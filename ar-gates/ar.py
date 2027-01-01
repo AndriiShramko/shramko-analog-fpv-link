@@ -22,6 +22,7 @@ fly goes on until Ctrl+C or ar.py stop. Then, in this order: the gates and the l
 In the goggles it does two things only: it calls the analog package's own "try" and "end", and it puts the layer into /data/local/tmp/fpvar, starts it there and takes it away again (app/goggles.py).
 Only a layer whose SHA-256 stands in ar.json under "cleared" goes to goggles. Exit: 0 good, 1 it did not work, the last line says why, 2 something is missing or a wrong word"""
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -182,6 +183,7 @@ def analog_of(file):
     """the receiver as it is handed out, a zip, or its analog_cli.py -> its analog_cli.py. The package looks at its own sums before it runs"""
     if not file or not zipfile.is_zipfile(file):
         return file
+    print('That zip is ' + C['analog_zips'].get(sha(file), 'NOT one that we know by its SHA-256. Take it only from github.com/AndriiShramko/shramko-analog-fpv-link/releases'))
     with zipfile.ZipFile(file) as z:
         if sum(x.file_size for x in z.infolist()) > 1 << 30:
             raise Stop('that zip is not the receiver: more than 1 GB')
@@ -349,7 +351,7 @@ def room(what, folder, *words, **options):
 
 
 def said(r):
-    return ((r.stdout or '') + (r.stderr or '')).strip()
+    return '\n'.join(x for x in ((r.stdout or '') + (r.stderr or '')).splitlines() if x.strip() and x != about.line())
 
 
 def fly_map(a, p):
@@ -377,9 +379,8 @@ def fly_map(a, p):
             go_on()
             g.layer(folder / 'lens.txt')
         r = subprocess.run(room('fly', folder, *C['place_words'], port=port, program=C['in_wsl'] + '/place_live'), capture_output=True, text=True, encoding='utf-8')
-        print(said(r), flush=True)
         if r.returncode:
-            raise Stop('the place program did not start')
+            raise Stop('the place program did not start:\n' + said(r))
         print('THE PLACE PROGRAM RUNS. Ctrl+C ends it', flush=True)
         while not play or play.poll() is None:
             go_on()
@@ -453,6 +454,8 @@ def fly(a):
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
     need(p, 'fly', *([] if a.recording else ['goggles']))
+    if os.name == 'nt':                 # a window that another program has opened may hand on "no Ctrl+C"; here it has to work
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
     with Flight(map=None if a.no_map else a.map, track=a.track, recording=a.recording):
         return (fly_free if a.no_map else fly_map)(a, p)
 
