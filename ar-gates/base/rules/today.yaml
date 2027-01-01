@@ -52,23 +52,25 @@
 - id: today.nothing_to_install
   kind: rule
   title:
-    en: "There is no ready package: you can read, run the checks on a PC and help, but not install it"
-    es: "No hay paquete listo: puedes leer, ejecutar las pruebas en un PC y ayudar, pero no instalarlo"
-    pl: "Nie ma gotowego pakietu: można czytać, uruchomić testy na komputerze i pomagać, ale nie instalować"
-    ru: "Готового пакета нет: можно читать, запускать проверки на компьютере и помогать, но не установить"
-    uk: "Готового пакета немає: можна читати, запускати перевірки на комп'ютері й допомагати, але не встановити"
+    en: "There is no ready package: you build it yourself, and one command on the PC says what is missing"
+    es: "No hay paquete listo: lo compilas tú, y una orden en el PC dice qué falta"
+    pl: "Nie ma gotowego pakietu: budujesz sam, a jedno polecenie na komputerze mówi, czego brakuje"
+    ru: "Готового пакета нет: собираете сами, а одна команда на компьютере говорит, чего не хватает"
+    uk: "Готового пакета немає: збираєте самі, а одна команда на комп'ютері каже, чого бракує"
   text:
-    en: "The parts work and have their tests, but nothing puts them together for a user. A build of the analog receiver for the goggles that hands its pictures on is not out either. Do not promise a date."
-    es: "Las partes funcionan y tienen sus pruebas, pero nada las reúne para un usuario. Tampoco ha salido una versión del receptor analógico para las gafas que entregue sus imágenes. No prometas fechas."
-    pl: "Części działają i mają testy, ale nic nie składa ich w całość dla użytkownika. Nie wyszła też wersja odbiornika analogowego na gogle, która przekazuje swoje obrazy dalej. Nie obiecuj daty."
-    ru: "Части работают, у них есть проверки, но для пользователя их пока ничто не соединяет. Сборка аналогового приёмника для очков, которая отдаёт картинку другим программам, тоже не вышла. Не обещайте дату."
-    uk: "Частини працюють і мають перевірки, але для користувача їх поки ніщо не поєднує. Збірка аналогового приймача для окулярів, що віддає картинку іншим програмам, теж не вийшла. Не обіцяйте дату."
-  basis: official
-  source:
-    name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
-    quote: "There is nothing to install. The parts work and have their tests, but there is no ready package."
-  checked: 2026-12-29
+    en: "ar.py setup looks, ar.py setup --build builds the PC part in WSL. With a recording it runs without goggles. For the goggles a version of the analog receiver that hands its pictures on is needed (v0.8.0-alpha or newer), and it is not out; the layer has to be cleared too. Do not promise a date."
+    es: "ar.py setup mira, ar.py setup --build compila la parte del PC en WSL. Con una grabación funciona sin gafas. Para las gafas hace falta una versión del receptor analógico que entregue sus imágenes (v0.8.0-alpha o posterior), que aún no ha salido; la capa también debe estar autorizada. No prometas fechas."
+    pl: "ar.py setup sprawdza, ar.py setup --build buduje część na komputer w WSL. Z nagraniem działa bez gogli. Do gogli potrzeba wersji odbiornika analogowego, która przekazuje obrazy dalej (v0.8.0-alpha lub nowsza), a ta jeszcze nie wyszła; warstwa też musi być dopuszczona. Nie obiecuj daty."
+    ru: "ar.py setup смотрит, ar.py setup --build собирает часть для компьютера в WSL. С записью работает без очков. Для очков нужна версия аналогового приёмника, которая отдаёт картинку дальше (v0.8.0-alpha или новее), она ещё не вышла; слой тоже должен быть допущен. Не обещайте дату."
+    uk: "ar.py setup дивиться, ar.py setup --build збирає частину для комп'ютера у WSL. Із записом працює без окулярів. Для окулярів потрібна версія аналогового приймача, що віддає картинку далі (v0.8.0-alpha або новіша), вона ще не вийшла; шар теж має бути допущений. Не обіцяйте дату."
+  basis: measured
+  how:
+    en: "Run on one laptop with recordings of a drone in the hand, without goggles, 1 January 2027"
+    es: "Ejecutado en un portátil con grabaciones de un dron en la mano, sin gafas, 1 de enero de 2027"
+    pl: "Uruchomione na jednym laptopie z nagraniami drona trzymanego w ręce, bez gogli, 1 stycznia 2027"
+    ru: "Запущено на одном ноутбуке с записями дрона в руке, без очков, 1 января 2027"
+    uk: "Запущено на одному ноутбуці із записами дрона в руці, без окулярів, 1 січня 2027"
+  checked: 2027-01-01
   status: verified
 
 - id: today.video_stays_in_goggles
@@ -96,24 +98,25 @@
 - id: today.what_you_need
   kind: rule
   title:
-    en: "For the whole thing you need DJI Goggles 3, an analog drone, an NVIDIA PC and a scan of the room"
-    es: "Para todo el conjunto hacen falta DJI Goggles 3, un dron analógico, un PC con NVIDIA y un escaneo de la habitación"
-    pl: "Do całości potrzeba DJI Goggles 3, drona analogowego, komputera z NVIDIA i skanu pokoju"
-    ru: "Для всей системы нужны DJI Goggles 3, аналоговый дрон, компьютер с NVIDIA и скан комнаты"
-    uk: "Для всієї системи потрібні DJI Goggles 3, аналоговий дрон, комп'ютер з NVIDIA і скан кімнати"
+    en: "You need DJI Goggles 3, an analog drone and a Windows PC; a scan of the room is one way of three"
+    es: "Necesitas DJI Goggles 3, un dron analógico y un PC con Windows; el escaneo es una de tres vías"
+    pl: "Potrzeba DJI Goggles 3, drona analogowego i komputera z Windows; skan pokoju to jedna z trzech dróg"
+    ru: "Нужны DJI Goggles 3, аналоговый дрон и компьютер с Windows; скан комнаты это один путь из трёх"
+    uk: "Потрібні DJI Goggles 3, аналоговий дрон і комп'ютер з Windows; скан кімнати це один шлях із трьох"
   text:
-    en: "The goggles were tried only with firmware 01.00.1600. The drone's camera is NTSC, and its lens is measured once with a printed board. The PC runs Windows with WSL2; times are from an RTX 4090 and an RTX 4070 with 12 GB, none yet from the laptop where it ran too. The scan is of the kind Gaussian splats, in true metres. Other goggles, such as Integra or Goggles 2, were not tried."
-    es: "Las gafas solo se probaron con el firmware 01.00.1600. La cámara del dron es NTSC y su lente se mide una vez con un tablero impreso. El PC usa Windows con WSL2; los tiempos son de una RTX 4090 y de una RTX 4070 de 12 GB; del portátil donde también funcionó aún no hay. El escaneo es de tipo Gaussian splats, en metros reales. Otras gafas, como Integra o Goggles 2, no se probaron."
-    pl: "Gogle sprawdzono tylko z firmware 01.00.1600. Kamera drona to NTSC, a jej obiektyw mierzy się raz wydrukowaną tablicą. Komputer ma Windows z WSL2; czasy są z RTX 4090 i z RTX 4070 z 12 GB, z laptopa, na którym też działało, jeszcze ich nie ma. Skan to Gaussian splats w prawdziwych metrach. Innych gogli, jak Integra czy Goggles 2, nie próbowano."
-    ru: "Очки проверены только с прошивкой 01.00.1600. Камера дрона NTSC, её объектив один раз измеряют по распечатанной доске. На компьютере Windows с WSL2; времена измерены на RTX 4090 и на RTX 4070 с 12 ГБ, с ноутбука, где это тоже работало, их пока нет. Скан вида Gaussian splats, в настоящих метрах. Другие очки, например Integra или Goggles 2, не пробовали."
-    uk: "Окуляри перевірено лише з прошивкою 01.00.1600. Камера дрона NTSC, її об'єктив один раз вимірюють за роздрукованою дошкою. На комп'ютері Windows з WSL2; часи виміряно на RTX 4090 і на RTX 4070 з 12 ГБ, з ноутбука, де це теж працювало, їх поки немає. Скан типу Gaussian splats, у справжніх метрах. Інших окулярів, наприклад Integra чи Goggles 2, не пробували."
-  basis: official
-  source:
-    name: "README of Shramko FPV AR, What you need"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
-    quote: "Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB."
-  version: "DJI Goggles 3, firmware 01.00.1600"
-  checked: 2026-12-31
+    en: "The three: a 3D scan (Gaussian splats, and an NVIDIA card), a slow pass through the room with the drone itself, or no map before: it is made while the drone moves. The last two need no graphics card. Tried only with goggles firmware 01.00.1600 and an NTSC camera whose lens was measured. Integra and Goggles 2 were not tried."
+    es: "Las tres: un escaneo 3D (Gaussian splats, y una tarjeta NVIDIA), una pasada lenta por la habitación con el propio dron, o sin mapa previo: se hace mientras el dron se mueve. Las dos últimas no necesitan tarjeta gráfica. Probado solo con el firmware 01.00.1600 y una cámara NTSC con la lente medida. Integra y Goggles 2 no se probaron."
+    pl: "Te trzy: skan 3D (Gaussian splats i karta NVIDIA), powolny przelot przez pokój samym dronem albo bez mapy: powstaje, gdy dron się porusza. Dwie ostatnie nie potrzebują karty graficznej. Sprawdzono tylko firmware gogli 01.00.1600 i kamerę NTSC ze zmierzonym obiektywem. Integry i Goggles 2 nie próbowano."
+    ru: "Три пути: 3D-скан (Gaussian splats и карта NVIDIA), медленный проход по комнате самим дроном или без карты заранее: она строится, пока дрон движется. Двум последним видеокарта не нужна. Проверено только с прошивкой очков 01.00.1600 и камерой NTSC с измеренным объективом. Integra и Goggles 2 не пробовали."
+    uk: "Три шляхи: 3D-скан (Gaussian splats і карта NVIDIA), повільний прохід кімнатою самим дроном або без карти наперед: вона будується, поки дрон рухається. Двом останнім відеокарта не потрібна. Перевірено лише з прошивкою окулярів 01.00.1600 і камерою NTSC з виміряним об'єктивом. Integra і Goggles 2 не пробували."
+  basis: measured
+  how:
+    en: "Run on one laptop with recordings of a drone in the hand, without goggles, 1 January 2027"
+    es: "Ejecutado en un portátil con grabaciones de un dron en la mano, sin gafas, 1 de enero de 2027"
+    pl: "Uruchomione na jednym laptopie z nagraniami drona trzymanego w ręce, bez gogli, 1 stycznia 2027"
+    ru: "Запущено на одном ноутбуке с записями дрона в руке, без очков, 1 января 2027"
+    uk: "Запущено на одному ноутбуці із записами дрона в руці, без окулярів, 1 січня 2027"
+  checked: 2027-01-01
   status: verified
 
 - id: today.whole_chain_numbers
@@ -160,4 +163,28 @@
     url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "A gate you see may stand wrong. Fly by the room, not by the gate. If the gates jump, land."
   checked: 2026-12-29
+  status: verified
+
+- id: today.your_agent_works_it
+  kind: rule
+  title:
+    en: "Your AI agent can work the program on your PC through a door of its own, and asks before the goggles"
+    es: "Tu agente de IA puede manejar el programa en tu PC por su propia puerta, y pregunta antes de las gafas"
+    pl: "Twój agent AI może obsługiwać program na komputerze osobnymi drzwiami i pyta, zanim ruszy gogle"
+    ru: "ИИ-агент может управлять программой на вашем компьютере через отдельную дверь и спрашивает до очков"
+    uk: "ШІ-агент може керувати програмою на вашому комп'ютері через окремі двері й питає до окулярів"
+  text:
+    en: "ar_mcp.py is a local MCP server beside ar.py, tools gates_...: state, setup check, start, stop, tracks. It opens no port, takes names and never paths, and refuses what ar.py refuses. A start with goggles needs your yes after you have heard what happens to them. This base (fpvar_...) is the other door: knowledge only."
+    es: "ar_mcp.py es un servidor MCP local junto a ar.py, herramientas gates_...: estado, revisión, inicio, parada, circuitos. No abre puertos, acepta nombres y nunca rutas, y rechaza lo que ar.py rechaza. Un inicio con gafas necesita tu sí tras oír qué les pasa. Esta base (fpvar_...) es la otra puerta: solo conocimiento."
+    pl: "ar_mcp.py to lokalny serwer MCP obok ar.py, narzędzia gates_...: stan, sprawdzenie, start, stop, tory. Nie otwiera portów, przyjmuje nazwy, nigdy ścieżki, i odmawia tego, czego odmawia ar.py. Start z goglami wymaga Twojego tak, gdy już wiesz, co się z nimi stanie. Ta baza (fpvar_...) to drugie drzwi: tylko wiedza."
+    ru: "ar_mcp.py это местный MCP-сервер рядом с ar.py, инструменты gates_...: состояние, проверка, пуск, стоп, трассы. Портов не открывает, берёт имена и никогда пути, отказывает там же, где ar.py. Для пуска с очками нужно ваше «да» после рассказа, что с ними будет. Эта база (fpvar_...) это другая дверь: только знания."
+    uk: "ar_mcp.py це місцевий MCP-сервер поруч з ar.py, інструменти gates_...: стан, перевірка, пуск, стоп, траси. Портів не відкриває, бере назви й ніколи шляхи, відмовляє там само, де ar.py. Для пуску з окулярами потрібне ваше «так» після розповіді, що з ними буде. Ця база (fpvar_...) це інші двері: лише знання."
+  basis: measured
+  how:
+    en: "test_ar_mcp.py on a PC: handshake, list of tools, every refusal, a track put and read back; no goggles, 1 January 2027"
+    es: "test_ar_mcp.py en un PC: saludo, lista de herramientas, cada rechazo, un circuito guardado y leído; sin gafas, 1 de enero de 2027"
+    pl: "test_ar_mcp.py na komputerze: powitanie, lista narzędzi, każda odmowa, tor zapisany i odczytany; bez gogli, 1 stycznia 2027"
+    ru: "test_ar_mcp.py на компьютере: рукопожатие, список инструментов, каждый отказ, трасса записана и прочитана; без очков, 1 января 2027"
+    uk: "test_ar_mcp.py на комп'ютері: рукостискання, список інструментів, кожна відмова, траса записана й прочитана; без окулярів, 1 січня 2027"
+  checked: 2027-01-01
   status: verified

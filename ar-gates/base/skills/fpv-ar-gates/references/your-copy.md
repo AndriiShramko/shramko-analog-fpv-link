@@ -1,6 +1,6 @@
 # An own copy, sending a change, the licence
 
-29 December 2026. An own copy needs nobody's permission and no pull request. Sharing is the person's choice, after they have said "it works".
+1 January 2027. An own copy needs nobody's permission and no pull request. Sharing is the person's choice, after they have said "it works".
 
 ## An own copy
 
@@ -8,8 +8,9 @@
 2. What the agent may change freely on the PC: the drawing of the gates, colours, texts other than warnings, the tracker, tests, tools. What needs a yes each time: installing something, changes of Windows, drivers, anything on the goggles. What it does not do: see "Never" in `references/goggles.md`.
 3. Fault first, then the check that is red because of it, then the smallest change, then the check again.
 4. The person says whether it works. A green check alone is not that.
-5. A newer version came out: when it holds the repair, take it. When not, bring your branch over it and run the checks again.
-6. Back to the official state: `git switch main`.
+5. Something other than the code, a track of their own or a start with another recording, needs no change at all: the control door does it (`gates_track_put`, `gates_fly`; SKILL.md, "Two doors"). After a change of `ar.py` or `ar_mcp.py` the agent's program has to start the door anew.
+6. A newer version came out: when it holds the repair, take it. When not, bring your branch over it and run the checks again.
+7. Back to the official state: `git switch main`.
 
 A repair by an agent helps often and is never certain. Do not promise it.
 

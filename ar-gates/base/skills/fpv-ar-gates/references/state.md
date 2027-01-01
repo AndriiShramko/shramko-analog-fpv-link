@@ -7,6 +7,7 @@ Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see 
 | What | Where | Result | Rule |
 |---|---|---|---|
 | Gates over the live video of an analog drone that stood on a table before a monitor with a film of a flight through a scanned room | DJI Goggles 3 with a laptop beside them, twice ten minutes, 31 December | up to 17 gate frames in sight at once, all drawn, no field lost by the receiver; **but the gates jump** | `today.shown_over_a_live_drone` |
+| The place in a map out of a pass with the drone, and a map made on the way, `ar.py fly` with a recording in place of the goggles | one laptop, 1 January | it starts, answers and ends clean; how steady the gates are is not judged by it | `today.nothing_to_install`, `place.map_first` |
 | The whole way: analog signal, real receiver code, place of the camera, gate drawn | one PC, drawn room and scan of a real room, 29 December | answer 39 to 44 ms after the picture for half, gate about 3 points off in a picture 1440 wide, none in a wrong place | `today.whole_chain_numbers` |
 | One gate on the panel of the goggles, over a stored flight | DJI Goggles 3 on a table, firmware 01.00.1600 | told to stop ten times, gone within 80 to 100 ms each time | `goggles.stop_measured` |
 | One gate beside the live analog receiver | the same goggles, ten minutes | at most 0.02 % of the receiver's pictures lost | `goggles.ten_minutes_beside_analog` |
@@ -28,7 +29,7 @@ Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see 
 
 ## What a person needs for the whole of it, later
 
-DJI Goggles 3; Shramko Analog Link in a version that hands its pictures on; a small drone with an analog NTSC camera whose lens was measured once with a printed board; Windows with WSL2 and an NVIDIA card; a map of the room (a scan as Gaussian splats, a slow pass with the drone, or none: then it is made on the way); a USB cable. For helping a PC is enough.
+DJI Goggles 3; Shramko Analog Link in a version that hands its pictures on; a small drone with an analog NTSC camera whose lens was measured once with a printed board; Windows with WSL2, and for a 3D scan an NVIDIA card; a map of the room (a scan as Gaussian splats, a slow pass with the drone, or none: then it is made on the way); a USB cable. For helping a PC is enough.
 
 ## How to say it to a person
 
