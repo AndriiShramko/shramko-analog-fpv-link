@@ -8,7 +8,7 @@
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: 90 seconds with the drone in your hand, propellers off, then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
-  python -X utf8 ar.py fly --no-map                  (trial, the gates do not hold yet) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
+  python -X utf8 ar.py fly --no-map                  (a trial, slow flight only) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
   python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
   python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
   python -X utf8 ar.py fly ... --recording FILE.far  a recording in place of the goggles: nothing is said to any goggles
@@ -57,8 +57,8 @@ RISK = ('Experimental. Starting analog video lifts a protection of the goggles\'
         'When the receiver begins and when it ends, about a minute each, it writes into the system memory of the goggles: charge them before, and do not switch them off or pull the cable then.\n'
         'The gates do not know your walls, lamps and people. Propellers off: this is for a table and a drone in the hand, nobody has flown with it.')
 
-TRIAL = ('Without a map this is a trial: the gates do not hold yet. Two recordings of our drone, 1 January 2027: in a calm walk there was a place 98 % of the time, but the turns were wrong by as much as '
-         '98 degrees; in a fast one there was a place 44 % of the time, and the turns were wrong by 8 degrees. With a map (fly --map) the gates hold better.')
+TRIAL = ('Without a map this is a trial, for a slow flight only: no gate has stood on a real recording yet. 1 January 2027, two walks with our drone: in a calm one the PC knew the place 98 % of the time, '
+         'after 40 seconds within 1.4 degrees and 4 cm; in a quick one it lost the place for good after 10 seconds. The gates come when the drone has seen the floor and then stands on it. With a map (fly --map) the gates hold better.')
 WALK = ('Now the walk, %d seconds, with the drone in your hand, propellers off, its camera at the height of your eyes:\n'
         '  1. Stand in the middle of the room. Move the drone half a metre to the side and back, 3 seconds.\n'
         '  2. Turn round once, slowly: a whole turn in about 20 seconds.\n'
@@ -396,6 +396,21 @@ class Goggles:
         self.eyes = goggles.Eyes(self.adb, a['floor_kb'])
         print('The layer runs in the goggles', flush=True)
 
+    def gone(self):
+        """-> why it cannot go on, '' when all is well"""
+        e = self.eyes
+        return ('the goggles have less than %d MB free' % (C['layer']['floor_kb'] // 1024) if e.low else 'the goggles do not answer' if e.silent() else
+                'the layer in the goggles has ended by itself' if e.seen and not e.layer else '')
+
+    def keep_log(self):
+        """the layer's own words stay on this PC: they go with our folder in the goggles. Nothing waits for it"""
+        try:
+            text = self.adb.sh('cat %s/log 2>/dev/null | tail -c 300000; echo; echo said' % goggles.F, 20, 1)[:-6].strip()
+            if text:
+                (self.dir / ('layer-%s.log' % time.strftime('%m%d-%H%M%S'))).write_text(text + '\n', 'utf-8')
+        except Exception as e:
+            print('the layer\'s log was not kept: %s' % str(e)[:100])
+
     def gates_off(self):
         """-> what did not go"""
         left = []
@@ -407,6 +422,7 @@ class Goggles:
             out = self.adb.sh(goggles.END % (goggles.F, s, s), 60)
             if 'THERE' in out or 'LAST PICTURE' in out and self.state().get('boot') == self.ours.get('boot'):      # an old log after off and on says nothing
                 return ['the layer: switch the goggles off with the power button']
+            self.keep_log()
             left = [x for x in self.adb.sh(goggles.CLEAR).splitlines() if x.startswith('left')]
             if not left:
                 self.note(folder=None)
@@ -477,8 +493,10 @@ def fly_map(a, p):
             time.sleep(2)
             s = said(subprocess.run(room('state', folder), capture_output=True, text=True, encoding='utf-8'))
             print('  ' + ' '.join(x for x in s.split() if re.match(r'(running|fields|answers|gates|first_gate)', x))[:150], flush=True)
-            if not play and (not s.startswith('BRIDGE running') or g.eyes.low or g.eyes.silent()):
-                raise Stop('the place program or the goggles have gone: ' + s[-200:])
+            if not play and g.gone():
+                raise Stop(g.gone())
+            if not play and not re.match(r'BRIDGE (starting|waits|live)\b', s):           # the words of bridge/bridge.py; "waits": the layer's line is down for a moment
+                raise Stop('the place program has gone: ' + s[-200:])
     except KeyboardInterrupt:
         print('\nCtrl+C')
     finally:
@@ -527,7 +545,7 @@ def fly_free(a, p):
         agreed()
     print(TRIAL, flush=True)
     view(a, DATA / 'ar' / 'around' / 'without-a-map', DATA / 'ar' / 'around' / 'bridge')
-    print('Lift the drone to your eyes, step half a metre to the side and back, turn round once, put it down: the gates stand round that place. Ctrl+C ends it', flush=True)
+    print('Walk slowly through the room for 45 seconds, the drone at the height of your eyes, and let it see the floor. Then put it on the floor: the gates stand round that place. Ctrl+C ends it', flush=True)
     try:
         code = word('start', *where, *(['--recording', str(Path(a.recording).resolve())] if a.recording else ['--source', 'live', '--accept-risk']))
         if a.track and code == 0:
@@ -584,8 +602,8 @@ def scan(a):
                 try:
                     while (code := rec.poll()) is None:
                         go_on()
-                        if g.eyes.low or g.eyes.silent():
-                            raise Stop('the goggles have gone, or their memory is low')
+                        if g.gone():
+                            raise Stop(g.gone())
                         time.sleep(.5)
                 finally:
                     rec.terminate() if rec.poll() is None else None
