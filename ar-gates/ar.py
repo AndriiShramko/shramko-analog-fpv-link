@@ -6,6 +6,7 @@
 
   python -X utf8 ar.py setup [--adb FILE] [--analog ZIP] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
+  python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: 90 seconds with the drone in your hand, propellers off, then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py fly --no-map                  (trial, the gates do not hold yet) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
   python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
   python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
@@ -56,6 +57,13 @@ RISK = ('Experimental. Starting analog video lifts a protection of the goggles\'
 
 TRIAL = ('Without a map this is a trial: the gates do not hold yet. Two recordings of our drone, 1 January 2027: in a calm walk there was a place 98 % of the time, but the turns were wrong by as much as '
          '98 degrees; in a fast one there was a place 44 % of the time, and the turns were wrong by 8 degrees. With a map (fly --map) the gates hold better.')
+WALK = ('Now the walk, %d seconds, with the drone in your hand, propellers off, its camera at the height of your eyes:\n'
+        '  1. Stand in the middle of the room. Move the drone half a metre to the side and back, 3 seconds.\n'
+        '  2. Turn round once, slowly: a whole turn in about 20 seconds.\n'
+        '  3. Two steps to another place, turn round slowly once more. Then a third place, if there is time.\n'
+        '  4. End where you began, looking the same way.\n'
+        'Look at walls with things on them, not at a bare one, a window or a mirror. Too quick a turn tears the map: the line on the PC says so.\n'
+        'Enter begins the recording:')
 PICK = 'Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Is its picture there? Enter:'
 
 
@@ -159,7 +167,7 @@ def pc(**new):
 
 
 def rows(p):
-    """-> [(is it there, what, who needs it: fly or goggles, what to do)]"""
+    """-> [(is it there, what, who needs it: fly, scan or goggles, what to do)]"""
     there = lambda f: bool(f) and os.path.isfile(f)
     lack = [m for m in ('numpy', 'scipy', 'cv2') if not find_spec(m)]
     out = [(sys.version_info >= (3, 11) and not lack, 'Python 3.11 or newer with numpy, scipy, opencv-python' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python')]
@@ -174,6 +182,7 @@ def rows(p):
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
             (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), 'Shramko Analog FPV Link: ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
             (there(p['layer']), 'the layer: ' + p['layer'], 'goggles', 'N=%s goggles/layer/build.sh goggles, in Git Bash (Android NDK r27d, WhoopGates: tools/folders.py)' % C['layer']['name'].split('-')[-1])]
+    out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir(), 'pycolmap, it makes the map of a room', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
     if out[-1][0]:
         out.append((sha(p['layer']) in C['cleared'], 'its SHA-256 %s... is cleared for goggles (ar.json)' % sha(p['layer'])[:12], 'goggles', 'nobody has looked at this very build yet: it is not sent to goggles'))
     return out
@@ -404,15 +413,21 @@ def fly_map(a, p):
     return 0 if clean else 1
 
 
+def lens_row(p):
+    """the lens of this PC as the layer reads it -> the file"""
+    c, lens = json.loads(Path(p['lens']).read_text('utf-8')), DATA / 'ar' / 'lens.txt'
+    lens.parent.mkdir(parents=True, exist_ok=True)
+    lens.write_text('%d %d %.6g %.6g %.6g %.6g %.6g %.6g\n' % (c['width'], c['height'], c['fx'], c['fy'], c['cx'] + .5, c['cy'] + .5, *c['k'][:2]), encoding='ascii')
+    return lens
+
+
 def free_words(p):
     """app/parts.json with the places of this PC -> the words that call app/fpv_ar.py with it"""
     parts = json.loads((HERE / 'app' / 'parts.json').read_text('utf-8'))
     parts.update(adb=[p['adb']], goggles_lock=str(DATA / 'ar' / 'goggles-lock'))
     parts['analog'].update(cli=[*PY, p.get('analog', '')], setup='', lock='')
     parts['layer'].update(file=p['layer'], name=C['layer']['name'], sha256=sha(p['layer']) if os.path.isfile(p['layer']) else '', words=C['layer']['words'])
-    c, lens = json.loads(Path(p['lens']).read_text('utf-8')), DATA / 'ar' / 'lens.txt'
-    lens.parent.mkdir(parents=True, exist_ok=True)
-    lens.write_text('%d %d %.6g %.6g %.6g %.6g %.6g %.6g\n' % (c['width'], c['height'], c['fx'], c['fy'], c['cx'] + .5, c['cy'] + .5, *c['k'][:2]), encoding='ascii')
+    lens = lens_row(p)
     parts['around'].update(approved_layers=C['cleared'], lens=str(lens).replace('\\', '/'), tracks={k: str(v).replace('\\', '/') for k, v in TRACKS.items()}, tracks_first='')
     w = C['no_map']
     parts['around']['settings']['slam'] = ['SLAM=%s {app}/../%s %s' % (w['slam'], w['settings'], w['words']), *w['more']]
@@ -449,6 +464,51 @@ def fly_free(a, p):
     return code or end
 
 
+def scan(a):
+    """a pass with the drone in the hand -> a recording -> the map of the room. Nothing is drawn in the goggles"""
+    p = pc()
+    if not NAME.fullmatch(a.room):
+        raise Stop('the name of the room: Latin letters, digits, - and _ only')
+    if a.recording and not os.path.isfile(a.recording):
+        raise Stop('there is no ' + a.recording)
+    folder, far, clean = ROOMS / a.room, Path(a.recording or RECORDINGS / (a.room + time.strftime('-%Y%m%d-%H%M%S.far'))).resolve(), True
+    if (folder / 'room.map').is_file():
+        raise Stop('there is a room "%s" already: take another name' % a.room)
+    need(p, 'fly', 'scan', *([] if a.recording else ['goggles']))
+    if not a.recording:
+        agreed()
+        far.parent.mkdir(parents=True, exist_ok=True)
+        with Flight(map=None, scan=a.room):
+            g, code = Goggles(p), 2
+            if g.ours:
+                raise Stop('an earlier run has left something on the goggles: ar.py stop')
+            try:
+                g.begin()
+                go_on()
+                g.layer(lens_row(p))
+                ask(WALK % a.seconds)
+                code = None
+                rec = subprocess.Popen([*PY, str(HERE / 'record' / 'record.py'), str(far), '--seconds', str(a.seconds), '--port', str(C['layer']['port']), '--cam', p['lens'], '--floor-gb', '1'])
+                try:
+                    while (code := rec.poll()) is None:
+                        go_on()
+                        if g.eyes.low or g.eyes.silent():
+                            raise Stop('the goggles have gone, or their memory is low')
+                        time.sleep(.5)
+                finally:
+                    rec.terminate() if rec.poll() is None else None
+            finally:
+                clean = g.end()
+        if code:
+            raise Stop('the recording is not usable, the lines above say why. Record the room again')
+    print('The map is being made, 5 to 15 minutes. The goggles and the drone may be switched off', flush=True)
+    code = subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], '--stature', str(a.stature), '--threads', str(max(2, (os.cpu_count() or 4) - 2))]).returncode
+    if code not in (0, 3):
+        raise Stop('no map: the lines above say why. The recording stays: %s' % far)
+    print('Now: ar.py fly --map %s' % a.room)
+    return 0 if clean else 1
+
+
 def fly(a):
     p = pc()
     if a.recording and not os.path.isfile(a.recording):
@@ -462,7 +522,7 @@ def fly(a):
 
 def here(a):
     now = flying()
-    if not now or now.get('map'):
+    if not now or now.get('map') or now.get('scan'):
         raise Stop('no flight without a map goes on')
     word = free_words(pc())
     return word('here') or (word('place') if now.get('track') else 0)
@@ -558,6 +618,11 @@ def main(argv=None):
     q.add_argument('--from', dest='near', type=float, default=3, help='--no-map: metres to the nearest gate')
     q.add_argument('--to', dest='far', type=float, default=5)
     q.add_argument('--number', type=int, default=8)
+    q = s.add_parser('scan')
+    q.add_argument('room', metavar='ROOM')
+    q.add_argument('--stature', type=float, required=True, help='your height in metres: the drone is held at your eyes')
+    q.add_argument('--seconds', type=float, default=90)
+    q.add_argument('--recording', metavar='FILE', help='the map out of a recording that is there')
     q = s.add_parser('tracks')
     q.add_argument('--show', metavar='NAME')
     q.add_argument('--put', metavar='NAME')
@@ -568,7 +633,7 @@ def main(argv=None):
         p.error('--track goes with --no-map: with a map the gates stand along the way of the pass')
     sys.stdout.reconfigure(encoding='utf-8')
     try:
-        return {'setup': setup, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list}[a.what](a)
+        return {'setup': setup, 'scan': scan, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list}[a.what](a)
     except Stop as e:
         print('STOP: %s' % e)
         return 2 if str(e).startswith('missing') else 1

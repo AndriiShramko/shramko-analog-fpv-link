@@ -123,8 +123,9 @@ def plain(why):                                      # slam/map_check.py's reaso
     return {"no place found": "карта здесь рвётся, камера потеряла место", "too few points tie it to the rest": "этот кусок не связан с остальной картой", "nothing was seen twice: end the pass where it began, looking the same way": "ни одно место не снято дважды. Закончите проход там, где начали, глядя туда же"}.get(why, why)
 
 
-def whole(c, second, word, signs=()):                # check.json -> nothing, or Refused: one line with the second
+def whole(c, second, word, signs=(), piece=0):                # check.json -> nothing, or Refused: one line with the second. piece: the largest piece alone will do when it has that share of the pictures, map_file.py takes no other into the map
     if c["whole"]: return
+    if piece and c["held"] >= piece * c.get("pictures", np.inf): return
     say = [f"{word} {second(x['start']):.0f}: " + next((s[2] + ", карта здесь рвётся" for s in signs if s[1] - s[0] < 10 and s[0] - .5 < second(x["end"]) and s[1] + .5 > second(x["start"])), plain(x["why"])) for x in c["go_back"]]
     if say: raise Refused(say[0] + ". " + AGAIN + (f" Так же ещё {len(say) - 1}: {'; '.join(say[1:4])}" if len(say) > 1 else ""))
     raise Refused("; ".join(map(plain, c["because"])) or "карта не цела")
@@ -134,10 +135,14 @@ DOUBT = (("under the drone", "в конце прохода дрон стоит �
          ("held up", "дрон не держали у глаз хотя бы 2 секунды"), ("too little of a map", "картинок с местом слишком мало"), ("too little motion", "дрон почти не сдвигался, расстояний не видно"), ("m high", "высота комнаты выходит такой, какой не бывает"), ("the size is known to", "размер известен слишком грубо"), ("up is known", "неясно, где верх"), ("straight up or down", "в конце прохода камера смотрит прямо вверх или вниз"))
 
 
+def pieces(m):                                       # which pictures of the map belong to its largest piece: all of them in a whole map
+    sys.path.append(str(live.ROOT / "slam")); import map_check; q = np.load(m / "points.npz"); return map_check.held_by(q["seen_first"], q["seen_id"])[0]
+
+
 def size(a, m, Z):                                   # metres of one unit of the map, where they come from, and why they are not to be trusted (None: they are)
     if a.metres: return a.metres, "названо", None
     import anchor, walkmap
-    k = np.loadtxt(m / "poses.csv", delimiter=",", ndmin=2); g = np.random.default_rng(0); f = Z["first"]; n = np.sort(g.choice(len(Z["uvd"]), min(4000, len(Z["uvd"])), False)); i = np.searchsorted(f, n, "right") - 1; q = Z["uvd"][n]; B = walkmap.rays(Z["lens"])[np.rint(q[:, 1]).astype(int).clip(0, 119), np.rint(q[:, 0]).astype(int).clip(0, 179)] * q[:, 2:3]
+    k = np.loadtxt(m / "poses.csv", delimiter=",", ndmin=2); k = k[pieces(m)]; g = np.random.default_rng(0); f = Z["first"]; n = np.sort(g.choice(len(Z["uvd"]), min(4000, len(Z["uvd"])), False)); i = np.searchsorted(f, n, "right") - 1; q = Z["uvd"][n]; B = walkmap.rays(Z["lens"])[np.rint(q[:, 1]).astype(int).clip(0, 119), np.rint(q[:, 0]).astype(int).clip(0, 179)] * q[:, 2:3]
     X = np.einsum("nij,nj->ni", Z["pose"][i, :, :3], B) + Z["pose"][i, :, 3]; A = anchor.anchor(k[:, 0] / RATE, Rot.from_quat(k[:, 4:8]).as_matrix(), k[:, 1:4], X, stature=a.stature, eyes=not a.high, room_m=a.high); s = A.sigma["scale"]
     doubt = None if A.good and np.isfinite(s) else "; ".join(dict.fromkeys(next((t for k, t in DOUBT if k in w), w) for w in A.why)) or "неизвестно почему"
     if not np.isfinite(s): return None, "УГАДАН", doubt
@@ -192,11 +197,13 @@ def make(a):
     if "look" not in done: signs = look(r, pick); finish("look"); tell(f"картинка есть на всём проходе, {ns(1e9) - ns(0):.0f} с" + "".join(f"\n  возможно, помешает: секунда {b:.0f}-{e:.0f}: {what}" for b, e, what in signs))
     m = a.map or w / "map"; a.walk = m / "walk.npz"; second, word = (lambda s: s, "секунда прохода") if a.map else (lambda s: ns(s * RATE), "секунда записи")
     if "slam" not in done:
-        if not a.map: P = json.load(open(w / "pass" / "pass.json")); code = run(a.dir / "slam.log", live.ROOT / "slam" / "walk_map.py", w / "pass", "own_180x120", m, "--lens", f"{P['lens']:.2f}", "--threads", a.threads, "--every", a.every, good=(0, 1)).returncode
+        if not a.map:
+            P = json.load(open(w / "pass" / "pass.json")); build = lambda *more: run(a.dir / "slam.log", live.ROOT / "slam" / "walk_map.py", w / "pass", "own_180x120", m, "--lens", f"{P['lens']:.2f}", "--threads", a.threads, "--every", a.every, *more, *["--anyway"] * bool(a.piece), good=(0, 1, 2)); build(*a.slam)
+            if not a.slam and not a.piece and not ((m / "check.json").exists() and json.load(open(m / "check.json"))["whole"]): tell("первым способом карта вышла не целой; собираю вторым, он для тех, кто стоит и поворачивается. Ещё 5-10 минут"); build("--how", "turning", "--most", "3000")
         if not (m / "check.json").exists(): raise Refused("карты не вышло: ни один кадр не нашёл места. Начните с шага в сторону и обратно, потом медленно по комнате")
-        whole(json.load(open(m / "check.json")), second, word, () if a.map else signs)
+        c = json.load(open(m / "check.json")); c.update(pictures=json.load(open(m / "report.json"))["pictures"]) if a.piece else None; whole(c, second, word, () if a.map else signs, a.piece)
         if not a.walk.exists(): raise Stop(f"нет {a.walk}")
-        finish("slam"); tell("карта цела"); [x.unlink(missing_ok=True) for x in (w / "fields.npy", w / "pass" / "own_180x120.npy") if not a.keep]
+        finish("slam"); tell("карта цела" if c["whole"] else f"карта НЕ цела, взят только самый большой её кусок: {100 * c['held'] / c['pictures']:.0f} % кадров"); [x.unlink(missing_ok=True) for x in (w / "fields.npy", w / "pass" / "own_180x120.npy") if not a.keep]
     Z = dict(np.load(a.walk))
     if "map" not in done:
         k, how, doubt = size(a, m, Z); run(a.dir / "walkmap.log", live.ROOT / "scan" / "walkmap.py", a.walk, a.dir / "room.map", *(["--metres", k] if k else []), *a.more); finish("map"); W = np.load(str(a.dir / "room.map.way.npz")); tell(f"room.map готов, размер комнаты: {how}")
@@ -231,7 +238,7 @@ def main(argv):
         p = argparse.ArgumentParser(parents=[rooms]); p.add_argument("what"); p.add_argument("name"); p.add_argument("--port", type=int, default=42431); p.add_argument("--program", default="/root/run/ar/place_live"); p.add_argument("more", nargs="*")
     else:
         p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, parents=[rooms]); p.add_argument("far", type=Path); p.add_argument("name"); p.set_defaults(what="make"); [p.add_argument(x, type=Path) for x in ("--film", "--found", "--map")]; p.add_argument("--part"); [p.add_argument(x, type=float) for x in ("--stature", "--high", "--metres")]
-        p.add_argument("--lens", type=Path, default=live.ROOT / "scan" / "lens-example.json"); p.add_argument("--threads", default="2"); p.add_argument("--every", default="4"); p.add_argument("--again", choices=STEPS); p.add_argument("--keep", action="store_true", help="leave the straightened pictures on the disk"); p.add_argument("--more", default="", type=str.split, help="for walkmap.py")
+        p.add_argument("--lens", type=Path, default=live.ROOT / "scan" / "lens-example.json"); p.add_argument("--threads", default="2"); p.add_argument("--every", default="4"); p.add_argument("--again", choices=STEPS); p.add_argument("--keep", action="store_true", help="leave the straightened pictures on the disk"); p.add_argument("--more", default="", type=str.split, help="for walkmap.py"); p.add_argument("--piece", type=float, default=0, metavar="SHARE", help="a map that is not whole is taken all the same, its largest piece alone, when that has this share of the pictures, 0 to 1"); p.add_argument("--slam", default="", type=str.split, help="for slam/build_map.py: --slam='--most 3000 --views 1000'")
     a = p.parse_args(argv); a.dir = (a.rooms / folder(a.name)).resolve(); cv2.setNumThreads(1); note = a.dir / "room.json"
     try:
         named = json.loads(note.read_text("utf-8")).get("name", a.name) if note.exists() else a.name

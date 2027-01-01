@@ -7,7 +7,7 @@ drone round his room. A broken map called whole is worse than a whole one called
 A run is a stretch of pictures where every two in a row have at least 20 points in common. Two runs are tied when at least 3 different pictures of each
 see the same as pictures of the other (20 points or more a pair), 60 different points in all: a chance likeness of two pictures ties nothing.
 Whole: the runs tied together hold at least 95 % of the pictures and never miss longer than a second, the points fall within 0.6 of a point of where
-they should, the way has no jumps (3 times the usual speed, or 120 degrees a second), and at least 3 pictures have seen something again after 10
+they should, the way has no jumps (3 times the speed that nine steps out of ten stay under, or 120 degrees a second), and at least 3 pictures have seen something again after 10
 seconds or more (without that nothing holds the map's end to its start, and its bending cannot be noticed).
 Weak places, two placed pictures in a row with fewer than 20 points in common, are told but do not make a map broken. Up to the 30th of December 2026
 they did, and the first map of a whole pass was called broken though other pictures tied it (0 of 608 places wrong by the judge).
@@ -35,8 +35,8 @@ def check(rep, no, first, ids, way=None):            # no: fields that have a pl
     for u, v in zip(np.r_[a - step, in_], np.r_[in_, last]):
         if v - u > LOST * FPS + step: bad.append(place("too few points tie it to the rest" if ((no > u) & (no < v)).any() else "no place found", u, v))
     if way is not None and n > 2:
-        dt = np.diff(no) / FPS; v = np.linalg.norm(np.diff(way[:, :3], axis=0), axis=1) / dt; q = Rot.from_quat(way[:, 3:7]); w = np.degrees((q[:-1].inv() * q[1:]).magnitude()) / dt
-        for i in np.flatnonzero((v > FAST * np.median(v)) | (w > SPIN)): bad.append(place(f"the way jumps: {v[i] / np.median(v):.1f} times the usual speed, {w[i]:.0f} degrees a second", no[i], no[i + 1]))
+        dt = np.diff(no) / FPS; v = np.linalg.norm(np.diff(way[:, :3], axis=0), axis=1) / dt; q = Rot.from_quat(way[:, 3:7]); w = np.degrees((q[:-1].inv() * q[1:]).magnitude()) / dt; usual = np.percentile(v, 90)     # not the median: somebody who mostly stands and turns has a median near nothing, and each of his real steps was called a jump (01.01.2027, 31 of them in a map that was right)
+        for i in np.flatnonzero((v > FAST * usual) | (w > SPIN)): bad.append(place(f"the way jumps: {v[i] / usual:.1f} times the usual speed, {w[i]:.0f} degrees a second", no[i], no[i + 1]))
     for i in np.flatnonzero(row < SHARED):
         if not any(x["start"] <= t(no[i]) <= x["end"] for x in bad): weak.append(place(f"only {row[i]} points in common with the next picture", no[i], no[i + 1]))
     when = {}; again = 0

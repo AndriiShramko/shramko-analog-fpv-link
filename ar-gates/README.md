@@ -65,7 +65,7 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 - **The layer in this folder, `far-layer-21`, has not run on goggles yet.** It is the one of the last shows with two mends. `ar.py` sends only builds to goggles whose SHA-256 stands in `ar.json` under `cleared`: today this one, for a table, a drone in the hand and sitting, not for flying.
 - 3D things with faces and light are drawn too, but their look changes from second to second when the time for drawing runs out.
 - **Without a map (`fly --no-map`) is a trial: the gates do not hold yet.** The map is made while the drone moves. In a calm walk with our drone there was a place 98 % of the time, but the turns were wrong by as much as 98 degrees; in a fast one there was a place 44 % of the time, and the turns were wrong by 8 degrees (two recordings, 1 January 2027). It has run on a PC only, never on goggles.
-- **With a map out of the drone's own pass:** the map may tear where the drone was turned fast; then it has to be recorded again. The program that makes it (`scan/my_room.py`) says so, in Russian only so far. There is no easy way to record a pass yet: a 3D room that grows on the screen while you carry the drone comes next.
+- **With a map out of the drone's own pass:** the map may tear where the drone was turned fast; then it has to be recorded again. The program that makes it (`scan/my_room.py`) says so, in Russian only so far. Recording it out of our own goggles with `ar.py scan` has not been done yet, only the making of the map out of a recording.
 - What the live video does when our program breaks off beside it is not tested to the end: in one reading the counter of the video stood behind by up to 1.07 s. That is one reason not to fly.
 - Close to a bare wall a wrong gate can flash up for a moment.
 - How long the whole way takes, from the drone's camera to your eye, has not been measured. So we give no number.
@@ -82,6 +82,7 @@ wsl --install Ubuntu-24.04 --name fpv-ar
 python -m pip install numpy scipy opencv-python
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
 python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
+python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: 90 seconds with the drone in your hand, then 5 to 15 minutes of work for the PC
 python -X utf8 ar.py fly --no-map --recording FILE.far      # TRIAL, see above. A recording in place of the goggles
 python -X utf8 ar.py fly --map ROOM --recording FILE.far    # with a map of the room: the gates hold better
 python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page beside it: the gates, and a drone at the places of the real one

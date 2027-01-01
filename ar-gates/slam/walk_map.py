@@ -13,13 +13,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("dir"); a.add_argument("file"); a.add_argument("out"); a.add_argument("--lens", default="381.8"); a.add_argument("--threads", default=str(max(2, (os.cpu_count() or 4) - 2))); a.add_argument("--every", default="4"); a.add_argument("--anyway", action="store_true"); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument("dir"); a.add_argument("file"); a.add_argument("out"); a.add_argument("--lens", default="381.8"); a.add_argument("--threads", default=str(max(2, (os.cpu_count() or 4) - 2))); a.add_argument("--every", default="4"); a.add_argument("--anyway", action="store_true"); a, more = a.parse_known_args()      # more: words for build_map.py, the last one of a name holds
 
     def step(what, name, *more):
         t = time.time(); r = subprocess.run([sys.executable, "-X", "utf8", f"{HERE}/{name}", a.dir, a.file, a.out, *more]).returncode; print(f"{what}: {(time.time() - t) / 60:.1f} min", flush=True); return r
 
     if os.path.exists(a.out + "/walk.npz"): os.remove(a.out + "/walk.npz")      # an old answer must not outlive a new pass
-    if step("map", "build_map.py", "--lens", a.lens, "--curves", "--how", "global", "--near", "10", "--far", "12", "--every", a.every, "--threads", a.threads): print("the map could not be made"); return 2
+    if step("map", "build_map.py", "--lens", a.lens, "--curves", "--how", "global", "--near", "10", "--far", "12", "--every", a.every, "--threads", a.threads, *more): print("the map could not be made"); return 2
     if not os.path.exists(a.out + "/poses.csv"): print("no map at all: no picture found its place"); return 1
     whole = step("check", "map_check.py")
     if whole not in (0, 1): return 2
