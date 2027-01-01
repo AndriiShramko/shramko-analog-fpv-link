@@ -212,14 +212,23 @@ function startHand() {
     (async () => { for (;;) { await askHand(); await new Promise((f) => setTimeout(f, hand?.state === 'live' ? 300 : 150)); } })();
 }
 
+/** is there a graphics card that draws the whole room? The rule of Shramko GSFPV: no WebGPU, a program in place of a card, the graphics inside of an Intel processor, or two signs of a small PC are weak */
+async function strong() {
+    try {
+        const a = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }), i = a?.info ?? {}; if (!a || i.isFallbackAdapter || a.isFallbackAdapter) return false;
+        if (/intel/i.test(i.vendor) && !/xe-?hpg|arc/i.test(`${i.architecture} ${i.device} ${i.description}`)) return false;
+        return [(navigator.deviceMemory ?? 8) <= 4, (navigator.hardwareConcurrency ?? 8) <= 4, a.limits.maxBufferSize < 2 ** 30].filter(Boolean).length < 2;
+    } catch { return false; }
+}
+
 async function start() {
     $('scale').style.background = css(); $('length').value = S.length; words(); buttons(); say('loading'); room = await getRoom(); say('loading'); if (room.light) S.light = true; const two = !!(room.film || room.eye); $('all').classList.toggle('two', two && !room.grow); $('all').classList.toggle('grow', !!room.grow); hide($('film'), !two); hide($('roomWord'), !two); hide(film, !room.film); hide($('eye'), !room.eye); hide($('which'), two); hide($('cut'), !!room.grow); if (room.film) film.src = room.film; words(); buttons();
     const up = new pc.Vec3(...(room.up ?? [0, 1, 0])).normalize(), aim = new pc.Quat().setFromDirections(up, pc.Vec3.UP), see = first(room, aim), top = above(room, aim, see), stand = (c) => ({ position: [...c.target], title: '', text: '', extras: null, camera: { initial: { position: c.position, target: [...c.target], fov: 55 } } }); let given; const wait = new Promise((f) => { given = f; });
     const settings = { version: 2, tonemapping: 'none', highPrecisionRendering: false, background: { color: [0.043, 0.055, 0.075] }, animTracks: [], annotations: [stand(see), stand(top)], startMode: 'default', cameras: [{ initial: { position: see.position, target: see.target, fov: 55 } }],
         postEffectSettings: { sharpness: { enabled: false, amount: 0 }, bloom: { enabled: false, intensity: 0.1, blurLevel: 2 }, grading: { enabled: false, brightness: 1, contrast: 1, saturation: 1, tint: [1, 1, 1] }, vignette: { enabled: false, intensity: 0.5, inner: 0.3, outer: 0.75, curvature: 1 }, fringing: { enabled: false, intensity: 0.5 } } };
-    const file = room.splat ?? EMPTY;
+    const able = !!room.splat_full && !S.light && await strong(), file = (able && room.splat_full) || room.splat || EMPTY;
     // the scan is held back until its place in the world is known: then the viewer measures it where it will stand
-    viewer = await createViewer({ container: $('scene'), settings, contentUrl: file, contentFilename: room.splat ? file.split('/').pop() : 'none.ply', contents: wait.then(() => fetch(file)), ui: false, noanim: true, stochastic: 'off', renderer: asked.has('webgl') ? 'webgl' : 'webgpu' });
+    viewer = await createViewer({ container: $('scene'), settings, contentUrl: file, contentFilename: file === EMPTY ? 'none.ply' : file.split('/').pop(), contents: wait.then(() => fetch(file)), ui: false, noanim: true, stochastic: 'off', renderer: asked.has('webgl') ? 'webgl' : 'webgpu' });
     app = viewer.app; camera = app.root.findByName('camera'); let splat = null;
     app.root.on('childinsert', (n) => {
         if (n.name !== 'gsplat' || splat) return; splat = n; const m = new pc.Mat4(); if (room.map_to_splat) m.set(room.map_to_splat).invert();
@@ -235,6 +244,7 @@ async function start() {
     given(); events.on('progress:changed', (p) => note?.[0] === 'loading' && say('loading', `${Math.round(p)} %`));
     await new Promise((f) => (state.loaded ? f() : events.once('loaded:changed', f)));
     things = new Things(app, room, aim); state.cameraMode = 'orbit'; state.quality = S.light ? 'performance' : 'default'; say(room.splat || room.grow ? null : 'nosplat'); if (!room.splat && !room.grow) setTimeout(() => note?.[0] === 'nosplat' && say(null), 5000);
+    if (room.splat_full && !able && !S.light) { say('weak'); setTimeout(() => note?.[0] === 'weak' && say(null), 12000); }
 
     events.on('cameraMode:changed', (m) => { if (m !== 'orbit' && S.view !== 'free') look('free'); });
     let tick = performance.now(); app.on('update', (dt) => { const now = performance.now(); go(Math.min((now - tick) / 1000, 1)); tick = now; move(dt); });      // the flight by the clock: the engine's dt never says more than 0.1 s
@@ -249,7 +259,7 @@ async function start() {
     });
     if (room.show) choose(room.show); else live = new Live('/pose', { ...(room.grow ? { Source: class { close() {} } } : {}), on: (what, x) => { if (what === 'gate' && !x.old && !S.play) flash(x.id); if (what === 'flight') { S.fastest = 0; gatesNow(); } if (what === 'line' && !room.eye) flights(); if (!S.play) dirty = true; } });
     let was = ''; setInterval(() => { if (live && live.state !== was) { was = live.state; dirty = true; } status(); }, 100); if (room.grow) { startGrowing(aim); if (room.hand) startHand(); } else if (!room.show && !room.eye) { flights(); setInterval(() => document.hidden || S.play || flights(), 15000); } if (room.eye && !room.grow) eyes(); words();
-    Object.assign(window.live3d, { ready: true, viewer, things, live, S, eye, look, choose, camera, shell, screen: (p) => { const s = camera.camera.worldToScreen(things.world(new pc.Vec3(...p)), new pc.Vec3()); return [s.x, s.y]; }, splats: () => app.stats.frame.gsplats, again: () => { dirty = true; }, state: () => ($('state').className.slice(4)), fps: { usual: FPS, light: FPS_LIGHT }, renderer: app.graphicsDevice.deviceType });
+    Object.assign(window.live3d, { ready: true, file, viewer, things, live, S, eye, look, choose, camera, shell, screen: (p) => { const s = camera.camera.worldToScreen(things.world(new pc.Vec3(...p)), new pc.Vec3()); return [s.x, s.y]; }, splats: () => app.stats.frame.gsplats, again: () => { dirty = true; }, state: () => ($('state').className.slice(4)), fps: { usual: FPS, light: FPS_LIGHT }, renderer: app.graphicsDevice.deviceType });
 }
 const EMPTY = 'data:application/octet-stream;base64,' + btoa('ply\nformat binary_little_endian 1.0\nelement vertex 1\n' + ['x', 'y', 'z', 'f_dc_0', 'f_dc_1', 'f_dc_2', 'opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3'].map((n) => `property float ${n}\n`).join('') + 'end_header\n'
     + String.fromCharCode(...new Uint8Array(new Float32Array([0, 0, 0, 0, 0, 0, -20, -9, -9, -9, 1, 0, 0, 0]).buffer)));
@@ -258,7 +268,7 @@ window.live3d = { ready: false };
 // ---- hands ------------------------------------------------------------------------------------------------------------------------------------------------------
 $('film').onclick = () => { if (room?.grow) { $('all').classList.toggle('two'); dirty = true; } };                  // the drone's own picture: small in the corner, or a half of the screen
 $('views').onclick = (e) => e.target.dataset.view && things && look(e.target.dataset.view);
-$('light').onclick = () => { S.light = !S.light; keep('light', S.light ? '1' : '0'); if (viewer) viewer.state.quality = S.light ? 'performance' : 'default'; buttons(); dirty = true; };
+$('light').onclick = () => { S.light = !S.light; keep('light', S.light ? '1' : '0'); if (room?.splat_full) return location.reload(); if (viewer) viewer.state.quality = S.light ? 'performance' : 'default'; buttons(); dirty = true; };
 $('cut').onclick = () => { S.cut = !S.cut; keep('cut', S.cut ? '1' : '0'); buttons(); dirty = true; };
 $('lang').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; keep('lang', lang); words(); flights(); };
 $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('all').requestFullscreen()).catch(() => {});
