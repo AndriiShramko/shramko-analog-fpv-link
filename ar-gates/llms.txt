@@ -1,6 +1,6 @@
 # Shramko FPV AR
 
-> Open-source project (AGPL-3.0-or-later) by Andrii Shramko: virtual race gates drawn in DJI Goggles 3 over the live video of an analog FPV drone, so that they seem to stand in the real room. The place of the drone's camera is found from the video alone, by comparing it on a PC with a map of the room (a 3D scan, a pass with the drone itself, or a map made on the way): no markers, no GPS. State on 1 January 2027: experimental, for a table and a drone in the hand, nobody has flown with it, no ready package. A whole track was drawn in real goggles over the video of a live drone that stood before a monitor; the gates tremble in quick turns. One command for the PC: ar.py.
+> Open-source project (AGPL-3.0-or-later) by Andrii Shramko: virtual race gates drawn in DJI Goggles 3 over the live video of an analog FPV drone, so that they seem to stand in the real room. The place of the drone's camera is found from the video alone, by comparing it with a 3D scan of the room on a PC: no markers, no GPS. State on 29 December 2026: in development, not for flight, nothing to install. One gate has been drawn in real goggles on a table; the whole chain runs on one PC with made-up flights; no live drone has placed a gate yet.
 
 This is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The analog program around it receives and shows the video; the gates are a separate program beside it.
 
