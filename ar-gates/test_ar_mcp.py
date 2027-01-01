@@ -118,6 +118,25 @@ def main():
     lens = json.loads((HERE / 'scan' / 'lens-example.json').read_text('utf-8'))
     middle = cam.Camera(str(HERE / 'scan' / 'lens-example.json')).see([[0., 0., 1.]], 0)[0][0]
     check('the recorder reads the lens of ar.py', max(abs(middle[0] - lens['cx']), abs(middle[1] - lens['cy0'])) < 1e-6, middle)
+    # fly --no-map answers the two questions about the receiver and the layer as fly --map does: once it never answered yes
+    with tempfile.TemporaryDirectory() as d:
+        d, kept = Path(d), ar.DATA
+        (d / 'ar').mkdir()
+        (d / 'layer').write_bytes(b'x')
+        (d / 'analog_cli.py').write_text("VERSION = '%s'\n" % ar.C['analog_needs'], 'utf-8')
+        p = {'adb': 'adb', 'analog': str(d / 'analog_cli.py'), 'layer': str(d / 'layer'), 'lens': str(HERE / 'scan' / 'lens-example.json')}
+        try:
+            ar.DATA, cleared = d, ar.C['cleared']
+            for name, those, want in (('a layer nobody has cleared stays out', cleared, False), ('a cleared one goes', [ar.sha(p['layer'])], True)):
+                ar.C['cleared'] = those
+                ar.free_words(p)
+                w = json.loads((d / 'ar' / 'parts.json').read_text('utf-8'))
+                check('without a map: ' + name, (w['layer']['cleared'], w['analog']['tap']) == (want, True), (w['layer'], w['analog']))
+            (d / 'analog_cli.py').write_text("VERSION = 'v0.1.0'\n", 'utf-8')
+            ar.free_words(p)
+            check('without a map: an old receiver stays out', json.loads((d / 'ar' / 'parts.json').read_text('utf-8'))['analog']['tap'] is False)
+        finally:
+            ar.DATA, ar.C['cleared'] = kept, cleared
     print('NUMBER ar_mcp_bad %d' % bad)
     return bool(bad)
 

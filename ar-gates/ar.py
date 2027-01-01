@@ -524,8 +524,9 @@ def free_words(p):
     """app/parts.json with the places of this PC -> the words that call app/fpv_ar.py with it"""
     parts = json.loads((HERE / 'app' / 'parts.json').read_text('utf-8'))
     parts.update(adb=[p['adb']], goggles_lock=str(DATA / 'ar' / 'goggles-lock'))
-    parts['analog'].update(cli=[*PY, p.get('analog', '')], setup='', lock='')
-    parts['layer'].update(file=p['layer'], name=C['layer']['name'], sha256=sha(p['layer']) if os.path.isfile(p['layer']) else '', words=C['layer']['words'])
+    v, mine = version_of(p.get('analog')), sha(p['layer']) if os.path.isfile(p['layer']) else ''
+    parts['analog'].update(cli=[*PY, p.get('analog', '')], setup='', lock='', version='v%d.%d.%d' % v if any(v) else '', tap=v >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))))
+    parts['layer'].update(file=p['layer'], name=C['layer']['name'], sha256=mine, cleared=mine in C['cleared'], words=C['layer']['words'])     # the same two questions as need() asks for fly --map
     lens = lens_row(p)
     parts['around'].update(approved_layers=C['cleared'], lens=str(lens).replace('\\', '/'), tracks={k: str(v).replace('\\', '/') for k, v in TRACKS.items()}, tracks_first='')
     w = C['no_map']
