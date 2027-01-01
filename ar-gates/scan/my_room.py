@@ -61,8 +61,7 @@ def fields(a, r):                                    # into work/ what screen/fi
     w = a.dir / "work"; t = (np.array([x.ns for x in r.rows], float) - r.rows[0].ns) / 1e9; b, e = (float(x) if x else d for x, d in zip((a.part or ":").split(":"), (0, 1e9))); k = np.flatnonzero((t >= b) & (t <= e))
     if len(k) < 60: raise Refused(f"в записи нет секунд {a.part}, она длится {t[-1]:.0f} с")
     if not a.lens.exists(): raise Stop(f"нет файла с линзой дрона {a.lens}: снимите один раз экран (screen/find.py) или назовите --lens")
-    first = int(k[0]); G = [(first + i, again) for i, again in rec.grid(r.rows[first:int(k[-1]) + 1])]; lower = np.array([r.rows[i].lower for i, _ in G]); s = int(np.argmin(lower)); G, lower = G[s:], lower[s:]; pick = np.array([i for i, _ in G]); f = r.pictures()
-    if (r.w, r.h) != (180, 120): raise Stop(f"поля {r.w} x {r.h}, а не 180 x 120")
+    first = int(k[0]); G = [(first + i, again) for i, again in rec.grid(r.rows[first:int(k[-1]) + 1])]; lower = np.array([r.rows[i].lower for i, _ in G]); s = int(np.argmin(lower)); G, lower = G[s:], lower[s:]; pick = np.array([i for i, _ in G]); f = rec.Small(r.pictures())
     osd = text(f, pick[lower == 0]); cam = real_lens(a.lens); new, maps, _ = find.even(cam, live.dense(cam, cam.eye).repeat(7, 0), cam.eye); X = np.lib.format.open_memmap(w / "fields.npy", "w+", np.uint8, (len(G), 120, 180))
     for n, i in enumerate(pick): X[n] = cv2.remap(np.asarray(f[i]), *maps[lower[n]], cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
     X.flush(); new.save(w / "cam.json"); cam.save(w / "cam-raw.json"); cv2.imwrite(str(w / "osd-raw.png"), osd); cv2.imwrite(str(w / "osd.png"), live.straight_mask(osd, maps)); np.savez(w / "truth.npz", t=np.arange(len(G)) / RATE, pick=pick, lower=lower, again=np.array([bool(x) for _, x in G]))
@@ -79,9 +78,9 @@ def filmed(a):                                       # the same out of a recordi
 
 
 def seen(r, pick):                                   # record.py's judge over the pictures of the pass, every one it asks for; -> its looks, seconds of the recording
-    j = record.Judge("drone"); f = r.pictures(); t0 = r.rows[0].ns; ask = pick[::record.EVERY]; dead = lambda t: Stop(f"проверка картинки сломалась около секунды {t:.0f} записи, причина строкой выше")
+    j = record.Judge("drone"); f = rec.Small(r.pictures()); t0 = r.rows[0].ns; ask = pick[::record.EVERY]; dead = lambda t: Stop(f"проверка картинки сломалась около секунды {t:.0f} записи, причина строкой выше")
     for i in ask:
-        x = ((r.rows[i].ns - t0) / 1e9, r.w, r.h, r.rows[i].lower, np.asarray(f[i]).tobytes())
+        x = ((r.rows[i].ns - t0) / 1e9, 180, 120, r.rows[i].lower, np.asarray(f[i]).tobytes())
         while True:                                  # never for ever: a judge that has died takes nothing any more
             if not j.is_alive(): raise dead(x[0])
             try: j.q.put(x, timeout=.5); break

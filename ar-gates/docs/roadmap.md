@@ -6,14 +6,15 @@ State: 1 January 2027. No dates here on purpose. The code is open although the r
 
 1. **Gates that do not tremble.** A whole track was drawn over the video of a live drone; the gates jumped on 31 December and still tremble in quick turns ([STATUS.md](../STATUS.md)).
 2. **On the table, once more:** the kill of the drawing process beside live analog video, with the finer reading. Until this is clean nobody flies with it.
-3. **`far-layer-21` on goggles.** It lies here now and has not run on any.
+3. **`far-layer-21` with a gate on goggles.** On 1 January it ran on ours without one, while a room was scanned.
 4. **A gate in a real room:** goggles on the table, a drone in the hand, the place from the real program. Not a flight. So far this was shown before a monitor only, with the drone standing still.
 5. **The whole chain over the bridge,** judged on a quiet PC.
-6. **A program somebody else can start:** `ar.py` is the first form of it. Missing: the release of the analog program that hands its pictures on (v0.11.0-alpha), a run with a live drone in a real room, gates that hold without a map, one window. Meant to become a part of Shramko Goggles Link.
+6. **A program somebody else can start:** `ar.py` is the first form of it. Missing: the release of the analog program that hands its pictures on (v0.11.0-alpha), a gate in a real room with a live drone (the scan with one was done on 1 January), gates that hold without a map, one window. Meant to become a part of Shramko Goggles Link.
 7. Only then the question of a flight, with an observer beside the pilot.
 
 ## Open, and good for others to take
 
+- **Other cameras:** DJI's own video, a UVC stick, a film. One seam, one page: [one-game-many-cameras.md](one-game-many-cameras.md).
 - The PC part on a card smaller than an RTX 4070, or an older one: how long does an answer take? With an RTX 4070 it is [38.5 ms for half and 51 to 55 ms for 95 of 100](how-it-was-measured.md#2-the-whole-chain-on-one-pc).
 - Wrong gates near bare walls; a surer start.
 - A map from an ordinary phone or 360 film. A map made from the drone's own video was built once, and not judged.

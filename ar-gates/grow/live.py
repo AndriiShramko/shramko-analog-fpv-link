@@ -42,9 +42,9 @@ class Tail:                                          # the end of a recording th
 
 class Words:                                         # as frames.py words(), but learnt on the way: small bright marks at the same place in more than a quarter of the last pictures
     def __init__(self): self.k, self.seen = np.ones((7, 7), np.uint8), deque(maxlen=60)
-    def off(self, g):
-        hat = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, self.k); self.seen.append(hat > 45); near = cv2.dilate((np.mean(self.seen, axis=0) > 0.25).astype(np.uint8), np.ones((3, 3), np.uint8))
-        return cv2.inpaint(g, cv2.dilate(((hat > 30) & (near > 0)).astype(np.uint8), np.ones((5, 5), np.uint8)), 3, cv2.INPAINT_TELEA)
+    def off(self, whole):
+        g = cv2.resize(whole, (180, 120), interpolation=cv2.INTER_AREA); hat = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, self.k); self.seen.append(hat > 45); near = cv2.dilate((np.mean(self.seen, axis=0) > 0.25).astype(np.uint8), np.ones((3, 3), np.uint8))
+        return cv2.inpaint(whole, cv2.resize(cv2.dilate(((hat > 30) & (near > 0)).astype(np.uint8), np.ones((5, 5), np.uint8)), whole.shape[::-1], interpolation=cv2.INTER_NEAREST), 3 * whole.shape[1] / 180, cv2.INPAINT_TELEA)
 
 
 def upright(D, tan, T):
@@ -74,9 +74,10 @@ class Page:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("far"); p.add_argument("out", type=Path); p.add_argument("--lens", required=True); p.add_argument("--to", default="http://127.0.0.1:42483"); p.add_argument("--replay", type=float, default=0); p.add_argument("--wide", type=float, default=1.1)
     p.add_argument("--size", default="448x336"); p.add_argument("--window", type=int, default=32); p.add_argument("--begin", type=int, default=8); p.add_argument("--cell", type=float, default=0.03); p.add_argument("--least", type=float, default=600, help="MB of the PC's memory that stay free"); p.add_argument("--card", type=float, default=7000); a = p.parse_args(); a.out.mkdir(parents=True, exist_ok=True)
-    W, H = map(int, a.size.split("x")); lens = np.array(open(a.lens).read().split()[:8], float); f = W / 2 / a.wide; x, y = np.meshgrid((np.arange(W) + 0.5 - W / 2) / f, (np.arange(H) + 0.5 - H / 2) / f); maps = [parts.bent(lens, x, y, low) for low in (0, 1)]
+    W, H = map(int, a.size.split("x")); lens = np.array(open(a.lens).read().split()[:8], float); f = W / 2 / a.wide; x, y = np.meshgrid((np.arange(W) + 0.5 - W / 2) / f, (np.arange(H) + 0.5 - H / 2) / f)
     G = parts.Guard(a.least); import torch, lingbot; c = torch.cuda; c.set_per_process_memory_fraction(min(1, a.card * 2 ** 20 / c.mem_get_info()[1])); N = lingbot.Net(W, H, a.begin, a.window); G.loading = False; parts.trim(); N.push(np.zeros((H, W), np.uint8)); N.stream.close(); N.stream = N.model.create_stream(output_device="cuda", depth_chunk_size=1); N.seen = 0      # the first picture takes long: not one of the walk
-    print(f"READY, {c.memory_allocated() / 2 ** 20:.0f} MB on the card", flush=True); R, words, page = Tail(a.far, a.replay), Words(), Page(a.to); wait, all_, rows, ms, late = deque(), [], [], [], []; Q = metre = up = None; quiet = time.monotonic(); name = Path(a.far).stem
+    print(f"READY, {c.memory_allocated() / 2 ** 20:.0f} MB on the card", flush=True); R, words, page = Tail(a.far, a.replay), Words(), Page(a.to); w1, h1 = min(R.w, 360), R.h      # more points than that in a row the network's picture cannot hold
+    maps = [[((m + 0.5) * s - 0.5).astype(np.float32) for m, s in zip(parts.bent(lens, x, y, low), (w1 / lens[0], h1 / lens[1]))] for low in (0, 1)]; wait, all_, rows, ms, late = deque(), [], [], [], []; Q = metre = up = None; quiet = time.monotonic(); name = Path(a.far).stem
     def put(T, k, d, s, jpg, t):
         keep = parts.firm(d) & (s >= np.percentile(s, 30)) & (d < 5 * metre); new = Q.add(parts.points(d, k, T)[keep], np.repeat(cv2.resize(jpg, d.shape[::-1], interpolation=cv2.INTER_AREA)[keep][:, None], 3, 1).astype(float)); page.send(t, T, metre, Q.sum[new, :3] / Q.hits[new, None], (Q.sum[new, 3:] / Q.hits[new, None]).clip(0, 255), int(1000 * a.cell), cv2.imencode(".jpg", jpg, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes())
     while not G.full:
@@ -84,7 +85,7 @@ def main():
         if got is None:
             if time.monotonic() - quiet > 3: break
             time.sleep(0.005); continue
-        quiet = time.monotonic(); i, t, g = got; flat = cv2.remap(words.off(g), *maps[R.half], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); rows.append((i, t)); wait.append((flat, t)); out = N.push(flat); ms.append(1000 * (time.monotonic() - quiet))
+        quiet = time.monotonic(); i, t, g = got; g = g if R.w == w1 else cv2.resize(g, (w1, h1), interpolation=cv2.INTER_AREA); flat = cv2.remap(words.off(g), *maps[R.half], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); rows.append((i, t)); wait.append((flat, t)); out = N.push(flat); ms.append(1000 * (time.monotonic() - quiet))
         for T, k, d, s in out:
             jpg, at = wait.popleft(); all_.append((T.astype(float), k, d, s, jpg, at))
             if Q is None and len(all_) == a.begin: metre = float(np.median([np.median(z[2]) for z in all_])) / 1.7; up = upright(*zip(*[(z[2], z[1], z[0]) for z in all_])); Q = parts.Room(a.cell * metre); page.begin(name, up); [put(*z) for z in all_]

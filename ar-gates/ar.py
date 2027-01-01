@@ -477,6 +477,8 @@ def fly_map(a, p):
     LAST.parent.mkdir(parents=True, exist_ok=True)
     LAST.write_text(str(folder), encoding='utf-8')
     g, play, clean = None, None, True
+    if a.view and (folder / 'work' / 'map' / 'walk.npz').is_file():      # the room itself on the page; without it the drone and the gates fly in an empty space
+        subprocess.run([*PY, str(HERE / 'live3d' / 'room_look.py'), str(folder), '--shows', str(DATA / 'live3d' / 'rooms'), '--room', str(folder)])
     view(a, folder, folder / 'bridge' / 'run')
     try:
         if a.recording:         # a group of its own: Ctrl+C is for us, we end it
@@ -496,6 +498,8 @@ def fly_map(a, p):
         if r.returncode:
             raise Stop('the place program did not start:\n' + said(r))
         print('THE PLACE PROGRAM RUNS. Ctrl+C ends it', flush=True)
+        if a.view == 'window' and not open_page.second():           # one monitor: the room takes all of it now, when nothing has to be read or pressed here any more
+            open_page.whole(PAGE, DATA / 'live3d' / 'chrome')
         while not play or play.poll() is None:
             go_on()
             time.sleep(2)
@@ -604,7 +608,7 @@ def scan(a):
             try:
                 g.begin()
                 go_on()
-                g.layer(lens_row(p), '--alone-min', '30')     # nobody answers it during a scan, and after 5 minutes of that it ends by itself: a person looking for the battery lost the walk so
+                g.layer(lens_row(p), '--alone-min', '30', *([] if a.small else ['--send', '640x240']))     # nobody answers it during a scan, and after 5 minutes of that it ends by itself: a person looking for the battery lost the walk so
                 grow.ready()
                 ask(WALK)
                 grow.show()
@@ -785,6 +789,7 @@ def main(argv=None):
     q = s.add_parser('scan')
     q.add_argument('room', metavar='ROOM')
     q.add_argument('--stature', type=float, required=True, help='your height in metres: the drone is held at your eyes')
+    q.add_argument('--small', action='store_true', help='180 x 120 pictures, as a flight uses them, in place of the whole 640 x 240 ones: for a cable that loses pictures, or a full disk')
     q.add_argument('--seconds', type=float, default=0, help='the walk ends after so many at the latest; 0: when you like')
     q.add_argument('--recording', metavar='FILE', help='the map out of a recording that is there')
     q.add_argument('--view', action='store_true', help='--recording: the room grows on the page first, at the speed of life')

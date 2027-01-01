@@ -201,7 +201,7 @@ This was checked on one pair of goggles.
 
 **Which goggles?** Tried on DJI Goggles 3, firmware 01.00.1600, only. Goggles 2, Goggles N3 and Integra: not tried.
 
-**Does it work with a digital drone, such as DJI O4?** No. It works on analog video that the goggles receive through Shramko Analog FPV Link.
+**Does it work with a digital drone, such as DJI O4?** Not yet, and it is meant to: one game for analog, DJI's video and any other camera, not one program for each. Today it runs on analog video that the goggles receive through Shramko Analog FPV Link. Where another camera comes in, and what is open to take: [docs/one-game-many-cameras.md](docs/one-game-many-cameras.md).
 
 **When can I install it?** We name no date. It is meant to become a part of [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link).
 

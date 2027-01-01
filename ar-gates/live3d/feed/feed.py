@@ -45,7 +45,7 @@ class Hub:
 
     def room(self):
         s, has = self.show, lambda k: f"/room/{self.show[k]}" if self.folder and self.show.get(k) and (self.folder / self.show[k]).is_file() else None
-        return dict(name=s["name"], splat=has("splat"), splat_full=has("splat_full"), up=self.up, map_to_splat=s["map_to_splat"], gates=self.gates)
+        return dict(name=s["name"], splat=has("splat"), splat_full=has("splat_full"), up=self.up, map_to_splat=s["map_to_splat"], gates=self.gates, **({"floor": s["floor"]} if isinstance(s.get("floor"), (int, float)) else {}))
 
     def say(self, m, keep=True):                      # to every page; one that does not read loses its line, not we our time
         b, now = flight.text(m), time.monotonic()
@@ -77,7 +77,9 @@ class Hub:
             except (OSError, ValueError):
                 if not (self.runs / run).is_dir(): self.known[run] = "not ours"          # a test's, or somebody else's
                 return False
-            folder, show = show_of(s.get("env", {}).get("SCENE", "").rsplit("/", 1)[0])
+            folder, show = show_of(s.get("env", {}).get("COURSE", "").rsplit("/", 1)[0])       # a map of one's own room: its folder has the course in it
+            if not folder: folder, show = show_of(s.get("env", {}).get("SCENE", "").rsplit("/", 1)[0])
+            if not folder and s.get("env", {}).get("SLAM"): show = dict(show, up=[0, -1, 0])   # the start frame of gates/around.py: y is down
             if show != self.show: self.folder, self.show, self.up, self.gates = folder, show, show.get("up", [0, 1, 0]), []; self.say(dict(event="room"), False)
         self.finish("gone"); self.run, self.known[run] = run, "ours"; self.judge = None; return True
 
