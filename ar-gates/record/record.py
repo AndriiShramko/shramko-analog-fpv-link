@@ -61,15 +61,15 @@ class Judge(threading.Thread):
                 o["change"] = float(np.abs(b.astype(np.int16) - was[1]).mean()); o["same"] = o["change"] < 0.25
                 if chain and len(chain[-1][2]):      # after a black picture there is nothing left to follow
                     p = chain[-1][2]; q, s, _ = cv2.calcOpticalFlowPyrLK(was[1], b, p, None, winSize=(17, 17), maxLevel=3); r, s2, _ = cv2.calcOpticalFlowPyrLK(b, was[1], q, None, winSize=(17, 17), maxLevel=3); ok = (s.ravel() > 0) & (s2.ravel() > 0) & (np.linalg.norm((r - p).reshape(-1, 2), axis=1) < 0.7)
-                    o["kept"] = float(ok.mean()); t0, first, _, l0 = chain[-1]; chain[-1] = (t0, first[ok], q[ok], l0); small = lambda v: (v.reshape(-1, 2).astype(float) + 0.5) / k - 0.5
+                    o["kept"] = float(ok.mean()); t0, first, _, l0 = chain[-1]; chain[-1] = (t0, first[ok], q[ok], l0); pixel = lambda v: (v.reshape(-1, 2).astype(float) + 0.5) / k - 0.5
                     if ok.sum() >= 15:
                         def rest(p, lp, q, lq):      # the best turn between two pictures in degrees, and what it leaves in small pixels
-                            u, v = rays(small(p), lp), rays(small(q), lq); keep = np.ones(len(u), bool)
-                            for _ in range(3): U, _, V = np.linalg.svd(u[keep].T @ v[keep]); R = np.eye(3) if self.flat else V.T @ np.diag([1, 1, np.sign(np.linalg.det(V.T @ U.T))]) @ U.T; e = np.linalg.norm(cam.see(u @ R.T, lq)[0] - small(q), axis=1); keep = e <= max(np.median(e) * 2, 0.3)
+                            u, v = rays(pixel(p), lp), rays(pixel(q), lq); keep = np.ones(len(u), bool)
+                            for _ in range(3): U, _, V = np.linalg.svd(u[keep].T @ v[keep]); R = np.eye(3) if self.flat else V.T @ np.diag([1, 1, np.sign(np.linalg.det(V.T @ U.T))]) @ U.T; e = np.linalg.norm(cam.see(u @ R.T, lq)[0] - pixel(q), axis=1); keep = e <= max(np.median(e) * 2, 0.3)
                             return np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))), float(np.percentile(e, 70))
-                        at = small(q[ok]); y, x_ = np.clip(np.round(at[:, 1]).astype(int), 0, h - 1), np.clip(np.round(at[:, 0]).astype(int), 0, w - 1); way = np.linalg.norm(at - small(first[ok]), axis=1); room = ~text[y, x_]; much = way > 1.0
+                        at = pixel(q[ok]); y, x_ = np.clip(np.round(at[:, 1]).astype(int), 0, h - 1), np.clip(np.round(at[:, 0]).astype(int), 0, w - 1); way = np.linalg.norm(at - pixel(first[ok]), axis=1); room = ~text[y, x_]; much = way > 1.0
                         if t - t0 > 0.45 and room.any():
-                            o["far"] = float(np.percentile(np.linalg.norm(at - small(first[ok]) + [0, (lower - l0) * h / 480], axis=1)[room], 80 if self.reads else 50))
+                            o["far"] = float(np.percentile(np.linalg.norm(at - pixel(first[ok]) + [0, (lower - l0) * h / 480], axis=1)[room], 80 if self.reads else 50))
                             if much.sum() >= 10: [np.add.at(m, (np.clip(y[s] + i, 0, h - 1), np.clip(x_[s] + j, 0, w - 1)), 1) for m, s in ((stays, way < 0.45), (goes, much)) for i in (-1, 0, 1) for j in (-1, 0, 1)]
                         if much.sum() >= 15 and self.reads: room &= way > 0.5
                         if room.sum() >= 15:

@@ -327,6 +327,16 @@ def view(a, room, run=None):
         open_page.window(PAGE, at, DATA / 'live3d' / 'chrome')
 
 
+def over(words, more):
+    """words of the layer with some of them changed: more is flag value flag value. The layer takes the FIRST of two flags of one name, so the old one has to go"""
+    out = list(words)
+    for flag in more[::2]:
+        while flag in out:
+            i = out.index(flag)
+            del out[i:i + 2]
+    return out + list(more)
+
+
 class Goggles:
     """What of ours is in the goggles stands in ours.json before it is done: whoever comes after a crash knows what to take back (ar.py stop)."""
 
@@ -398,7 +408,7 @@ class Goggles:
         if not self.adb.forward(a['port']):
             raise Stop('no line over adb')
         self.note(forward=a['port'])
-        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --tap --folder', goggles.F, '--button', a['button'], '--port', str(a['port']), *a['words'], *more])), times=1)
+        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --tap --folder', goggles.F, '--button', a['button'], '--port', str(a['port']), *over(a['words'], more)])), times=1)
         if 'BOTH' not in out:
             raise Stop('the layer did not come up: ' + ' | '.join(out.strip().splitlines()[-3:]))
         self.eyes = goggles.Eyes(self.adb, a['floor_kb'])
