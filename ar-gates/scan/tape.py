@@ -24,7 +24,7 @@ import numpy as np
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / 'live3d')]
 import walkmap  # noqa: E402
-import window  # noqa: E402
+import open_page  # noqa: E402
 
 W, H, AROUND, APART = walkmap.W, walkmap.H, 4, .05        # a patch of 9 x 9 points; things that differ by more than this share do not agree
 PAGE = Path(__file__).with_name('tape.html')
@@ -202,7 +202,7 @@ def main(argv=None):
     threading.Thread(target=s.serve_forever, daemon=True).start()
     where = 'http://127.0.0.1:%d/' % s.server_address[1]
     print('MEASURE HERE: ' + where, flush=True)
-    a.open and window.window(where)
+    a.open and open_page.window(where)
     try:
         while not Page.done.wait(.5):
             pass

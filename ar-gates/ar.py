@@ -44,7 +44,7 @@ sys.path[:0] = [str(HERE / 'app'), str(HERE / 'tools'), str(HERE / 'gates'), str
 import about  # noqa: E402
 import folders  # noqa: E402
 import goggles  # noqa: E402
-import window  # noqa: E402
+import open_page  # noqa: E402
 
 DATA = Path(folders.DATA)
 OURS, MINE, LAST, LOCK, ASK, WHAT = (DATA / 'ar' / x for x in ('ours.json', 'pc.json', 'last-room.txt', 'fly.lock', 'stop-asked', 'fly.json'))
@@ -271,7 +271,7 @@ class Growing:
             time.sleep(.5)
         if self.net and 'READY' in self.log.read_text('utf-8', 'replace'):
             print('THE ROOM GROWS HERE: ' + PAGE, flush=True)
-            window.window(PAGE, window.second(), DATA / 'live3d' / 'chrome')
+            open_page.window(PAGE, open_page.second(), DATA / 'live3d' / 'chrome')
         elif self.net:
             print('The room will not be seen growing, the scan goes on without it: %s' % self.log, flush=True)
 
@@ -314,9 +314,9 @@ def view(a, room, run=None):
     if ' page=' + PAGE not in said(subprocess.run([*feed, 'state'], capture_output=True, text=True, encoding='utf-8')):
         return print('The 3D page has no port of its own, the flight goes on without it: data/live3d/feed/page.log', flush=True)
     print('THE 3D PAGE: ' + PAGE, flush=True)
-    at = window.second() if a.view == 'window' else None
+    at = open_page.second() if a.view == 'window' else None
     if at:
-        window.window(PAGE, at, DATA / 'live3d' / 'chrome')
+        open_page.window(PAGE, at, DATA / 'live3d' / 'chrome')
 
 
 class Goggles:
