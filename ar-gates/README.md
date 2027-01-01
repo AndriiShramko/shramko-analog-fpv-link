@@ -62,9 +62,9 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 
 - **Nobody has flown with gates, and no gate has stood in a real room.** So far gates were drawn in goggles only while the drone stood before a monitor.
 - **The gates tremble, worst when the picture turns quickly,** and in a fast turn they can go away for a second. They are carried from one field to the next by points that are followed in a small copy of the picture, and each of those is a little off.
-- **The layer in this folder, `far-layer-21`, has not run on goggles yet.** It is the one of the last shows with two mends. `ar.py` sends only builds to goggles whose SHA-256 stands in `ar.json` under `cleared`, and that list is empty today.
+- **The layer in this folder, `far-layer-21`, has not run on goggles yet.** It is the one of the last shows with two mends. `ar.py` sends only builds to goggles whose SHA-256 stands in `ar.json` under `cleared`: today this one, for a table, a drone in the hand and sitting, not for flying.
 - 3D things with faces and light are drawn too, but their look changes from second to second when the time for drawing runs out.
-- **Without a map (`fly --no-map`):** the map is made while the drone moves. It has run on a PC only, never on goggles, and how steady its gates are with a real drone is being measured.
+- **Without a map (`fly --no-map`) is a trial: the gates do not hold yet.** The map is made while the drone moves. In a calm walk with our drone there was a place 98 % of the time, but the turns were wrong by as much as 98 degrees; in a fast one there was a place 44 % of the time, and the turns were wrong by 8 degrees (two recordings, 1 January 2027). It has run on a PC only, never on goggles.
 - **With a map out of the drone's own pass:** the map may tear where the drone was turned fast; then it has to be recorded again. The program that makes it (`scan/my_room.py`) says so, in Russian only so far. There is no easy way to record a pass yet: a 3D room that grows on the screen while you carry the drone comes next.
 - What the live video does when our program breaks off beside it is not tested to the end: in one reading the counter of the video stood behind by up to 1.07 s. That is one reason not to fly.
 - Close to a bare wall a wrong gate can flash up for a moment.
@@ -82,13 +82,18 @@ wsl --install Ubuntu-24.04 --name fpv-ar
 python -m pip install numpy scipy opencv-python
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
 python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
-python -X utf8 ar.py fly --no-map --recording FILE.far      # a recording in place of the goggles
-python -X utf8 ar.py fly --map ROOM --recording FILE.far
+python -X utf8 ar.py fly --no-map --recording FILE.far      # TRIAL, see above. A recording in place of the goggles
+python -X utf8 ar.py fly --map ROOM --recording FILE.far    # with a map of the room: the gates hold better
+python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page beside it: the gates, and a drone at the places of the real one
 ```
 
 Without `--recording` it is for goggles: it starts the analog program by its own command, puts the layer beside it, starts the place program on the PC, and Ctrl+C takes all of it back, the gates first. `ar.py stop` does the same from another window, and after a crash.
-**Nobody but us can do that part today:** it needs the analog program in version v0.8.0-alpha or newer, which is not out, and a layer that is cleared. The lens of your own camera has to be measured; `scan/lens-example.json` is the lens of our drone.
+**Nobody but us can do that part today:** it needs [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases) v0.11.0-alpha or newer, the first that hands its pictures on, and that one is not out yet. Its zip goes in with `ar.py setup --analog FILE.zip`. The layer you build has to be the cleared one, byte for byte. The lens of your own camera has to be measured; `scan/lens-example.json` is the lens of our drone.
 We ship no recording and no map yet. The next section needs neither.
+
+`--view` opens <http://127.0.0.1:42483/>, for this PC only, in a window on a second monitor; with one monitor it prints the address. The first time it fetches the viewer of PlayCanvas (MIT), each file checked by its SHA-256. Without a map the page shows the drone and its way, not the gates.
+
+**A room that grows on the screen while you carry the drone comes next. It is not in this folder.** It will be built by [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2), a program of its own by the Robbyant Team. You fetch it from its authors' pages; it is never in our package or repository. Its code and its weights are under CC BY-NC 4.0, its picture encoder also under the DINOv3 License and the FAIR Noncommercial Research License v1: **not for commercial use.** Flying with gates works without it.
 
 ## See gates on your own PC in five minutes, no goggles and no drone
 

@@ -20,8 +20,8 @@ Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see 
 - Nobody has flown with it. No gate has stood in a real room, only before the monitor.
 - Over live video the gates jumped on 31 December and still tremble, worst when the picture turns; in the fastest turns they go away for 0.5 to 1.6 s. A map out of a pass with the drone may tear where it was turned fast.
 - 3D things with faces and light are drawn, but their look changes from second to second, because the time for drawing runs out.
-- The layer in this folder, `far-layer-21`, draws a whole track. It is newer than the one of the last shows and has not run on goggles yet.
-- There is no package. One command, `ar.py`, says what is missing on a PC and puts the parts together; with a recording it needs no goggles. `fly --no-map` makes the map on the way and has run on a PC only. The receiver that hands its pictures on has not been built for the goggles in a version for people.
+- The layer in this folder, `far-layer-21`, draws a whole track. It is newer than the one of the last shows, is cleared for a table, a drone in the hand and sitting, and has not run on goggles yet.
+- There is no package. One command, `ar.py`, says what is missing on a PC and puts the parts together; with a recording it needs no goggles. `fly --no-map` makes the map on the way, has run on a PC only and is **a trial: its gates do not hold yet**. In a calm walk with our drone there was a place 98 % of the time, but the turns were wrong by as much as 98 degrees; in a fast one there was a place 44 % of the time, and the turns were wrong by 8 degrees (two recordings, 1 January 2027). The receiver that hands its pictures on, Shramko Analog FPV Link v0.11.0-alpha, is not out yet.
 - Ending the drawing by force beside live video is not passed: the test that judged it was itself too slow (`goggles.failed.gap_judged_by_slow_reading`).
 - A start 25 minutes after power-on hung once; the newer source holds its memory, and that was tried on a PC only (`goggles.failed.drawing_hung_after_power_on`).
 - That a gate stands exactly in its place on the goggles' own screen is not proven.

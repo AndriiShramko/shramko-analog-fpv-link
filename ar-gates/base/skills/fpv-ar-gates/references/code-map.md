@@ -6,6 +6,7 @@
 |---|---|---|
 | `ar.py`, `ar.json` | the one command for the PC: `setup`, `fly`, `here`, `stop`, `state`, `tracks`. It calls the programs below. `cleared` in `ar.json` says which builds may go to goggles: only the maintainers add to it | Python |
 | `ar_mcp.py` | the same commands for an AI agent, `test_ar_mcp.py` talks to it | Python |
+| `live3d/` | the 3D page beside the flight, `ar.py fly --view`: the gates and a drone at the places of the real one. `feed/feed.py` takes a copy of each place from `bridge/bridge.py`, `web/serve.py` hands out the page, to this PC only | Python, JavaScript |
 | `app/` | the flight without a map: `engine.py`, `around.py`; `app/goggles.py` holds every word that is said to goggles; `window.py` a window | Python |
 | `slam/` | live SLAM on stella_vslam (`live_stella.cc`), the map of a pass (`walk_map.py`, `build_map.py`), what builds it in WSL (`setup_wsl.sh`) | C++, Python, shell |
 | `scan/`, `video/`, `metres/` | `my_room.py` from a recording to a room with gates; `scan/place.cc` the place in such a map, on the processor; true size | C++, Python |

@@ -65,12 +65,12 @@ KEY is a sentence in `words.py`, Russian and English, with places for what is in
 | analog | whatever its own package writes for "try once" | only by the package's own `try` and `end` |
 
 Nothing stays after power-off, nothing goes into the firmware, no reboot, no process of the goggles is ended by us. All that was said to the goggles, with time and answer: `runs/goggles-DATE.log` in our folder.
-**When analog refuses its own end** (`v0.8.0-alpha` does under 7400 mV), `stop` answers 6 with its words: analog is then the only thing left, and it goes when the goggles are switched off.
+**When analog refuses its own end** (some versions do when the battery is low), `stop` answers 6 with its words: analog is then the only thing left, and it goes when the goggles are switched off.
 **A crash or a pulled cable:** the gate goes in 0.15 s by the layer itself, the layer ends itself after 5 minutes without us. What is ours stands in `ours.json` before it is done; the next command of any kind but `state` reads it and puts it back.
 
 ## What it needs
 
-- **Analog:** package `v0.8.0-alpha` or later, the first with the way out for the layer (`shramko-fpv-ar-tap`). With an earlier one `start` answers 3.
+- **Analog:** package `v0.11.0-alpha` or later, the first for everybody with the way out for the layer (`shramko-fpv-ar-tap`). With an earlier one `start` answers 3.
 - **Model:** only DJI Goggles 3, `product:e3t_zv902`, asked of adb before anything else; the layer looks at the firmware itself (01.00.1600). Goggles 2, Integra and N3 get the answer 3 and are not touched. Two devices on USB: 3 as well.
 - **PC:** Windows 10, an NVIDIA card with 4 GB free (the place program took 2.6), the distro `fpv-ar` of WSL with the place program, a map of the room. **On another PC than this one none of that can be had yet:** there is no package.
 

@@ -62,6 +62,7 @@ What this project is, how it works, what is open and what is known to fail: star
 |---|---|
 | `ar.py`, `ar.json` | the one command for the PC: `setup`, `fly`, `here`, `stop`, `state`, `tracks`. It calls the programs below and writes none of them anew. What may go to goggles stands in `ar.json`, `cleared`: only the maintainers add to it |
 | `ar_mcp.py`, `test_ar_mcp.py` | the control door for your own hands: a local MCP server with the commands of `ar.py` (`claude mcp add fpv-ar-control -- python -X utf8 <folder>/ar_mcp.py`), and its test. Knowledge is another door: `base/` |
+| `live3d/` | the 3D page beside the flight (`ar.py fly --view`): `feed/feed.py` gets a copy of each place from the bridge, `web/serve.py` shows it, on 127.0.0.1 only |
 | `app/engine.py`, `app/goggles.py` | the flight without a map, and every word that is said to goggles |
 | `scan/my_room.py`, `slam/`, `video/place.py` | a map out of the drone's own pass, and the place in it |
 | `goggles/layer/` | C. `layer.c` one round: take a field, follow points, take an answer, draw. `far.h` all limits and the protocol. `guard.c`, `main.c` watcher and clean end. `show_goggles.c`, `plane.c` the goggles' display; `show_image.c` the display of a PC. `tube.c` neon lines |

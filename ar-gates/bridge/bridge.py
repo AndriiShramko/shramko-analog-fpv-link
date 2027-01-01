@@ -36,15 +36,45 @@ def look(folder):
 def tell(s): print("BRIDGE " + s.get("phase", "starting") + "".join(f" {k}={v}" for k, v in s.items() if k != "phase" and v is not None), flush=True)
 
 
+class Tap:
+    """A copy of each place for the 3D page on this PC (live3d/feed/feed.py): one datagram to 127.0.0.1, sent after the answer has gone to the goggles. Nobody waits for it and nobody asks whether it came:
+    no page, a dead or hanging one, a full buffer, any fault in here: this copy is dropped, that is all. `start --tap 0`: none are made"""
+    PLACE, BEAT = struct.Struct("<4s4x16sIfd7f"), struct.Struct("<4s4x16sId"); PHASES = "starting", "waits", "live", "ended"
+    def __init__(self, port, run, t0):
+        self.to, self.run, self.t0, self.s, self.came, self.course = ("127.0.0.1", port), run.encode()[:16], t0, None, {}, b""
+        if port:
+            try: self.s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.s.setblocking(False)
+            except OSError: pass
+
+    def field(self, n, *_):
+        if self.s:
+            if len(self.came) > 480: self.came.clear()                      # the numbers began anew
+            self.came[n] = time.monotonic(); self.came.pop(n - 240, None)
+
+    def answer(self, n, kind, body):                                        # t: when the field came; age: from there until its answer had gone
+        if not self.s: return
+        try:
+            if kind == 3 and len(body) < 32768: self.course = body; self.beat("live")                  # the gates, as the layer gets them
+            if kind != 2 or len(body) < 32: return
+            now = time.monotonic(); t = self.came.get(n); self.s.sendto(self.PLACE.pack(b"FPLp", self.run, n, float("nan") if t is None else (now - t) * 1000, (t or now) - self.t0, *struct.unpack_from("<7f", body)), self.to)
+        except Exception: pass
+
+    def beat(self, phase):                                                  # twice a second and at the end: that we live, and the gates again
+        if not self.s: return
+        try: self.s.sendto(self.BEAT.pack(b"FPLb", self.run, self.PHASES.index(phase), time.monotonic() - self.t0) + self.course, self.to)
+        except Exception: pass
+
+
 class Count:                                          # what goes by, for the state only; the bytes are passed on as they are
-    def __init__(self, kind): self.kind, self.have, self.n, self.gates = kind, b"", 0, 0
+    def __init__(self, kind, each=lambda *_: None): self.kind, self.each, self.have, self.n, self.gates = kind, each, b"", 0, 0
     def new(self): self.have = b""
     def see(self, b):
         self.have += b; got = gate = 0
         while len(self.have) >= HEAD.size:
-            magic, kind, _, size, _ = HEAD.unpack_from(self.have)
+            magic, kind, number, size, _ = HEAD.unpack_from(self.have)
             if magic != MAGIC or size > 1 << 20: self.have = b""; break
             if len(self.have) < HEAD.size + size: break
+            self.each(number, kind, self.have[HEAD.size:HEAD.size + size] if size < 32768 and kind != 1 else b"")
             if kind == self.kind: got += 1; gate += kind == 2 and size >= 32 and struct.unpack_from("<f", self.have, HEAD.size + 24)[0] > 0
             self.have = self.have[HEAD.size + size:]
         self.n += got; self.gates += gate; return got, gate
@@ -54,7 +84,7 @@ class Relay:
     def __init__(self, folder):
         self.folder, self.a, self.t0 = folder, json.loads((folder / "start.json").read_text("utf-8")), time.monotonic(); self.log = open(folder / "relay.log", "a", encoding="utf-8", buffering=1); self.place = open(folder / "place.log", "ab", buffering=0)
         self.s, self.n, self.heard, self.write, self.last, self.pids = None, 0, time.monotonic(), threading.Lock(), "", None
-        self.fields, self.answers = Count(1), Count(2); self.state = dict(phase="starting", run=folder.name, pid=os.getpid(), warm=None, fields=0, answers=0, gates=0, lines=0, first_answer=None, first_gate=None, code=None, why=None); self.at = None; self.over = threading.Event()
+        self.tap = Tap(self.a.get("tap", 0), folder.name, self.t0); self.fields, self.answers = Count(1, self.tap.field), Count(2, self.tap.answer); self.state = dict(phase="starting", run=folder.name, pid=os.getpid(), warm=None, fields=0, answers=0, gates=0, lines=0, first_answer=None, first_gate=None, code=None, why=None); self.at = None; self.over = threading.Event()
 
     def note(self, t): self.log.write(f"{time.strftime('%H:%M:%S')} {time.monotonic() - self.t0:8.3f} {t}\n")
 
@@ -139,13 +169,13 @@ class Relay:
             if (self.folder / "stop").exists(): why = "asked to"; break
             most = HANG_S if self.pids else 60.0      # WSL itself may have to come up first; on a busy PC one wsl.exe took 30 s
             if time.monotonic() - self.heard > most: why = f"nothing heard from WSL for {most:g} s"; break
-            if time.monotonic() - beat > 0.5: beat = time.monotonic(); self.save()
+            if time.monotonic() - beat > 0.5: beat = time.monotonic(); self.tap.beat(self.state["phase"]); self.save()
         self.note(f"ends: {why or 'WSL has ended'}"); s = self.s; told.set()
         if s: self.hang_up(s, self.n)
         if why: threading.Thread(target=self.ask, daemon=True).start()
         try: self.p.wait(9 if why == "asked to" else 3)
         except subprocess.TimeoutExpired: self.note("wsl.exe did not go by itself"); self.p.kill(); self.p.wait(5)
-        self.over.wait(2); self.state["phase"] = "ended"
+        self.over.wait(2); self.state["phase"] = "ended"; self.tap.beat("ended")
         if why: self.state.update(code=0 if why == "asked to" else 1, why=why)
         elif self.state["code"] is None: self.state.update(code=1, why="WSL or its end of the bridge was killed" + (": " + self.last[:200] if self.last else ""))
         self.save(); self.note(f"ended {self.state['code']}: {self.state['why']}"); held.close()
@@ -169,7 +199,7 @@ def start(a):
         if not eq or not re.fullmatch(r"[A-Z][A-Z0-9_]*", k): tell(dict(phase="ended", code=2, why=f"not NAME=value: {v}")); return 2
         env[k] = w
     run = [python, mine or f"{R}/bridge/echo.py", str(a.port)] if a.echo or mine else [python, f"{R}/tracker/ghostline/rt_track.py", f"{room}/map.npz,far:{a.port}|0:0:640:480|{room}/cam.json,{out}/out"]
-    folder.mkdir(parents=True); (folder / "start.json").write_text(json.dumps(dict(port=a.port, need=need, run=run, env={**env, about.SAID: "1"}), indent=1), "utf-8")
+    folder.mkdir(parents=True); (folder / "start.json").write_text(json.dumps(dict(port=a.port, tap=a.tap, need=need, run=run, env={**env, about.SAID: "1"}), indent=1), "utf-8")
     # nothing of the caller's is handed on: who reads our output to its end must not wait for the relay
     p = subprocess.Popen([sys.executable, "-X", "utf8", str(HERE / "bridge.py"), "_run", folder.name], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(folder / "relay.log", "ab"), creationflags=NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP | FIRST, cwd=str(HERE))
     end = time.monotonic() + a.within
@@ -202,7 +232,7 @@ def quit_(folder):
 def main():
     about.begin()
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="what", required=True); q = sub.add_parser("start"); q.add_argument("--room", default=os.environ.get("BRIDGE_ROOM", "/root/chain/room")); q.add_argument("--place");q.add_argument("--course"); q.add_argument("--port", type=int, default=42431)
-    q.add_argument("--gone", type=float, default=20); q.add_argument("--first", type=float, default=600); q.add_argument("--within", type=float, default=180); q.add_argument("--keep", action="store_true"); q.add_argument("--echo", action="store_true", help=argparse.SUPPRESS); q.add_argument("env", nargs="*")
+    q.add_argument("--gone", type=float, default=20); q.add_argument("--first", type=float, default=600); q.add_argument("--within", type=float, default=180); q.add_argument("--keep", action="store_true"); q.add_argument("--tap", type=int, default=42482, help="the port on this PC that gets a copy of each place, for the 3D page; 0: none"); q.add_argument("--echo", action="store_true", help=argparse.SUPPRESS); q.add_argument("env", nargs="*")
     sub.add_parser("state"); sub.add_parser("stop"); r = sub.add_parser("_run"); r.add_argument("folder"); a = p.parse_args()
     if a.what == "start": return start(a)
     if a.what == "_run": Relay(RUN / a.folder).run(); return 0

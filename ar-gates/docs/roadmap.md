@@ -9,7 +9,7 @@ State: 1 January 2027. No dates here on purpose. The code is open although the r
 3. **`far-layer-21` on goggles.** It lies here now and has not run on any.
 4. **A gate in a real room:** goggles on the table, a drone in the hand, the place from the real program. Not a flight. So far this was shown before a monitor only, with the drone standing still.
 5. **The whole chain over the bridge,** judged on a quiet PC.
-6. **A program somebody else can start:** `ar.py` is the first form of it. Missing: a room that grows on the screen during the pass, a cleared layer, the analog program that hands its pictures on, one window. Meant to become a part of Shramko Goggles Link.
+6. **A program somebody else can start:** `ar.py` is the first form of it. Missing: a room that grows on the screen during the pass, the release of the analog program that hands its pictures on (v0.11.0-alpha), gates that hold without a map, one window. Meant to become a part of Shramko Goggles Link.
 7. Only then the question of a flight, with an observer beside the pilot.
 
 ## Open, and good for others to take

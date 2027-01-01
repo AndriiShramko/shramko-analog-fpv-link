@@ -92,7 +92,7 @@ Ubuntu 24.04 in WSL2. None of them is in this repository. Only Spirula's licence
 | [FlightAR](https://arxiv.org/abs/2410.16943) | a paper | video windows in a headset |
 | [autonomous-whoop-drone](https://github.com/bryanlear/autonomous-whoop-drone), [DroneAR_Game](https://github.com/alikomuska/DroneAR_Game) | **not found** | only read about |
 
-**Never to be used here,** they are not for commercial use or forbid it: MASt3R and MASt3R-SLAM, SuperPoint, ACE and ACE0, the first 3D Gaussian Splatting code of Inria, lingbot-map v2.
+**Never to be used here,** they are not for commercial use or forbid it: MASt3R and MASt3R-SLAM, SuperPoint, ACE and ACE0, the first 3D Gaussian Splatting code of Inria.
 GPL-2.0 programs (fpvDROID, kepyur) may only run beside ours: their code cannot be put into it.
 
 ## What does not fit

@@ -23,7 +23,7 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 
 **Not done:** nobody has flown with gates. No gate has stood in a real room in the goggles, only before the monitor. `ar.py` has never been run with goggles: its steps there are those of `app/engine.py`.
 
-**What a stranger lacks today:** the analog program with the hand-on of pictures (v0.8.0-alpha or newer, not out); a cleared layer (`ar.json`, the list is empty); the lens of his camera; an easy way to record a pass.
+**What a stranger lacks today:** the analog program that hands its pictures on (v0.11.0-alpha or newer, not out yet); the lens of his camera; an easy way to record a pass. The layer is cleared for a table, a drone in the hand and sitting, not for flying: on 1 January somebody who did not write it looked at it once, and the gates are gone at most 6.3 s after the last answer of the PC and come back with the next one.
 
 ## What failed, and what we know about why
 
@@ -52,8 +52,8 @@ In the two shows of 31 December the place of a real drone's camera before a moni
 
 ## What is being done now
 
-- A 3D room that grows on the screen while the drone is carried, so that one sees what is recorded and what is not. `ar.py` keeps a word for it, `--view`.
-- The flight without a map on real recordings: how steady its gates are, how far they drift.
+- A 3D room that grows on the screen while the drone is carried, so that one sees what is recorded and what is not. The page with the gates and the virtual drone is there (`ar.py fly --view`, `live3d/`); the room in it is not. It will come from LingBot-Map 2.0, a program of other people, not for commercial use, which the person fetches from its authors.
+- The flight without a map. **Today it is a trial, its gates do not hold:** in a calm walk with our drone there was a place 98 % of the time, but the turns were wrong by as much as 98 degrees; in a fast one there was a place 44 % of the time, and the turns were wrong by 8 degrees (two recordings, 1 January 2027). Its settings stand in one place, `no_map` in `ar.json` and `app/live_slam.yaml`.
 - Votes of points that sit on one thing: in quick turns they can outvote right answers, and the gates go for about a second.
 
 For the stand, as of 30 December: on a PC, with the saved pictures, no goggles and no drone needed: 32 candidates at the stand (first against the map of another room, because more candidates can bring more wrong places), the guard's share counted over the glass of the monitor only, and one fixed lens for the camera, so that the stand looks only for its position. The flying program keeps its 5 candidates and its guard until the price of 32 is measured.

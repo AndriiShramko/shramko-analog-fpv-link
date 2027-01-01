@@ -14,7 +14,7 @@
 8. **Checks that start in a fresh clone.** `goggles/layer/test/sender_test.py` ends with a Python error there, for its flight is not in the repository. Wanted: a tiny made-up flight written by the test itself, or a clear line that says what is missing. A good first task.
 9. **A room that has changed.** Curtains, moved chairs, evening light: the ways to draw them exist in `noise/`, most were never run.
 
-10. **The pass, so that a person understands it.** A room in 3D that grows on the screen while the drone is carried, and shows what is recorded and what is not. The maintainers are at it; `ar.py fly --view` is its place. Ask first.
+10. **The pass, so that a person understands it.** A room in 3D that grows on the screen while the drone is carried, and shows what is recorded and what is not. The maintainers are at it; the page is there (`ar.py fly --view`, `live3d/`), the room in it is not. It will come from LingBot-Map 2.0 (CC BY-NC 4.0, not for commercial use), which the person fetches from its authors and which never goes into this repository. Ask first.
 11. **Words in English.** `scan/my_room.py` and `record/take.py` speak Russian only. A good first task: nothing but sentences.
 12. **A lens without a printed board.** Each camera needs its own numbers (`scan/lens-example.json` is ours). Wanted: an easy way to get them out of a recording.
 13. **Steady gates in quick turns.** With a recording of your own and `ar.py fly --map`: where do they tremble or go, and why.
