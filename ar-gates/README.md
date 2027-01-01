@@ -32,7 +32,7 @@ Lead me one step at a time. Do nothing to my goggles, install nothing and publis
 claude mcp add fpv-ar-control -- python -X utf8 "$PWD/ar_mcp.py"
 ```
 
-In another agent: a local (stdio) MCP server with the command `python -X utf8 <folder>/ar-gates/ar_mcp.py`. It opens no port, gives only the commands of `ar.py`, and before a start with goggles it says what happens to them and waits for your yes.
+In another agent: a local (stdio) MCP server with the command `python -X utf8 <folder>/ar-gates/ar_mcp.py`. It opens no port, gives only the commands of `ar.py`, and before a start with goggles it tells your agent what happens to them, and to ask you first. Keep the question of your agent before it uses a tool switched on: that one really waits for your yes.
 
 **Then say what you want changed,** in your own words: "a track of three gates, the last one higher", "make the gates thicker". A track it changes through the control door, the program itself in your own copy ([docs/your-own-copy.md](docs/your-own-copy.md)).
 **It works and others should have it too?** Tell your agent "send it". It shows you everything that becomes public and opens a pull request after your yes: [CONTRIBUTING.md](CONTRIBUTING.md). Nothing has to be sent.
@@ -75,7 +75,7 @@ How each of these was measured, with the numbers and what failed: [docs/how-it-w
 
 ## One command for the PC
 
-Windows, Python 3.11 or newer, WSL2. In the folder `ar-gates/`:
+Windows, Python 3.13 (64-bit: the map of a room is made with a library that is pinned for it), WSL2, this folder in a place without spaces in its path. In the folder `ar-gates/`:
 
 ```bash
 wsl --install Ubuntu-24.04 --name fpv-ar

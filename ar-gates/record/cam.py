@@ -15,6 +15,8 @@ DRONE = dict(width=1440, height=1080, source_fisheye=dict(fx=877.0, fy=877.0, cx
 class Camera:
     def __init__(self, lens, w=180, h=120):
         if isinstance(lens, str): lens = {"tests": TESTS, "drone": DRONE}.get(lens) or json.load(open(lens, encoding="utf-8"))
+        if "source_fisheye" not in lens:            # the lens of the small picture itself (scan/lens-example.json, scan/own_lens.py): its own numbers, its pixels are not square
+            kx, ky = 640 / lens["width"], 480 / lens["height"]; lens = dict(TESTS, guessed=False, source_fisheye=dict(fx=lens["fx"] * kx, fy=lens["fy"] * ky, cx=(lens["cx"] + 0.5) * kx - 0.5, cy=(lens["cy"] + 0.5) * ky - 0.5, k=lens["k"]))
         s = lens["source_fisheye"]; kx, ky = 640 / lens["width"], 480 / lens["height"]; self.f = np.array([s["fx"] * kx, s["fy"] * ky]); self.c = np.array([s["cx"] * kx, s["cy"] * ky]); self.k = np.array((list(s.get("k", [])) + [0.0] * 4)[:4]); self.w, self.h = w, h
         self.guessed = lens.get("guessed", lens is TESTS or lens is DRONE); a = np.linspace(0, WIDEST, 400); self.table = self.bend(a), a; self.to_panel = PANEL / (w, h)
 

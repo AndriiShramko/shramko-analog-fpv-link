@@ -177,7 +177,7 @@ def rows(p):
     """-> [(is it there, what, who needs it: fly, scan or goggles, what to do)]"""
     there = lambda f: bool(f) and os.path.isfile(f)
     lack = [m for m in ('numpy', 'scipy', 'cv2') if not find_spec(m)]
-    out = [(sys.version_info >= (3, 11) and not lack, 'Python 3.11 or newer with numpy, scipy, opencv-python' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python')]
+    out = [(sys.version_info >= (3, 12) and not lack, 'Python 3.13 (3.12 or newer flies, only 3.13 makes maps) with numpy, scipy, opencv-python' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python')]
     files = [C['in_wsl'] + '/place_live', C['no_map']['slam'], C['no_map']['words'], '/root/venv-bridge/bin/python3']
     code, text = wsl('for f in %s; do [ -e $f ] || echo "$f"; done; echo said' % ' '.join(files))
     out.append((code == 0 and text.endswith('said'), 'WSL with a distro named "%s"' % C['distro'], 'fly', 'wsl --install Ubuntu-24.04 --name %s' % C['distro']))
@@ -189,7 +189,7 @@ def rows(p):
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
             (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), 'Shramko Analog FPV Link: ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
             (there(p['layer']), 'the layer: ' + p['layer'], 'goggles', 'N=%s goggles/layer/build.sh goggles, in Git Bash (Android NDK r27d, WhoopGates: tools/folders.py)' % C['layer']['name'].split('-')[-1])]
-    out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir(), 'pycolmap, it makes the map of a room', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
+    out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir(), 'pycolmap, it makes the map of a room (Python 3.13 only)', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
     if out[-1][0]:
         out.append((sha(p['layer']) in C['cleared'], 'its SHA-256 %s... is cleared for goggles (ar.json)' % sha(p['layer'])[:12], 'goggles', 'nobody has looked at this very build yet: it is not sent to goggles'))
     return out

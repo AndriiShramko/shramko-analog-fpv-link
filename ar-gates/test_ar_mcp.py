@@ -110,6 +110,14 @@ def main():
         check('then nothing flies', json.loads(t.tool('gates_state')[1])['flying'] is None)
         t.p.stdin.close()
         check('the door closes with the agent', t.p.wait(20) == 0)
+    # two things that only a live scan calls: both once broke it on the goggles
+    sys.path.insert(0, str(HERE / 'record'))
+    import ar
+    import cam
+    check('ar.py finds the opener of the page', callable(ar.open_page.window) and callable(ar.open_page.second))
+    lens = json.loads((HERE / 'scan' / 'lens-example.json').read_text('utf-8'))
+    middle = cam.Camera(str(HERE / 'scan' / 'lens-example.json')).see([[0., 0., 1.]], 0)[0][0]
+    check('the recorder reads the lens of ar.py', max(abs(middle[0] - lens['cx']), abs(middle[1] - lens['cy0'])) < 1e-6, middle)
     print('NUMBER ar_mcp_bad %d' % bad)
     return bool(bad)
 
