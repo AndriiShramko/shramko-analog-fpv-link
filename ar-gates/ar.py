@@ -691,7 +691,7 @@ def scan(a):
     if grow:
         grow.say('map')
     print('The map is being made, 5 to 15 minutes. The goggles and the drone may be switched off', flush=True)
-    code = subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], '--stature', str(a.stature), '--threads', str(max(2, (os.cpu_count() or 4) - 2))]).returncode
+    code = subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], '--stature', str(a.stature), '--threads', str(max(2, (os.cpu_count() or 4) - 2))], stdin=subprocess.DEVNULL).returncode        # a thread still reads our input: a child with the same pipe would stand until somebody presses Enter
     if grow:
         grow.end('done' if code in (0, 3) else 'failed')
     if code not in (0, 3):
