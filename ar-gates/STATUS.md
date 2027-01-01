@@ -12,24 +12,31 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 | Gates over the live video of an analog drone, twice, ten minutes each (01:15 and 12:26). The drone stood before a monitor that showed a film of a flight through a scanned room; a program on a laptop found the place of the camera. The second time the whole track, up to 17 gate frames in sight at once, all drawn. The receiver lost no field | DJI Goggles 3 and a drone on a table | 31 December |
 | A drone in the hand was carried through a room for 90 s and its small pictures were recorded beside the live receiver (`record/take.py`); out of such a recording a PC makes a map and a way with gates (`scan/my_room.py`), not out of every one: see below | DJI Goggles 3, a laptop | 1 January |
 | `ar.py fly --map` and `ar.py stop` with a recording in place of the goggles: it starts, answers and ends clean. A made recording through a scanned room: 3955 answers, 1486 with a place, the first after 8.4 s. With the wrong lens file the same recording gets no place at all | a laptop | 1 January |
-| `ar.py fly --no-map` with a recording in place of the goggles: not run through from this folder yet | a laptop | 1 January |
+| `ar.py fly --map` and `ar.py stop` on real goggles, **no drone, only the noise of the receiver**: it starts the analog program, puts the layer up, runs for a minute, takes everything back. No gate on noise, no new crash file. The same with the window of the flight shut in the middle: `ar.py stop` takes everything back. The first four tries found four faults of the start and of the watch, all mended | DJI Goggles 3 on a table | 1 January |
+| `ar.py scan` whole, with a recording in place of the goggles, begun with the lens of another camera: it takes the right lens from the walk itself and makes the map. One run, 10 minutes, the map whole: a way of 12.7 m, 159 pictures | a laptop | 1 January |
+| The room grows on the screen while the drone is carried (`ar.py scan`, LingBot-Map 2.0, fetched by the person): a walk of 90 s at its real speed, 253 pictures, 2.8 a second, half a million points, at most 6.9 GB of graphics memory; the card went to 85 degrees C. It is for the eyes: against the map made afterwards it is off by 6 degrees and 9 cm (half of the places) and its size drifts. The gates stand on the map, not on it | a laptop, RTX 3070 with 8 GB | 1 January |
+| The size of a room with a tape (`ar.py size`): reckoned with a made-up hand that clicks 1 point of 180 beside, on the map of a real room: with two lengths that agree, 95 of 100 rooms within 1.9 %. Nobody has measured a real wall yet | a PC | 1 January |
+| `ar.py fly --no-map` with the recording of a calm walk: the place was known 98 % of the time, 14 ms after each field; after 40 s of walking within 1.4 degrees and 4 cm. **No gate:** in that walk the drone was never put on the floor, and the start asks for that | a laptop | 1 January |
+| Ten tracks of the whoop races at home (RaceGOW) as files, `gates/racegow/`, each checked against its drawing | a PC | 1 January |
 | One gate beside the live analog receiver for ten minutes, following a recorded flight; 56.31 video fields a second, at most 0.02 % lost | DJI Goggles 3 on a table, nobody wearing them | 29 December |
 | The same with the layer `far-layer-9`: one run with a gate for 61 of 71 s, one with a gate for 150 s without a break; no field lost; 56.2 to 56.4 fields a second | the same | 30 December |
 | The whole chain from camera picture to gate, judged against the true place | one PC with an RTX 4090, computed flights | 29 December |
 | The same chain on a card with 12 GB: half of the answers after 38.5 to 38.6 ms, 95 of 100 after 51 to 55 ms, at most 3.1 GB of graphics memory in use | one PC with an RTX 4070, the drawn room, three runs | 31 December |
 | A course written as a text file, and a checker that lists every fault in it; nothing draws from such a file yet ([docs/course-file.md](docs/course-file.md)) | a PC, Windows and Linux | 31 December |
 
-**The layer in this folder is `far-layer-21`.** It draws a whole track. Its older sister, 20, drew the last shows; 21 has two mends (gates go when the PC falls silent, a PC that is stuck on one place is found out) and **has not run on goggles yet**.
+**The layer in this folder is `far-layer-21`.** It draws a whole track. Its older sister, 20, drew the last shows; 21 has two mends (gates go when the PC falls silent, a PC that is stuck on one place is found out). It ran on goggles for the first time on 1 January, without a drone: 67 s over the noise of the receiver, 3842 fields, no gate on noise, off 4 ms after the end of the drawing. **With a gate it has not run there yet.**
 
-**Not done:** nobody has flown with gates. No gate has stood in a real room in the goggles, only before the monitor. `ar.py` has never been run with goggles: its steps there are those of `app/engine.py`.
+**Not done:** nobody has flown with gates. No gate has stood in a real room in the goggles, only before the monitor. `ar.py fly --map` has run on goggles without a drone only: start, a minute over noise, end, everything put back.
 
-**What a stranger lacks today:** the analog program that hands its pictures on (v0.11.0-alpha or newer, not out yet); the lens of his camera; an easy way to record a pass. The layer is cleared for a table, a drone in the hand and sitting, not for flying: on 1 January somebody who did not write it looked at it once, and the gates are gone at most 6.3 s after the last answer of the PC and come back with the next one.
+**What a stranger lacks today:** the analog program that hands its pictures on (v0.11.0-alpha or newer, not out yet). The lens of his camera comes out of the walk; the setup on an empty PC has not been tried. The layer is cleared for a table, a drone in the hand and sitting, not for flying: on 1 January somebody who did not write it looked at it once, and the gates are gone at most 6.3 s after the last answer of the PC and come back with the next one.
 
 ## What failed, and what we know about why
 
 **The gates tremble (31 December, 1 January).** In all directions, and worst when the picture turns; in the fastest turns they go away for 0.5 to 1.6 s, because the place is lost. It is much less than in the first shows and not gone. The cause was measured: the gates are carried from one field to the next by about 19 points followed in a small copy of the picture, and each of those is off by about half a small pixel.
 
 **The map of a pass can tear (1 January).** Where the drone is turned fast or looks at a bare wall, two pieces of the map do not hold together. The map is then refused and the pass has to be recorded again, more slowly.
+
+**A lens measured before a flat monitor is not the lens for a room (1 January).** It was wrong by 1.65 times, fitted the monitor and made every later number worse. All numbers above for real walks are with the lens taken from the walk itself.
 
 **3D things with faces and light do not keep their look (31 December).** They are drawn, but the look changes from second to second, because the time for drawing runs out.
 
@@ -52,8 +59,8 @@ In the two shows of 31 December the place of a real drone's camera before a moni
 
 ## What is being done now
 
-- A 3D room that grows on the screen while the drone is carried, so that one sees what is recorded and what is not. The page with the gates and the virtual drone is there (`ar.py fly --view`, `live3d/`); the room in it is not. It will come from LingBot-Map 2.0, a program of other people, not for commercial use, which the person fetches from its authors.
-- The flight without a map. **Today it is a trial, its gates do not hold:** in a calm walk with our drone there was a place 98 % of the time, but the turns were wrong by as much as 98 degrees; in a fast one there was a place 44 % of the time, and the turns were wrong by 8 degrees (two recordings, 1 January 2027). Its settings stand in one place, `no_map` in `ar.json` and `app/live_slam.yaml`.
+- One session with the drone that does everything at once: the walk with the growing room, the tape, gates in the real room through `ar.py fly --map`.
+- The flight without a map, **a trial for a slow flight.** With the right lens the place holds in a calm walk; in a quick one it was lost for good after 10 s. The start wants to see the floor and a drone that stands on it; a walk with that has not been recorded. Its settings stand in one place, `no_map` in `ar.json` and `app/live_slam.yaml`.
 - Votes of points that sit on one thing: in quick turns they can outvote right answers, and the gates go for about a second.
 
 For the stand, as of 30 December: on a PC, with the saved pictures, no goggles and no drone needed: 32 candidates at the stand (first against the map of another room, because more candidates can bring more wrong places), the guard's share counted over the glass of the monitor only, and one fixed lens for the camera, so that the stand looks only for its position. The flying program keeps its 5 candidates and its guard until the price of 32 is measured.
@@ -85,9 +92,9 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 - **Files:** `slam/`, `app/place_slam.py`, `metres/`, `chain/judge.py` to judge it.
 - **Done when:** on computed flights with analog noise, where the truth is known, gates keep their place with a map made from the flight itself; then on a recording of a drone carried through a room.
 
-### 5. The size of a room from the filming camera's motion sensor
+### 5. The size of a room without a tape
 
-- **What:** a film of a room has no metres of its own. The motion sensor of the camera that films it can give them, without markers and without a tape.
+- **What:** one camera alone cannot give the size of what it sees. Today a person measures two things with a tape (`ar.py size`). The motion sensor of a camera that films the room can give the metres too, without markers and without a tape.
 - **Files:** `rooms/prep.py`, a new reader beside `rooms/sog.py`. Part of [#379](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/379).
 - **Done when:** a map is in true metres with nobody typing a length, and the difference to lengths measured with a tape is written down.
 
