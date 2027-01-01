@@ -143,10 +143,10 @@ class Adapter(adapt.Adapter):
     now = None                              # what is to be said with the next answer
     start = None
 
-    def __call__(self, r):
+    def __call__(self, r, grey=None):
         self.start.take(r)
         before = self.anchors
-        a = super().__call__(r)
+        a = super().__call__(r, grey)
         n = self.start.good_for(before, (r.run, r.map)) if before is self.anchors else 0
         state = 'begins' if r.state == 0 else 'place' if not a.why or r.state == 1 and not n else 'lost'
         Adapter.now = {'map': f'{r.run}.{r.map}', 'state': state, 'start': n, 'good': True if n else False if self.start.why else None, 'why': self.start.why if state == 'place' else a.why}

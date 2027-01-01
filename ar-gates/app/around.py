@@ -286,7 +286,7 @@ class Around(Engine):
         """What the place program is told: its own words, and the lens that the layer gets too"""
         words = filled(self.a.get('settings', {}).get(self.a['program'], []))
         if self.a.get('lens') and self.a['program'] != 'stand-in':      # the SLAM, the place program and the layer: one file for all three
-            words = [f'{w} --lens {self.a["lens"]}' if w.startswith('SLAM=') and '--lens' not in w else w for w in words] + ['LENS=' + self.a['lens']]
+            words = [f'{w} --lens {self.a["lens"]}' if w.startswith('SLAM=') and '--lens' not in w else w for w in words] + ['LENS=' + self.a['lens'], 'COURSE=']     # the gates come from here (middle.py), the place program has no file of them
         return [re.sub(r'\b([A-Za-z]):/', lambda m: '/mnt/%s/' % m[1].lower(), w.replace('\\', '/')) for w in words] if self.a.get('bridge') == 'wsl' else words
 
     def look_course(self):
