@@ -170,7 +170,7 @@ void far_link_take(far_link *k, void (*each)(void *, const far_message *), void 
             else k->count.wrong++;
         }
         if (took < 0) {
-            tgc_log('W', "far", "that was no message of ours: the line is closed");
+            tgc_log('W', "far", "that was no message of ours, or a course of more than %d outlines: the line is closed", (int)FAR_OBSTACLES);
             k->count.garbage++;
             hang_up(k);
             return;

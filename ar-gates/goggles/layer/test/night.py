@@ -67,7 +67,16 @@ def once(name, kind, do):
     if wsl_run.in_the_way():
         return 9
     with open(log, 'wb') as f:
-        return subprocess.run([*COOP, '--kind', kind, 'run', '--', *WINDOWS], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT).returncode
+        p = subprocess.Popen([*COOP, '--kind', kind, 'run', '--', *WINDOWS], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT)
+        since = None
+        while p.poll() is None:
+            time.sleep(3)
+            since = (since or time.monotonic()) if os.path.exists(wsl_run.QUIET) else None
+            if since and time.monotonic() - since > 80:             # two minutes are allowed: it may come to its end in 80 s, then it is ended with all it began
+                subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                p.wait()
+                return 9
+        return p.returncode
 
 
 def numbers(name):

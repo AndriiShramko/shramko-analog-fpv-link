@@ -1,8 +1,8 @@
 # Where the work stands
 
-State of 2026-12-31.
+State of 2027-01-01. **Experimental, for a table and a drone in the hand; nobody has flown with it.**
 
-This page says what is done, what failed, what is being worked on and what to take up next. **Do not fly with this.** Gates have been shown over a live drone's video, but the drone stood on a table before a monitor, and the gates jumped.
+This page says what is done, what failed, what is being worked on and what to take up next. **Do not fly with this.** Gates have been shown over a live drone's video, but the drone stood on a table before a monitor, and the gates tremble in quick turns.
 Whoever finishes a step updates this page in the same pull request: the date, the step, what was measured and where. Proof and numbers in full: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). The wider plan: [docs/roadmap.md](docs/roadmap.md). Where this page is newer than those, this page holds.
 
 ## What works, and where it was measured
@@ -10,19 +10,26 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 | What | Where | Day |
 |---|---|---|
 | Gates over the live video of an analog drone, twice, ten minutes each (01:15 and 12:26). The drone stood before a monitor that showed a film of a flight through a scanned room; a program on a laptop found the place of the camera. The second time the whole track, up to 17 gate frames in sight at once, all drawn. The receiver lost no field | DJI Goggles 3 and a drone on a table | 31 December |
+| A drone in the hand was carried through a room for 90 s and its small pictures were recorded beside the live receiver (`record/take.py`); out of such a recording a PC makes a map and a way with gates (`scan/my_room.py`), not out of every one: see below | DJI Goggles 3, a laptop | 1 January |
+| `ar.py fly --map` and `ar.py stop` with a recording in place of the goggles: @@DRYMAP | a laptop | 1 January |
+| `ar.py fly --no-map` with a recording in place of the goggles: @@DRYFREE | a laptop | 1 January |
 | One gate beside the live analog receiver for ten minutes, following a recorded flight; 56.31 video fields a second, at most 0.02 % lost | DJI Goggles 3 on a table, nobody wearing them | 29 December |
 | The same with the layer `far-layer-9`: one run with a gate for 61 of 71 s, one with a gate for 150 s without a break; no field lost; 56.2 to 56.4 fields a second | the same | 30 December |
 | The whole chain from camera picture to gate, judged against the true place | one PC with an RTX 4090, computed flights | 29 December |
 | The same chain on a card with 12 GB: half of the answers after 38.5 to 38.6 ms, 95 of 100 after 51 to 55 ms, at most 3.1 GB of graphics memory in use | one PC with an RTX 4070, the drawn room, three runs | 31 December |
 | A course written as a text file, and a checker that lists every fault in it; nothing draws from such a file yet ([docs/course-file.md](docs/course-file.md)) | a PC, Windows and Linux | 31 December |
 
-**What was shown on 31 December is not in this folder yet.** It was drawn by a newer layer. The source here is `far-layer-9`, which draws three gates at most.
+**The layer in this folder is `far-layer-21`.** It draws a whole track. Its older sister, 20, drew the last shows; 21 has two mends (gates go when the PC falls silent, a PC that is stuck on one place is found out) and **has not run on goggles yet**.
 
-**Not done:** nobody has flown with gates. No gate has stood in a real room, only before the monitor. A scan of the room is needed first.
+**Not done:** nobody has flown with gates. No gate has stood in a real room in the goggles, only before the monitor. `ar.py` has never been run with goggles: its steps there are those of `app/engine.py`.
+
+**What a stranger lacks today:** the analog program with the hand-on of pictures (v0.8.0-alpha or newer, not out); a cleared layer (`ar.json`, the list is empty); the lens of his camera; an easy way to record a pass.
 
 ## What failed, and what we know about why
 
-**The gates jump over live video (31 December).** In all directions, and worst when the picture turns. The cause was measured: the gates are carried from one field to the next by about 19 points followed in a small copy of the picture, and each of those is off by about half a small pixel.
+**The gates tremble (31 December, 1 January).** In all directions, and worst when the picture turns; in the fastest turns they go away for 0.5 to 1.6 s, because the place is lost. It is much less than in the first shows and not gone. The cause was measured: the gates are carried from one field to the next by about 19 points followed in a small copy of the picture, and each of those is off by about half a small pixel.
+
+**The map of a pass can tear (1 January).** Where the drone is turned fast or looks at a bare wall, two pieces of the map do not hold together. The map is then refused and the pass has to be recorded again, more slowly.
 
 **3D things with faces and light do not keep their look (31 December).** They are drawn, but the look changes from second to second, because the time for drawing runs out.
 
@@ -33,7 +40,7 @@ The layer of the screen that holds the gates went off **66 ms** later. Our limit
 - The watcher takes the gates off only when the drawing process has died, and that death has no upper bound. Ends of this kind measured so far: 10, 28 and 66 ms.
 - A repeat with the same build would give a second number, not a cause.
 
-So the layer in this folder needs the change of step 1 before it is started on goggles again.
+The layer here writes its clean picture into the one the display took last and no longer waits for the log; the bound of 48 ms has to be measured again on goggles.
 
 **A real drone camera in front of a monitor (30 December, `stand/`).** 24 clean pictures of the drawn room, the camera did not move, its numbers on screen were read 24 of 24, and the place was known **0 of 24** times.
 The camera looks up by 16 degrees, and the views on the monitor were drawn as for a level camera, so much of each picture was ceiling. The tones of a monitor seen from below add to it.
@@ -45,7 +52,9 @@ In the two shows of 31 December the place of a real drone's camera before a moni
 
 ## What is being done now
 
-First of all, a steadier way to carry the gates from one field to the next. It is not in the goggles yet, and at three times the speed even that way is not good enough so far.
+- A 3D room that grows on the screen while the drone is carried, so that one sees what is recorded and what is not. `ar.py` keeps a word for it, `--view`.
+- The flight without a map on real recordings: how steady its gates are, how far they drift.
+- Votes of points that sit on one thing: in quick turns they can outvote right answers, and the gates go for about a second.
 
 For the stand, as of 30 December: on a PC, with the saved pictures, no goggles and no drone needed: 32 candidates at the stand (first against the map of another room, because more candidates can bring more wrong places), the guard's share counted over the glass of the monitor only, and one fixed lens for the camera, so that the stand looks only for its position. The flying program keeps its 5 candidates and its guard until the price of 32 is measured.
 
@@ -66,14 +75,14 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 
 ### 3. A gate in a real room
 
-- **What:** goggles on a table, a drone held in the hand in the scanned room itself, the place from the real place program. Not a flight. Before a monitor, with the drone standing still, it was shown on 31 December.
+- **What:** goggles on a table, a drone held in the hand in the scanned room itself, the place from the real place program. Not a flight. Before a monitor, with the drone standing still, it was shown on 31 December. `ar.py fly --map` is the way to do it.
 - **Files:** `bridge/`, `tracker/`, `goggles/layer/`.
 - **Done when:** a gate stands in its place in a room while the drone is moved, with the numbers written down.
 
 ### 4. A way without a scan
 
-- **What:** the map is made from the drone's own video in flight: same camera, same light. Beside the scan, not instead of it. Candidates: [ORB-SLAM3](https://github.com/UZ-SLAMLab/ORB_SLAM3) (GPL-3.0) and [stella_vslam](https://github.com/stella-cv/stella_vslam) (BSD-2). MASt3R-SLAM and ACE are left out because of their licences. Nothing is built yet.
-- **Files:** `tracker/` (a new place source that answers as `tracker/far_line.py` expects), `chain/judge.py` to judge it.
+- **What:** the map is made from the drone's own video in flight: same camera, same light. Beside the scan, not instead of it. Candidates: [ORB-SLAM3](https://github.com/UZ-SLAMLab/ORB_SLAM3) (GPL-3.0) and [stella_vslam](https://github.com/stella-cv/stella_vslam) (BSD-2). MASt3R-SLAM and ACE are left out because of their licences. **Built on stella_vslam:** `slam/live_stella.cc`, `app/`, `ar.py fly --no-map`. Not run on goggles.
+- **Files:** `slam/`, `app/place_slam.py`, `metres/`, `chain/judge.py` to judge it.
 - **Done when:** on computed flights with analog noise, where the truth is known, gates keep their place with a map made from the flight itself; then on a recording of a drone carried through a room.
 
 ### 5. The size of a room from the filming camera's motion sensor
@@ -93,7 +102,7 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 | Issue | What |
 |---|---|
 | [#375](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375) | what people would like to fly through (no code) |
-| [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) | several gates at once, no holes over bright edges. Ask there first: a newer layer, which draws a whole track, is not in this folder yet |
+| [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) | several gates at once: done in `far-layer-21`. Open: no trembling in quick turns |
 | [#378](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/378) | no wrong gates near bare walls, a surer start |
 | [#379](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/379) | a map from an ordinary phone or 360 film |
 

@@ -10,6 +10,23 @@
 #include <math.h>
 #include <string.h>
 
+/* The picture a at half its size: each value the mean of four, added in that order, so it is the same number to the last bit as one by one. Eight at a time; the last eight of a row go over some that are there already.
+ * The compiler's own way put each vector together value by value, 20 cycles for each of 5400 (docs/how-it-was-measured.md) */
+typedef float fours __attribute__((vector_size(16), aligned(4), may_alias));
+static void half_of(const float *a, float *b) {
+    enum { HW = FAR_SW / 2, AT_ONCE = 8 };
+    for (int y = 0; y < FAR_SH / 2; y++, a += 2 * FAR_SW, b += HW) for (int i = 0; i < HW; i += AT_ONCE) {
+        const int x = i < HW - AT_ONCE ? i : HW - AT_ONCE;
+        const float *p = a + 2 * x, *q = p + FAR_SW;
+        const fours p0 = *(const fours *)p, p1 = *(const fours *)(p + 4), p2 = *(const fours *)(p + 8), p3 = *(const fours *)(p + 12);
+        const fours q0 = *(const fours *)q, q1 = *(const fours *)(q + 4), q2 = *(const fours *)(q + 8), q3 = *(const fours *)(q + 12);
+        const fours l = __builtin_shufflevector(p0, p1, 0, 2, 4, 6) + __builtin_shufflevector(p0, p1, 1, 3, 5, 7), r = __builtin_shufflevector(p2, p3, 0, 2, 4, 6) + __builtin_shufflevector(p2, p3, 1, 3, 5, 7);
+        const fours l3 = l + __builtin_shufflevector(q0, q1, 0, 2, 4, 6), r3 = r + __builtin_shufflevector(q2, q3, 0, 2, 4, 6);
+        *(fours *)(b + x) = (l3 + __builtin_shufflevector(q0, q1, 1, 3, 5, 7)) / 4;
+        *(fours *)(b + x + 4) = (r3 + __builtin_shufflevector(q2, q3, 1, 3, 5, 7)) / 4;
+    }
+}
+
 void far_shrink(const uint8_t *grey, int lines, far_small *s, uint8_t *out) {
     /* A small row takes lines / FAR_SH lines and a small column 32 / 9 pixels, the ends by their part: so its middle is where it is said to be.
      * Counted in whole numbers: a line has PARTS, a pixel 9. With 240 lines a row is 2 parts, with 288 it is 12, so its sum fits into 16 bits, and eight pixels go at a time. */
@@ -25,7 +42,9 @@ void far_shrink(const uint8_t *grey, int lines, far_small *s, uint8_t *out) {
     for (int y = 0; y < FAR_SH; y++) {
         uint16_t row[FAR_FIELD_W + TAKES] = { 0 };
         uint32_t sum[FAR_SW];
-        for (int l = y * all / parts; l * parts < (y + 1) * all; l++) {
+        const uint8_t *two = grey + 2 * y * FAR_FIELD_W;
+        if (lines == 240) for (int x = 0; x < FAR_FIELD_W; x++) row[x] = (uint16_t)(two[x] + two[x + FAR_FIELD_W]);          /* two whole lines, in one go */
+        else for (int l = y * all / parts; l * parts < (y + 1) * all; l++) {
             const int from = l * parts > y * all ? l * parts : y * all, to = (l + 1) * parts < (y + 1) * all ? (l + 1) * parts : (y + 1) * all;
             const uint8_t part = (uint8_t)(to - from), *p = grey + l * FAR_FIELD_W;
             for (int x = 0; x < FAR_FIELD_W; x++) row[x] = (uint16_t)(row[x] + part * p[x]);
@@ -40,10 +59,7 @@ void far_shrink(const uint8_t *grey, int lines, far_small *s, uint8_t *out) {
         for (int x = 0; x < FAR_SW; x++) a[x] = (float)sum[x] * by;
         if (out) for (int x = 0; x < FAR_SW; x++) out[y * FAR_SW + x] = (uint8_t)(a[x] + 0.5f);
     }
-    for (int y = 0; y < FAR_SH / 2; y++) for (int x = 0; x < FAR_SW / 2; x++) {
-        const float *p = s->a + 2 * y * FAR_SW + 2 * x;
-        s->b[y * (FAR_SW / 2) + x] = (p[0] + p[1] + p[FAR_SW] + p[FAR_SW + 1]) / 4;
-    }
+    half_of(s->a, s->b);
 }
 
 void far_scale(const uint8_t *grey, int lines, int w, int h, uint8_t *out) {
@@ -150,34 +166,108 @@ int far_carry(const far_small *a, const far_small *b, const far_anchor *from, co
     return left;
 }
 
-/* The receiver takes for text what has white (225) beside black (80) in one line of a 16-pixel block (tinkerglass, mods/analog/view/picture.c,
- * find_text). Here the whole tile is looked at, with softer limits: more is masked than there, never less. */
-#define WHITE 210
-#define BLACK 95
-void far_text_find(const uint8_t *grey, int lines, uint8_t *tiles) {
+/* ---- the flight controller's text ----
+ * The receiver takes for text what has white (225) beside black (80) in one line of a 16-pixel block (tinkerglass, mods/analog/view/picture.c, find_text): it only draws that sharper. Here a gate
+ * goes where text is, and white beside black are the frame of a window, a book, a lamp too: a gate over a real room had holes everywhere (36 of 100 tiles were kept free over the chain lane's room). A letter of the usual chips
+ * (MAX7456 and its like, 12 x 18 dots, two dots a stroke) is a white stroke of 4 samples with a black dot on each side, a filled sign of up to 18; and it does not move with the room. */
+#ifndef STROKE_WHITE
+#define STROKE_WHITE 180        /* real text: 250 to 255, its dark edge 55 to 110 (four pictures); paler here, for weak video */
+#endif
+#ifndef STROKE_DROP
+#define STROKE_DROP 80          /* so much darker on both sides, */
+#endif
+#define STROKE_NEAR 4           /* within so many samples, */
+#define STROKE_WIDE 20          /* and not wider than that */
+#ifndef STROKE_LEAST
+#define STROKE_LEAST 4          /* samples of strokes in a tile, less is noise */
+#endif
+#ifndef STROKE_SAME
+#define STROKE_SAME 7           /* of 10 samples have to be where they were, one aside or one line up or down allowed */
+#endif
+#ifndef STROKE_MISSES
+#define STROKE_MISSES 2         /* fields in a row that look otherwise, noise or a torn one: only then it begins anew with what is there now */
+#endif
+#define STROKE_GONE 45          /* fields: a warning that blinks is known again when it comes back */
+enum { WORDS = FAR_FIELD_W / 64 + 1 };
+
+static int next_bit(const uint64_t *w, int x, uint64_t turned) {
+    for (int i = x >> 6; i < WORDS; i++) {
+        uint64_t v = w[i] ^ turned;
+        if (i == x >> 6) v &= ~0ull << (x & 63);
+        if (v) return i * 64 + __builtin_ctzll(v);
+    }
+    return FAR_FIELD_W;
+}
+
+/* The strokes of one line: 1: there are some */
+static int strokes(const uint8_t *p, uint64_t *out) {
+    uint64_t white[WORDS] = { 0 }, any = 0;
+    memset(out, 0, WORDS * sizeof *out);
+    for (int x = 0; x < FAR_FIELD_W; x += 8) {          /* 8 samples at once: the high bit of each is set when it is white */
+        uint64_t v;
+        memcpy(&v, p + x, 8);
+        v &= ((v & 0x7f7f7f7f7f7f7f7full) + 0x0101010101010101ull * (256 - STROKE_WHITE)) & 0x8080808080808080ull;
+        if (v) { white[x >> 6] |= ((v >> 7) * 0x0102040810204080ull >> 56) << (x & 63); any = 1; }
+    }
+    if (!any) return 0;
+    any = 0;
+    for (int a = next_bit(white, 0, 0), b; a < FAR_FIELD_W; a = next_bit(white, b, 0)) {
+        b = next_bit(white, a, ~0ull);
+        if (b - a < 2 || b - a > STROKE_WIDE || a < STROKE_NEAR || b > FAR_FIELD_W - STROKE_NEAR) continue;
+        int top = 0, left = 255, right = 255;
+        for (int x = a; x < b; x++) top = p[x] > top ? p[x] : top;
+        for (int k = 1; k <= STROKE_NEAR; k++) { left = p[a - k] < left ? p[a - k] : left; right = p[b - 1 + k] < right ? p[b - 1 + k] : right; }
+        if (left > top - STROKE_DROP || right > top - STROKE_DROP) continue;
+        for (int x = a; x < b; x++) out[x >> 6] |= 1ull << (x & 63);
+        any = 1;
+    }
+    return any != 0;
+}
+
+/* How many of a's samples have one of b beside them */
+static int beside_each(const uint8_t *a, const uint8_t *b, int n) {
+    int same = 0;
+    for (int i = 0; i < n; i++) {
+        if (!a[i]) continue;
+        const uint32_t v = (uint32_t)b[i] | (i ? b[i - 1] : 0u) | (i + 1 < n ? b[i + 1] : 0u);
+        same += __builtin_popcount(a[i] & (v | v << 1 | v >> 1));
+    }
+    return same;
+}
+
+void far_text_find(far_text *t, const uint8_t *grey, int lines, int fields, uint8_t *tiles) {
+    static uint64_t line[FAR_FIELD_H + 2][WORDS];       /* one of nothing above and below */
+    static uint8_t is[FAR_FIELD_H + 2];
+    if (lines > FAR_FIELD_H) lines = FAR_FIELD_H;
+    is[0] = is[lines + 1] = 0;
+    memset(line[0], 0, sizeof line[0]);
+    memset(line[lines + 1], 0, sizeof line[0]);
+    for (int y = 0; y < lines; y++) is[y + 1] = (uint8_t)strokes(grey + y * FAR_FIELD_W, line[y + 1]);
     for (int r = 0; r < FAR_TH; r++) {
-        uint8_t hi[FAR_FIELD_W + 8], lo[FAR_FIELD_W + 8];       /* past the end: neither white nor black */
-        int from = r * WG_TILE * lines / FAR_PH - 1, to = ((r + 1) * WG_TILE * lines + FAR_PH - 1) / FAR_PH + 1;
-        if (from < 0) from = 0;
-        if (to > lines) to = lines;
-        memset(hi, 0, sizeof hi);
-        memset(lo, 255, FAR_FIELD_W);
-        memset(lo + FAR_FIELD_W, 0, 8);
-        for (int l = from; l < to; l++) {
-            const uint8_t *p = grey + l * FAR_FIELD_W;
-            for (int x = 0; x < FAR_FIELD_W; x++) { hi[x] = p[x] > hi[x] ? p[x] : hi[x]; lo[x] = p[x] < lo[x] ? p[x] : lo[x]; }
-        }
-        uint8_t any = 0;
-        for (int x = 0; x < FAR_FIELD_W; x++) { hi[x] = hi[x] >= WHITE ? 255 : 0; lo[x] = lo[x] <= BLACK ? 255 : 0; }
-        for (int x = 0; x < FAR_FIELD_W; x++) any |= hi[x];
-        memset(tiles + r * FAR_TW, 0, FAR_TW);
-        if (!any) continue;                             /* most rows of most pictures have no white at all */
-        for (int b = 0; b < FAR_TW; b++) {              /* 8 or 9 pixels, those on both ends in the next tile too */
-            const int x = b * FAR_FIELD_W / FAR_TW, end = (b + 1) * FAR_FIELD_W / FAR_TW;
-            uint64_t white, black;
-            memcpy(&white, hi + x, 8);
-            memcpy(&black, lo + x, 8);
-            tiles[r * FAR_TW + b] = (white | hi[end]) && (black | lo[end]);
+        const int from = r * WG_TILE * lines / FAR_PH, to = (r + 1) * WG_TILE * lines / FAR_PH < lines ? (r + 1) * WG_TILE * lines / FAR_PH : lines, n = to - from;
+        int any = 0;
+        for (int y = from; y < to; y++) any |= is[y + 1];
+        for (int b = 0; b < FAR_TW; b++) {
+            const int i = r * FAR_TW + b, x = b * FAR_FIELD_W / FAR_TW, wide = (b + 1) * FAR_FIELD_W / FAR_TW - x;
+            uint8_t now[FAR_TEXT_LINES] = { 0 };
+            int count = 0, had = 0;
+            tiles[i] = 0;
+            for (int k = 0; any && k < n; k++) {
+                const uint64_t *m = line[from + k + 1], *up = line[from + k], *down = line[from + k + 2];
+                if (!is[from + k + 1]) continue;
+                const int w = x >> 6, s = x & 63;
+                const uint64_t v = m[w] & (up[w] | down[w]), v2 = m[w + 1] & (up[w + 1] | down[w + 1]);           /* a stroke is two lines high at least */
+                now[k] = (uint8_t)((v >> s | (s ? v2 << (64 - s) : 0)) & ((1u << wide) - 1));
+                count += __builtin_popcount(now[k]);
+            }
+            if (count < STROKE_LEAST) {
+                if (t->age[i] && ++t->gone[i] > STROKE_GONE) t->age[i] = t->gone[i] = 0;
+                continue;
+            }
+            if (t->age[i]) for (int k = 0; k < n; k++) had += __builtin_popcount(t->at[i][k]);
+            if (had && 10 * beside_each(now, t->at[i], n) >= STROKE_SAME * count && 10 * beside_each(t->at[i], now, n) >= STROKE_SAME * had) { t->age[i] += t->age[i] < 255; t->gone[i] = 0; }
+            else if (!t->age[i] || t->gone[i]++ >= STROKE_MISSES) { memcpy(t->at[i], now, sizeof now); t->age[i] = 1; t->gone[i] = 0; }
+            tiles[i] = t->age[i] >= fields;
         }
     }
 }

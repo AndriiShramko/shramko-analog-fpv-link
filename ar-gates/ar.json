@@ -1,0 +1,16 @@
+{
+ "note": "What ar.py uses. cleared: the SHA-256 of layers that were looked at and may go to goggles; any other build is refused. in_wsl: where slam/setup_wsl.sh puts our programs in the distro.",
+ "distro": "fpv-ar",
+ "in_wsl": "/root/run/ar",
+ "analog_needs": "v0.8.0-alpha",
+ "layer": {
+  "name": "far-layer-21",
+  "port": 42431,
+  "button": "/dev/input/event3:103",
+  "words": ["--send", "180x120", "--gates", "64", "--glow", "0", "--line-px", "3", "--target-ms", "11.5", "--things", "1", "--direct", "0", "--back", "0", "--fifo", "--alone-min", "5"],
+  "memory_kb": 80000,
+  "floor_kb": 60000
+ },
+ "place_words": ["way=1", "clock=1"],
+ "cleared": []
+}

@@ -12,7 +12,7 @@ Speak the language of your person. They may have never written a line of code: s
 
 ## The order of work
 
-**1. Say what it is today.** Five sentences from `references/state.md`: what works, where it was measured, what nobody has done yet. Say plainly that there is nothing to install and nobody has flown with it. Do this first, also when your person is in a hurry.
+**1. Say what it is today.** Five sentences from `references/state.md`: what works, where it was measured, what nobody has done yet. Say plainly that there is no ready package and nobody has flown with it. Do this first, also when your person is in a hurry.
 
 **2. Ask two things.**
 - What do they want: to look, to change their own copy, or to help everybody? None of these needs the next one.

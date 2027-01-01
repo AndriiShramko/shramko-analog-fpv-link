@@ -52,11 +52,11 @@
 - id: gates.three_at_most
   kind: rule
   title:
-    en: "At most three gates are drawn, the nearest ones, and the first version counts on one"
-    es: "Se dibujan como máximo tres puertas, las más cercanas, y la primera versión cuenta con una"
-    pl: "Rysowane są najwyżej trzy bramki, te najbliższe, a pierwsza wersja liczy na jedną"
-    ru: "Рисуются не больше трёх ворот, ближайшие, а первая версия рассчитана на одни"
-    uk: "Малюються щонайбільше три ворота, найближчі, а перша версія розрахована на одні"
+    en: "Up to far-layer-9 at most three gates were drawn, the nearest ones; far-layer-21 draws the whole track"
+    es: "Hasta far-layer-9 se dibujaban como máximo tres puertas, las más cercanas; far-layer-21 dibuja todo el circuito"
+    pl: "Do far-layer-9 rysowane były najwyżej trzy bramki, te najbliższe; far-layer-21 rysuje cały tor"
+    ru: "До far-layer-9 рисовались не больше трёх ворот, ближайшие; far-layer-21 рисует всю трассу"
+    uk: "До far-layer-9 малювалися щонайбільше три ворота, найближчі; far-layer-21 малює всю трасу"
   text:
     en: "The processor of the goggles also receives the analog video. When a round of drawing takes too long, the glow goes first, then gates are left out. On the goggles three at once were not good enough yet."
     es: "El procesador de las gafas también recibe el vídeo analógico. Si una vuelta de dibujo tarda demasiado, primero se quita el brillo y luego puertas. En las gafas, tres a la vez todavía no eran lo bastante buenas."

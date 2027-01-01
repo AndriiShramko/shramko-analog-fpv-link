@@ -167,7 +167,7 @@ far_source *far_tap_open(const char *name, int *why) {
     tap *t = calloc(1, sizeof *t);
     *why = FAR_TAP_NOBODY;
     if (!t || strlen(name) >= sizeof t->name) { free(t); return NULL; }
-    t->source = (far_source){ next, end };
+    t->source = (far_source){ next, end, NULL };
     strcpy(t->name, name);
     t->line = -1;
     if ((*why = meet(t, 0)) == 0) return &t->source;

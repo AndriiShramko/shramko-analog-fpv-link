@@ -49,6 +49,10 @@ They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/l
 | **NVIDIA TensorRT 11.3** | **NVIDIA's own, closed** ("Proprietary") | **no** | makes XFeat and LighterGlue faster. By its code the tracker also runs without it; how fast was not measured |
 | [plyfile](https://github.com/dranjan/python-plyfile) 1.1.5 | GPL-3.0-or-later | yes | reads the scan |
 | OpenCV 5 | Apache-2.0 | yes | pictures, the lens |
+| [stella_vslam](https://github.com/stella-cv/stella_vslam), commit c85cbec, with FBoW and tinycolormap in it | BSD-2-Clause, MIT, MIT | yes | the map out of the drone's own video, before a flight or during it. Fetched and built by `slam/setup_wsl.sh`; one small change lies here as `slam/small_picture.patch` |
+| [g2o](https://github.com/RainerKuemmerle/g2o) 20230223_git, with Eigen and SuiteSparse of Ubuntu | BSD-2-Clause, some of its libraries LGPL-3.0-or-later; MPL-2.0; LGPL and GPL-2.0-or-later parts | yes | the sums of stella_vslam |
+| OpenCV 4.10.0 | Apache-2.0 | yes | pictures for stella_vslam, built in WSL |
+| [FBoW_orb_vocab](https://github.com/stella-cv/FBoW_orb_vocab), commit 708407a | MIT | yes | the words of stella_vslam, 45 MB, fetched by its SHA-256 |
 | NumPy, SciPy | BSD-3-Clause (NumPy: also 0BSD, MIT, Zlib, CC0) | yes | sums |
 | ONNX, onnxscript | Apache-2.0, MIT | yes | on the way to TensorRT |
 | Pillow, psutil, websockets | MIT-CMU, BSD-3-Clause, BSD-3-Clause | yes | captions, load of the PC, tests of pages |

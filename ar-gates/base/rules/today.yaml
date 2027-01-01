@@ -34,11 +34,11 @@
     ru: "Ворота дважды рисовались поверх видео живого дрона, стоявшего на столе, и они прыгают"
     uk: "Ворота двічі малювалися поверх відео живого дрона, що стояв на столі, і вони стрибають"
   text:
-    en: "Ten minutes each. The drone stood before a monitor with a film of a flight through a scanned room, and a laptop found the place of the camera. Up to 17 gate frames were in sight at once; the receiver lost no field. The gates jump, worst when the picture turns. The program that drew them is newer than the one in this folder."
-    es: "Diez minutos cada vez. El dron estaba ante un monitor con la película de un vuelo por una habitación escaneada, y un portátil halló el lugar de la cámara. Hasta 17 marcos de puertas a la vista; el receptor no perdió ningún campo. Las puertas saltan, sobre todo al girar la imagen. El programa que las dibujó es más nuevo que el de esta carpeta."
-    pl: "Po dziesięć minut. Dron stał przed monitorem z filmem lotu przez zeskanowany pokój, a laptop znajdował położenie kamery. Naraz było widać do 17 ram bramek; odbiornik nie zgubił żadnego pola. Bramki skaczą, najmocniej gdy obraz się obraca. Program, który je rysował, jest nowszy niż ten w tym folderze."
-    ru: "По десять минут. Дрон стоял перед монитором с фильмом о полёте по отсканированной комнате, место камеры находил ноутбук. На виду было до 17 рамок ворот сразу; приёмник не потерял ни одного поля. Ворота прыгают, сильнее всего при повороте картинки. Программа, которая их рисовала, новее той, что лежит в этой папке."
-    uk: "По десять хвилин. Дрон стояв перед монітором із фільмом про політ відсканованою кімнатою, місце камери знаходив ноутбук. На виду було до 17 рамок воріт одразу; приймач не втратив жодного поля. Ворота стрибають, найсильніше під час повороту картинки. Програма, що їх малювала, новіша за ту, що лежить у цій теці."
+    en: "Ten minutes each. The drone stood before a monitor with a film of a flight through a scanned room, and a laptop found the place of the camera. Up to 17 gate frames were in sight at once; the receiver lost no field. The gates jump, worst when the picture turns."
+    es: "Diez minutos cada vez. El dron estaba ante un monitor con la película de un vuelo por una habitación escaneada, y un portátil halló el lugar de la cámara. Hasta 17 marcos de puertas a la vista; el receptor no perdió ningún campo. Las puertas saltan, sobre todo al girar la imagen."
+    pl: "Po dziesięć minut. Dron stał przed monitorem z filmem lotu przez zeskanowany pokój, a laptop znajdował położenie kamery. Naraz było widać do 17 ram bramek; odbiornik nie zgubił żadnego pola. Bramki skaczą, najmocniej gdy obraz się obraca."
+    ru: "По десять минут. Дрон стоял перед монитором с фильмом о полёте по отсканированной комнате, место камеры находил ноутбук. На виду было до 17 рамок ворот сразу; приёмник не потерял ни одного поля. Ворота прыгают, сильнее всего при повороте картинки."
+    uk: "По десять хвилин. Дрон стояв перед монітором із фільмом про політ відсканованою кімнатою, місце камери знаходив ноутбук. На виду було до 17 рамок воріт одразу; приймач не втратив жодного поля. Ворота стрибають, найсильніше під час повороту картинки."
   basis: measured
   how:
     en: "Two shows of ten minutes on one pair of DJI Goggles 3, 31 December 2026"
