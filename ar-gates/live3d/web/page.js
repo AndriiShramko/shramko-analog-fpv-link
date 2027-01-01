@@ -89,8 +89,8 @@ function marker(d) {                                                // a ring of
 // ---- the lines of words ------------------------------------------------------------------------------------------------------------------------------------------
 const num = (v, n = 1) => { const s = v.toFixed(n); return lang === 'ru' ? s.replace('.', ',') : s; }, put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 function status() {
-    const now = drone(), state = S.play ? (now?.ok ? 'sure' : 'unsure') : live?.state ?? 'wait', from = S.play ? S.play.from : 0; if ($('state').className !== 'box ' + state) $('state').className = 'box ' + state;
-    put('said', W[state]); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
+    const now = drone(), heard = S.play ? (now?.ok ? 'sure' : 'unsure') : live?.state ?? 'wait', still = grown && heard === 'broken', state = still ? 'wait' : heard, from = S.play ? S.play.from : 0; if ($('state').className !== 'box ' + state) $('state').className = 'box ' + state;
+    put('said', still ? W.still : W[state]); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
     const P = track()?.tail(t, 0.6), c = P?.[P.length - 1], v = now?.ok && c ? c[c.length - 1].v : null; put('fast', v === null ? '' : `${num(v)} ${W.ms}`);
     const n = S.play ? S.play.gates.filter((g) => g.t <= t).length : live?.gates.length ?? 0; put('through', grown ? `${W.dots}: ${grown.n.toLocaleString(lang)}` : S.play?.gates.length || live?.gates.length ? `${W.gates}: ${n}` : ''); $('through').classList.toggle('now', !!things?.gates.some((g) => g.lit > 0.05));
     if (S.play) { put('here', num(S.at - S.play.from)); put('long', num(S.play.to - S.play.from)); if (document.activeElement !== $('seek') || S.going) $('seek').value = S.at; }
