@@ -22,8 +22,9 @@ echo "ours $(pidof far-bench far-layer arbench c2dbench)"; ls -d %s >/dev/null 2
 MEMORY = 'for i in 1 2 3 4 5; do grep MemAvailable /proc/meminfo; [ $i = 5 ] || sleep %s; done; echo said'
 
 # since far-layer-5 four processes answer to that name: a watcher (far-layer), the drawing (far-draw) and two helpers. Both of the first have to be there
+# the layer in a shell of its own, not in ( ): those brackets keep a copy of the cable's line, and adb then waits until the layer has ended
 START = '''cd %s && [ -z "$(pidof far-bench far-layer arbench c2dbench)" ] && [ ! -e stop ] && [ ! -e ar.note ] && [ ! -e pilot.off ] && (set -C; : >log) || { echo "REFUSED: $(pidof far-bench far-layer arbench c2dbench) $(ls -A | tr '\n' ' ')"; echo said; exit 0; }
-( $(command -v setsid) ./far-layer %s; echo "ended with $?" ) </dev/null >>log 2>&1 &
+$(command -v setsid) sh -c './far-layer %s; echo "ended with $?"' </dev/null >>log 2>&1 &
 i=0; while [ $i -lt 10 ] && ! grep -qE "ready on|ended with" log; do sleep 1; i=$((i+1)); done
 grep "ready on" log && for p in $(pidof far-layer far-draw); do read -r c </proc/$p/comm; case "$c" in far-draw) d=1 ;; far-layer) w=1 ;; esac; done; [ "$d$w" = 11 ] && echo BOTH; echo said'''
 
