@@ -67,3 +67,11 @@ input[type=range] { accent-color: var(--on); margin: 0; cursor: pointer; height:
 .grow #film { cursor: pointer; z-index: 1 } .grow:not(.two) #film { inset: auto auto 76px 12px; width: min(27vw, 430px); aspect-ratio: 4 / 3; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden }
 .grow:not(.two) #roomWord { left: 50%; bottom: 76px; transform: translateX(-50%); max-width: 44vw; text-align: center }
 @media (max-width: 760px) { .grow:not(.two) #film { width: 42vw; bottom: 130px } .grow:not(.two) #roomWord { display: none } }
+
+/* the buttons of a scan: seen and hit from two metres away, the person holds a drone */
+#hand { flex-direction: column; gap: 8px; padding: 12px 16px; max-width: min(760px, 52vw) } #keys { display: flex; align-items: center; gap: 12px } #tell { text-align: center; font-size: 17px }
+#hand button { font-size: 24px; font-weight: 600; min-height: 64px; min-width: min(190px, 14vw); border-radius: 14px; background: #2a3442; border-color: var(--edge) } #hand button:hover { background: #384557 } #hand button:disabled { opacity: .45; cursor: default }
+#hand #rec { background: #d6283a } #hand #rec:hover { background: #ec3a4c } #hand #hold.go { background: #1c9a4b } #hand #hold.go:hover { background: #24b65a }
+#long_ { font-size: 30px; min-width: 3.2em; text-align: right } #long_:empty { display: none } #hand.live #long_ { color: #ff6b78 } .hands #roomWord { display: none !important }
+.two.hands { --low: 270px } .grow.hands:not(.two) #film { width: min(22vw, 430px) }
+@media (max-width: 760px) { #hand { max-width: 100% } #hand button { min-width: 100px; font-size: 18px; min-height: 56px } .grow.hands:not(.two) #film { inset: 112px auto auto 8px; width: 42vw } .two.hands { --low: 330px } }

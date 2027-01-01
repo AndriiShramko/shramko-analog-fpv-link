@@ -68,6 +68,13 @@ WALK = ('Now the walk, propellers off, as long as you like. It begins and ends o
         'Look at walls with things on them, not at a bare one, a window or a mirror. After too quick a turn the place may be missing: go there once more.\n'
         'Enter begins the recording, and the room you scan takes all of the screen: F11 or Alt+Tab bring you back here.\n'
         'Enter begins the recording:')
+BUTTONS = ('Now the walk, propellers off, as long as you like. The screen shows the room and three buttons: Record, Pause, Stop.\n'
+           '  1. Switch the drone on: its picture shows up at the lower left. Put it on the floor in the middle of the room, then press Record.\n'
+           '  2. Lift it slowly, straight up, its camera at the height of your eyes. Move it half a metre to the side and back.\n'
+           '  3. Turn round once, slowly: a whole turn in about 20 seconds. Let it see the floor too. Two steps to another place, once more. So through the whole room, until the screen shows all of it.\n'
+           '  4. Pause at any time, for a battery too. Go on from where you stopped, with the camera looking at the same things. Stop ends the walk and the map is made.\n'
+           'Look at walls with things on them, not at a bare one, a window or a mirror. Here in this window: Enter is Record, p and Enter is Pause and Go on, Enter once more is Stop.\n'
+           'Enter begins the recording:')
 PICK = 'Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Is its picture there? Enter:'
 
 
@@ -253,7 +260,7 @@ class Growing:
     """The room on the 3D page while the drone is carried through it (grow/): what has been seen, what not. For the eyes only, the scan goes on without it."""
 
     def __init__(self, p, far, room, replay=False):
-        self.page = self.net = None
+        self.page = self.net = self.hand = None
         self.stands = False
         home, out = DATA / 'grow', DATA / 'grow-seen' / room
         py = home / 'venv' / 'Scripts' / 'python.exe'
@@ -262,10 +269,38 @@ class Growing:
         if subprocess.run([*PY, str(HERE / 'live3d' / 'web' / 'get_viewer.py')]).returncode:
             return print('The 3D page did not start, the scan goes on without it', flush=True)
         out.mkdir(parents=True, exist_ok=True)
+        if not replay:
+            self.hand = out / 'hand'
+            self.hand.mkdir(exist_ok=True)
+            for f in self.hand.iterdir():
+                f.unlink()
+            self.say('wait')
+        hand = ['--hand', str(self.hand)] if self.hand else []
         self.log = out / 'grow.log'
-        self.page = subprocess.Popen([*PY, str(HERE / 'live3d' / 'web' / 'serve.py'), '--grow', '--port', PAGE.split(':')[2].strip('/')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.page = subprocess.Popen([*PY, str(HERE / 'live3d' / 'web' / 'serve.py'), '--grow', *hand, '--port', PAGE.split(':')[2].strip('/')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with open(self.log, 'w', encoding='utf-8') as f:
-            self.net = subprocess.Popen([str(py), '-X', 'utf8', str(HERE / 'grow' / 'live.py'), str(far), str(out), '--lens', str(lens_row(p)), '--to', PAGE.rstrip('/'), *(['--replay', '1'] if replay else [])], stdout=f, stderr=subprocess.STDOUT)
+            self.net = subprocess.Popen([str(py), '-X', 'utf8', str(HERE / 'grow' / 'live.py'), str(far), str(out), '--lens', str(lens_row(p)), '--to', PAGE.rstrip('/'), *hand, *(['--replay', '1'] if replay else [])], stdout=f, stderr=subprocess.STDOUT)
+
+    def say(self, state):
+        """before and after the recording the page hears from here how far it is, in between from record.py"""
+        if self.hand:
+            (self.hand / 'state.json').write_text(json.dumps(dict(state=state, seconds=0, picture='none')), 'utf-8')
+
+    def state(self):
+        try:
+            return json.loads((self.hand / 'state.json').read_text('utf-8'))['state']
+        except (OSError, ValueError):
+            return None                         # it is being written
+
+    def keys(self):
+        """the buttons from this window: Enter, p and Enter, Enter"""
+        for x in iter(sys.stdin.readline, ''):
+            if not (self.hand / 'begin').exists():
+                (self.hand / 'begin').touch()
+            elif x.strip().lower() == 'p':
+                (self.hand / 'pause').unlink() if (self.hand / 'pause').exists() else (self.hand / 'pause').touch()
+            else:
+                return (self.hand / 'end').touch()
 
     def ready(self):
         """the network stands, the page is open"""
@@ -291,7 +326,10 @@ class Growing:
             except subprocess.TimeoutExpired:
                 self.net.terminate()
 
-    def end(self):
+    def end(self, word='failed'):
+        if self.hand and self.page:
+            self.say(word)
+            time.sleep(1)                       # the page asks several times a second
         for j in (self.net, self.page):
             if j and j.poll() is None:
                 j.terminate()
@@ -618,14 +656,20 @@ def scan(a):
             try:
                 g.begin()
                 go_on()
-                g.layer(lens_row(p), '--alone-min', '30', *([] if a.small else ['--send', '640x240']))     # nobody answers it during a scan, and after 5 minutes of that it ends by itself: a person looking for the battery lost the walk so
+                g.layer(lens_row(p), '--alone-min', '60', *([] if a.small else ['--send', '640x240']))     # nobody answers it during a scan, and after 5 minutes of that it ends by itself: a person looking for the battery lost the walk so
                 grow.ready()
-                ask(WALK)
-                grow.show()
                 code, done = None, far.with_suffix('.end')
                 done.unlink(missing_ok=True)
-                threading.Thread(target=lambda: sys.stdin.readline() == '\n' and done.touch(), daemon=True).start()       # Enter: enough
-                rec = subprocess.Popen([*PY, str(HERE / 'record' / 'record.py'), str(far), '--seconds', str(a.seconds), '--port', str(C['layer']['port']), '--cam', p['lens'], '--floor-gb', '1', '--floor-first', '--end', str(done)])
+                if not grow.stands:             # no page, no buttons: from the floor to the floor
+                    ask(WALK)
+                    threading.Thread(target=lambda: sys.stdin.readline() == '\n' and done.touch(), daemon=True).start()       # Enter: enough
+                rec = subprocess.Popen([*PY, str(HERE / 'record' / 'record.py'), str(far), '--seconds', str(a.seconds), '--port', str(C['layer']['port']), '--cam', p['lens'], '--floor-gb', '1', '--floor-first', '--end', str(done), *(['--hand', str(grow.hand)] if grow.stands else [])])
+                if grow.stands:
+                    while rec.poll() is None and grow.state() != 'ready':
+                        time.sleep(.2)
+                    grow.show()
+                    print(BUTTONS, flush=True)
+                    threading.Thread(target=grow.keys, daemon=True).start()
                 try:
                     while (code := rec.poll()) is None:
                         go_on()
@@ -644,10 +688,12 @@ def scan(a):
         if code:
             grow.end()
             raise Stop('the recording is not usable, the lines above say why. Record the room again')
+    if grow:
+        grow.say('map')
     print('The map is being made, 5 to 15 minutes. The goggles and the drone may be switched off', flush=True)
     code = subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], '--stature', str(a.stature), '--threads', str(max(2, (os.cpu_count() or 4) - 2))]).returncode
     if grow:
-        grow.end()
+        grow.end('done' if code in (0, 3) else 'failed')
     if code not in (0, 3):
         raise Stop('no map: the lines above say why. The recording stays: %s' % far)
     if (folder / 'lens.json').is_file():        # the map has found another lens than the one of this PC: that one from now on

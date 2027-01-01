@@ -192,6 +192,26 @@ function startGrowing(aim) {
     growing((m) => { if (grown.add(m.d, m.at, m.n, m.p)) dirty = true; live.hear({ t: m.t, ok: m.sure, p: m.p, q: m.q }); if (m.picture) showEye(m.picture); if (!begun && m.sure && grown.n > 3000) { begun = true; if (!S.touched && S.view === 'free') look('inside'); } }); setInterval(around, 700);
 }
 
+// ---- Record, Pause, Stop of a scan (serve.py --hand; record/record.py, Hand) --------------------------------------------------------------------------------------
+let hand = null;
+const press = (what) => fetch('/hand', { method: 'POST', body: what }).then(askHand, () => {});
+function handNow(h) {
+    hand = h; const s = h.state, W = WORDS[lang], set = (id, show, off = false) => { hide($(id), !show); $(id).disabled = off; }, m = Math.floor(h.seconds / 60), no = h.picture !== 'good';
+    set('rec', s === 'ready' || s === 'wait', s === 'wait'); set('hold', s === 'live' || s === 'pause'); set('stop', s === 'live' || s === 'pause'); $('hold').className = s === 'pause' ? 'go' : ''; $('hand').className = 'box ' + s;
+    put('rec', W.rec); put('hold', s === 'pause' ? W.goOn : W.hold); put('stop', W.stop); put('long_', s === 'live' || s === 'pause' ? `${m}:${String(Math.floor(h.seconds % 60)).padStart(2, '0')}` : '');
+    put('tell', s === 'ready' ? (no ? W.noDrone : W.isDrone) : s === 'live' ? (no ? W.lostDrone : W.growWord) : s === 'pause' ? (no ? W.noDrone : W.heldWord) : W[s + 'Word'] ?? '');
+}
+async function askHand() {
+    try {
+        const r = await fetch('/hand'); if (r.status !== 200) return; handNow(await r.json());
+        if (['ready', 'pause'].includes(hand.state)) { const e = await fetch('/hand.jpg'); if (e.status === 200) showEye(await e.blob()); }
+    } catch { /* asked again */ }
+}
+function startHand() {
+    $('all').classList.add('hands'); hide($('hand'), false); $('rec').onclick = () => press('begin'); $('hold').onclick = () => press(hand?.state === 'pause' ? 'go' : 'pause'); $('stop').onclick = () => press('end');
+    (async () => { for (;;) { await askHand(); await new Promise((f) => setTimeout(f, hand?.state === 'live' ? 300 : 150)); } })();
+}
+
 async function start() {
     $('scale').style.background = css(); $('length').value = S.length; words(); buttons(); say('loading'); room = await getRoom(); say('loading'); if (room.light) S.light = true; const two = !!(room.film || room.eye); $('all').classList.toggle('two', two && !room.grow); $('all').classList.toggle('grow', !!room.grow); hide($('film'), !two); hide($('roomWord'), !two); hide(film, !room.film); hide($('eye'), !room.eye); hide($('which'), two); hide($('cut'), !!room.grow); if (room.film) film.src = room.film; words(); buttons();
     const up = new pc.Vec3(...(room.up ?? [0, 1, 0])).normalize(), aim = new pc.Quat().setFromDirections(up, pc.Vec3.UP), see = first(room, aim), top = above(room, aim, see), stand = (c) => ({ position: [...c.target], title: '', text: '', extras: null, camera: { initial: { position: c.position, target: [...c.target], fov: 55 } } }); let given; const wait = new Promise((f) => { given = f; });
@@ -228,7 +248,7 @@ async function start() {
         dirty = owed = false; picture(now); app.renderNextFrame = true;
     });
     if (room.show) choose(room.show); else live = new Live('/pose', { ...(room.grow ? { Source: class { close() {} } } : {}), on: (what, x) => { if (what === 'gate' && !x.old && !S.play) flash(x.id); if (what === 'flight') { S.fastest = 0; gatesNow(); } if (what === 'line' && !room.eye) flights(); if (!S.play) dirty = true; } });
-    let was = ''; setInterval(() => { if (live && live.state !== was) { was = live.state; dirty = true; } status(); }, 100); if (room.grow) startGrowing(aim); else if (!room.show && !room.eye) { flights(); setInterval(() => document.hidden || S.play || flights(), 15000); } if (room.eye && !room.grow) eyes(); words();
+    let was = ''; setInterval(() => { if (live && live.state !== was) { was = live.state; dirty = true; } status(); }, 100); if (room.grow) { startGrowing(aim); if (room.hand) startHand(); } else if (!room.show && !room.eye) { flights(); setInterval(() => document.hidden || S.play || flights(), 15000); } if (room.eye && !room.grow) eyes(); words();
     Object.assign(window.live3d, { ready: true, viewer, things, live, S, eye, look, choose, camera, shell, screen: (p) => { const s = camera.camera.worldToScreen(things.world(new pc.Vec3(...p)), new pc.Vec3()); return [s.x, s.y]; }, splats: () => app.stats.frame.gsplats, again: () => { dirty = true; }, state: () => ($('state').className.slice(4)), fps: { usual: FPS, light: FPS_LIGHT }, renderer: app.graphicsDevice.deviceType });
 }
 const EMPTY = 'data:application/octet-stream;base64,' + btoa('ply\nformat binary_little_endian 1.0\nelement vertex 1\n' + ['x', 'y', 'z', 'f_dc_0', 'f_dc_1', 'f_dc_2', 'opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3'].map((n) => `property float ${n}\n`).join('') + 'end_header\n'
@@ -249,7 +269,7 @@ $('seek').oninput = (e) => { if (S.going) { pulled = true; if (S.film) film.paus
 $('rate').onclick = () => { S.rate = { 1: 2, 2: 0.5, 0.5: 1 }[S.rate]; film.playbackRate = S.rate; words(); };
 addEventListener('resize', marks);
 addEventListener('keydown', (e) => {                                  // before the viewer's own keys
-    if (e.ctrlKey || e.altKey || e.metaKey || /^(SELECT)$/.test(e.target.tagName)) return; const k = { Digit1: () => look('free'), Digit2: () => look('top'), Digit3: () => look('inside'), Digit4: () => look('follow'), Space: () => S.play && goOrStop(), KeyL: () => $('light').click(), KeyF: () => $('full').click() }[e.code];
+    if (e.ctrlKey || e.altKey || e.metaKey || /^(SELECT)$/.test(e.target.tagName)) return; const k = { Digit1: () => look('free'), Digit2: () => look('top'), Digit3: () => look('inside'), Digit4: () => look('follow'), Space: () => (hand ? { ready: () => press('begin'), live: () => press('pause'), pause: () => press('go') }[hand.state]?.() : S.play && goOrStop()), KeyL: () => $('light').click(), KeyF: () => $('full').click() }[e.code];
     if (!k || !things) return; e.preventDefault(); e.stopImmediatePropagation(); k();
 }, true);
 

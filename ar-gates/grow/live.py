@@ -71,8 +71,13 @@ class Page:
         self.post("/grow", struct.pack("<4sIIf7fI", b"G3D1", len(P), len(jpeg), t, *(T[:, 3] / metre), *Rot.from_matrix(T[:, :3]).as_quat(), 1) + a.tobytes() + jpeg)
 
 
+def paused(hand):
+    try: return bool(hand) and json.loads((hand / "state.json").read_bytes())["state"] in ("ready", "pause")
+    except (OSError, ValueError, KeyError): return True                       # it is being written just now: asked again
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("far"); p.add_argument("out", type=Path); p.add_argument("--lens", required=True); p.add_argument("--to", default="http://127.0.0.1:42483"); p.add_argument("--replay", type=float, default=0); p.add_argument("--wide", type=float, default=1.1)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("far"); p.add_argument("out", type=Path); p.add_argument("--lens", required=True); p.add_argument("--to", default="http://127.0.0.1:42483"); p.add_argument("--replay", type=float, default=0); p.add_argument("--hand", type=Path, help="the folder of the buttons (record/record.py, Hand): a pause is not the end"); p.add_argument("--wide", type=float, default=1.1)
     p.add_argument("--size", default="448x336"); p.add_argument("--window", type=int, default=32); p.add_argument("--begin", type=int, default=8); p.add_argument("--cell", type=float, default=0.03); p.add_argument("--least", type=float, default=600, help="MB of the PC's memory that stay free"); p.add_argument("--card", type=float, default=7000); a = p.parse_args(); a.out.mkdir(parents=True, exist_ok=True)
     W, H = map(int, a.size.split("x")); lens = np.array(open(a.lens).read().split()[:8], float); f = W / 2 / a.wide; x, y = np.meshgrid((np.arange(W) + 0.5 - W / 2) / f, (np.arange(H) + 0.5 - H / 2) / f)
     G = parts.Guard(a.least); import torch, lingbot; c = torch.cuda; c.set_per_process_memory_fraction(min(1, a.card * 2 ** 20 / c.mem_get_info()[1])); N = lingbot.Net(W, H, a.begin, a.window); G.loading = False; parts.trim(); N.push(np.zeros((H, W), np.uint8)); N.stream.close(); N.stream = N.model.create_stream(output_device="cuda", depth_chunk_size=1); N.seen = 0      # the first picture takes long: not one of the walk
@@ -83,6 +88,7 @@ def main():
     while not G.full:
         got = R.newest()
         if got is None:
+            if time.monotonic() - quiet > 1 and paused(a.hand): quiet = time.monotonic()          # a pause is not the end
             if time.monotonic() - quiet > 3: break
             time.sleep(0.005); continue
         quiet = time.monotonic(); i, t, g = got; g = g if R.w == w1 else cv2.resize(g, (w1, h1), interpolation=cv2.INTER_AREA); flat = cv2.remap(words.off(g), *maps[R.half], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); rows.append((i, t)); wait.append((flat, t)); out = N.push(flat); ms.append(1000 * (time.monotonic() - quiet))
