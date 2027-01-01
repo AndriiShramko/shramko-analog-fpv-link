@@ -29,7 +29,7 @@ Somebody flies a small analog drone in a room. In DJI Goggles 3 they are to see 
 
 ## What a person needs for the whole of it, later
 
-DJI Goggles 3; Shramko Analog Link in a version that hands its pictures on; a small drone with an analog NTSC camera whose lens was measured once with a printed board; Windows with WSL2, and for a 3D scan an NVIDIA card; a map of the room (a scan as Gaussian splats, a slow pass with the drone, or none: then it is made on the way); a USB cable. For helping a PC is enough.
+DJI Goggles 3; Shramko Analog Link in a version that hands its pictures on; a small drone with an analog NTSC camera whose lens `ar.py scan` finds in the pass through the room; Windows with WSL2, and for a 3D scan an NVIDIA card; a map of the room (a scan as Gaussian splats, a slow pass with the drone, or none: then it is made on the way); a USB cable. For helping a PC is enough.
 
 ## How to say it to a person
 

@@ -175,7 +175,7 @@ def lens_files(a):                                   # what the layer and the pl
 
 
 def make(a):
-    w = a.dir / "work"; note = a.dir / "room.json"; old = json.loads(note.read_text("utf-8")) if note.exists() else {}; same = dict(recording=[a.far.name, a.far.stat().st_size], film=a.film and a.film.name, part=a.part, map=a.map and str(a.map)); scale = dict(stature=a.stature, high=a.high, metres=a.metres)
+    w = a.dir / "work"; note = a.dir / "room.json"; own = a.dir / "lens.json"; a.lens = own if own.exists() else a.lens; old = json.loads(note.read_text("utf-8")) if note.exists() else {}; same = dict(recording=[a.far.name, a.far.stat().st_size], film=a.film and a.film.name, part=a.part, map=a.map and str(a.map)); scale = dict(stature=a.stature, high=a.high, metres=a.metres)
     if old and old["same"] != same and (old.get("ready") or "slam" in old["done"]): x = old["same"]; raise Stop(f"комната {a.name} уже есть, она из {x['recording'][0]}" + (f", секунды {x['part']}" if x["part"] else "") + ". Назовите другое имя, эта останется как была")
     w.mkdir(parents=True, exist_ok=True); done = [s for s in old.get("done", [])]; cutoff = 0 if old.get("same") != same else STEPS.index(a.again) if a.again else STEPS.index("map") if old.get("scale") != scale else len(STEPS); done = [s for s in done if STEPS.index(s) < cutoff]; signs = old.get("signs", []) if "look" in done else []; doubt = old.get("doubt") if "map" in done else None
     if "slam" not in done and "fields" in done and not a.map and not (w / "fields.npy").exists(): done = []
@@ -203,6 +203,11 @@ def make(a):
         if not (m / "check.json").exists(): raise Refused("карты не вышло: ни один кадр не нашёл места. Начните с шага в сторону и обратно, потом медленно по комнате")
         c = json.load(open(m / "check.json")); c.update(pictures=json.load(open(m / "report.json"))["pictures"]) if a.piece else None; whole(c, second, word, () if a.map else signs, a.piece)
         if not a.walk.exists(): raise Stop(f"нет {a.walk}")
+        if c["whole"] and not a.film and not a.map:  # the map has found the lens by itself: made with one that was far off it is bent, and is made anew, once
+            import own_lens; q, off, longer = own_lens.found(w, cam_of(w / "cam-raw.json")); again = not own.exists() and not .95 < longer < 1.05
+            if again or own.exists(): own.write_text(json.dumps(q, indent=1), "utf-8")
+            if again: tell(f"линза у вашего дрона другая, чем в файле (в {longer:.2f} раза длиннее): карта нашла её сама. Собираю комнату заново с верной. Ещё 5-15 минут"); done.clear(); keep(); shutil.rmtree(m); return make(a)
+            tell(f"линза сходится: длина от названной {longer:.2f}, в среднем мимо на {off:.2f} точки")
         finish("slam"); tell("карта цела" if c["whole"] else f"карта НЕ цела, взят только самый большой её кусок: {100 * c['held'] / c['pictures']:.0f} % кадров"); [x.unlink(missing_ok=True) for x in (w / "fields.npy", w / "pass" / "own_180x120.npy") if not a.keep]
     Z = dict(np.load(a.walk))
     if "map" not in done:

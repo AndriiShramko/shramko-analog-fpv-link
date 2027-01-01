@@ -150,8 +150,9 @@ def span(s): a, b = s.split(":"); return float(a), float(b)
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("--port", type=int, default=42481); a.add_argument("--feed", default="http://127.0.0.1:42480"); a.add_argument("--play", type=Path)
     a.add_argument("--room", type=Path, default=Path(folders.DATA + "/live3d/feed/room.json")); a.add_argument("--rooms", type=Path, default=Path(os.environ.get("FEED_ROOMS", folders.DATA + "/live3d/rooms"))); a.add_argument("--gap", type=span); a.add_argument("--cut", type=span); a.add_argument("--open", action="store_true")
-    a = a.parse_args()
-    a.growth = a.tail = a.show_dir = None                    # a finished show, a show that runs, a growing room: not in this folder yet
+    a.add_argument("--grow", action="store_true", help="a room that grows, point by point: POST /grow"); a = a.parse_args()
+    a.tail = a.show_dir = None                               # a finished show, a show that runs: not in this folder yet
+    from growth import Growth; a.growth = Growth() if a.grow else None
     if not re.fullmatch(r"http://(127\.0\.0\.1|localhost):\d+", a.feed): sys.exit("serve: --feed has to be on this PC, http://127.0.0.1:PORT")
     try: lib = get(home() / "vendor")
     except (OSError, ValueError) as e: sys.exit(f"serve: the viewer is not here and could not be fetched: {e}")

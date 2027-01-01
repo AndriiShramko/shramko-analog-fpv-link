@@ -53,6 +53,7 @@ They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/l
 | [g2o](https://github.com/RainerKuemmerle/g2o) 20230223_git, with Eigen and SuiteSparse of Ubuntu | BSD-2-Clause, some of its libraries LGPL-3.0-or-later; MPL-2.0; LGPL and GPL-2.0-or-later parts | yes | the sums of stella_vslam |
 | OpenCV 4.10.0 | Apache-2.0 | yes | pictures for stella_vslam, built in WSL |
 | [FBoW_orb_vocab](https://github.com/stella-cv/FBoW_orb_vocab), commit 708407a | MIT | yes | the words of stella_vslam, 45 MB, fetched by its SHA-256 |
+| **[LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) by Robbyant**, code at commit 27cf2bde, weights [lingbot-map-v2-base-streaming](https://huggingface.co/robbyant/lingbot-map-v2-base-streaming) at b089a8a9; [paper](https://arxiv.org/abs/2611.36099) | **CC BY-NC 4.0; its encoder, by Meta, under the DINOv3 License and the FAIR Noncommercial Research License v1** | **not in this repository and in no package of ours** | the room that grows on the screen while it is scanned (`grow/`). A program of its own: whoever wants it fetches it from its authors with `ar.py setup --grow`, by commit and SHA-256, and accepts its terms himself. **Not for commercial use.** Our part of `grow/` is under the AGPL |
 | NumPy, SciPy | BSD-3-Clause (NumPy: also 0BSD, MIT, Zlib, CC0) | yes | sums |
 | ONNX, onnxscript | Apache-2.0, MIT | yes | on the way to TensorRT |
 | Pillow, psutil, websockets | MIT-CMU, BSD-3-Clause, BSD-3-Clause | yes | captions, load of the PC, tests of pages |

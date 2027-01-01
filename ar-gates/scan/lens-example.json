@@ -1,31 +1,31 @@
 {
- "note": "The lens of the small drone this was made with, seen in the small picture of 180 x 120. Another camera needs its own file.",
+ "note": "The lens of the small drone this was made with, seen in the small picture of 180 x 120, found in a pass through a room (scan/own_lens.py). Another camera: begin with this file, ar.py scan finds the right one by itself.",
  "width": 180,
  "height": 120,
- "fx": 58.65060866848455,
- "fy": 50.98601707429596,
- "cx": 91.71111691654924,
- "cy": 66.55311651892332,
- "cy0": 66.67811651892332,
- "cy1": 66.42811651892332,
+ "fx": 97.07917748013179,
+ "fy": 85.08278539754278,
+ "cx": 91.25071527009196,
+ "cy": 65.1858963014523,
+ "cy0": 65.3108963014523,
+ "cy1": 65.0608963014523,
  "k": [
-  0.22292459536698725,
-  0.015340898365598415,
+  -0.011489082329957788,
+  -0.0076123538291767955,
   0.0,
   0.0
  ],
  "turn": [
-  0.10935316290882727,
-  -0.0013074562821691392,
-  0.049006243786212315
+  0.0,
+  0.0,
+  0.0
  ],
  "eye": [
-  -0.0025777396859634626,
-  0.0066404411640229935,
-  -0.08699347376052702
+  0.0,
+  0.0,
+  -1.0
  ],
  "size": [
-  0.34,
-  0.19
+  5,
+  4
  ]
 }

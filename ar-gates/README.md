@@ -82,14 +82,17 @@ wsl --install Ubuntu-24.04 --name fpv-ar
 python -m pip install numpy scipy opencv-python
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
 python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
+python -X utf8 ar.py setup --grow                           # once, if you like: the room grows on your screen while you walk. NVIDIA card with 8 GB, about 8 GB to fetch
 python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: 90 seconds with the drone in your hand, then 5 to 15 minutes of work for the PC
 python -X utf8 ar.py fly --no-map --recording FILE.far      # TRIAL, see above. A recording in place of the goggles
 python -X utf8 ar.py fly --map ROOM --recording FILE.far    # with a map of the room: the gates hold better
 python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page beside it: the gates, and a drone at the places of the real one
 ```
 
+**The room that grows on the screen** (`grow/`) shows what the drone has seen of the room and what not yet, while it is carried through it. It is for the eyes only: the gates stand on the map that is made after the walk. The network behind it is [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2), not ours and **not for commercial use** (CC BY-NC 4.0); `setup --grow` says so, asks, and fetches it from its authors. Without it the scan works the same, only unseen.
+
 Without `--recording` it is for goggles: it starts the analog program by its own command, puts the layer beside it, starts the place program on the PC, and Ctrl+C takes all of it back, the gates first. `ar.py stop` does the same from another window, and after a crash.
-**Nobody but us can do that part today:** it needs [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases) v0.11.0-alpha or newer, the first that hands its pictures on, and that one is not out yet. Its zip goes in with `ar.py setup --analog FILE.zip`. The layer you build has to be the cleared one, byte for byte. The lens of your own camera has to be measured; `scan/lens-example.json` is the lens of our drone.
+**Nobody but us can do that part today:** it needs [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases) v0.11.0-alpha or newer, the first that hands its pictures on, and that one is not out yet. Its zip goes in with `ar.py setup --analog FILE.zip`. The layer you build has to be the cleared one, byte for byte. The lens of your own camera needs no measuring: `ar.py scan` finds it in your pass through the room and keeps it. Until then `scan/lens-example.json` stands in, the lens of our drone.
 We ship no recording and no map yet. The next section needs neither.
 
 `--view` opens <http://127.0.0.1:42483/>, for this PC only, in a window on a second monitor; with one monitor it prints the address. The first time it fetches the viewer of PlayCanvas (MIT), each file checked by its SHA-256. Without a map the page shows the drone and its way, not the gates.
@@ -139,6 +142,7 @@ flowchart LR
 | `ar.py`, `ar.json`, `ar_mcp.py` | the one command for the PC, what it uses, and the same commands for an AI agent |
 | `app/` | the same with a window, and the engine of the flight without a map |
 | `slam/`, `metres/` | the map out of the drone's own video, before the flight or during it, on [stella_vslam](https://github.com/stella-cv/stella_vslam); its size in metres |
+| `grow/` | the room that grows on the 3D page while the drone is carried through it: LingBot-Map 2.0 run picture by picture on a card with 8 GB |
 | `scan/`, `video/` | the place in such a map, on the processor alone; the map and the gates out of a pass (`scan/my_room.py`) |
 | `gates/`, `screen/` | where gates stand, tracks; films of what the goggles would show |
 | `record/` | records the small pictures of the goggles, and plays a recording as if it were the goggles |
@@ -165,7 +169,7 @@ Open tasks: [the label `ar-gates`](https://github.com/AndriiShramko/shramko-anal
 - DJI Goggles 3. Tried only with firmware 01.00.1600.
 - [Shramko Analog FPV Link](../README.md) in a version that hands its pictures on to other programs. No such version for the goggles is out yet.
   The format of these pictures (`goggles/layer/tap.h`, the same bytes as `addon/src/far_tap.h` of the analog program) changes only together with the analog program; `tools/tap_same.py` compares the two.
-- A small drone with an analog camera (NTSC), whose lens was measured once with a printed board. With the file of another lens the program finds no place at all, so no gates.
+- A small drone with an analog camera (NTSC), whose lens comes out of the pass through the room (`ar.py scan`). A lens measured off a flat screen close by is wrong for a room: ours was 1.65 times off that way.
 - A Windows PC with WSL2. For the place in a 3D scan (`tracker/`) also an NVIDIA graphics card; `ar.py` does without one. Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB. On 31 December the place program ran on a laptop; there are no times from it here yet.
 - For a flight with a scan: a 3D scan of the room as Gaussian splats, with true sizes: [how to make one](https://gigasplat.flyreelstudio.eu). How a scan becomes a map: [docs/environment.md](docs/environment.md).
 

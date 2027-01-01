@@ -16,7 +16,7 @@
 
 10. **The pass, so that a person understands it.** A room in 3D that grows on the screen while the drone is carried, and shows what is recorded and what is not. The maintainers are at it; the page is there (`ar.py fly --view`, `live3d/`), the room in it is not. It will come from LingBot-Map 2.0 (CC BY-NC 4.0, not for commercial use), which the person fetches from its authors and which never goes into this repository. Ask first.
 11. **Words in English.** `scan/my_room.py` and `record/take.py` speak Russian only. A good first task: nothing but sentences.
-12. **A lens without a printed board.** Each camera needs its own numbers (`scan/lens-example.json` is ours). Wanted: an easy way to get them out of a recording.
+12. **A lens without a printed board.** Done for a room with a map: `ar.py scan` finds the lens in the pass (`scan/own_lens.py`), begun 1.65 times wrong it came within 0.3 % of the right one. Tried with one camera. Wanted: the same with other cameras, and without a map.
 13. **Steady gates in quick turns.** With a recording of your own and `ar.py fly --map`: where do they tremble or go, and why.
 
 ## Only with DJI Goggles 3, and only after a word with the maintainer in an issue

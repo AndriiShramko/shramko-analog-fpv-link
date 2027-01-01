@@ -177,7 +177,7 @@ def rows(p):
     if out[-1][0]:
         lacks = [os.path.basename(x) for x in text.splitlines()[:-1]]
         out.append((not lacks, 'our programs in it' + (': missing ' + ', '.join(lacks) if lacks else ''), 'fly', 'ar.py setup --build   (long the first time: it builds OpenCV, g2o and stella_vslam)'))
-    example = '   (THE EXAMPLE, the lens of our drone: with another camera the gates stand wrong)' if p['lens'].endswith('lens-example.json') else ''
+    example = '   (THE EXAMPLE, the lens of our drone: ar.py scan finds yours in the pass)' if p['lens'].endswith('lens-example.json') else ''
     out += [(there(p['lens']), 'the lens of your drone: ' + p['lens'] + example, 'fly', 'ar.py setup --lens FILE'),
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
             (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), 'Shramko Analog FPV Link: ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
@@ -215,12 +215,71 @@ def setup(a):
         r = subprocess.run(['wsl.exe', '-d', C['distro'], '-u', 'root', '-e', 'bash', wsl_path(HERE / 'slam' / 'setup_wsl.sh'), C['in_wsl']])
         if r.returncode:
             raise Stop('the build ended with %d' % r.returncode)
+    if a.grow:
+        setup_grow()
     bad = 0
     for ok, what, who, do in rows(p):
         print('%-8s %s   (%s)%s' % ('there' if ok else 'MISSING', what, who, '' if ok else '\n           -> ' + do))
         bad += not ok
     print('MISSING %d. What is marked "goggles" is not needed for a recording.' % bad if bad else 'ALL OF IT IS THERE')
     return 0
+
+
+def setup_grow():
+    """the network that shows the room growing. It is not ours and not in this repository: the person fetches it from its authors' pages, into data/grow, and it runs as a program of its own"""
+    sys.path.insert(0, str(HERE / 'grow'))
+    import lingbot
+    print('The room that grows on the screen while you walk needs a network that is not ours:\n' + lingbot.LICENCE + '\nAbout 8 GB are fetched. An NVIDIA card with 8 GB is needed; without it the scan works the same, only unseen.')
+    if ask('Type yes to fetch it:').lower() != 'yes':
+        raise Stop('nothing was fetched')
+    home = DATA / 'grow'
+    home.mkdir(parents=True, exist_ok=True)
+    py = home / 'venv' / 'Scripts' / 'python.exe'
+    for w in ([] if py.is_file() else [[sys.executable, '-m', 'venv', str(home / 'venv')]]) + [[str(py), '-m', 'pip', 'install', '--no-deps', '--require-hashes', '-r', str(HERE / 'grow' / 'network.req')], [str(py), '-X', 'utf8', str(HERE / 'grow' / 'lingbot.py')]]:
+        if subprocess.run(w).returncode:
+            raise Stop('this step did not work: ' + ' '.join(w))
+
+
+class Growing:
+    """The room on the 3D page while the drone is carried through it (grow/): what has been seen, what not. For the eyes only, the scan goes on without it."""
+
+    def __init__(self, p, far, room, replay=False):
+        self.page = self.net = None
+        home, out = DATA / 'grow', DATA / 'grow-seen' / room
+        py = home / 'venv' / 'Scripts' / 'python.exe'
+        if not (py.is_file() and (home / 'weights-v2' / 'model.safetensors').is_file()):
+            return print('The room will not be seen growing on the screen: ar.py setup --grow (NVIDIA card with 8 GB)', flush=True)
+        if subprocess.run([*PY, str(HERE / 'live3d' / 'web' / 'get_viewer.py')]).returncode:
+            return print('The 3D page did not start, the scan goes on without it', flush=True)
+        out.mkdir(parents=True, exist_ok=True)
+        self.log = out / 'grow.log'
+        self.page = subprocess.Popen([*PY, str(HERE / 'live3d' / 'web' / 'serve.py'), '--grow', '--port', PAGE.split(':')[2].strip('/')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with open(self.log, 'w', encoding='utf-8') as f:
+            self.net = subprocess.Popen([str(py), '-X', 'utf8', str(HERE / 'grow' / 'live.py'), str(far), str(out), '--lens', str(lens_row(p)), '--to', PAGE.rstrip('/'), *(['--replay', '1'] if replay else [])], stdout=f, stderr=subprocess.STDOUT)
+
+    def ready(self):
+        """the network stands, the page is open"""
+        end = time.time() + 180
+        while self.net and self.net.poll() is None and 'READY' not in self.log.read_text('utf-8', 'replace') and time.time() < end:
+            time.sleep(.5)
+        if self.net and 'READY' in self.log.read_text('utf-8', 'replace'):
+            print('THE ROOM GROWS HERE: ' + PAGE, flush=True)
+            window.window(PAGE, window.second(), DATA / 'live3d' / 'chrome')
+        elif self.net:
+            print('The room will not be seen growing, the scan goes on without it: %s' % self.log, flush=True)
+
+    def seen(self, wait=15):
+        """the recording is over: the card is given back, the page stays till the map is made"""
+        if self.net:
+            try:
+                self.net.wait(wait)
+            except subprocess.TimeoutExpired:
+                self.net.terminate()
+
+    def end(self):
+        for j in (self.net, self.page):
+            if j and j.poll() is None:
+                j.terminate()
 
 
 def need(p, *who):
@@ -279,9 +338,24 @@ class Goggles:
         finally:
             signal.signal(signal.SIGINT, was)
 
+    def wake(self):
+        """After every power-on the goggles are on the cable and adb does not see them. The receiver's own "status" starts Shramko Goggles Link out of the Downloads folder for that, a file whose SHA-256 it knows, and reads; it writes nothing"""
+        print('adb does not see the goggles yet. Shramko Goggles Link is asked to open it, up to some minutes: leave them on and the cable in ...', flush=True)
+        r = subprocess.run([*PY, self.p['analog'], 'status', '--json', '--adb', self.p['adb'], '--out', '%s/wake-%s' % (self.dir.as_posix(), time.strftime('%H%M%S'))],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=goggles.HIDDEN)
+        try:
+            r = json.loads(r.stdout.decode('utf-8', 'replace').strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            r = {}
+        if r.get('code') == 'needs_service_mode' or not r:
+            raise Stop('the receiver says: %s' % (r.get('text') or 'no answer'))
+
     def begin(self):
         """analog on, by the package's own "try" """
         found = self.adb.find()
+        if found == 'none':
+            self.wake()
+            found = self.adb.find()
         if found != 'ok':
             raise Stop({'none': 'no goggles on the cable', 'many': 'more than one device on adb: take the others off'}.get(found, 'this is not DJI Goggles 3: ' + found))
         self.note(analog=True)
@@ -324,7 +398,7 @@ class Goggles:
             self.adb.need()
             s = self.ours['service']
             out = self.adb.sh(goggles.END % (goggles.F, s, s), 60)
-            if 'THERE' in out or 'LAST PICTURE' in out:
+            if 'THERE' in out or 'LAST PICTURE' in out and self.state().get('boot') == self.ours.get('boot'):      # an old log after off and on says nothing
                 return ['the layer: switch the goggles off with the power button']
             left = [x for x in self.adb.sh(goggles.CLEAR).splitlines() if x.startswith('left')]
             if not left:
@@ -339,7 +413,7 @@ class Goggles:
             return True
         left = self.gates_off()
         print('GATES OFF' if not left else 'NOT OFF: ' + ', '.join(left), flush=True)
-        if self.ours.get('analog'):             # also when they were switched off meanwhile: its settings lie there until its own end
+        if self.ours.get('analog') and not any(x.startswith('the layer') for x in left):             # also when they were switched off meanwhile: its settings lie there until its own end. Not while the person is told to switch them off: the end writes into their system memory
             print('Analog is being ended. Leave the goggles on and the cable in ...', flush=True)
             r, _ = self.whole('end', 120)
             if r.get('ok'):
@@ -475,6 +549,15 @@ def scan(a):
     if (folder / 'room.map').is_file():
         raise Stop('there is a room "%s" already: take another name' % a.room)
     need(p, 'fly', 'scan', *([] if a.recording else ['goggles']))
+    grow = None
+    if a.recording and a.view:
+        grow = Growing(p, far, a.room, True)
+        try:
+            grow.ready()
+            grow.seen(600)
+        except BaseException:
+            grow.end()
+            raise
     if not a.recording:
         agreed()
         far.parent.mkdir(parents=True, exist_ok=True)
@@ -482,10 +565,12 @@ def scan(a):
             g, code = Goggles(p), 2
             if g.ours:
                 raise Stop('an earlier run has left something on the goggles: ar.py stop')
+            grow = Growing(p, far, a.room)
             try:
                 g.begin()
                 go_on()
                 g.layer(lens_row(p))
+                grow.ready()
                 ask(WALK % a.seconds)
                 code = None
                 rec = subprocess.Popen([*PY, str(HERE / 'record' / 'record.py'), str(far), '--seconds', str(a.seconds), '--port', str(C['layer']['port']), '--cam', p['lens'], '--floor-gb', '1'])
@@ -497,14 +582,27 @@ def scan(a):
                         time.sleep(.5)
                 finally:
                     rec.terminate() if rec.poll() is None else None
+            except BaseException:
+                grow.end()
+                raise
             finally:
                 clean = g.end()
+            grow.seen()
         if code:
+            grow.end()
             raise Stop('the recording is not usable, the lines above say why. Record the room again')
     print('The map is being made, 5 to 15 minutes. The goggles and the drone may be switched off', flush=True)
     code = subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], '--stature', str(a.stature), '--threads', str(max(2, (os.cpu_count() or 4) - 2))]).returncode
+    if grow:
+        grow.end()
     if code not in (0, 3):
         raise Stop('no map: the lines above say why. The recording stays: %s' % far)
+    if (folder / 'lens.json').is_file():        # the map has found another lens than the one of this PC: that one from now on
+        mine = DATA / 'ar' / 'own-lens.json'
+        mine.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(folder / 'lens.json', mine)
+        pc(lens=mine)
+        print('The lens of your drone was found in this pass. It is kept for the next times: %s' % mine)
     print('Now: ar.py fly --map %s' % a.room)
     return 0 if clean else 1
 
@@ -608,6 +706,7 @@ def main(argv=None):
     q = s.add_parser('setup')
     [q.add_argument('--' + x) for x in ('adb', 'analog', 'lens', 'layer')]
     q.add_argument('--build', action='store_true')
+    q.add_argument('--grow', action='store_true', help='fetch the network that shows the room growing while you scan it')
     q = s.add_parser('fly')
     m = q.add_mutually_exclusive_group(required=True)
     m.add_argument('--map', metavar='ROOM')
@@ -623,6 +722,7 @@ def main(argv=None):
     q.add_argument('--stature', type=float, required=True, help='your height in metres: the drone is held at your eyes')
     q.add_argument('--seconds', type=float, default=90)
     q.add_argument('--recording', metavar='FILE', help='the map out of a recording that is there')
+    q.add_argument('--view', action='store_true', help='--recording: the room grows on the page first, at the speed of life')
     q = s.add_parser('tracks')
     q.add_argument('--show', metavar='NAME')
     q.add_argument('--put', metavar='NAME')

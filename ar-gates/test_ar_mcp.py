@@ -55,7 +55,7 @@ def main():
         check('a version it does not know gets the newest it does', t.ask('initialize', protocolVersion='1999-01-01')['result']['protocolVersion'] == '2025-06-18')
         t.p.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         tools = {x['name']: x for x in t.ask('tools/list')['result']['tools']}
-        check('nine tools, all gates_, none takes an unknown word', len(tools) == 9 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
+        check('eleven tools, all gates_, none takes an unknown word', len(tools) == 11 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
 
         for what, data, code in (('not JSON', b'{', -32700), ('nested too deep', b'[' * 100000, -32700), ('a list of requests', b'[]', -32600), ('another JSON-RPC', b'{"id":1,"method":"ping"}', -32600), ('no such method', b'{"jsonrpc":"2.0","id":1,"method":"resources/list"}', -32601),
                                  ('a line of 300 kB', b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"' + b'a' * 300000 + b'"}}', -32600)):
@@ -73,6 +73,14 @@ def main():
         check('fly without a yes: says what happens to the goggles, begins nothing', r[0] == 'ok' and r[1].startswith('NOTHING HAS BEGUN') and 'SELinux' in r[1] and not (ours / 'fly-by-agent.log').exists(), r)
         r = t.tool('gates_fly', no_map=True, confirm=True)
         check('fly with a yes: what ar.py lacks is its refusal', r[0] == 'refused' and 'STOP: missing' in r[1] and 'adb' in r[1], r)
+        for what, a in (('a path for a room', {'room': '../x', 'stature': '1.75'}), ('a stature in centimetres', {'room': 'x', 'stature': '175'}), ('a recording that is not there', {'room': 'x', 'stature': '1.75', 'recording': 'nowhere'})):
+            r = t.tool('gates_scan', **a)
+            check('scan refused: ' + what, r[0] == 'refused', r)
+        r = t.tool('gates_scan', room='x', stature='1.75')
+        check('scan without a yes: says what happens to the goggles, begins nothing', r[0] == 'ok' and r[1].startswith('NOTHING HAS BEGUN') and 'SELinux' in r[1], r)
+        r = t.tool('gates_scan', room='x', stature='1.75', confirm=True)
+        check('scan with a yes: what ar.py lacks is its refusal', r[0] == 'refused' and 'STOP: missing' in r[1] and 'adb' in r[1], r)
+        check('nothing waits for the walk', t.tool('gates_walk', confirm=True)[0] == 'refused')
         check('nothing waits for the picture', t.tool('gates_picture_is_there', confirm=True)[0] == 'refused')
         check('no flight, no new start point', t.tool('gates_start_here')[0] == 'refused')
 

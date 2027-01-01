@@ -13,6 +13,7 @@ Names of maps, recordings and tracks are names, never paths: data/rooms-own/NAME
 When the agent's program ends, a flight that was begun here ends too, in the regular way: the gates first."""
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -41,6 +42,10 @@ TOOLS = {
                    'view': yes('A 3D page of this PC beside it, ' + ar.PAGE + ', with the gates and a drone at the places of the real one. Give your person the address.'),
                    'recording': text('A recording in place of the goggles.' + NAME), 'confirm': yes('Your person has read what happens to the goggles and has said yes, now, to this start.')}, (), False),
     'gates_picture_is_there': ('The second step of a start with goggles: your person has picked ANALOG (Status > Switch > ANALOG) and says that the picture of the drone is there. Then the layer goes onto the goggles.', {'confirm': yes('They have said so.')}, ('confirm',), False),
+    'gates_scan': ('Makes the map of a room: your person carries the drone through it for 90 seconds, propellers off, then this PC works for 5 to 15 minutes. With the goggles: call it first without confirm, read them the answer, and again with confirm true after THEIR yes; then gates_picture_is_there, then gates_walk. With a recording nothing is said to any goggles.',
+                   {'room': text('A new name for the room: letters, figures, - and _, 40 at most.'), 'stature': text('The height of your person in metres, such as 1.75: the drone is held at their eyes, so the room gets its true size.'),
+                    'recording': text('A recording in place of the goggles.' + NAME), 'view': yes('With a recording: the room grows on the page ' + ar.PAGE + ' first. With the goggles it does so by itself once ar.py setup --grow was done.'), 'confirm': yes('Your person has read what happens to the goggles and has said yes, now, to this start.')}, ('room', 'stature'), False),
+    'gates_walk': ('The third step of gates_scan with goggles: your person has read how to walk (gates_state shows it) and is ready. The recording begins at once.', {'confirm': yes('They have said so.')}, ('confirm',), False),
     'gates_start_here': ('While a flight without a map goes on: the start is where the drone stands now, and the gates, or the track, go there.', {}, (), False),
     'gates_stop': ('Ends the flight, whoever has begun it, and takes everything back, the gates first. Also takes back what a run that broke off has left. Always allowed.', {}, (), False),
     'gates_tracks': ('The list of tracks: those of your person ("mine") and two made-up examples, with size in metres, and why one cannot be used.', {}, (), True),
@@ -95,7 +100,6 @@ def named(a, key, there):
 
 
 def fly(a):
-    global child
     if bool(a.get('map')) == bool(a.get('no_map')):
         raise No('either map with a name, or no_map true')
     if a.get('track') and not a.get('no_map'):
@@ -111,12 +115,20 @@ def fly(a):
         words += ['--recording', named(a, 'recording', lambda n: ar.RECORDINGS / (n + '.far'))]
     elif not a.get('confirm'):
         return 'NOTHING HAS BEGUN. Read this to your person in their language and ask for a yes:\n\n%s%s\n\nAfter their yes: gates_fly once more with the same words and confirm true.' % (trial, GOGGLES)
+    return begin('fly', words, bool(a.get('recording')), trial)
+
+
+def begin(what, words, recording, trial=''):
+    """ar.py fly or scan, as a program of its own that this door can answer"""
+    global child
     if ar.flying() is not None:
         raise No('a flight is on already: gates_stop ends it')
+    if child and child.poll() is None:
+        raise No('what was begun here is still at work, gates_state says how far')
     LOG.parent.mkdir(parents=True, exist_ok=True)
     with open(LOG, 'wb') as out:
-        child = subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), 'fly', *words], stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, creationflags=QUIET)
-    if not a.get('recording'):
+        child = subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), what, *words], stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, creationflags=QUIET)
+    if not recording:
         child.stdin.write(b'yes\n')
         child.stdin.flush()
     t = time.time()
@@ -124,17 +136,34 @@ def fly(a):
         time.sleep(.2)
     if child.poll() is not None:
         raise No('it did not start, or is through already (exit %d):\n%s' % (child.returncode, told()))
-    return 'BEGUN. gates_state says how it goes.%s\n%s%s' % ('' if a.get('recording') else ' In about a minute it asks for the picture: when gates_state shows that question, ask your person, then gates_picture_is_there.', trial, told())
+    return 'BEGUN. gates_state says how it goes.%s\n%s%s' % ('' if recording else ' In about a minute it asks for the picture: when gates_state shows that question, ask your person, then gates_picture_is_there.', trial, told())
 
 
-def picture(a):
+def scan(a):
+    global child
+    if not ar.NAME.fullmatch(a['room']):
+        raise No('room: letters, figures, - and _, 40 at most, no path')
+    if not re.fullmatch(r'[12]\.\d{1,2}', a['stature']):
+        raise No('stature: metres, such as 1.75')
+    words = [a['room'], '--stature', a['stature']]
+    if a.get('recording'):
+        words += ['--recording', named(a, 'recording', lambda n: ar.RECORDINGS / (n + '.far'))] + (['--view'] if a.get('view') else [])
+    elif not a.get('confirm'):
+        return 'NOTHING HAS BEGUN. Read this to your person in their language and ask for a yes:\n\n%s\n\nAfter their yes: gates_scan once more with the same words and confirm true.' % ar.RISK
+    return begin('scan', words, bool(a.get('recording')))
+
+
+def next_step(a, question):
     if not a['confirm']:
         raise No('then wait, or gates_stop')
-    if not child or child.poll() is not None or not told().endswith(ar.PICK):
+    if not child or child.poll() is not None or not told().endswith(question):
         raise No('nothing waits for it')
     child.stdin.write(b'\n')
     child.stdin.flush()
     return 'Said. gates_state says how it goes.'
+
+
+picture, walk = (lambda a: next_step(a, ar.PICK)), (lambda a: next_step(a, ar.WALK.splitlines()[-1]))
 
 
 def let_go():
@@ -192,7 +221,7 @@ def track_put(a):
     return one_track('--put', a['name'], *(['--replace'] if a.get('replace') else []), given=a['toml'].encode('utf-8'))
 
 
-DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_start_here': plain('here'), 'gates_stop': stop,
+DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_scan': scan, 'gates_walk': walk, 'gates_start_here': plain('here'), 'gates_stop': stop,
       'gates_tracks': plain('tracks'), 'gates_track_read': track_read, 'gates_track_put': track_put}
 
 
@@ -226,7 +255,7 @@ def answer(m):
         return {}
     if what == 'tools/list':
         return {'tools': [{'name': n, 'description': d, 'inputSchema': {'type': 'object', 'properties': may, 'required': list(must), 'additionalProperties': False},
-                           'annotations': {'readOnlyHint': only, 'destructiveHint': n in ('gates_fly', 'gates_picture_is_there', 'gates_track_put'), 'openWorldHint': False}} for n, (d, may, must, only) in TOOLS.items()]}
+                           'annotations': {'readOnlyHint': only, 'destructiveHint': n in ('gates_fly', 'gates_scan', 'gates_picture_is_there', 'gates_track_put'), 'openWorldHint': False}} for n, (d, may, must, only) in TOOLS.items()]}
     if what == 'tools/call':
         return call(q)
     raise Wrong(-32601, 'no such method')
