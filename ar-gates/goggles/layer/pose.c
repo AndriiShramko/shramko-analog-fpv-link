@@ -173,22 +173,26 @@ int far_together(const wg_lens *l, double half, far_anchor *a, int n, double mos
 }
 
 int far_went(const wg_lens *l, double half_was, const far_pose *was, double half, const far_anchor *in, const far_anchor *out, int n, double fields, far_pose *is) {
+    return far_near(l, half_was, was, half, in, out, n, &(far_sure){ SURE_TURN * fields, SURE_SHIFT * fields, SURE_PX, 1 }, is);
+}
+
+int far_near(const wg_lens *l, double half_was, const far_pose *was, double half, const far_anchor *in, const far_anchor *out, int n, const far_sure *how, far_pose *is) {
     double want[FAR_ANCHORS][2], d[6] = { 0 };
     const far_pose from = *is;
     int m = 0;
-    for (int i = 0; i < n && i < FAR_ANCHORS; i++) if (out[i].seen) {           /* what it was beside its place already is taken off: only the movement counts */
+    for (int i = 0; i < n && i < FAR_ANCHORS; i++) if (out[i].seen) {           /* what it was beside its place already is taken off, all of it: only the movement counts */
         double c[3], s[2];
         far_pose_point(was, in[i].x, c);
         far_small_at(l, half_was, c, s);
-        want[i][0] = (double)out[i].u - ((double)in[i].u - s[0]);
-        want[i][1] = (double)out[i].v - ((double)in[i].v - s[1]);
+        want[i][0] = (double)out[i].u - how->off * ((double)in[i].u - s[0]);
+        want[i][1] = (double)out[i].v - how->off * ((double)in[i].v - s[1]);
         m++;
     }
     if (m < 4) return -1;
     for (int k = 0; k < 4; k++) {
         double h[6][6] = { { 0 } }, back[6][6], g[6], big = 0;
         for (int u = 0; u < 6; u++) {
-            const double sure = 1 / pow((u < 3 ? SURE_TURN : SURE_SHIFT) * fields, 2);
+            const double sure = 1 / pow(u < 3 ? how->turn : how->shift, 2);
             h[u][u] = sure;
             g[u] = -sure * d[u];
         }
@@ -196,7 +200,7 @@ int far_went(const wg_lens *l, double half_was, const far_pose *was, double half
             double c[3], s[2], j[2][6];
             far_pose_point(is, in[i].x, c);
             far_small_at(l, half, c, s);
-            const double e[2] = { want[i][0] - s[0], want[i][1] - s[1] }, off = hypot(e[0], e[1]), w = (off > TIGHT ? TIGHT / off * TIGHT / off : 1) / (SURE_PX * SURE_PX);
+            const double e[2] = { want[i][0] - s[0], want[i][1] - s[1] }, off = hypot(e[0], e[1]), w = (off > TIGHT ? TIGHT / off * TIGHT / off : 1) / (how->px * how->px);
             slope(l, half, c, s, j);
             for (int r = 0; r < 2; r++) for (int u = 0; u < 6; u++) {
                 g[u] += w * j[r][u] * e[r];
@@ -242,4 +246,198 @@ int far_solve(const wg_lens *l, double half, far_anchor *a, int n, far_pose *p, 
     fit->shake = sqrt(fmax(var, 0)) * fmax(rest, 0.1) * small;
     if (FAR_BROKEN(FAR_B_FIT)) return 0;
     return fit->rest <= REST_MAX && fit->shake <= SHAKE_MAX && fit->n >= SHARE_MIN * fit->all ? 0 : -1;
+}
+
+/* ---- the turn out of the whole picture ---- */
+#define VIEW_EDGE 4             /* its pixels at each border are left out */
+#define VIEW_GREY 5.f           /* less than that from one pixel to the one after the next is no edge */
+#define VIEW_LEAST 60           /* pixels with an edge that do not stand */
+#define VIEW_ROUNDS 6
+#define VIEW_CUT 10.f           /* this many times the usual difference: such a pixel counts a quarter. Not less: at an edge that has moved the difference IS the movement. At 2 the edges that moved most were thrown out, the search crept, ran out
+                                 * of rounds and found 0.8 of a small pixel and half of four (made turns, 31.12.2026) */
+#define VIEW_NOISE 4.0          /* grey steps: how sure a pixel is at best */
+#define VIEW_APART 1.f         /* small pixels: so far the room has to have gone at a place before that place says whether it stands */
+#define VIEW_STANDS 3.f         /* so sure it is that a place stands on the glass: about eight fields in which the room went by */
+
+enum { VIEW_BW = FAR_VW / FAR_VB, VIEW_BH = FAR_VH / FAR_VB };          /* blocks */
+
+/* How each block goes with a turn and with a shift: once, before the first field. In the show it would take as long as several fields */
+void far_view_make(far_view *v, const wg_lens *l) {
+    for (int y = 0; y < VIEW_BH; y++) for (int x = 0; x < VIEW_BW; x++) {
+        const double at[2] = { (2 * x + 1) * FAR_VB * (double)FAR_PW / FAR_SW, (2 * y + 1) * FAR_VB * (double)FAR_PH / FAR_SH };
+        double c[3], s[2], j[2][6];
+        float (*t)[2] = v->turn[y * VIEW_BW + x], (*g)[2] = v->shift[y * VIEW_BW + x];
+        if (wg_lens_ray(l, at, c)) { memset(t, 0, sizeof v->turn[0]); memset(g, 0, sizeof v->shift[0]); continue; }
+        const double n = sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]);
+        for (int i = 0; i < 3; i++) c[i] /= n;
+        far_small_at(l, 0, c, s);
+        slope(l, 0, c, s, j);
+        for (int r = 0; r < 2; r++) for (int i = 0; i < 3; i++) { t[i][r] = (float)j[r][i]; g[i][r] = (float)j[r][3 + i]; }
+    }
+    v->made = 1;
+}
+
+/* A block's four pixels at once. They go the same way, so one place in the other picture and one pair of parts does for all four */
+typedef float fours __attribute__((vector_size(16), aligned(4), may_alias));
+typedef float twos __attribute__((vector_size(8), aligned(4), may_alias));
+typedef int32_t whole4 __attribute__((vector_size(16)));
+typedef int32_t whole2 __attribute__((vector_size(8)));
+#define TWO(p) (*(const twos *)(p))
+static inline fours view_both(twos a, twos b) { return __builtin_shufflevector(a, b, 0, 1, 2, 3); }
+static inline fours view_size(fours a) { return (fours)((whole4)a & 0x7fffffff); }
+static inline float view_all(fours a) { const twos s = __builtin_shufflevector(a, a, 0, 1) + __builtin_shufflevector(a, a, 2, 3); return s[0] + s[1]; }
+/* where the block's first pixel lies in the picture b, and how far it is on the way to the next one; NULL: a part of the block is outside */
+static inline const float *view_place(const float *b, twos at, twos *part) {
+    const whole2 i = __builtin_convertvector(at, whole2);
+    const int32_t x = i[0], y = i[1];
+    *part = at - __builtin_convertvector(i, twos);
+    return (uint32_t)x < FAR_VW - FAR_VB && (uint32_t)y < FAR_VH - FAR_VB ? b + y * FAR_VW + x : NULL;
+}
+static inline fours view_at(const float *p, twos part) {
+    const float fx = part[0], fy = part[1];
+    const twos a = TWO(p), b = TWO(p + FAR_VW), c = TWO(p + 2 * FAR_VW), u = a + (TWO(p + 1) - a) * fx, m = b + (TWO(p + FAR_VW + 1) - b) * fx, d = c + (TWO(p + 2 * FAR_VW + 1) - c) * fx;
+    return view_both(u + (m - u) * fy, m + (d - m) * fy);
+}
+static inline fours view_here(const float *p) { return view_both(TWO(p), TWO(p + FAR_VW)); }
+/* its slopes to the right and down, grey steps from one pixel to the one after the next; how strong they are, the four together */
+static inline float view_slope(const float *p, fours *gx, fours *gy) {
+    *gx = view_both(TWO(p + 1), TWO(p + FAR_VW + 1)) - view_both(TWO(p - 1), TWO(p + FAR_VW - 1));
+    *gy = view_both(TWO(p + FAR_VW), TWO(p + 2 * FAR_VW)) - view_both(TWO(p - FAR_VW), TWO(p));
+    return view_all(view_size(*gx) + view_size(*gy));
+}
+static inline twos view_goes(const float t[3][2], const float w[3]) { return TWO(t[0]) * w[0] + TWO(t[1]) * w[1] + TWO(t[2]) * w[2]; }
+
+int far_view_turn(far_view *v, const wg_lens *l, const far_small *from, const far_small *to, double lines, const double shift[3], const double sure[3], double w[3]) {
+    static struct { fours g[3], a; twos at; const float (*t)[2]; } e[VIEW_BW * VIEW_BH];           /* one thread follows; of each thread's own they would be on its stack, and one of 64 kB does not start with that */
+    static uint8_t still[VIEW_BH + 2][VIEW_BW + 2], near[VIEW_BW];
+    const float *a = from->b, *b = to->b, sh[3] = { (float)shift[0] / 2, (float)shift[1] / 2, (float)shift[2] / 2 };
+    const twos down = { 0, (float)(-lines * FAR_SH / FAR_PH) / 2 };
+    int n = 0;
+    if (!v->made) far_view_make(v, l);
+    for (int y = 0; y < VIEW_BH; y++) for (int x = 0; x < VIEW_BW; x++) still[y + 1][x + 1] = v->stands[y * VIEW_BW + x] > VIEW_STANDS;
+    for (int y = VIEW_EDGE / FAR_VB; y < VIEW_BH - VIEW_EDGE / FAR_VB; y++) {
+        const uint8_t *s = still[y] + 1, *m = still[y + 1] + 1, *d = still[y + 2] + 1;
+        for (int x = 0; x < VIEW_BW; x++) near[x] = s[x - 1] | s[x] | s[x + 1] | m[x - 1] | m[x] | m[x + 1] | d[x - 1] | d[x] | d[x + 1];
+        for (int x = VIEW_EDGE / FAR_VB; x < VIEW_BW - VIEW_EDGE / FAR_VB; x++) {
+            if (near[x]) continue;
+            const float *p = a + (y * FAR_VW + x) * FAR_VB;
+            fours gx, gy;
+            if (view_slope(p, &gx, &gy) < VIEW_GREY * FAR_VB * FAR_VB) continue;
+            const int c = y * VIEW_BW + x, k = n++;
+            const float (*t)[2] = (const float (*)[2])v->turn[c];
+            e[k].t = t;
+            e[k].a = view_here(p);
+            e[k].at = (twos){ (float)(x * FAR_VB), (float)(y * FAR_VB) } + down + view_goes((const float (*)[2])v->shift[c], sh);
+            for (int i = 0; i < 3; i++) e[k].g[i] = gx * (t[i][0] / 4) + gy * (t[i][1] / 4);         /* grey steps for a radian: the edge is over two of its pixels, four small ones */
+        }
+    }
+    v->used = n * FAR_VB * FAR_VB;
+    v->went = 0;
+    v->agree = 0;
+    if (v->used < VIEW_LEAST) return -1;
+    const double guess[3] = { w[0], w[1], w[2] };
+    float bias = 0, usual = 8, sum[10];
+    for (int round = 0; round < VIEW_ROUNDS; round++) {
+        const float o[3] = { (float)w[0] / 2, (float)w[1] / 2, (float)w[2] / 2 }, cut = 1 / (VIEW_CUT * usual * VIEW_CUT * usual);
+        fours s[10] = { { 0 } }, all = { 0 }, off = { 0 };
+        int in = 0;
+        for (int k = 0; k < n; k++) {
+            twos part;
+            const float *p = view_place(b, e[k].at + view_goes(e[k].t, o), &part);
+            if (!p) continue;
+            const fours r = view_at(p, part) - e[k].a - bias, u = 1 + r * r * cut, h = 1 / (u * u), hr = h * r, *g = e[k].g;
+            if (round < 2) {            /* how strongly it answers hardly changes after that */
+                const fours x = h * g[0], y = h * g[1];
+                s[0] += x * g[0]; s[1] += x * g[1]; s[2] += x * g[2]; s[3] += y * g[1]; s[4] += y * g[2]; s[5] += h * g[2] * g[2];
+            }
+            s[6] += hr * g[0]; s[7] += hr * g[1]; s[8] += hr * g[2]; s[9] += hr;
+            all += h;
+            off += view_size(hr);
+            in++;
+        }
+        if (in * FAR_VB * FAR_VB < VIEW_LEAST) { memcpy(w, guess, sizeof guess); return -1; }
+        const float weight = view_all(all);
+        for (int i = round < 2 ? 0 : 6; i < 10; i++) sum[i] = view_all(s[i]);
+        usual = fmaxf(view_all(off) / weight * 1.2533f, (float)VIEW_NOISE);
+        double held[3];
+        for (int i = 0; i < 3; i++) held[i] = usual * usual / (sure[i] * sure[i]);
+        double m[3][4] = { { sum[0] + held[0], sum[1], sum[2], -sum[6] - held[0] * (w[0] - guess[0]) }, { sum[1], sum[3] + held[1], sum[4], -sum[7] - held[1] * (w[1] - guess[1]) }, { sum[2], sum[4], sum[5] + held[2], -sum[8] - held[2] * (w[2] - guess[2]) } };
+        for (int i = 0; i < 3; i++) for (int k = i + 1; k < 3; k++) { const double f = m[k][i] / m[i][i]; for (int c = i; c < 4; c++) m[k][c] -= f * m[i][c]; }
+        double d[3];
+        for (int i = 2; i >= 0; i--) { d[i] = m[i][3]; for (int k = i + 1; k < 3; k++) d[i] -= m[i][k] * d[k]; d[i] /= m[i][i]; }
+        for (int i = 0; i < 3; i++) w[i] += d[i];
+        bias += sum[9] / fmaxf(weight, 1);
+        v->agree = weight / (double)v->used;
+        v->went++;
+        if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < 1e-8) break;     /* less than a hundredth of a small pixel */
+    }
+    if (!(fabs(w[0]) + fabs(w[1]) + fabs(w[2]) < 1)) { memcpy(w, guess, sizeof guess); return -1; }
+    return 0;
+}
+
+/* Does a place go with the room, or does it stand? Told by two fields far enough apart that the two differ: at the pace of a show, half a small pixel a field, one field after the other says nothing, and then the text and the
+ * monitor's frame pulled the turn to three quarters of what it was (made turns, 31.12.2026) */
+void far_view_learn(far_view *v, const wg_lens *l, const far_small *from, const far_small *to, double lines, const double shift[3], const double w[3]) {
+    const float *a = from->b, *b = to->b, o[3] = { (float)w[0] / 2, (float)w[1] / 2, (float)w[2] / 2 }, sh[3] = { (float)shift[0] / 2, (float)shift[1] / 2, (float)shift[2] / 2 };
+    const twos down = { 0, (float)(-lines * FAR_SH / FAR_PH) / 2 };
+    if (!v->made) far_view_make(v, l);
+    for (int y = VIEW_EDGE / FAR_VB; y < VIEW_BH - VIEW_EDGE / FAR_VB; y++) for (int x = VIEW_EDGE / FAR_VB; x < VIEW_BW - VIEW_EDGE / FAR_VB; x++) {
+        const int c = y * VIEW_BW + x;
+        const float *p = a + (y * FAR_VW + x) * FAR_VB, *q, *was;
+        const twos at = (twos){ (float)(x * FAR_VB), (float)(y * FAR_VB) } + down, d = view_goes((const float (*)[2])v->turn[c], o) + view_goes((const float (*)[2])v->shift[c], sh), dd = d * d;
+        twos part, before;
+        fours gx, gy;
+        if (dd[0] + dd[1] < VIEW_APART * VIEW_APART / 4 || view_slope(p, &gx, &gy) < VIEW_GREY * FAR_VB * FAR_VB || !(q = view_place(b, at + d, &part)) || !(was = view_place(b, at, &before))) continue;
+        const float go = view_all(view_size(view_at(q, part) - view_here(p))), st = view_all(view_size(view_at(was, before) - view_here(p)));
+        v->stands[c] = fminf(fmaxf(v->stands[c] * 0.98f + fminf(fmaxf((go - st) / (go + st + 4 * FAR_VB * FAR_VB), -0.5f), 0.5f), -5), 12);
+    }
+}
+
+/* ---- turn and way at once ---- */
+#define SIX_ROUNDS 4
+#define SIX_LEAST 6             /* points */
+#define SIX_CUT 2.0             /* so many px beside it and a point counts a quarter */
+static void sort(double *v, int n) { for (int i = 1; i < n; i++) { const double x = v[i]; int k = i; for (; k > 0 && v[k - 1] > x; k--) v[k] = v[k - 1]; v[k] = x; } }
+
+int far_six(const wg_lens *l, double half_was, const far_pose *was, double half, const far_anchor *in, const far_anchor *out, int n, double px, double spread[6][6], far_pose *is, double *rest) {
+    double want[FAR_ANCHORS][2], off[FAR_ANCHORS], sorted[FAR_ANCHORS], known[6][6], h[6][6], back[6][6], d[6] = { 0 };
+    double j[FAR_ANCHORS][2][6];
+    int use[FAR_ANCHORS], m = 0;
+    const far_pose from = *is;
+    for (int i = 0; i < n && i < FAR_ANCHORS; i++) if (out[i].seen) {
+        double c[3], s[2];
+        far_pose_point(was, in[i].x, c);
+        if (!(c[2] > 0.1)) continue;
+        far_small_at(l, half_was, c, s);
+        want[m][0] = (double)out[i].u - in[i].u + s[0];                 /* only how it went counts, not where it is */
+        want[m][1] = (double)out[i].v - in[i].v + s[1];
+        use[m++] = i;
+    }
+    if (m < SIX_LEAST || invert(spread, known) < 0) return -1;
+    for (int k = 0; k < SIX_ROUNDS; k++) {
+        double g[6], big = 0;
+        for (int u = 0; u < 6; u++) { g[u] = 0; for (int v = 0; v < 6; v++) { h[u][v] = known[u][v]; g[u] -= known[u][v] * d[v]; } }
+        double e[FAR_ANCHORS][2], at[FAR_ANCHORS][3], s[FAR_ANCHORS][2], usual = px;
+        for (int i = 0; i < m; i++) {
+            far_pose_point(is, in[use[i]].x, at[i]);
+            far_small_at(l, half, at[i], s[i]);
+            e[i][0] = want[i][0] - s[i][0]; e[i][1] = want[i][1] - s[i][1];
+            sorted[i] = off[i] = hypot(e[i][0], e[i][1]);
+        }
+        if (!k) { sort(sorted, m); usual = fmax(px, sorted[m / 2] / 1.18); }     /* a turn that begins puts all of them beside the guess: that is no reason to believe none */
+        for (int i = 0; i < m; i++) {
+            const double r = off[i] / (SIX_CUT * usual), b = 1 / (1 + r * r), w = b * b / (px * px);
+            if (!k) slope(l, half, at[i], s[i], j[i]);             /* three calls of the lens a point: what the rounds change is too little for the slope to change */
+            for (int r2 = 0; r2 < 2; r2++) for (int u = 0; u < 6; u++) { g[u] += w * j[i][r2][u] * e[i][r2]; for (int v = 0; v <= u; v++) h[u][v] += w * j[i][r2][u] * j[i][r2][v]; }
+        }
+        for (int u = 0; u < 6; u++) for (int v = 0; v < u; v++) h[v][u] = h[u][v];
+        if (invert(h, back) < 0) return -1;
+        for (int u = 0; u < 6; u++) { double x = 0; for (int v = 0; v < 6; v++) x += back[u][v] * g[v]; d[u] += x; if (!(fabs(x) < 1)) { *is = from; return -1; } big = fmax(big, fabs(x)); }        /* fmax lets go of what is no number: so each is asked by itself */
+        *is = far_pose_step(&from, d, 1);
+        if (big < 1e-4) break;                          /* a hundredth of a small pixel */
+    }
+    memcpy(spread, back, sizeof back);
+    sort(off, m);
+    *rest = off[m / 2];
+    return m;
 }

@@ -90,7 +90,9 @@ static int show(far_show *s, const far_sheet *c, uint32_t field) {
     if (g->asked && far_guard_told(g->asked, &p)) {
         g->asked = 0;
         if (g->fills && p.video != 0) { tgc_log('E', "far", "the live video came on under the test flight"); return -1; }
+        far_guard_inside(3);
         far_plane_place(g->plane, p.place);
+        far_guard_inside(0);
     } else if (g->asked && now - g->looked > 2 * LOOK_MS) {
         if (g->fills) { tgc_log('E', "far", "the list of planes does not answer: nobody can tell whether the test flight covers the live video"); return -1; }
         if (!g->mute++) tgc_log('W', "far", "THE LIST OF PLANES DOES NOT ANSWER: nobody will be able to tell at the end whether the picture is clean");

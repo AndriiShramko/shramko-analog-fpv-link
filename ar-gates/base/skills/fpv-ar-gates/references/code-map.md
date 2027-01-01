@@ -1,9 +1,19 @@
 # Map of the code
 
-29 December 2026. Names of folders from `ar-gates/`. Each source file says in its first lines what it is for and how it is called.
+1 January 2027. Names of folders from `ar-gates/`. Each source file says in its first lines what it is for and how it is called.
 
 | Folder | What is in it | Language |
 |---|---|---|
+| `ar.py`, `ar.json` | the one command for the PC: `setup`, `fly`, `here`, `stop`, `state`, `tracks`. It calls the programs below. `cleared` in `ar.json` says which builds may go to goggles: only the maintainers add to it | Python |
+| `ar_mcp.py` | the same commands for an AI agent, `test_ar_mcp.py` talks to it | Python |
+| `live3d/` | the 3D page beside the flight, `ar.py fly --view`: the gates and a drone at the places of the real one. `feed/feed.py` takes a copy of each place from `bridge/bridge.py`, `web/serve.py` hands out the page, to this PC only | Python, JavaScript |
+| `app/` | the flight without a map: `engine.py`, `around.py`; `app/goggles.py` holds every word that is said to goggles; `window.py` a window | Python |
+| `slam/` | live SLAM on stella_vslam (`live_stella.cc`), the map of a pass (`walk_map.py`, `build_map.py`), what builds it in WSL (`setup_wsl.sh`) | C++, Python, shell |
+| `scan/`, `video/`, `metres/` | `my_room.py` from a recording to a room with gates; `scan/place.cc` the place in such a map, on the processor; true size | C++, Python |
+| `gates/` | `tracks.py` reads a track file, `around.py` gates round the start | Python |
+| `record/` | records the small pictures of the goggles (`take.py`), plays a recording as if it were the goggles (`play.py`) | Python |
+| `screen/` | a film of what the goggles would show | Python |
+| `goggles/reader/` | the small program that only reads the pictures, for a recording | C |
 | `goggles/layer/` | the layer: the program on the goggles, and its tests in `test/` | C, shell, Python |
 | `goggles/bench/` | how long a round of drawing takes on the goggles, without showing anything | C |
 | `goggles/c2d/` | a small program that measures the 2D engine of the goggles. Never run on them | C, Python |
@@ -42,6 +52,7 @@
 - A message: `goggles/layer/far.h`, `wire.c` and `tracker/tell.py`, `far_line.py`. The number of the protocol grows.
 - The shrinking of the picture: `goggles/layer/picture.c` and `tracker/small.py`. `tracker/test_small.py` compares them when it is given the layer's folder.
 - The pictures that the analog program hands over: `goggles/layer/tap.h` is the same file as `addon/src/far_tap.h` at the root of the repository. Only both together, after a word with the maintainer; `python -X utf8 tools/tap_same.py` compares them.
+- A new command: `ar.py`, `ar_mcp.py` with what it may be given, `test_ar_mcp.py` with its refusals.
 - The lens: `sim/flight.py`, `chain/fly.c` (fixed there) and the lens file that the layer is given.
 - Which half of the picture a field is: taken from the receiver (`lower`), never from the number of the field.
 - A limit in `far.h` that is also in a check: `checks/list.jsonl`, with the reason.

@@ -19,6 +19,8 @@ These need Python alone:
 | `python -X utf8 tools/open_check_test.py` | `NUMBER open_check_bad 0` |
 | `python -X utf8 tools/pins_test.py` | `NUMBER pins_bad 0` |
 
+Since 1 January 2027, with Python 3.11 or newer: `python -X utf8 test_ar_mcp.py` (the control door; `NUMBER ar_mcp_bad 0`, 10 seconds), `python -X utf8 gates/test_tracks.py` (`NUMBER tracks_bad 0`), `python -X utf8 gates/test_around.py` (`around.py: checks passed`).
+
 These need NumPy, SciPy and OpenCV as well. With your person's yes, in an environment of its own: `python -m venv .venv`, then its `pip install numpy==2.1.3 scipy==1.16.3 opencv-python==4.10.0.84`.
 
 | Command | Good |
