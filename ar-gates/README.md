@@ -13,9 +13,12 @@ Trouble with the video, the channels or the reception goes to the [issues of the
 *A still of the film. It is a preview on a computer: the room is a 3D scan of a real one, flight and camera picture are computed, and a phone filmed the monitor. In the goggles it does not look like this yet: a whole track is drawn there over live video, but the gates tremble when the picture turns quickly (1 January 2027).
 The film and more pictures: [the project's page](https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/ar-gates/).*
 
-## Work on it with your own AI agent
+## With your AI agent
 
-You do not have to be a programmer. Copy this into the agent you use (Claude Code, Codex, Gemini CLI, Cursor or another one that can open an address):
+You do not have to be a programmer. There are two doors for the agent you use (Claude Code, Codex, Gemini CLI, Cursor or another one); they are separate, and each works without the other.
+
+**1. Knowledge:** how it works, what failed, the rules, the open tasks. It can only tell, it touches nothing.
+Connect it with the buttons of its page, [fpv-ar.skills.flyreelstudio.eu](https://fpv-ar.skills.flyreelstudio.eu/). Nothing to connect? Then copy this into the agent:
 
 ```text
 Read https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/base/skills/fpv-ar-gates/SKILL.md and guide me through the project Shramko FPV AR: virtual gates over the analog FPV video in DJI Goggles 3. It is the folder ar-gates/ of that repository.
@@ -23,7 +26,18 @@ Speak my language. First tell me in five sentences what it can do today and what
 Lead me one step at a time. Do nothing to my goggles, install nothing and publish nothing before I have said yes to that very step.
 ```
 
-In Claude Code the same knowledge can also be added as a plugin. It is text only and starts nothing by itself:
+**2. Control:** the agent works the program on your PC: what is there, what is missing, start, stop, tracks. In the folder `ar-gates/` of your clone:
+
+```bash
+claude mcp add fpv-ar-control -- python -X utf8 "$PWD/ar_mcp.py"
+```
+
+In another agent: a local (stdio) MCP server with the command `python -X utf8 <folder>/ar-gates/ar_mcp.py`. It opens no port, gives only the commands of `ar.py`, and before a start with goggles it says what happens to them and waits for your yes.
+
+**Then say what you want changed,** in your own words: "a track of three gates, the last one higher", "make the gates thicker". A track it changes through the control door, the program itself in your own copy ([docs/your-own-copy.md](docs/your-own-copy.md)).
+**It works and others should have it too?** Tell your agent "send it". It shows you everything that becomes public and opens a pull request after your yes: [CONTRIBUTING.md](CONTRIBUTING.md). Nothing has to be sent.
+
+In Claude Code the knowledge can also be added as a plugin. It is text only and starts nothing by itself:
 
 ```text
 /plugin marketplace add AndriiShramko/shramko-analog-fpv-link
@@ -61,7 +75,7 @@ How each of these was measured, with the numbers and what failed: [docs/how-it-w
 
 ## One command for the PC
 
-Windows, Python 3.10 or newer, WSL2. In the folder `ar-gates/`:
+Windows, Python 3.11 or newer, WSL2. In the folder `ar-gates/`:
 
 ```bash
 wsl --install Ubuntu-24.04 --name fpv-ar
@@ -69,10 +83,10 @@ python -m pip install numpy scipy opencv-python
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
 python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
 python -X utf8 ar.py fly --no-map --recording FILE.far      # a recording in place of the goggles
-python -X utf8 ar.py fly --map ROOM/room.map --recording FILE.far
+python -X utf8 ar.py fly --map ROOM --recording FILE.far
 ```
 
-Without `--recording` it is for goggles: it starts the analog program by its own command, puts the layer beside it, starts the place program on the PC, and Ctrl+C takes all of it back, the gates first. `ar.py stop` does the same after a crash.
+Without `--recording` it is for goggles: it starts the analog program by its own command, puts the layer beside it, starts the place program on the PC, and Ctrl+C takes all of it back, the gates first. `ar.py stop` does the same from another window, and after a crash.
 **Nobody but us can do that part today:** it needs the analog program in version v0.8.0-alpha or newer, which is not out, and a layer that is cleared. The lens of your own camera has to be measured; `scan/lens-example.json` is the lens of our drone.
 We ship no recording and no map yet. The next section needs neither.
 
@@ -116,7 +130,7 @@ flowchart LR
 |---|---|
 | `goggles/layer/` | the program that draws the gates (C), its tests, and a stand-in for the PC |
 | `goggles/c2d/`, `goggles/bench/` | drawing with the goggles' 2D engine (never run on goggles yet), and a bench of speed |
-| `ar.py`, `ar.json` | the one command for the PC, and what it uses |
+| `ar.py`, `ar.json`, `ar_mcp.py` | the one command for the PC, what it uses, and the same commands for an AI agent |
 | `app/` | the same with a window, and the engine of the flight without a map |
 | `slam/`, `metres/` | the map out of the drone's own video, before the flight or during it, on [stella_vslam](https://github.com/stella-cv/stella_vslam); its size in metres |
 | `scan/`, `video/` | the place in such a map, on the processor alone; the map and the gates out of a pass (`scan/my_room.py`) |
