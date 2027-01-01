@@ -7,11 +7,17 @@
   python -X utf8 ar.py setup [--adb FILE] [--analog FILE] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
   python -X utf8 ar.py fly --no-map                  no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
-  python -X utf8 ar.py fly --map FILE/room.map       the map of a pass (scan/my_room.py makes it): the gates stand along the way of that pass
+  python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
+  python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
   python -X utf8 ar.py fly ... --recording FILE.far  a recording in place of the goggles: nothing is said to any goggles
-  python -X utf8 ar.py stop                          takes back what a run has left, when its window was closed or the cable was out
+  python -X utf8 ar.py here                          while fly --no-map goes on: the start is where the drone stands now, the gates go there
+  python -X utf8 ar.py stop                          ends the flight from any window; and takes back what one has left, when its window was closed or the cable was out
+  python -X utf8 ar.py state                         what is connected, what runs, which maps, recordings and tracks there are (JSON)
+  python -X utf8 ar.py tracks [--show NAME | --put NAME [--replace]]      the list; one file of it; a new one out of the standard input, looked at by the code that flies it (gates/tracks.py)
 
-fly goes on until Ctrl+C. Then, in this order: the gates and the layer go, our files leave the goggles, analog ends, the place program ends.
+ar_mcp.py lets an AI agent give these same commands.
+
+fly goes on until Ctrl+C or ar.py stop. Then, in this order: the gates and the layer go, our files leave the goggles, analog ends, the place program ends.
 In the goggles it does two things only: it calls the analog package's own "try" and "end", and it puts the layer into /data/local/tmp/fpvar, starts it there and takes it away again (app/goggles.py).
 Only a layer whose SHA-256 stands in ar.json under "cleared" goes to goggles. Exit: 0 good, 1 it did not work, the last line says why, 2 something is missing or a wrong word"""
 import argparse
@@ -27,21 +33,89 @@ from importlib.util import find_spec
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE / 'app'), str(HERE / 'tools'), str(HERE)]
+sys.path[:0] = [str(HERE / 'app'), str(HERE / 'tools'), str(HERE / 'gates'), str(HERE)]
 import about  # noqa: E402
 import folders  # noqa: E402
 import goggles  # noqa: E402
 
 DATA = Path(folders.DATA)
-OURS, MINE, LAST = (DATA / 'ar' / x for x in ('ours.json', 'pc.json', 'last-room.txt'))
+OURS, MINE, LAST, LOCK, ASK, WHAT = (DATA / 'ar' / x for x in ('ours.json', 'pc.json', 'last-room.txt', 'fly.lock', 'stop-asked', 'fly.json'))
+ROOMS, RECORDINGS, TRACKS = DATA / 'rooms-own', DATA / 'ar' / 'recordings', {'mine': DATA / 'ar' / 'tracks', 'examples': HERE / 'gates' / 'made_up'}
+NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}')
 C = json.loads((HERE / 'ar.json').read_text('utf-8'))
 PY = [sys.executable, '-X', 'utf8']
 RISK = ('Experimental. Starting analog video lifts a protection of the goggles\' system (SELinux) until they are switched off. What you do to your goggles is at your own risk.\n'
         'The gates do not know your walls, lamps and people. Propellers off: this is for a table and a drone in the hand, nobody has flown with it.')
 
+PICK = 'Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Is its picture there? Enter:'
+
 
 class Stop(Exception):
     pass
+
+
+def ask(text):
+    """a question to the person. Nobody there any more: that is a no"""
+    print(text, flush=True)
+    line = sys.stdin.readline()
+    if not line:
+        raise Stop('nobody answered')
+    return line.strip()
+
+
+def grab(f):
+    """the flight's lock: whoever has it flies; it goes with the process, however that ends"""
+    try:
+        import msvcrt
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    except ImportError:
+        import fcntl
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def flying():
+    """what flies now, or None"""
+    if not LOCK.exists():
+        return None
+    try:
+        with open(LOCK, 'a+b') as f:
+            grab(f)
+        return None
+    except OSError:
+        try:
+            return json.loads(WHAT.read_text('utf-8'))
+        except (OSError, ValueError):
+            return {}
+
+
+class Flight:
+    """One flight at a time"""
+
+    def __init__(self, **what):
+        self.what = what
+
+    def __enter__(self):
+        LOCK.parent.mkdir(parents=True, exist_ok=True)
+        self.f = open(LOCK, 'a+b')
+        try:
+            grab(self.f)
+        except OSError:
+            self.f.close()
+            raise Stop('a flight is on already: ar.py stop ends it')
+        ASK.unlink(missing_ok=True)
+        WHAT.write_text(json.dumps(dict(self.what, since=time.strftime('%H:%M:%S'))), encoding='utf-8')
+
+    def __exit__(self, *_):
+        WHAT.unlink(missing_ok=True)
+        ASK.unlink(missing_ok=True)
+        self.f.close()
+
+
+def go_on():
+    """ar.py stop in another window is the same as Ctrl+C here"""
+    if ASK.exists():
+        raise KeyboardInterrupt
 
 
 def wsl_path(p):
@@ -79,7 +153,7 @@ def rows(p):
     """-> [(is it there, what, who needs it: fly or goggles, what to do)]"""
     there = lambda f: bool(f) and os.path.isfile(f)
     lack = [m for m in ('numpy', 'scipy', 'cv2') if not find_spec(m)]
-    out = [(sys.version_info >= (3, 10) and not lack, 'Python 3.10 or newer with numpy, scipy, opencv-python' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python')]
+    out = [(sys.version_info >= (3, 11) and not lack, 'Python 3.11 or newer with numpy, scipy, opencv-python' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python')]
     files = ['%s/%s' % (C['in_wsl'], x) for x in ('place_live', 'live_stella', 'orb_vocab.fbow')] + ['/root/venv-bridge/bin/python3']
     code, text = wsl('for f in %s; do [ -e $f ] || echo "$f"; done; echo said' % ' '.join(files))
     out.append((code == 0 and text.endswith('said'), 'WSL with a distro named "%s"' % C['distro'], 'fly', 'wsl --install Ubuntu-24.04 --name %s' % C['distro']))
@@ -117,8 +191,7 @@ def need(p, *who):
 
 
 def agreed():
-    print(RISK)
-    if input('Type yes to go on: ').strip().lower() != 'yes':
+    if ask(RISK + '\nType yes to go on:').lower() != 'yes':
         raise Stop('nothing was begun')
 
 
@@ -156,7 +229,8 @@ class Goggles:
         r = self.analog.run('try', 300)
         if not r.get('ok'):
             raise Stop('the analog package says: %s' % (r.get('text') or r.get('code')))
-        input('Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Its picture is there? Enter: ')
+        go_on()
+        ask(PICK)
 
     def layer(self, lens):
         """the layer, as app/engine.py starts it"""
@@ -219,9 +293,9 @@ class Goggles:
         return not left
 
 
-def room(what, folder, *more):
-    """scan/my_room.py for the room that lies in that folder"""
-    return [*PY, str(HERE / 'scan' / 'my_room.py'), what, folder.name, '--rooms', str(folder.parent), *map(str, more)]
+def room(what, folder, *words, **options):
+    """scan/my_room.py for the room that lies in that folder. The words for the place program stand before the options, or argparse does not take them"""
+    return [*PY, str(HERE / 'scan' / 'my_room.py'), what, folder.name, *words, '--rooms', str(folder.parent), *(str(x) for k, v in options.items() for x in ('--' + k, v))]
 
 
 def said(r):
@@ -230,7 +304,7 @@ def said(r):
 
 def fly_map(a, p):
     """the layer, or a recording in its place; the place program with the map; both looked at until Ctrl+C"""
-    folder, port = Path(a.map).resolve(), C['layer']['port'] if not a.recording else 42447
+    folder, port = (ROOMS / a.map if NAME.fullmatch(a.map) and not os.path.exists(a.map) else Path(a.map)).resolve(), C['layer']['port'] if not a.recording else 42447
     folder = folder if folder.is_dir() else folder.parent
     if not (folder / 'room.map').is_file() or not (folder / 'room.json').is_file():
         raise Stop('no map: %s. It is the room.map in the folder that scan/my_room.py has made' % a.map)
@@ -250,13 +324,15 @@ def fly_map(a, p):
                 g = None
                 raise Stop('an earlier run has left something on the goggles: ar.py stop')
             g.begin()
+            go_on()
             g.layer(folder / 'lens.txt')
-        r = subprocess.run(room('fly', folder, '--port', port, '--program', C['in_wsl'] + '/place_live', *C['place_words']), capture_output=True, text=True, encoding='utf-8')
+        r = subprocess.run(room('fly', folder, *C['place_words'], port=port, program=C['in_wsl'] + '/place_live'), capture_output=True, text=True, encoding='utf-8')
         print(said(r), flush=True)
         if r.returncode:
             raise Stop('the place program did not start')
         print('THE PLACE PROGRAM RUNS. Ctrl+C ends it', flush=True)
         while not play or play.poll() is None:
+            go_on()
             time.sleep(2)
             s = said(subprocess.run(room('state', folder), capture_output=True, text=True, encoding='utf-8'))
             print('  ' + ' '.join(x for x in s.split() if re.match(r'(running|fields|answers|gates|first_gate)', x))[:150], flush=True)
@@ -288,7 +364,7 @@ def free_words(p):
     c, lens = json.loads(Path(p['lens']).read_text('utf-8')), DATA / 'ar' / 'lens.txt'
     lens.parent.mkdir(parents=True, exist_ok=True)
     lens.write_text('%d %d %.6g %.6g %.6g %.6g %.6g %.6g\n' % (c['width'], c['height'], c['fx'], c['fy'], c['cx'] + .5, c['cy'] + .5, *c['k'][:2]), encoding='ascii')
-    parts['around'].update(approved_layers=C['cleared'], lens=str(lens).replace('\\', '/'), tracks={})
+    parts['around'].update(approved_layers=C['cleared'], lens=str(lens).replace('\\', '/'), tracks={k: str(v).replace('\\', '/') for k, v in TRACKS.items()}, tracks_first='')
     parts['around']['settings']['slam'] = ['SLAM=%s/live_stella {app}/live_slam.yaml %s/orb_vocab.fbow' % (C['in_wsl'], C['in_wsl']), 'METRES={app}/../metres/give.py']
     file = DATA / 'ar' / 'parts.json'
     file.write_text(json.dumps(parts, indent=1), encoding='utf-8')
@@ -298,13 +374,20 @@ def free_words(p):
 def fly_free(a, p):
     """the mode "around" of app/: its engine does all of it, we give it the places of this PC"""
     word, page, code = free_words(p), view(a), 1
+    where = ['--from', str(a.near), '--to', str(a.far), '--number', str(a.number)]
+    if a.track:
+        where = ['--set', set_of(a.track), '--track', a.track]
     if not a.recording:
         agreed()
     print('Lift the drone to your eyes, step half a metre to the side and back, turn round once, put it down: the gates stand round that place. Ctrl+C ends it', flush=True)
     try:
-        code = word('start', '--from', str(a.near), '--to', str(a.far), '--number', str(a.number), *(['--recording', str(Path(a.recording).resolve())] if a.recording else ['--source', 'live', '--accept-risk']))
+        code = word('start', *where, *(['--recording', str(Path(a.recording).resolve())] if a.recording else ['--source', 'live', '--accept-risk']))
+        if a.track and code == 0:
+            word('place')
         while code == 0 and word('state') in (10, 11, 12):
-            time.sleep(5)
+            for _ in range(5):
+                go_on()
+                time.sleep(1)
     except KeyboardInterrupt:
         print('\nCtrl+C')
         code = 0
@@ -320,11 +403,80 @@ def fly(a):
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
     need(p, 'fly', *([] if a.recording else ['goggles']))
-    return (fly_free if a.no_map else fly_map)(a, p)
+    with Flight(map=None if a.no_map else a.map, track=a.track, recording=a.recording):
+        return (fly_free if a.no_map else fly_map)(a, p)
+
+
+def here(a):
+    now = flying()
+    if not now or now.get('map'):
+        raise Stop('no flight without a map goes on')
+    word = free_words(pc())
+    return word('here') or (word('place') if now.get('track') else 0)
+
+
+def set_of(name):
+    """in which of the two lists that track is; the person's own one first"""
+    for s, folder in TRACKS.items():
+        if NAME.fullmatch(name) and (folder / (name + '.toml')).is_file():
+            return s
+    raise Stop('no track "%s": ar.py tracks is the list' % name)
+
+
+def track_list(a):
+    import tracks
+    if a.show:
+        print((TRACKS[set_of(a.show)] / (a.show + '.toml')).read_text('utf-8'), end='')
+        return 0
+    if a.put:
+        if not NAME.fullmatch(a.put):
+            raise Stop('a name of letters, figures, - and _, 40 at most')
+        text, file = sys.stdin.buffer.read(65537), TRACKS['mine'] / (a.put + '.toml')
+        if len(text) > 65536:
+            raise Stop('more than 64 kB: that is no track')
+        if file.exists() and not a.replace:
+            raise Stop('there is a track "%s" already: --replace puts this one in its place' % a.put)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        new = file.with_suffix('.new')
+        new.write_bytes(text)
+        try:
+            t = tracks.read(str(new))
+            if t.sizes == 'partly unknown':
+                raise Stop('its sizes are partly unknown: nobody knows how many metres it is, so it cannot be placed')
+            os.replace(new, file)
+        except tracks.Refusal as e:
+            raise Stop('the track is refused: %s' % e)
+        finally:
+            new.unlink(missing_ok=True)
+    print(json.dumps([dict(r, set=s) for s, folder in TRACKS.items() for r in tracks.listing(str(folder)) if not a.put or (s, r['file']) == ('mine', a.put)], indent=1, ensure_ascii=False))
+    return 0
+
+
+def state(a):
+    p, now = pc(), flying()
+    s = {'made_by': about.line(), 'flying': now, 'left_by_an_earlier_run': OURS.exists() and now is None, 'goggles': 'adb not named: ar.py setup'}
+    if os.path.isfile(p['adb']):
+        (DATA / 'ar' / 'goggles').mkdir(parents=True, exist_ok=True)
+        s['goggles'] = {'ok': 'DJI Goggles 3 on the cable', 'none': 'not on the cable', 'many': 'more than one device on adb'}.get(x := goggles.Adb([p['adb']], DATA / 'ar' / 'goggles' / 'said-to-goggles.log').find(), 'another device: %s' % x)
+    if now and now.get('map') and LAST.exists():
+        s['place_program'] = said(subprocess.run(room('state', Path(LAST.read_text('utf-8'))), capture_output=True, text=True, encoding='utf-8'))[-400:]
+    s['maps'] = sorted(d.parent.name for d in ROOMS.glob('*/room.map'))
+    s['recordings'] = sorted(x.stem for x in RECORDINGS.glob('*.far'))
+    print(json.dumps(s, indent=1, ensure_ascii=False))
+    return 0
 
 
 def stop(a):
     p, good = pc(), True
+    if flying() is not None:
+        ASK.touch()
+        print('The flight is told to end', flush=True)
+        t = time.time()
+        while flying() is not None:
+            if time.time() - t > 200:
+                raise Stop('it does not end. Take the goggles off, switch them off with the power button, close its window, then ar.py stop')
+            time.sleep(.5)
+        print('It has ended')
     if OURS.exists():
         good = Goggles(p).end()
     if LAST.exists() and Path(LAST.read_text('utf-8')).is_dir():
@@ -343,20 +495,31 @@ def main(argv=None):
     q.add_argument('--build', action='store_true')
     q = s.add_parser('fly')
     m = q.add_mutually_exclusive_group(required=True)
-    m.add_argument('--map', metavar='FILE')
+    m.add_argument('--map', metavar='ROOM')
     m.add_argument('--no-map', action='store_true')
     q.add_argument('--recording', metavar='FILE')
+    q.add_argument('--track', metavar='NAME', help='--no-map: a track of the list (ar.py tracks)')
     q.add_argument('--view', action='store_true', help='a 3D page beside it: comes next')
     q.add_argument('--from', dest='near', type=float, default=3, help='--no-map: metres to the nearest gate')
     q.add_argument('--to', dest='far', type=float, default=5)
     q.add_argument('--number', type=int, default=8)
-    s.add_parser('stop')
+    q = s.add_parser('tracks')
+    q.add_argument('--show', metavar='NAME')
+    q.add_argument('--put', metavar='NAME')
+    q.add_argument('--replace', action='store_true')
+    [s.add_parser(x) for x in ('here', 'state', 'stop')]
     a = p.parse_args(argv)
+    if a.what == 'fly' and a.track and not a.no_map:
+        p.error('--track goes with --no-map: with a map the gates stand along the way of the pass')
+    sys.stdout.reconfigure(encoding='utf-8')
     try:
-        return {'setup': setup, 'fly': fly, 'stop': stop}[a.what](a)
+        return {'setup': setup, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list}[a.what](a)
     except Stop as e:
         print('STOP: %s' % e)
         return 2 if str(e).startswith('missing') else 1
+    except KeyboardInterrupt:
+        print('\nCtrl+C')
+        return 1
     except goggles.Cable:
         print('STOP: the cable is out. The gates go by themselves. Cable in, then ar.py stop')
         return 1

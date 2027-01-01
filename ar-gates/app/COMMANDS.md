@@ -65,7 +65,7 @@ KEY is a sentence in `words.py`, Russian and English, with places for what is in
 | analog | whatever its own package writes for "try once" | only by the package's own `try` and `end` |
 
 Nothing stays after power-off, nothing goes into the firmware, no reboot, no process of the goggles is ended by us. All that was said to the goggles, with time and answer: `runs/goggles-DATE.log` in our folder.
-**When analog refuses its own end** (by the notes of lane/morning `v0.8.0-alpha` does under 7400 mV), `stop` answers 6 with its words: analog is then the only thing left, and it goes when the goggles are switched off.
+**When analog refuses its own end** (`v0.8.0-alpha` does under 7400 mV), `stop` answers 6 with its words: analog is then the only thing left, and it goes when the goggles are switched off.
 **A crash or a pulled cable:** the gate goes in 0.15 s by the layer itself, the layer ends itself after 5 minutes without us. What is ours stands in `ours.json` before it is done; the next command of any kind but `state` reads it and puts it back.
 
 ## What it needs
