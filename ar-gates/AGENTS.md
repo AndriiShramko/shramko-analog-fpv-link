@@ -11,7 +11,7 @@ The `AGENTS.md` at the root of the repository is for work on the analog program.
 
 ## First: which of the four ways?
 
-Say in a few sentences what this is and how far it is (README.md, "What works today"). Say plainly: **in development, not for flight, nothing to install.** Then ask what your person wants, unless they have said it already:
+Say in a few sentences what this is and how far it is (README.md, "What works today"). Say plainly: **experimental, for a table and a drone in the hand, nobody has flown with it, no ready package.** Then ask what your person wants, unless they have said it already:
 
 1. **Look.** Read with them: README.md, then [docs/how-it-was-measured.md](docs/how-it-was-measured.md) for what is proven. Nothing is downloaded or run.
 2. **Try.** `bash tools/first_look.sh` in Linux or WSL2 shows gates over a made-up flight in a few minutes, without goggles, drone, graphics card or root. More: [docs/try-without-goggles.md](docs/try-without-goggles.md).
@@ -24,7 +24,7 @@ Then ask two things, what they can do and what they have (a PC, which graphics c
 |---|---|
 | does not write code | what they would like to fly through, with which drone, camera and goggles: the issue form "Virtual gates", or any issue whose title begins with `ar-gates:` |
 | has an NVIDIA card smaller than an RTX 4070, or an older one | run the PC part and write down how it goes |
-| writes C | no holes over bright edges (`goggles/layer/`); ask in the issue first, because a newer layer, which draws a whole track, is not in this folder yet |
+| writes C | gates that do not tremble in quick turns (`goggles/layer/`); ask in the issue first |
 | writes Python | no wrong gates in front of bare walls, a surer start (`tracker/sure.py`, `chain/`) |
 | makes 3D scans or films rooms | a map of a room from an ordinary phone or 360 film |
 
@@ -60,6 +60,11 @@ What this project is, how it works, what is open and what is known to fail: star
 
 | Path | What |
 |---|---|
+| `ar.py`, `ar.json` | the one command for the PC: `setup`, `fly`, `here`, `stop`, `state`, `tracks`. It calls the programs below and writes none of them anew. What may go to goggles stands in `ar.json`, `cleared`: only the maintainers add to it |
+| `ar_mcp.py`, `test_ar_mcp.py` | the control door for your own hands: a local MCP server with the commands of `ar.py` (`claude mcp add fpv-ar-control -- python -X utf8 <folder>/ar_mcp.py`), and its test. Knowledge is another door: `base/` |
+| `live3d/` | the 3D page beside the flight (`ar.py fly --view`): `feed/feed.py` gets a copy of each place from the bridge, `web/serve.py` shows it, on 127.0.0.1 only |
+| `app/engine.py`, `app/goggles.py` | the flight without a map, and every word that is said to goggles |
+| `scan/my_room.py`, `slam/`, `video/place.py` | a map out of the drone's own pass, and the place in it |
 | `goggles/layer/` | C. `layer.c` one round: take a field, follow points, take an answer, draw. `far.h` all limits and the protocol. `guard.c`, `main.c` watcher and clean end. `show_goggles.c`, `plane.c` the goggles' display; `show_image.c` the display of a PC. `tube.c` neon lines |
 | `goggles/layer/sender/far_sender.py` | stand-in for the PC program: true places of a stored flight, late or wrong on demand |
 | `goggles/layer/test/` | `run.sh` pictures and unit tests, `stand.py` false goggles, `line.sh` over a real port, `look_capture.py` is the gate where it belongs |
@@ -78,6 +83,7 @@ Setting up the PC part, the layer to the same SHA-256, and a room's map: [docs/e
 ## Commands
 
 ```bash
+python -X utf8 ar.py setup                            # what the one command needs on this PC, what is missing
 python -X utf8 tools/folders.py                       # what is there, what is missing
 bash tools/first_look.sh                              # Linux or WSL2: gates over a made-up flight
 python -X utf8 checks/run.py --only NAME              # one check of checks/list.jsonl, and what it needs before it
