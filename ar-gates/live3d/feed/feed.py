@@ -310,6 +310,7 @@ def serve(a):
 
 def start(a):
     if a.play and not Path(a.play).is_file(): tell(dict(phase="ended", code=2, why=f"no such flight: {a.play}")); return 2
+    if a.play: a.play = str(Path(a.play).resolve())                # the program itself runs in another folder
     if a.page is None: a.page = str(HERE.parent / "web/serve.py") if (HERE.parent / "web/serve.py").is_file() else "none"
     if a.page != "none" and not Path(a.page).is_file(): tell(dict(phase="ended", code=2, why=f"no such page: {a.page}")); return 2
     if runs(): tell(dict(look(), why="one runs already")); return 3
