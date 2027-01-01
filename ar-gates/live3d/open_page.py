@@ -11,6 +11,8 @@ from pathlib import Path
 
 CHROME = Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Google/Chrome/Application/chrome.exe'
 
+STRONG = '--force_high_performance_gpu'      # a laptop with two graphics cards: without it Chrome draws the room on the weak one
+
 
 def second():
     """x, y, w, h of a monitor that is not the main one, or None"""
@@ -29,12 +31,12 @@ def whole(url, own):
     if not CHROME.is_file():
         return print('Google Chrome was not found: open', url, flush=True)
     at = second()
-    subprocess.Popen([str(CHROME), '--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', *(['--window-position=%d,%d' % at[:2]] if at else []), '--start-fullscreen', '--app=' + url], creationflags=0x00000008)
+    subprocess.Popen([str(CHROME), '--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', STRONG, *(['--window-position=%d,%d' % at[:2]] if at else []), '--start-fullscreen', '--app=' + url], creationflags=0x00000008)
 
 
 def window(url, at=None, own=None):
     """Chrome with that page; at: there, as a window without tabs, with a profile of its own in the folder own"""
     if not CHROME.is_file():
         return print('Google Chrome was not found: open', url, flush=True)
-    words = ['--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', '--window-position=%d,%d' % at[:2], '--window-size=%d,%d' % at[2:], '--app=' + url] if at else ['--new-window', url]
+    words = ['--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', STRONG, '--window-position=%d,%d' % at[:2], '--window-size=%d,%d' % at[2:], '--app=' + url] if at else ['--new-window', url]
     subprocess.Popen([str(CHROME), *words], creationflags=0x00000008)

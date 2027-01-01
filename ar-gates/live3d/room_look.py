@@ -18,6 +18,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scan'))
 from tape import walkmap  # noqa: E402  its rays() is the lens of the map
 
+MOST = 300000           # points on the page: measured on the graphics inside of an Intel processor, see thin()
 FIELDS = 'x y z f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3'.split()
 
 
@@ -52,6 +53,19 @@ def points(folder, least=2):
     return P[ok], ((light[ok] - low) / max(high - low, 1)).clip(0, 1), far[ok] * metre / lens[2]
 
 
+def thin(P, light, wide, most=MOST, cell=0.012):
+    """one point for all that lie in the same small cube, its size grown until `most` are left at the utmost: a walk sees the same wall in a hundred pictures, and a laptop without a strong card draws 3 million points twice a second"""
+    while True:
+        k = np.floor((P - P.min(0)) / cell).astype(np.int64)
+        m = k.max(0) + 1
+        _, first, to, n = np.unique((k[:, 0] * m[1] + k[:, 1]) * m[2] + k[:, 2], return_index=True, return_inverse=True, return_counts=True)
+        if len(n) <= most:
+            break
+        cell *= max(1.1, (len(n) / most) ** .5)          # what was seen are surfaces: twice the side, a quarter of the points
+    mean = lambda v: np.bincount(to.ravel(), v) / n
+    return np.stack([mean(P[:, i]) for i in range(3)], 1), mean(light), np.maximum(np.minimum(mean(wide), 1.5 * cell), .75 * cell)
+
+
 def ply(path, P, light, wide):
     a = np.zeros((len(P), len(FIELDS)), '<f4')
     a[:, :3], a[:, 3:6], a[:, 6], a[:, 7:10], a[:, 10] = P, ((light - .5) / .28209479)[:, None], 2.2, np.log(np.maximum(wide, 1e-4) * .8)[:, None], 1
@@ -62,7 +76,7 @@ def ply(path, P, light, wide):
 def make(folder, shows, room):
     """-> how many points the room is shown with"""
     folder, out = Path(folder), Path(shows) / Path(folder).name
-    P, light, wide = points(folder)
+    P, light, wide = thin(*points(folder))
     out.mkdir(parents=True, exist_ok=True)
     ply(out / 'room.ply', P, light, wide)
     for other in Path(shows).glob('*/show.json'):        # a run folder is one room at a time
