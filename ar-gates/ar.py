@@ -6,7 +6,7 @@
 
   python -X utf8 ar.py setup [--adb FILE] [--analog ZIP] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
-  python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: 90 seconds with the drone in your hand, propellers off, then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
+  python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: you walk through it with the drone in your hand, propellers off, as long as you like, and see the room grow on the screen; then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
   python -X utf8 ar.py fly --no-map                  (a trial, slow flight only) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
   python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
@@ -59,12 +59,14 @@ RISK = ('Experimental. Starting analog video lifts a protection of the goggles\'
 
 TRIAL = ('Without a map this is a trial, for a slow flight only: no gate has stood on a real recording yet. 1 January 2027, two walks with our drone: in a calm one the PC knew the place 98 % of the time, '
          'after 40 seconds within 1.4 degrees and 4 cm; in a quick one it lost the place for good after 10 seconds. The gates come when the drone has seen the floor and then stands on it. With a map (fly --map) the gates hold better.')
-WALK = ('Now the walk, %d seconds, with the drone in your hand, propellers off, its camera at the height of your eyes:\n'
-        '  1. Stand in the middle of the room. Move the drone half a metre to the side and back, 3 seconds.\n'
-        '  2. Turn round once, slowly: a whole turn in about 20 seconds.\n'
-        '  3. Two steps to another place, turn round slowly once more. Then a third place, if there is time.\n'
-        '  4. End where you began, looking the same way.\n'
-        'Look at walls with things on them, not at a bare one, a window or a mirror. Too quick a turn tears the map: the line on the PC says so.\n'
+WALK = ('Now the walk, propellers off, as long as you like. It begins and ends on the floor: that tells the program where the floor is.\n'
+        '  1. Put the drone on the floor in the middle of the room, switched on. Press Enter. Nobody counts yet.\n'
+        '  2. Lift it slowly, straight up, its camera at the height of your eyes. Move it half a metre to the side and back.\n'
+        '  3. Turn round once, slowly: a whole turn in about 20 seconds. Let it see the floor too.\n'
+        '  4. Two steps to another place, turn round slowly once more. Go on so through the whole room, until the screen shows all of it. Nobody hurries you.\n'
+        '  5. Put it down on the floor where it stood, looking the same way, and take your hand off. The recording ends by itself. Enter on the PC ends it too.\n'
+        'Look at walls with things on them, not at a bare one, a window or a mirror. After too quick a turn the place may be missing: go there once more.\n'
+        'Enter begins the recording, and the room you scan takes all of the screen: F11 or Alt+Tab bring you back here.\n'
         'Enter begins the recording:')
 PICK = 'Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Is its picture there? Enter:'
 
@@ -252,6 +254,7 @@ class Growing:
 
     def __init__(self, p, far, room, replay=False):
         self.page = self.net = None
+        self.stands = False
         home, out = DATA / 'grow', DATA / 'grow-seen' / room
         py = home / 'venv' / 'Scripts' / 'python.exe'
         if not (py.is_file() and (home / 'weights-v2' / 'model.safetensors').is_file()):
@@ -271,9 +274,14 @@ class Growing:
             time.sleep(.5)
         if self.net and 'READY' in self.log.read_text('utf-8', 'replace'):
             print('THE ROOM GROWS HERE: ' + PAGE, flush=True)
-            open_page.window(PAGE, open_page.second(), DATA / 'live3d' / 'chrome')
+            self.stands = True
         elif self.net:
             print('The room will not be seen growing, the scan goes on without it: %s' % self.log, flush=True)
+
+    def show(self):
+        """the walk begins: the room takes all of the screen"""
+        if self.stands:
+            open_page.whole(PAGE, DATA / 'live3d' / 'chrome-scan')
 
     def seen(self, wait=15):
         """the recording is over: the card is given back, the page stays till the map is made"""
@@ -375,7 +383,7 @@ class Goggles:
         go_on()
         ask(PICK)
 
-    def layer(self, lens):
+    def layer(self, lens, *more):
         """the layer, as app/engine.py starts it"""
         a, was = C['layer'], self.state()
         if was.get('ours') or was.get('folder'):
@@ -390,7 +398,7 @@ class Goggles:
         if not self.adb.forward(a['port']):
             raise Stop('no line over adb')
         self.note(forward=a['port'])
-        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --tap --folder', goggles.F, '--button', a['button'], '--port', str(a['port']), *a['words']])), times=1)
+        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --tap --folder', goggles.F, '--button', a['button'], '--port', str(a['port']), *a['words'], *more])), times=1)
         if 'BOTH' not in out:
             raise Stop('the layer did not come up: ' + ' | '.join(out.strip().splitlines()[-3:]))
         self.eyes = goggles.Eyes(self.adb, a['floor_kb'])
@@ -580,7 +588,8 @@ def scan(a):
         grow = Growing(p, far, a.room, True)
         try:
             grow.ready()
-            grow.seen(600)
+            grow.show()
+            grow.seen(None)
         except BaseException:
             grow.end()
             raise
@@ -595,11 +604,14 @@ def scan(a):
             try:
                 g.begin()
                 go_on()
-                g.layer(lens_row(p))
+                g.layer(lens_row(p), '--alone-min', '30')     # nobody answers it during a scan, and after 5 minutes of that it ends by itself: a person looking for the battery lost the walk so
                 grow.ready()
-                ask(WALK % a.seconds)
-                code = None
-                rec = subprocess.Popen([*PY, str(HERE / 'record' / 'record.py'), str(far), '--seconds', str(a.seconds), '--port', str(C['layer']['port']), '--cam', p['lens'], '--floor-gb', '1'])
+                ask(WALK)
+                grow.show()
+                code, done = None, far.with_suffix('.end')
+                done.unlink(missing_ok=True)
+                threading.Thread(target=lambda: sys.stdin.readline() == '\n' and done.touch(), daemon=True).start()       # Enter: enough
+                rec = subprocess.Popen([*PY, str(HERE / 'record' / 'record.py'), str(far), '--seconds', str(a.seconds), '--port', str(C['layer']['port']), '--cam', p['lens'], '--floor-gb', '1', '--floor-first', '--end', str(done)])
                 try:
                     while (code := rec.poll()) is None:
                         go_on()
@@ -608,6 +620,7 @@ def scan(a):
                         time.sleep(.5)
                 finally:
                     rec.terminate() if rec.poll() is None else None
+                    done.unlink(missing_ok=True)
             except BaseException:
                 grow.end()
                 raise
@@ -772,7 +785,7 @@ def main(argv=None):
     q = s.add_parser('scan')
     q.add_argument('room', metavar='ROOM')
     q.add_argument('--stature', type=float, required=True, help='your height in metres: the drone is held at your eyes')
-    q.add_argument('--seconds', type=float, default=90)
+    q.add_argument('--seconds', type=float, default=0, help='the walk ends after so many at the latest; 0: when you like')
     q.add_argument('--recording', metavar='FILE', help='the map out of a recording that is there')
     q.add_argument('--view', action='store_true', help='--recording: the room grows on the page first, at the speed of life')
     q = s.add_parser('size')

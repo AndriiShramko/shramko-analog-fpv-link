@@ -92,10 +92,14 @@ def main():
         if len(all_) in (30, 90) and out:            # now more of the room is known: if up was wrong, the page gets all of it once more
             new = upright(*zip(*[(z[2], z[1], z[0]) for z in all_[::3]])); off = np.degrees(np.arccos(min(1, new @ up))); print(f"up was off by {off:.1f} degrees", flush=True)
             if off > 2: up = new; page.begin(name, up); P, col = Q.cells(); [page.send(all_[-1][5], all_[-1][0], metre, P[n:n + 50000], col[n:n + 50000], int(1000 * a.cell)) for n in range(0, len(P), 50000)]
+        if len(all_) >= 90:                          # a long walk: only what is written at the end stays in memory
+            for n in range(len(all_) - 1, -1, -1):
+                if all_[n][3] is None: break
+                T, k, d, *_, at = all_[n]; all_[n] = (T, k, d[::4, ::4].copy(), None, None, at)
         late.append(time.monotonic() - quiet)
         if len(rows) % 40 == 0: print(f"  {t:.0f} s: {len(rows)} pictures, {np.median(ms[-30:]):.0f} ms in the network, {1000 * np.median(late[-30:]):.0f} in all, {Q.n if Q else 0} cells, {c.max_memory_reserved() / 2 ** 20:.0f} MB of the card", flush=True)
     if Q is None: raise SystemExit("STOP: too few pictures")
-    (a.out / "times.csv").write_text("picture,row,seconds,lower\n" + "".join(f"{n:06d},{i},{t:.4f},{R.half}\n" for n, (i, t) in enumerate(rows))); np.savez(a.out / "net.npz", n=np.arange(len(all_)), pose=np.array([z[0] for z in all_]), lens=np.array([z[1] for z in all_]), depth=np.array([z[2][::4, ::4] for z in all_]), ms=np.array(ms), size=np.array([W, H]), up=up, metre=metre)
+    (a.out / "times.csv").write_text("picture,row,seconds,lower\n" + "".join(f"{n:06d},{i},{t:.4f},{R.half}\n" for n, (i, t) in enumerate(rows))); np.savez(a.out / "net.npz", n=np.arange(len(all_)), pose=np.array([z[0] for z in all_]), lens=np.array([z[1] for z in all_]), depth=np.array([z[2] if z[3] is None else z[2][::4, ::4] for z in all_]), ms=np.array(ms), size=np.array([W, H]), up=up, metre=metre)
     P, col = Q.cells(); parts.ply(str(a.out / "room.ply"), P / metre, col); print(f"{len(all_)} pictures of {rows[-1][1] - rows[0][1]:.0f} s, {len(all_) / (rows[-1][1] - rows[0][1]):.1f} a second, median {np.median(ms[a.begin:]):.0f} ms in the network and {1000 * (np.median(late[a.begin:])) - np.median(ms[a.begin:]):.0f} round it; longest step {np.diff([r[1] for r in rows]).max():.2f} s; {len(P)} points; the PC had {G.low:.0f} MB free at the least")
 
 

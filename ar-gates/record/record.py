@@ -1,6 +1,6 @@
 """Writes down what the goggles send, one file (record/rec.py), and says within the first 10 seconds when it will be of no use. Reads only: nothing is sent to the goggles' side.
 
- record.py OUT.far [--seconds 60] [--port 42431] [--cam CAM.json | tests] [--note "..."] [--gone 10] [--wait 60] [--floor-gb 10]
+ record.py OUT.far [--seconds 60, 0: no limit] [--port 42431] [--cam CAM.json | tests] [--note "..."] [--gone 10] [--wait 60] [--floor-gb 10] [--floor-first] [--end FILE]
 On 127.0.0.1:PORT stands `adb forward` to whoever sends the fields: goggles/reader (no gates, no plane) or the layer. While bridge.py has the line there is none for this one: the goggles serve one.
 The line breaks: it is opened again for --gone seconds, the file goes on, the break stands in it. Ctrl+C ends it properly. The program or the PC dies: all rows but the last second's are on the disk, and the file is good (rec.py).
 Each second a line, at 10 s the VERDICT, at the end the whole. Exit: 0 usable, 1 written but NOT USABLE, 2 nothing came, 3 no room on the disk, 4 the disk or the line failed.
@@ -23,6 +23,7 @@ import argparse, os, queue, select, shutil, socket, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from rec import FIELD, HELLO, Stream, Writer, info, period, picture
 DO = {"NO FIELDS": "is analog on, does the reader run, does the forward stand", "FEW FIELDS": "cable, a busy PC, the drone too far away", "SNOW": "transmitter, channel, distance", "FROZEN": "the camera gives no new picture", "NO LIGHT": "light on, cap off, not against the window",
       "NOISE": "noise and no picture: transmitter, channel, distance", "STANDS": "the camera does not move: carry the drone", "BARE": "too close to a bare wall, or out of focus", "TOO QUICK": "carry and turn it slower", "NO DEPTH": "begin again with half a metre to the side and back, 2 to 3 s, without turning"}
+LIFT = 600                                            # seconds on the floor before somebody lifts the drone: then nobody does
 KEPT, STANDS, WIDE = 0.4, 1.0, 22                    # the part of the corners that is found again in the next look: noise 0.04, a poor real picture 0.87; small pixels in half a second: a real camera that stands 0.5, one that moves 2.7 and more (test_signs.py); grey levels between the 10th and the 85th of 100 pixels, the drone's white text is not among them
 RESTLESS = 20.0                                      # grey levels from look to look while nothing moves: noise with the drone's text still legible over it; a real camera that stands: under 13
 EVERY, FIRST, CORNERS, QUICK, DEPTH = 4, 10.0, 40, 120.0, 0.8        # lane slam loses its place in turns of 160 to 230 degrees a second; each 4th field is looked at (one half of the lines, 15 a second); seconds to the verdict; corners; degrees a second; small pixels that no turn explains
@@ -110,14 +111,22 @@ def faults(rows, looks, now, seconds, since=0.0):
     return out
 
 
+def lifted(looks, least=30.0, rest=4.0):
+    """The drone stood on the floor, was carried round and put down again. looks: the judge's; -> the second it was lifted (None: not yet), and whether it has been standing again for rest seconds, least seconds and more after that"""
+    far = [(l["t"], l["far"] > STANDS) for l in looks if l["far"] is not None]; up = next((a[0] for a, b in zip(far, far[1:]) if a[1] and b[1]), None)
+    if up is None: return None, False
+    end = [m for t, m in far if t > far[-1][0] - rest]; return up, far[-1][0] - up > least + rest and len(end) >= 3 and not any(end)
+
+
 def room(out, seconds): return shutil.disk_usage(os.path.dirname(os.path.abspath(out))).free / 1e9, seconds * 60 * (180 * 120 + 40) / 1e9          # GB: free, needed
 
 
-def record(out, seconds=60.0, port=42431, cam="tests", note="", gone=10.0, wait=60.0, floor=10.0, tell=lambda s: print(s, flush=True), stop=None, result=None, plan=(), since=0.0, rows=None):
-    """plan: [(second, name)]: marks of time, each an event "mark NAME" in the file; since: faults(); rows: a list of the caller's, filled while it runs"""
-    free, need = room(out, seconds)
+def record(out, seconds=60.0, port=42431, cam="tests", note="", gone=10.0, wait=60.0, floor=10.0, tell=lambda s: print(s, flush=True), stop=None, result=None, plan=(), since=0.0, rows=None, floor_first=False, end=None):
+    """floor_first: the drone stands on the floor; seconds count from when it is lifted (waited for LIFT seconds at most), and putting it down again ends the recording. seconds 0: as long as the person likes, until he puts the drone down, the file `end` is there, or the disk is full. plan: [(second, name)]: marks of time, each an event "mark NAME" in the file; since: faults(); rows: a list of the caller's, filled while it runs"""
+    seconds = seconds or float("inf"); free, need = room(out, min(seconds, 300))
     if free - need < floor: tell(f"RECORD-DONE no room: {free:.2f} GB free, {need:.2f} are needed and {floor:g} have to stay"); return 3
-    w = Writer(out, dict(note=note, port=port, lens=str(cam))); q = queue.Queue(); bad = []; begin = None; rows = [] if rows is None else rows; count = 0; judge = Judge(cam, since); told = 0; verdicts = [FIRST] + [since + FIRST] * (since > 0); plan = sorted(plan); marks = []; stop = stop or threading.Event()
+    if floor_first: since, whole, seconds = 1e9, seconds, LIFT
+    w = Writer(out, dict(note=note, port=port, lens=str(cam))); q = queue.Queue(); bad = []; begin = None; rows = [] if rows is None else rows; count = 0; judge = Judge(cam, since); told = 0; verdicts = [] if floor_first else [FIRST] + [since + FIRST] * (since > 0); plan = sorted(plan); marks = []; stop = stop or threading.Event(); ended = threading.Event()
 
     def writing():
         t = time.monotonic()
@@ -132,12 +141,20 @@ def record(out, seconds=60.0, port=42431, cam="tests", note="", gone=10.0, wait=
     pen = threading.Thread(target=writing, daemon=True); pen.start(); came0 = time.perf_counter_ns(); at = lambda ns: (ns - came0) / 1e9; last = time.monotonic(); tell(f"RECORD waits for fields on 127.0.0.1:{port}; {free:.1f} GB free")
 
     def tick():
-        nonlocal told
+        nonlocal told, since, seconds
         ns = time.perf_counter_ns(); now = at(ns) - (begin or 0)
         if begin is None: return
         while plan and now >= plan[0][0]: name = plan.pop(0)[1]; marks.append((round(now, 2), name)); q.put((w.event, f"mark {name}", ns)); tell(f"MARK {now:.1f} {name}")
         if now < told + 1: return
-        told = int(now); looks = list(judge.looks); f = faults(rows, looks, now, seconds, since); l = looks[-1] if looks else None; near = [r for r in rows if r[0] > now - 1]
+        told = int(now); looks = list(judge.looks)
+        if floor_first:
+            up, down = lifted(looks)
+            if up is not None and since > 1e8: since, seconds = up, up + whole; verdicts.append(up + FIRST); tell(f"LIFTED at {up:.1f} s: " + ("take all the time you want" if whole == float("inf") else f"{whole:g} seconds at most") + ". The drone back on the floor ends the recording")
+            if down: tell(f"PUT DOWN at {now:.1f} s: the end"); ended.set(); stop.set()
+            if since > 1e8 and told % 5 == 0: tell(f"{told:4d} s  the drone stands. Lift it slowly")
+        if end and os.path.exists(end): tell(f"ENDED by the person at {now:.1f} s"); stop.set()
+        if told % 5 == 0 and room(out, 0)[0] < floor: tell(f"THE DISK IS FULL: {floor:g} GB have to stay. The recording ends here, at {now:.1f} s"); stop.set()
+        f = faults(rows, looks, now, seconds, since); l = looks[-1] if looks else None; near = [r for r in rows if r[0] > now - 1]
         if told <= FIRST or told % 5 == 0 or f: tell(f"{told:4d} s  {len(near):3d} fields  {sum(r[1] for r in near) * 100 // max(1, len(near)):3d} % clear  " + (f"corners {l['corners']:3d}  spread {l['spread']:4.0f}  turning {l['turn']:4.0f} deg/s  depth {max(x['depth'] for x in looks):.1f}  " if l else "") + ("; ".join(f) or "well"))
         if verdicts and told >= verdicts[0]: tell(f"VERDICT AT {verdicts.pop(0):g} s: " + ("NOT USABLE, STOP: " + "; ".join(f"{k} ({DO[k]})" for k in f) if f else "usable so far, go on"))
     try:
@@ -168,11 +185,13 @@ def record(out, seconds=60.0, port=42431, cam="tests", note="", gone=10.0, wait=
     except OSError as e: bad.append(e)
     if not rows: tell("RECORD-DONE NO FIELDS: nothing came; " + DO["NO FIELDS"]); return 2
     if bad: tell(f"RECORD-DONE the writing failed: {bad[0]}; what is in {out} up to there is good"); return 4
-    _, lost = info(out); f = faults(rows, judge.looks, rows[-1][0] + 0.1, seconds, since); f = [x for x in f if x not in ("NO DEPTH", "STANDS") or rows[-1][0] - since >= FIRST - 0.5]; quick, lost_ = quickest([l for l in judge.looks if l["t"] >= since]); short = rows[-1][0] < seconds * 0.9 and not stop.is_set()
+    _, lost = info(out); f = faults(rows, judge.looks, rows[-1][0] + 0.1, seconds, since); f = [x for x in f if x not in ("NO DEPTH", "STANDS") or rows[-1][0] - since >= FIRST - 0.5]; quick, lost_ = quickest([l for l in judge.looks if l["t"] >= since]); short = rows[-1][0] < seconds * 0.9 and not stop.is_set() or since > 1e8
+    if since > 1e8: f = ["STANDS"]
+    if floor_first and "TOO QUICK" in f: f.remove("TOO QUICK"); tell("a turn was too quick somewhere: that piece may be missing in the map, the rest is good")
     if result is not None: span = (rows[-1][4] - rows[0][4]) / 1e9; result.update(faults=f, short=short, fields=len(rows), seconds=round(rows[-1][0], 1), rate=round((len(rows) - 1) / span, 2) if span > 0 else 0.0, way=lost["way"], air=lost["air"], clear=round(100 * sum(r[1] for r in rows) / len(rows), 1), judged=len(judge.looks), marks=marks, turn=round(quick), turn_lost=bool(lost_))
     tell("RECORD-DONE " + ("NOT USABLE: " + "; ".join(f"{k} ({DO[k]})" for k in f) if f else "usable") + (f"; SHORTER than asked for: {rows[-1][0]:.1f} of {seconds:g} s" if short else "") + f"; {out}"); return 1 if f else 0
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("out"); p.add_argument("--seconds", type=float, default=60); p.add_argument("--port", type=int, default=42431); p.add_argument("--cam", default="tests"); p.add_argument("--note", default=""); p.add_argument("--gone", type=float, default=10); p.add_argument("--wait", type=float, default=60); p.add_argument("--floor-gb", type=float, default=10)
-    a = p.parse_args(); sys.exit(record(a.out, a.seconds, a.port, a.cam, a.note, a.gone, a.wait, a.floor_gb))
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("out"); p.add_argument("--seconds", type=float, default=60); p.add_argument("--port", type=int, default=42431); p.add_argument("--cam", default="tests"); p.add_argument("--note", default=""); p.add_argument("--gone", type=float, default=10); p.add_argument("--wait", type=float, default=60); p.add_argument("--floor-gb", type=float, default=10); p.add_argument("--floor-first", action="store_true"); p.add_argument("--end", help="a file: when it is there, the recording ends")
+    a = p.parse_args(); sys.exit(record(a.out, a.seconds, a.port, a.cam, a.note, a.gone, a.wait, a.floor_gb, floor_first=a.floor_first, end=a.end))

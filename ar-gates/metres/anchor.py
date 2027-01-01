@@ -185,7 +185,7 @@ def level(X, u, c0, tol, su, sign):
 
 def still(t, R, c, at, L, seconds=0.7):
     """does the drone stand at that moment? A hand never holds so still. L: half of the points are nearer than that"""
-    k = (t > at - seconds) & (t <= at + 1e-6)
+    k = (t > at - max(seconds, 5.5 * np.median(np.diff(t)))) & (t <= at + 1e-6)            # a long walk has fewer pictures a second in its map
     if k.sum() < 5: return False
     return bool(np.linalg.norm(c[k] - np.median(c[k], 0), axis=1).max() < 0.012 * L and np.degrees(np.arccos(np.clip(((R[k] * R[k][-1]).sum((1, 2)) - 1) / 2, -1, 1))).max() < 0.8)
 

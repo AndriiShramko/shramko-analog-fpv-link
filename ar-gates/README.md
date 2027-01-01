@@ -83,7 +83,7 @@ python -m pip install numpy scipy opencv-python
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
 python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
 python -X utf8 ar.py setup --grow                           # once, if you like: the room grows on your screen while you walk. NVIDIA card with 8 GB, about 8 GB to fetch
-python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: 90 seconds with the drone in your hand, then 5 to 15 minutes of work for the PC
+python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: a walk with the drone in your hand, as long as you like, then 5 to 15 minutes of work for the PC
 python -X utf8 ar.py size ROOM                              # the true size of that room, with a tape measure
 python -X utf8 ar.py tracks                                 # the tracks: ten of the RaceGOW home races, two made-up ones, and yours
 python -X utf8 ar.py fly --no-map --recording FILE.far      # TRIAL, see above. A recording in place of the goggles

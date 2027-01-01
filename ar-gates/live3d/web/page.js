@@ -40,7 +40,10 @@ function move(dt) {                                                 // after the
     base.copy(camera.getPosition()); turned.copy(camera.getRotation()); wide = camera.camera.fov;
     const now = drone(), broad = camera.camera.horizontalFov; let p, q, f = wide;
     if (S.view === 'follow' && now) { const k = 1 - Math.exp(-dt / 0.12); eye.at.lerp(eye.at, now.p, k); }
-    if (S.view === 'inside' && now) { p = now.p; q = now.q; f = room.camera?.hfov ?? 95; } else { p = out(base); q = turned; }
+    if (S.view === 'inside' && now) {
+        p = now.p; q = now.q; f = room.camera?.hfov ?? 95;
+        if (room.grow) { const k = 1 - Math.exp(-dt / 0.3); f = 105; if (eye.blend >= 1) { p = new pc.Vec3().lerp(eye.seen, p, k); q = new pc.Quat().slerp(eye.turn, q, k); } }      // three places a second: glide between them; wider than the drone sees, so that the empty pieces beside its picture show
+    } else { p = out(base); q = turned; }
     if (eye.blend < 1) { eye.blend = Math.min(1, eye.blend + dt / 0.7); const k = eye.blend * eye.blend * (3 - 2 * eye.blend); p = new pc.Vec3().lerp(eye.p0, p, k); q = new pc.Quat().slerp(eye.q0, q, k); f = eye.f0 + (f - eye.f0) * k; dirty = true; }
     eye.seen.copy(p); eye.turn.copy(q); eye.fov = f; camera.setPosition(p); camera.setRotation(q); camera.camera.fov = f; camera.camera.horizontalFov = broad; camera.camera.nearClip = 0.03; camera.camera.farClip = 120;
 }
@@ -178,16 +181,19 @@ function first(room, aim) {                                        // the first 
 let grown = null, framed = null;
 function around() {                                                // the two fixed looks follow the size of what is there, until somebody takes the mouse
     const e = drone()?.p, b = grown?.box(e && [e.x, e.y, e.z]); if (!b) return; const [x, y, z] = b.h, m = b.c, long = x > z, r = Math.hypot(x, z) + y * 0.3, set = (i, p) => Object.assign(viewer.annotations[i].camera.initial, { position: p, target: m }), box = $('scene'), wide = Math.max(1, 1.15 * box.clientHeight / Math.max(1, box.clientWidth));
-    viewer.annotations[0].position = viewer.annotations[1].position = m; const d = r * 1.9 * wide / 1.35; set(0, long ? [m[0] + 0.25 * d, m[1] + 0.8 * d, m[2] + d] : [m[0] + d, m[1] + 0.8 * d, m[2] + 0.25 * d]); set(1, [m[0], m[1] + y + Math.max(x, z) * 2.2 * wide, m[2] + 0.02]);
-    const was = framed; if (!S.touched && (S.view === 'free' || S.view === 'top') && (!was || Math.hypot(...m.map((v, i) => v - was.c[i])) > 0.12 * r || Math.abs(r - was.r) > 0.1 * was.r)) { framed = { c: m, r }; viewer.selectAnnotation(S.view === 'top' ? 1 : 0); dirty = true; }
+    viewer.annotations[0].position = viewer.annotations[1].position = m; const d = r * 2.5 * wide / 1.35; set(0, long ? [m[0] + 0.25 * d, m[1] + 0.8 * d, m[2] + d] : [m[0] + d, m[1] + 0.8 * d, m[2] + 0.25 * d]); set(1, [m[0], m[1] + y + Math.max(x, z) * 2.6 * wide, m[2] + 0.02]);
+    const was = framed; if (!was) framed = { c: m, r }; if (!S.touched && (S.view === 'free' || S.view === 'top') && (!was || Math.hypot(...m.map((v, i) => v - was.c[i])) > 0.12 * r || Math.abs(r - was.r) > 0.1 * was.r)) { framed = { c: m, r }; viewer.selectAnnotation(S.view === 'top' ? 1 : 0); dirty = true; }
 }
 function startGrowing(aim) {
-    grown = new Grown(app, aim); live.line = true; $('scene').addEventListener('pointerdown', () => { S.touched = true; }, true); $('scene').addEventListener('wheel', () => { S.touched = true; }, { capture: true, passive: true });
-    growing((m) => { if (grown.add(m.d, m.at, m.n, m.p)) dirty = true; live.hear({ t: m.t, ok: m.sure, p: m.p, q: m.q }); if (m.picture) showEye(m.picture); }); setInterval(around, 700);
+    grown = new Grown(app, aim); live.line = true; let hand = null, begun = false; const box = $('scene');
+    const take = () => { if (S.view === 'inside') look('free'); S.touched = true; };                                   // out of the drone: the whole room, and the mouse turns it
+    box.addEventListener('pointerdown', (e) => { hand = [e.clientX, e.clientY]; if (S.view !== 'inside') S.touched = true; }, true); addEventListener('pointerup', () => { hand = null; }, true);
+    box.addEventListener('pointermove', (e) => { if (hand && S.view === 'inside' && Math.hypot(e.clientX - hand[0], e.clientY - hand[1]) > 6) take(); }, true); box.addEventListener('wheel', take, { capture: true, passive: true });
+    growing((m) => { if (grown.add(m.d, m.at, m.n, m.p)) dirty = true; live.hear({ t: m.t, ok: m.sure, p: m.p, q: m.q }); if (m.picture) showEye(m.picture); if (!begun && m.sure && grown.n > 3000) { begun = true; if (!S.touched && S.view === 'free') look('inside'); } }); setInterval(around, 700);
 }
 
 async function start() {
-    $('scale').style.background = css(); $('length').value = S.length; words(); buttons(); say('loading'); room = await getRoom(); say('loading'); if (room.light) S.light = true; const two = !!(room.film || room.eye); $('all').classList.toggle('two', two); hide($('film'), !two); hide($('roomWord'), !two); hide(film, !room.film); hide($('eye'), !room.eye); hide($('which'), two); hide($('cut'), !!room.grow); if (room.film) film.src = room.film; words(); buttons();
+    $('scale').style.background = css(); $('length').value = S.length; words(); buttons(); say('loading'); room = await getRoom(); say('loading'); if (room.light) S.light = true; const two = !!(room.film || room.eye); $('all').classList.toggle('two', two && !room.grow); $('all').classList.toggle('grow', !!room.grow); hide($('film'), !two); hide($('roomWord'), !two); hide(film, !room.film); hide($('eye'), !room.eye); hide($('which'), two); hide($('cut'), !!room.grow); if (room.film) film.src = room.film; words(); buttons();
     const up = new pc.Vec3(...(room.up ?? [0, 1, 0])).normalize(), aim = new pc.Quat().setFromDirections(up, pc.Vec3.UP), see = first(room, aim), top = above(room, aim, see), stand = (c) => ({ position: [...c.target], title: '', text: '', extras: null, camera: { initial: { position: c.position, target: [...c.target], fov: 55 } } }); let given; const wait = new Promise((f) => { given = f; });
     const settings = { version: 2, tonemapping: 'none', highPrecisionRendering: false, background: { color: [0.043, 0.055, 0.075] }, animTracks: [], annotations: [stand(see), stand(top)], startMode: 'default', cameras: [{ initial: { position: see.position, target: see.target, fov: 55 } }],
         postEffectSettings: { sharpness: { enabled: false, amount: 0 }, bloom: { enabled: false, intensity: 0.1, blurLevel: 2 }, grading: { enabled: false, brightness: 1, contrast: 1, saturation: 1, tint: [1, 1, 1] }, vignette: { enabled: false, intensity: 0.5, inner: 0.3, outer: 0.75, curvature: 1 }, fringing: { enabled: false, intensity: 0.5 } } };
@@ -230,6 +236,7 @@ const EMPTY = 'data:application/octet-stream;base64,' + btoa('ply\nformat binary
 window.live3d = { ready: false };
 
 // ---- hands ------------------------------------------------------------------------------------------------------------------------------------------------------
+$('film').onclick = () => { if (room?.grow) { $('all').classList.toggle('two'); dirty = true; } };                  // the drone's own picture: small in the corner, or a half of the screen
 $('views').onclick = (e) => e.target.dataset.view && things && look(e.target.dataset.view);
 $('light').onclick = () => { S.light = !S.light; keep('light', S.light ? '1' : '0'); if (viewer) viewer.state.quality = S.light ? 'performance' : 'default'; buttons(); dirty = true; };
 $('cut').onclick = () => { S.cut = !S.cut; keep('cut', S.cut ? '1' : '0'); buttons(); dirty = true; };
