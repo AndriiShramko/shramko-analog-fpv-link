@@ -55,7 +55,7 @@ def main():
         check('a version it does not know gets the newest it does', t.ask('initialize', protocolVersion='1999-01-01')['result']['protocolVersion'] == '2025-06-18')
         t.p.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         tools = {x['name']: x for x in t.ask('tools/list')['result']['tools']}
-        check('eleven tools, all gates_, none takes an unknown word', len(tools) == 11 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
+        check('twelve tools, all gates_, none takes an unknown word', len(tools) == 12 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
 
         for what, data, code in (('not JSON', b'{', -32700), ('nested too deep', b'[' * 100000, -32700), ('a list of requests', b'[]', -32600), ('another JSON-RPC', b'{"id":1,"method":"ping"}', -32600), ('no such method', b'{"jsonrpc":"2.0","id":1,"method":"resources/list"}', -32601),
                                  ('a line of 300 kB', b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"' + b'a' * 300000 + b'"}}', -32600)):
@@ -80,12 +80,13 @@ def main():
         check('scan without a yes: says what happens to the goggles, begins nothing', r[0] == 'ok' and r[1].startswith('NOTHING HAS BEGUN') and 'SELinux' in r[1], r)
         r = t.tool('gates_scan', room='x', stature='1.75', confirm=True)
         check('scan with a yes: what ar.py lacks is its refusal', r[0] == 'refused' and 'STOP: missing' in r[1] and 'adb' in r[1], r)
+        check('size refused: a path, a room that is not there', all(t.tool('gates_size', room=x)[0] == 'refused' for x in ('../x', 'nowhere')))
         check('nothing waits for the walk', t.tool('gates_walk', confirm=True)[0] == 'refused')
         check('nothing waits for the picture', t.tool('gates_picture_is_there', confirm=True)[0] == 'refused')
         check('no flight, no new start point', t.tool('gates_start_here')[0] == 'refused')
 
         r = t.tool('gates_tracks')
-        check('two examples in the list', r[0] == 'ok' and [x['set'] for x in json.loads(r[1])] == ['examples'] * 2, r)
+        check('ten tracks of RaceGOW and two examples in the list', r[0] == 'ok' and [x['set'] for x in json.loads(r[1])] == ['racegow'] * 10 + ['examples'] * 2, r)
         r, toml = t.tool('gates_track_read', name='2026-01-02-made-up-corner')
         one = 'version = 1\nname = "one gate"\n[[gate]]\nnumber = 1\nshape = "square"\nplace = [0.0, 0.8, 0.0]\nturn = 0\nsize = [0.7, 0.7]\n[lap]\norder = [{ gate = 1 }]\n'
         for name, body in (('corner', toml), ('one', one)):

@@ -19,6 +19,12 @@ A file taken from another project keeps its licence header and gets a line here:
 section 7(b) of the licence, that "toolya — https://toolya.dev" and the NOTICE stay in every copy and every changed version, and in what the program says about itself.
 They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/layer/main.c`), and `goggles/layer/build.sh` lays our `NOTICE`, which holds WhoopGates' word for word, and `LICENSE` beside what it builds for the goggles.
 
+## Tracks
+
+| Who | What |
+|---|---|
+| [RaceGOW](https://racegow.com/), the whoop race flown at home | the ten tracks in `gates/racegow/`, from RaceGOW5 Track 6 to RaceGOW6 Track 7: how the gates stand and in which order they are flown is RaceGOW's design. The numbers were worked out here from its public pages and videos, each named in the file under `[source]`. No drawing, text or file of theirs is here. Its site states no licence (read on 30.12.2026); should RaceGOW want a track out, an issue is enough |
+
 ## People who sent changes
 
 | Who | What |

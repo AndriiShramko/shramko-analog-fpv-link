@@ -28,7 +28,7 @@ What a source needs besides is in `parts.json` "around" "with": both take the br
 
 ## A track out of the list
 
-A folder of track files (`parts.json` "around" `tracks`; the files are not in this repository, two made-up ones are in `gates/made_up`) is the list in the window, with "Around the start point" as its first line and the file of `tracks_first` as the second. `tracks` may name several folders, the same tracks in another size: a button each over the list, the first one is shown until another is pressed. A track that is chosen then changes to the one of that set and has to be placed again. `gates/tracks.py` reads them: `read(path)`, `parse(data, file)`, `Placed(track, ahead, side, turned, camera_m)`; its head says what a file may hold.
+A folder of track files (`parts.json` "around" `tracks`; ten of the RaceGOW home races are in `gates/racegow`, two made-up ones in `gates/made_up`) is the list in the window, with "Around the start point" as its first line and the file of `tracks_first` as the second. `tracks` may name several folders, the same tracks in another size: a button each over the list, the first one is shown until another is pressed. A track that is chosen then changes to the one of that set and has to be placed again. `gates/tracks.py` reads them: `read(path)`, `parse(data, file)`, `Placed(track, ahead, side, turned, camera_m)`; its head says what a file may hold.
 
 1. Choose a track. If you type in the free space, a track that needs more gets a warning; it can be placed all the same.
 2. START finds the place, as without a track: lift the drone to your eyes, turn round once, put it down. No gate stands yet.

@@ -8,7 +8,7 @@ It is by Robbyant, under CC BY-NC 4.0: not for commercial use. CREDITS.md says t
 
 Two things are ours, round theirs: the weights go part by part straight to the card in half precision, and the memory of what was seen (KV cache) is asked with PyTorch's own attention, as FlashInfer, which
 theirs is written for, has no Windows wheel."""
-import subprocess, sys, urllib.request
+import hashlib, subprocess, sys, urllib.request
 from pathlib import Path
 import numpy as np
 import parts
@@ -25,12 +25,15 @@ LICENCE = "LingBot-Map 2.0 by Robbyant, github.com/Robbyant/lingbot-map-v2: CC B
 def fetch():                                         # what is not there yet, from the authors' pages
     if CODE.is_dir() and all((WEIGHTS / n).is_file() for n in SUM): return
     print(LICENCE, flush=True); WEIGHTS.mkdir(parents=True, exist_ok=True)
-    if not CODE.is_dir(): subprocess.run(["git", "clone", "-q", "--filter=blob:limit=2m", CODE_FROM, str(CODE)], check=True); subprocess.run(["git", "-C", str(CODE), "checkout", "-q", CODE_AT], check=True)
+    if not CODE.is_dir():                            # this one commit and nothing newer
+        part = CODE.with_name(CODE.name + ".part"); g = lambda *a: subprocess.run(["git", "-C", str(part), *a], check=True); part.mkdir(parents=True, exist_ok=True); g("init", "-q"); g("fetch", "-q", "--depth", "1", CODE_FROM, CODE_AT); g("checkout", "-q", "FETCH_HEAD"); part.rename(CODE)
     for n in SUM:
         if (WEIGHTS / n).is_file(): continue
         print("fetching", n, flush=True); part = WEIGHTS / (n + ".part")
+        h = hashlib.sha256()
         with urllib.request.urlopen(f"{WEIGHTS_FROM}/{n}") as r, open(part, "wb") as f:
-            while b := r.read(1 << 22): f.write(b)
+            while b := r.read(1 << 22): f.write(b); h.update(b)
+        if h.hexdigest() != SUM[n]: part.unlink(); raise SystemExit(f"{n}: not the file that was looked at here, taken away again")
         part.replace(WEIGHTS / n)
 
 

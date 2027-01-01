@@ -7,6 +7,7 @@
   python -X utf8 ar.py setup [--adb FILE] [--analog ZIP] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: 90 seconds with the drone in your hand, propellers off, then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
+  python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
   python -X utf8 ar.py fly --no-map                  (trial, the gates do not hold yet) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
   python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
   python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
@@ -32,6 +33,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 from importlib.util import find_spec
@@ -46,7 +48,7 @@ import window  # noqa: E402
 
 DATA = Path(folders.DATA)
 OURS, MINE, LAST, LOCK, ASK, WHAT = (DATA / 'ar' / x for x in ('ours.json', 'pc.json', 'last-room.txt', 'fly.lock', 'stop-asked', 'fly.json'))
-ROOMS, RECORDINGS, TRACKS = DATA / 'rooms-own', DATA / 'ar' / 'recordings', {'mine': DATA / 'ar' / 'tracks', 'examples': HERE / 'gates' / 'made_up'}
+ROOMS, RECORDINGS, TRACKS = DATA / 'rooms-own', DATA / 'ar' / 'recordings', {'mine': DATA / 'ar' / 'tracks', 'racegow': HERE / 'gates' / 'racegow', 'examples': HERE / 'gates' / 'made_up'}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}')
 C = json.loads((HERE / 'ar.json').read_text('utf-8'))
 PY = [sys.executable, '-X', 'utf8']
@@ -74,10 +76,15 @@ class Stop(Exception):
 def ask(text):
     """a question to the person. Nobody there any more: that is a no"""
     print(text, flush=True)
-    line = sys.stdin.readline()
-    if not line:
+    answer = []
+    t = threading.Thread(target=lambda: answer.append(sys.stdin.readline()), daemon=True)
+    t.start()
+    while t.is_alive():
+        t.join(.3)
+        go_on()                             # "ar.py stop" from another window: a question must not hold it up
+    if not answer or not answer[0]:
         raise Stop('nobody answered')
-    return line.strip()
+    return answer[0].strip()
 
 
 def grab(f):
@@ -603,8 +610,33 @@ def scan(a):
         shutil.copyfile(folder / 'lens.json', mine)
         pc(lens=mine)
         print('The lens of your drone was found in this pass. It is kept for the next times: %s' % mine)
+    if json.loads((folder / 'room.json').read_text('utf-8')).get('doubt'):
+        print('The size of this room is a guess. With a tape measure it gets right: ar.py size %s' % a.room)
     print('Now: ar.py fly --map %s' % a.room)
     return 0 if clean else 1
+
+
+def size(a):
+    """a wall and one thing more, measured with a tape and pointed out on the map -> the room in its true size"""
+    folder, p = ROOMS / a.room, pc()
+    if not NAME.fullmatch(a.room) or not (folder / 'work' / 'map' / 'walk.npz').is_file():
+        raise Stop('there is no finished room "%s" here: ar.py scan makes one' % a.room)
+    note = json.loads((folder / 'room.json').read_text('utf-8'))
+    far = Path(a.recording or note.get('far') or RECORDINGS / note['same']['recording'][0])
+    if not far.is_file():
+        raise Stop('the recording of that room is not where it was, name it: --recording FILE (%s)' % far.name)
+    if flying() is not None:
+        raise Stop('a flight is on: ar.py stop')
+    need(p, 'scan')
+    if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), *([] if a.no_window else ['--open'])]).returncode:
+        raise Stop('the page was left without a size, the room stays as it was')
+    found = json.loads((folder / 'tape.json').read_text('utf-8'))
+    print('By the tape %s. Putting it into the room, about a minute' % ', '.join('%.2f m (%.2f on the map)' % (t['by_tape'], t['on_the_map']) for t in found['things']), flush=True)
+    words = [x for k in ('stature', 'high') if (v := note['scale'].get(k)) for x in ('--' + k, str(v))]
+    if subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], *words, '--metres', repr(found['metres'])]).returncode not in (0, 3):
+        raise Stop('the size did not get into the room: the lines above say why')
+    print('Now: ar.py fly --map %s' % a.room)
+    return 0
 
 
 def fly(a):
@@ -627,7 +659,7 @@ def here(a):
 
 
 def set_of(name):
-    """in which of the two lists that track is; the person's own one first"""
+    """in which of the lists that track is; the person's own one first"""
     for s, folder in TRACKS.items():
         if NAME.fullmatch(name) and (folder / (name + '.toml')).is_file():
             return s
@@ -687,6 +719,7 @@ def stop(a):
             if time.time() - t > 200:
                 raise Stop('it does not end. Take the goggles off, switch them off with the power button, close its window, then ar.py stop')
             time.sleep(.5)
+        ASK.unlink(missing_ok=True)
         print('It has ended')
     if OURS.exists():
         good = Goggles(p).end()
@@ -723,6 +756,10 @@ def main(argv=None):
     q.add_argument('--seconds', type=float, default=90)
     q.add_argument('--recording', metavar='FILE', help='the map out of a recording that is there')
     q.add_argument('--view', action='store_true', help='--recording: the room grows on the page first, at the speed of life')
+    q = s.add_parser('size')
+    q.add_argument('room', metavar='ROOM')
+    q.add_argument('--recording', metavar='FILE', help='of the pass, when it has been moved')
+    q.add_argument('--no-window', action='store_true', help='only say the address of the page')
     q = s.add_parser('tracks')
     q.add_argument('--show', metavar='NAME')
     q.add_argument('--put', metavar='NAME')
@@ -733,7 +770,7 @@ def main(argv=None):
         p.error('--track goes with --no-map: with a map the gates stand along the way of the pass')
     sys.stdout.reconfigure(encoding='utf-8')
     try:
-        return {'setup': setup, 'scan': scan, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list}[a.what](a)
+        return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list}[a.what](a)
     except Stop as e:
         print('STOP: %s' % e)
         return 2 if str(e).startswith('missing') else 1

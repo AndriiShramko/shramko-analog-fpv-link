@@ -46,9 +46,10 @@ TOOLS = {
                    {'room': text('A new name for the room: letters, figures, - and _, 40 at most.'), 'stature': text('The height of your person in metres, such as 1.75: the drone is held at their eyes, so the room gets its true size.'),
                     'recording': text('A recording in place of the goggles.' + NAME), 'view': yes('With a recording: the room grows on the page ' + ar.PAGE + ' first. With the goggles it does so by itself once ar.py setup --grow was done.'), 'confirm': yes('Your person has read what happens to the goggles and has said yes, now, to this start.')}, ('room', 'stature'), False),
     'gates_walk': ('The third step of gates_scan with goggles: your person has read how to walk (gates_state shows it) and is ready. The recording begins at once.', {'confirm': yes('They have said so.')}, ('confirm',), False),
+    'gates_size': ('The true size of a room that gates_scan has made, when the map says that its size is a guess. Your person measures two long things with a tape measure, such as two walls. This opens a page of this PC, http://127.0.0.1:42487/, where THEY click both ends of each thing in the pictures of their drone and type the length. Tell them so. Then the map is made anew, about a minute; gates_state says how it goes.', {'room': text('The name of the room.')}, ('room',), False),
     'gates_start_here': ('While a flight without a map goes on: the start is where the drone stands now, and the gates, or the track, go there.', {}, (), False),
     'gates_stop': ('Ends the flight, whoever has begun it, and takes everything back, the gates first. Also takes back what a run that broke off has left. Always allowed.', {}, (), False),
-    'gates_tracks': ('The list of tracks: those of your person ("mine") and two made-up examples, with size in metres, and why one cannot be used.', {}, (), True),
+    'gates_tracks': ('The list of tracks: those of your person ("mine") and the tracks of the RaceGOW home races ("racegow") and two made-up examples, with size in metres, and why one cannot be used.', {}, (), True),
     'gates_track_read': ('The file of one track (TOML): to learn the form, or to change it.', {'name': text('The track.' + NAME)}, ('name',), True),
     'gates_track_put': ('Puts a track, or a single gate as a track of one, into the list of your person. The same code that flies it looks at it first and says what is wrong. Metres, floor 0, y up; read an example first.',
                         {'name': text('Letters, figures, - and _, 40 at most.'), 'toml': text('The whole file.'), 'replace': yes('There is one of that name and this one takes its place. Ask your person first.')}, ('name', 'toml'), False),
@@ -153,6 +154,12 @@ def scan(a):
     return begin('scan', words, bool(a.get('recording')))
 
 
+def size(a):
+    if not ar.NAME.fullmatch(a['room']) or not (ar.ROOMS / a['room'] / 'room.map').is_file():
+        raise No('room: a name of the maps in gates_state')
+    return begin('size', [a['room']], True)
+
+
 def next_step(a, question):
     if not a['confirm']:
         raise No('then wait, or gates_stop')
@@ -221,7 +228,7 @@ def track_put(a):
     return one_track('--put', a['name'], *(['--replace'] if a.get('replace') else []), given=a['toml'].encode('utf-8'))
 
 
-DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_scan': scan, 'gates_walk': walk, 'gates_start_here': plain('here'), 'gates_stop': stop,
+DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_scan': scan, 'gates_walk': walk, 'gates_size': size, 'gates_start_here': plain('here'), 'gates_stop': stop,
       'gates_tracks': plain('tracks'), 'gates_track_read': track_read, 'gates_track_put': track_put}
 
 

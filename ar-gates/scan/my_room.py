@@ -135,6 +135,13 @@ DOUBT = (("under the drone", "в конце прохода дрон стоит �
          ("held up", "дрон не держали у глаз хотя бы 2 секунды"), ("too little of a map", "картинок с местом слишком мало"), ("too little motion", "дрон почти не сдвигался, расстояний не видно"), ("m high", "высота комнаты выходит такой, какой не бывает"), ("the size is known to", "размер известен слишком грубо"), ("up is known", "неясно, где верх"), ("straight up or down", "в конце прохода камера смотрит прямо вверх или вниз"))
 
 
+def anew(a, w, m, own):                              # a map finds the lens by itself; made with one that was far off it is bent or torn, and is made anew, once. A torn one knows the lens too, when its largest piece has most of the pictures
+    if a.film or a.map or own.exists() or not (m / "check.json").exists() or json.load(open(m / "check.json"))["held"] < .8 * json.load(open(m / "report.json"))["pictures"]: return False
+    import own_lens; q, off, longer = own_lens.found(w, cam_of(w / "cam-raw.json"))
+    if off > 1 or .95 < longer < 1.05: return False
+    own.write_text(json.dumps(q, indent=1), "utf-8"); return True
+
+
 def pieces(m):                                       # which pictures of the map belong to its largest piece: all of them in a whole map
     sys.path.append(str(live.ROOT / "slam")); import map_check; q = np.load(m / "points.npz"); return map_check.held_by(q["seen_first"], q["seen_id"])[0]
 
@@ -179,7 +186,7 @@ def make(a):
     if old and old["same"] != same and (old.get("ready") or "slam" in old["done"]): x = old["same"]; raise Stop(f"комната {a.name} уже есть, она из {x['recording'][0]}" + (f", секунды {x['part']}" if x["part"] else "") + ". Назовите другое имя, эта останется как была")
     w.mkdir(parents=True, exist_ok=True); done = [s for s in old.get("done", [])]; cutoff = 0 if old.get("same") != same else STEPS.index(a.again) if a.again else STEPS.index("map") if old.get("scale") != scale else len(STEPS); done = [s for s in done if STEPS.index(s) < cutoff]; signs = old.get("signs", []) if "look" in done else []; doubt = old.get("doubt") if "map" in done else None
     if "slam" not in done and "fields" in done and not a.map and not (w / "fields.npy").exists(): done = []
-    def keep(): note.write_text(json.dumps(dict(name=old.get("name", a.name), same=same, scale=scale, done=done, signs=signs, doubt=doubt, ready="gates" in done), ensure_ascii=False, indent=1), "utf-8")
+    def keep(): note.write_text(json.dumps(dict(name=old.get("name", a.name), far=str(a.far.resolve()), same=same, scale=scale, done=done, signs=signs, doubt=doubt, ready="gates" in done), ensure_ascii=False, indent=1), "utf-8")
     def finish(s): s in done or done.append(s); keep()
     keep(); t = time.time()
     def tell(s): print(f"[{time.time() - t:4.0f} с] {s}", flush=True)
@@ -195,18 +202,20 @@ def make(a):
         np.save(w / "pick.npy", T["pick"][k[0] + int(T["lower"][k[0]]):k[-1] + 1]); off = lens_files(a); finish("fields"); tell(f"поля готовы, линза слоя сходится до {off:.2f} точки")
     pick = np.load(w / "pick.npy"); ns = lambda n: (r.rows[pick[int(np.clip(n, 0, len(pick) - 1))]].ns - r.rows[0].ns) / 1e9
     if "look" not in done: signs = look(r, pick); finish("look"); tell(f"картинка есть на всём проходе, {ns(1e9) - ns(0):.0f} с" + "".join(f"\n  возможно, помешает: секунда {b:.0f}-{e:.0f}: {what}" for b, e, what in signs))
+    def again(): tell("линза у вашего дрона другая, чем в файле: карта нашла её сама. Собираю комнату заново с верной. Ещё 5-15 минут"); done.clear(); keep(); shutil.rmtree(w / "map"); return make(a)
     m = a.map or w / "map"; a.walk = m / "walk.npz"; second, word = (lambda s: s, "секунда прохода") if a.map else (lambda s: ns(s * RATE), "секунда записи")
     if "slam" not in done:
         if not a.map:
             P = json.load(open(w / "pass" / "pass.json")); build = lambda *more: run(a.dir / "slam.log", live.ROOT / "slam" / "walk_map.py", w / "pass", "own_180x120", m, "--lens", f"{P['lens']:.2f}", "--threads", a.threads, "--every", a.every, *more, *["--anyway"] * bool(a.piece), good=(0, 1, 2)); build(*a.slam)
+            if anew(a, w, m, own): return again()
             if not a.slam and not a.piece and not ((m / "check.json").exists() and json.load(open(m / "check.json"))["whole"]): tell("первым способом карта вышла не целой; собираю вторым, он для тех, кто стоит и поворачивается. Ещё 5-10 минут"); build("--how", "turning", "--most", "3000")
+            if anew(a, w, m, own): return again()
         if not (m / "check.json").exists(): raise Refused("карты не вышло: ни один кадр не нашёл места. Начните с шага в сторону и обратно, потом медленно по комнате")
         c = json.load(open(m / "check.json")); c.update(pictures=json.load(open(m / "report.json"))["pictures"]) if a.piece else None; whole(c, second, word, () if a.map else signs, a.piece)
         if not a.walk.exists(): raise Stop(f"нет {a.walk}")
-        if c["whole"] and not a.film and not a.map:  # the map has found the lens by itself: made with one that was far off it is bent, and is made anew, once
-            import own_lens; q, off, longer = own_lens.found(w, cam_of(w / "cam-raw.json")); again = not own.exists() and not .95 < longer < 1.05
-            if again or own.exists(): own.write_text(json.dumps(q, indent=1), "utf-8")
-            if again: tell(f"линза у вашего дрона другая, чем в файле (в {longer:.2f} раза длиннее): карта нашла её сама. Собираю комнату заново с верной. Ещё 5-15 минут"); done.clear(); keep(); shutil.rmtree(m); return make(a)
+        if c["whole"] and not a.film and not a.map:
+            import own_lens; q, off, longer = own_lens.found(w, cam_of(w / "cam-raw.json"))
+            if own.exists(): own.write_text(json.dumps(q, indent=1), "utf-8")
             tell(f"линза сходится: длина от названной {longer:.2f}, в среднем мимо на {off:.2f} точки")
         finish("slam"); tell("карта цела" if c["whole"] else f"карта НЕ цела, взят только самый большой её кусок: {100 * c['held'] / c['pictures']:.0f} % кадров"); [x.unlink(missing_ok=True) for x in (w / "fields.npy", w / "pass" / "own_180x120.npy") if not a.keep]
     Z = dict(np.load(a.walk))
@@ -217,7 +226,7 @@ def make(a):
             q = np.load(truth)["pos"][W["number"]]; c = W["p"]; tell(f"  проверка по фильму (HINT): ворота выйдут в {np.linalg.norm(c - c.mean(0)) / np.linalg.norm(q - q.mean(0)):.2f} раза от настоящего размера")
     n, dark, long, C, say = gates(a, Z, second, word); finish("gates")
     poor = not n or C["held"] < WHOLE; but = ["РАЗМЕРУ ВЕРИТЬ НЕЛЬЗЯ"] * bool(doubt) + ["СВОЙ ПУТЬ ОНА ДЕРЖИТ ПЛОХО"] * poor
-    print((f"КАРТА ЕСТЬ, НО {' И '.join(but)}" if but else "ГОТОВО") + f": {a.dir}" + (f"\n  размер: {doubt}. Ворота могут стоять не там и быть не того размера. Кончите --part раньше, чем дрон положен, и назовите рост (--stature)" if doubt else "") + f"\n  путь {long:.1f} м, карта держит {100 * C['held']:.0f} % пути; ворот {n}" + (f", ещё {dark} не поставлено: там карта не держит" if dark else "") + ("\n  в этих местах ворота будут гаснуть; чтобы не гасли, снимите там ещё раз, глядя туда, куда полетите:" if say else "") + "".join("\n" + x for x in say) + f"\n  запуск: python -X utf8 {Path(__file__).name} fly " + (f'"{a.name}"' if " " in a.name else a.name)); return 3 if but else 0
+    print((f"КАРТА ЕСТЬ, НО {' И '.join(but)}" if but else "ГОТОВО") + f": {a.dir}" + (f"\n  размер: {doubt}. Ворота могут стоять не там и быть не того размера. Кончите --part раньше, чем дрон положен. Размер верный с рулеткой: ar.py size {a.name}" if doubt else "") + f"\n  путь {long:.1f} м, карта держит {100 * C['held']:.0f} % пути; ворот {n}" + (f", ещё {dark} не поставлено: там карта не держит" if dark else "") + ("\n  в этих местах ворота будут гаснуть; чтобы не гасли, снимите там ещё раз, глядя туда, куда полетите:" if say else "") + "".join("\n" + x for x in say) + f"\n  запуск: python -X utf8 {Path(__file__).name} fly " + (f'"{a.name}"' if " " in a.name else a.name)); return 3 if but else 0
 
 
 def fly(a):

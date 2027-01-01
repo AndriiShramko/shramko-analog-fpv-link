@@ -84,6 +84,8 @@ python -X utf8 ar.py setup                                  # what is there, wha
 python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
 python -X utf8 ar.py setup --grow                           # once, if you like: the room grows on your screen while you walk. NVIDIA card with 8 GB, about 8 GB to fetch
 python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: 90 seconds with the drone in your hand, then 5 to 15 minutes of work for the PC
+python -X utf8 ar.py size ROOM                              # the true size of that room, with a tape measure
+python -X utf8 ar.py tracks                                 # the tracks: ten of the RaceGOW home races, two made-up ones, and yours
 python -X utf8 ar.py fly --no-map --recording FILE.far      # TRIAL, see above. A recording in place of the goggles
 python -X utf8 ar.py fly --map ROOM --recording FILE.far    # with a map of the room: the gates hold better
 python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page beside it: the gates, and a drone at the places of the real one
@@ -91,13 +93,15 @@ python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page 
 
 **The room that grows on the screen** (`grow/`) shows what the drone has seen of the room and what not yet, while it is carried through it. It is for the eyes only: the gates stand on the map that is made after the walk. The network behind it is [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2), not ours and **not for commercial use** (CC BY-NC 4.0); `setup --grow` says so, asks, and fetches it from its authors. Without it the scan works the same, only unseen.
 
+**The size of the room.** One camera cannot know it: a small room seen from near and a big one seen from far give the same pictures. `ar.py scan` guesses it from your height when the pass shows the floor. `ar.py size ROOM` gets it right: measure two long things with a tape measure, such as two walls, click both ends of each in the pictures of your own drone, type the lengths. The two check each other, and the page says so when they do not agree. In our room, with a hand that misses by one point of the picture, two lengths of a metre and more that agree gave the size to 2 % in 95 of 100 cases.
+
+**The tracks of [RaceGOW](https://racegow.com/)**, the whoop race that people all over the world build at home of pipes and fly for time: the ten newest from December 2025 to December 2026 are in `gates/racegow/`, with their true sizes, the order of the gates and a link to the page and the video of each. They are RaceGOW's designs; the files and the numbers in them are ours, worked out from what RaceGOW shows in public.
+
 Without `--recording` it is for goggles: it starts the analog program by its own command, puts the layer beside it, starts the place program on the PC, and Ctrl+C takes all of it back, the gates first. `ar.py stop` does the same from another window, and after a crash.
-**Nobody but us can do that part today:** it needs [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases) v0.11.0-alpha or newer, the first that hands its pictures on, and that one is not out yet. Its zip goes in with `ar.py setup --analog FILE.zip`. The layer you build has to be the cleared one, byte for byte. The lens of your own camera needs no measuring: `ar.py scan` finds it in your pass through the room and keeps it. Until then `scan/lens-example.json` stands in, the lens of our drone.
+**Nobody but us can do that part today:** it needs [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases) v0.11.0-alpha or newer, the first that hands its pictures on, and that one is not out yet. Its zip goes in with `ar.py setup --analog FILE.zip`. The layer you build has to be the cleared one, byte for byte. After the goggles have been switched on, the PC reaches them only once a [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) that the analog program knows has opened the door: leave its installer in your Downloads folder, the rest goes by itself. The lens of your own camera needs no measuring: `ar.py scan` finds it in your pass through the room and keeps it. Until then `scan/lens-example.json` stands in, the lens of our drone.
 We ship no recording and no map yet. The next section needs neither.
 
 `--view` opens <http://127.0.0.1:42483/>, for this PC only, in a window on a second monitor; with one monitor it prints the address. The first time it fetches the viewer of PlayCanvas (MIT), each file checked by its SHA-256. Without a map the page shows the drone and its way, not the gates.
-
-**A room that grows on the screen while you carry the drone comes next. It is not in this folder.** It will be built by [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2), a program of its own by the Robbyant Team. You fetch it from its authors' pages; it is never in our package or repository. Its code and its weights are under CC BY-NC 4.0, its picture encoder also under the DINOv3 License and the FAIR Noncommercial Research License v1: **not for commercial use.** Flying with gates works without it.
 
 ## See gates on your own PC in five minutes, no goggles and no drone
 
@@ -144,7 +148,7 @@ flowchart LR
 | `slam/`, `metres/` | the map out of the drone's own video, before the flight or during it, on [stella_vslam](https://github.com/stella-cv/stella_vslam); its size in metres |
 | `grow/` | the room that grows on the 3D page while the drone is carried through it: LingBot-Map 2.0 run picture by picture on a card with 8 GB |
 | `scan/`, `video/` | the place in such a map, on the processor alone; the map and the gates out of a pass (`scan/my_room.py`) |
-| `gates/`, `screen/` | where gates stand, tracks; films of what the goggles would show |
+| `gates/`, `screen/` | where gates stand, tracks (`gates/racegow/`: those of the RaceGOW home races); films of what the goggles would show |
 | `record/` | records the small pictures of the goggles, and plays a recording as if it were the goggles |
 | `tracker/` | the place in a 3D scan, with an NVIDIA card. Built on [ghostline](https://github.com/Saqoosha/ghostline) |
 | `bridge/` | from the goggles' port on Windows to the place program in WSL |
