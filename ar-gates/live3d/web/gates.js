@@ -36,7 +36,7 @@ export class Gates {
 
     // ---- with the server ------------------------------------------------------------------------------------------------------------------------------------------
     async ask(body) {
-        const r = await fetch('/gates', body ? { method: 'POST', body: JSON.stringify({ room: this.room().name, ...body }) } : {}), j = await r.json().catch(() => ({}));
+        const r = await fetch('/gates', body ? { method: 'POST', keepalive: true, body: JSON.stringify({ room: this.room().name, ...body }) } : {}), j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.why ?? r.status);
         this.floor = j.floor; this.changed = j.changed; return j.gates;
     }
@@ -174,6 +174,7 @@ export class Gates {
         $('edit').onclick = () => this.show(!this.on); $('shut').onclick = () => this.show(false); $('place').onclick = () => this.track(); $('all_').onclick = () => this.choose(this.whole ? -1 : 'all'); $('plus').onclick = () => this.more(); $('minus').onclick = () => this.remove(); $('undo').onclick = () => this.undo();
         $('walk').onclick = () => this.take({ walk: true }); $('shape').onchange = (e) => this.change({ kind: Number(e.target.value) }); for (const [id, f] of [['wide', (v) => ({ w: fit(v, LEAST_M, WIDEST_M) })], ['tall', (v) => ({ h: fit(v, LEAST_M, WIDEST_M) })], ['tilt', (v) => ({ pitch: fit(v, -90, 90) })], ['lift', (v) => ({ at: [this.list[this.chosen].at[0], round(-this.floor - fit(v, 0, 50)), this.list[this.chosen].at[2]] })]]) $(id).onchange = (e) => { const v = e.target.valueAsNumber; if (Number.isFinite(v)) this.change(f(v)); else this.panel(); };
         RGB.forEach((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', c); b.ariaLabel = `${i + 1}`; b.onclick = () => this.change({ colour: i }); $('colours').append(b); });
+        addEventListener('pagehide', () => { if (this.owed) this.flush(); });           // the window is shut right after a change
         $('keepIt').onclick = async () => { const n = $('keepName').value.trim(); if (!n) { $('keepName').focus(); return; } await this.flush(); try { await this.ask({ keep: n }); $('keepName').value = ''; await this.names(); this.tell(this.words().kept); } catch (e) { this.tell(e.message, true); } };
     }
 
