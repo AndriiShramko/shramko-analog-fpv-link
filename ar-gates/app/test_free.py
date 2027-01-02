@@ -78,7 +78,7 @@ def main():
     check('the walk is made', made.returncode == 0, made.stdout + made.stderr)
     wanted = ['a_open', 'a_picture', 'a_move_lift', 'a_put_down', 'a_stand']
     for name, words, more in (('recording', ('--recording', str(Path(HOME.name) / 'walk.far')), {}),
-                              ('camera', ('--camera', str(Path(HOME.name) / 'walk.avi')), dict(FPVAR_CAMERA_WORDS='--no-window --log ' + (Path(HOME.name) / 'shown.csv').as_posix()))):
+                              ('camera', ('--camera', str(Path(HOME.name) / 'walk.avi')), dict(FPVAR_CAMERA_WORDS='--no-window'))):
         t = time.monotonic()
         text, states, data = flown(name, *words, **more)
         seen = [x for x in states if x in wanted]
