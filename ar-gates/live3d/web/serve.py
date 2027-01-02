@@ -125,7 +125,7 @@ class H(BaseHTTPRequestHandler):
                 log = Path(folders.DATA) / "live3d/size.log"
                 with open(log, "wb") as f: o.sizing = (subprocess.Popen([sys.executable, "-X", "utf8", str(HERE.parents[1] / "ar.py"), "size", at.name, "--things", ",".join(f"{a:.4f}:{b:.4f}" for a, b in t)], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)), log, name)
             q = o.sizing if o.sizing and o.sizing[2] == name else None; code = q[0].poll() if q else None
-            say = [s for s in q[1].read_text("utf-8", "replace").splitlines() if s.strip()][-1:] if q else []
+            said = [s for s in q[1].read_text("utf-8", "replace").splitlines() if s.strip()] if q else []; say = [s[6:] for s in said if s.startswith("STOP: ")][-1:] or said[-1:]
             self.say(200, json.dumps(dict(room=name, runs=bool(q) and code is None, code=code, say=say[0][:300] if say else "")).encode(), KIND[".json"])
         except (ValueError, KeyError, TypeError, AttributeError) as e: self.say(400, json.dumps(dict(why=str(e))).encode(), KIND[".json"])
         except OSError as e: self.say(502, json.dumps(dict(why=f"the size cannot be worked out: {e}")).encode(), KIND[".json"])
