@@ -533,7 +533,7 @@ def fly_map(a, p):
         raise Stop('no map: %s. It is the room.map in the folder that scan/my_room.py has made' % a.map)
     mended(folder)
     if not noted(folder).get('ready', True):
-        raise Stop('the map of the room %s is not finished: ar.py scan %s --recording FILE goes on with it' % (folder.name, folder.name))
+        raise Stop('the map of the room %s is not finished. To go on with it: press "Finish the map" at this room on the page of ar.py open, or: ar.py scan %s --stature YOUR_HEIGHT_IN_METRES --recording FILE' % (folder.name, folder.name))
     LAST.parent.mkdir(parents=True, exist_ok=True)
     LAST.write_text(str(folder), encoding='utf-8')
     g, play, clean = None, None, True
@@ -754,17 +754,31 @@ def keep(folder):
     for f in folder.iterdir():
         if f.is_file():
             shutil.copy2(f, new / f.name)
+    (new / 'by.pid').write_text(str(os.getpid()), 'ascii')
     moved(new, folder / 'before-size')
+
+
+def held(old):
+    """another ar.py is between its copy and its new size, and my_room.py has not said yet that it runs"""
+    import psutil
+    try:
+        by = int((old / 'by.pid').read_text('ascii'))
+        return by != os.getpid() and 'python' in psutil.Process(by).name().lower() and psutil.Process(by).create_time() < (old / 'by.pid').stat().st_mtime
+    except (OSError, ValueError, psutil.Error):
+        return False
 
 
 def mended(folder):
     """a change of the size that was refused, stopped, or cut off with its window: the room is again what it was before. Not while somebody works at it"""
     if (work.state(folder) or {}).get('runs'):
-        raise Stop('the room %s is being worked at: wait for the end, or ar.py work stop %s' % (folder.name, folder.name))
+        raise Stop('the room %s is being worked at: wait for the end, or stop it on the page of ar.py open, or: python -X utf8 tools/work.py stop %s' % (folder.name, folder.name))
     old = folder / 'before-size'
     if old.is_dir():
+        if held(old):
+            raise Stop('the room %s is getting its new size just now: wait a minute' % folder.name)
         if not (old / 'progress.json').is_file():
             (folder / 'progress.json').unlink(missing_ok=True)
+        (old / 'by.pid').unlink(missing_ok=True)
         for f in list(old.iterdir()):
             moved(f, folder / f.name)
         old.rmdir()
