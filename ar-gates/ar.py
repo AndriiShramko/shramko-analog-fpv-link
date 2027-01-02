@@ -6,7 +6,7 @@
 
   python -X utf8 ar.py open                          everything in one window, for a person: scan, fly, gates, size, how far the map is, stop. The file "Shramko FPV AR.cmd" does the same by a double click
   python -X utf8 ar.py setup [--adb FILE] [--analog ZIP] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
-  python -X utf8 ar.py get sample                    a scanned room of ours with its gates and the recording of a flight through it: all of this without goggles and a drone. get layer: the program for the goggles, built (tools/get.py)
+  python -X utf8 ar.py get sample                    a scanned room of ours with its gates and the recording of a flight through it: all of this without goggles and a drone. get layer: the program for the goggles, built. get analog: the receiver (tools/get.py)
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: you walk through it with the drone in your hand, propellers off, as long as you like, and see the room grow on the screen; then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
@@ -48,9 +48,10 @@ from importlib.util import find_spec
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE / 'app'), str(HERE / 'tools'), str(HERE / 'gates'), str(HERE / 'live3d'), str(HERE / 'record'), str(HERE)]
+sys.path[:0] = [str(HERE / 'app'), str(HERE / 'install'), str(HERE / 'tools'), str(HERE / 'gates'), str(HERE / 'live3d'), str(HERE / 'record'), str(HERE)]
 import about  # noqa: E402
 import camera  # noqa: E402
+import first_start  # noqa: E402
 import folders  # noqa: E402
 import get  # noqa: E402
 import goggles  # noqa: E402
@@ -63,8 +64,9 @@ OURS, MINE, LAST, LOCK, ASK, WHAT = (DATA / 'ar' / x for x in ('ours.json', 'pc.
 ROOMS, RECORDINGS, TRACKS = DATA / 'rooms-own', DATA / 'ar' / 'recordings', {'mine': DATA / 'ar' / 'tracks', 'racegow': HERE / 'gates' / 'racegow', 'examples': HERE / 'gates' / 'made_up'}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}')
 C = json.loads((HERE / 'ar.json').read_text('utf-8'))
-PY = [sys.executable, '-X', 'utf8']
-PAGE = 'http://127.0.0.1:42483/'
+PY = [sys.executable.replace('pythonw.exe', 'python.exe'), '-X', 'utf8']       # pythonw has no words to hand on
+INSIDE = Path(folders.INSIDE)           # only in the package for Windows: what it brings along (install/build_package.py)
+PAGE = 'http://127.0.0.1:%d/' % (folders.PORT + 3)
 LINE = int(os.environ.get('FPVAR_LINE', 42447))          # the port of a recording or a camera in place of the goggles; the tests take another
 HELP = 'Help: connect your own AI agent, it can find and mend this with you: https://fpv-ar.skills.flyreelstudio.eu/en/#connect'
 RISK = ('Experimental. Starting analog video lifts a protection of the goggles\' system (SELinux) until they are switched off. What you do to your goggles is at your own risk.\n'
@@ -204,8 +206,11 @@ def pc(**new):
         p.update(new)
         MINE.parent.mkdir(parents=True, exist_ok=True)
         MINE.write_text(json.dumps(p, indent=1), encoding='utf-8')
-    p.setdefault('adb', (shutil.which('adb') or '').replace('\\', '/'))
-    p.setdefault('layer', '%s/build/%s/far-layer' % (folders.DATA, C['layer']['name']))
+    if os.path.isfile(os.environ.get('SHRAMKO_ADB') or ''):     # Goggles Link has begun us and lends us its own
+        p['adb'] = os.environ['SHRAMKO_ADB'].replace('\\', '/')
+    own, built = INSIDE / 'platform-tools' / 'adb.exe', INSIDE / C['layer']['name'] / 'far-layer'
+    p.setdefault('adb', (str(own) if own.is_file() else shutil.which('adb') or '').replace('\\', '/'))
+    p.setdefault('layer', built.as_posix() if built.is_file() else '%s/build/%s/far-layer' % (folders.DATA, C['layer']['name']))
     p.setdefault('lens', str(HERE / 'scan' / 'lens-example.json').replace('\\', '/'))
     return p
 
@@ -224,9 +229,9 @@ def rows(p):
     example = '   (THE EXAMPLE, the lens of our drone: ar.py scan finds yours in the pass)' if p['lens'].endswith('lens-example.json') else ''
     out += [(there(p['lens']), 'the lens of your drone: ' + p['lens'] + example, 'fly', 'ar.py setup --lens FILE'),
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
-            (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), ANALOG + ': ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
+            (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), ANALOG + ': ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'put %s into Downloads, this window finds it there by itself: %s' % (get.PINS['analog'][0], get.ELSEWHERE['analog'].replace('/download/', '/tag/').strip('/')) if folders.PACKAGE else 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
             (there(p['layer']), 'the layer: ' + p['layer'], 'goggles', 'ar.py get layer   (or build it: N=%s goggles/layer/build.sh goggles, in Git Bash, Android NDK r27d, WhoopGates: tools/folders.py)' % C['layer']['name'].split('-')[-1])]
-    out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir(), 'pycolmap, it makes the map of a room (Python 3.13 only)', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
+    out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir() or bool(find_spec('pycolmap')), 'pycolmap, it makes the map of a room (Python 3.13 only)', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
     if out[-1][0]:
         out.append((sha(p['layer']) in C['cleared'], 'its SHA-256 %s... is cleared for goggles (ar.json)' % sha(p['layer'])[:12], 'goggles', 'nobody has looked at this very build yet: it is not sent to goggles'))
     return out
@@ -253,8 +258,14 @@ def version_of(file):
     return tuple(map(int, m.groups())) if m else (0, 0, 0)
 
 
+def has_analog(p=None):
+    return version_of((p or pc()).get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs'])))
+
+
 def setup(a):
     p = pc(adb=a.adb, analog=analog_of(a.analog), lens=a.lens, layer=a.layer)
+    if folders.PACKAGE and not a.build and not a.grow:
+        return in_short(p)
     if a.build:
         r = subprocess.run(['wsl.exe', '-d', C['distro'], '-u', 'root', '-e', 'bash', wsl_path(HERE / 'slam' / 'setup_wsl.sh'), C['in_wsl']])
         if r.returncode:
@@ -266,6 +277,19 @@ def setup(a):
         print('%-8s %s   (%s)%s' % ('there' if ok else 'MISSING', what, who, '' if ok else '\n           -> ' + do))
         bad += not ok
     print('MISSING %d. What is marked "goggles" is not needed for a recording.' % bad if bad else 'ALL OF IT IS THERE')
+    return 0
+
+
+def in_short(p):
+    """the package brings nearly all along: in plain words what is ready, and what a person still puts in"""
+    there, sample = rows(p), (ROOMS / 'sample' / 'room.map').is_file()
+    lacks = [r for r in there if not r[0] and not r[1].startswith(ANALOG)]
+    for ok, what in ((not lacks, 'the program and all it needs: nothing to install'),
+                     (sample, 'the sample room: look round in it and fly through it, without goggles and without a drone' if sample else 'the sample room comes with the first start of the window'),
+                     (has_analog(p), 'the analog receiver for the goggles' if has_analog(p) else next(r[3] for r in there if r[1].startswith(ANALOG)))):
+        print('%-6s %s' % ('ready' if ok else '->', what))
+    for _, what, _, do in lacks:
+        print('   ->  %s\n       %s' % (what, do))
     return 0
 
 
@@ -942,17 +966,22 @@ def look(a):
 
 
 def fetched(a):
-    """the sample room, or the layer, out of our release"""
+    """the sample room, or the layer, out of our release; the receiver out of its own"""
     try:
         if a.thing == 'sample' and (ROOMS / 'sample' / 'room.map').is_file() and (RECORDINGS / 'sample.far').is_file():
             print('The sample room is there already')
+        elif a.thing == 'analog' and has_analog() and not a.file:
+            print('The receiver is there already')
         else:
-            file = get.known(a.thing, a.file) if a.file else get.fetch(a.thing, DATA / 'ar' / 'get', lambda t: print(t, flush=True))
+            lies = first_start.receiver(*get.PINS['analog'][1:]) if a.thing == 'analog' else None
+            file = get.known(a.thing, a.file) if a.file else lies or get.fetch(a.thing, DATA / 'ar' / 'get', lambda t: print(t, flush=True), [INSIDE])
             if a.thing == 'sample':
                 get.sample(file, ROOMS, RECORDINGS)
+            elif a.thing == 'analog':
+                print('The receiver: %s' % pc(analog=analog_of(file))['analog'])
             else:
                 print('The layer: %s' % get.layer(file, '%s/build/%s' % (folders.DATA, C['layer']['name'])))
-            if not a.file:
+            if file.parent == DATA / 'ar' / 'get' and not a.file:
                 file.unlink()
     except get.Bad as e:
         raise Stop(str(e)) from e
@@ -962,8 +991,9 @@ def fetched(a):
 
 
 def home(a):
-    """the one window for all of it: home/serve.py, as long as this window is open"""
-    return subprocess.run([*PY, str(HERE / 'home' / 'serve.py'), *(['--no-window'] if a.no_window else [])]).returncode
+    """the one window for all of it: home/serve.py, as long as this window is open. From the package there is no black window beside it: the program ends with the window of its page, and this one with it"""
+    words = [*PY, str(HERE / 'home' / 'serve.py'), *(['--no-window'] if a.no_window else [])]
+    return first_start.begin(words, DATA, str(HERE), not a.no_window) if folders.PACKAGE else subprocess.run(words).returncode
 
 
 def size(a):
@@ -979,7 +1009,7 @@ def size(a):
     if flying() is not None:
         raise Stop('a flight is on: ar.py stop')
     need(p, 'scan')
-    if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), *(['--things', a.things] if a.things else [] if a.no_window else ['--open'])]).returncode:
+    if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), '--port', str(folders.PORT + 7), *(['--things', a.things] if a.things else [] if a.no_window else ['--open'])]).returncode:
         raise Stop('no size was given, the room stays as it was')
     found = json.loads((folder / 'tape.json').read_text('utf-8'))
     print('By the tape %s. Putting it into the room, about a minute' % ', '.join('%.2f m (%.2f on the map)' % (t['by_tape'], t['on_the_map']) for t in found['things']), flush=True)
@@ -1163,7 +1193,8 @@ def main(argv=None):
         p.error('--camera goes with --map ROOM: make the map first, ar.py scan ROOM --stature 1.75 --camera X')
     if a.what in ('fly', 'scan') and a.camera and a.video == 'screen':
         p.error('--camera is a camera of this PC, --video screen is the picture of the goggles: one of the two')
-    sys.stdout.reconfigure(encoding='utf-8')
+    if sys.stdout:                      # pythonw has none
+        sys.stdout.reconfigure(encoding='utf-8')
     try:
         return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list, 'look': look, 'open': home, 'get': fetched, 'cameras': lambda _: camera.main(['list'])}[a.what](a)
     except Stop as e:

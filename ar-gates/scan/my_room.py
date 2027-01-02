@@ -266,7 +266,7 @@ def folder(name):
 
 
 def main(argv):
-    rooms = argparse.ArgumentParser(add_help=False); rooms.add_argument("--rooms", type=Path, default=live.ROOT / "data" / "rooms-own")
+    rooms = argparse.ArgumentParser(add_help=False); rooms.add_argument("--rooms", type=Path, default=Path(work.folders.DATA) / "rooms-own")
     if argv and argv[0] in ("fly", "state", "stop"):
         p = argparse.ArgumentParser(parents=[rooms]); p.add_argument("what"); p.add_argument("name"); p.add_argument("--port", type=int, default=42431); p.add_argument("--program", default="/root/run/ar/place_live"); p.add_argument("more", nargs="*")
     else:

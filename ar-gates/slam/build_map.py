@@ -13,7 +13,8 @@ writes <out>/poses.csv (field, x y z, qx qy qz qw: camera in the map; only the p
 point which picture saw where, in points of the small picture), <out>/report.json"""
 import argparse, json, os, shutil, sys, time, cv2, numpy as np
 from concurrent.futures import ThreadPoolExecutor
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../tracker", os.environ.get("PYCOLMAP", HERE + "/../data/pycolmap_lib")]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(HERE + "/../tools"); import folders
+sys.path[:0] = [HERE + "/../tracker", os.environ.get("PYCOLMAP", folders.DATA + "/pycolmap_lib")]
 import small, pycolmap as C
 FPS = 60000 / 1001
 
