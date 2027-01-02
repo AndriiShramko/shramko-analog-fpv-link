@@ -12,7 +12,7 @@ Strip: `docs/reports/47-conceal/conceal-strips.png` (SHA-256 in that folder's `S
   against the rest of the frame, and its edges are thin seams that flash.
 - This is a **PC model** (no goggles, no code in the hot path): a synthetic photo is panned across NTSC fields with
   the real timing (59.94 Hz fields, 240 active rows, 63.556 us a line; a 100.08 Hz / 1080-row panel), holes are cut
-  in ~14 % of the rows, and three ways to fill them are measured against the true newest field.
+  in 23.5 % of the rows on average (more than the real 14 %; the errors are counted on the missing rows alone), and three ways to fill them are measured against the true newest field.
 - **Verdict: the motion-shifted previous field, plus a few rows of seam blending, wins.** It cuts the error on the
   missing rows from **15.97 to 4.81** (a 3.3x smaller mean absolute error) and the seam from **17.94 to 2.04**
   (8.8x smoother), and it adds **no delay** — it uses only the field being pushed and the one before it, which the
@@ -43,7 +43,7 @@ above and below it is a hard edge that flashes as the pan moves.
 
 The model sets this up directly: a synthetic photo (a smooth gradient plus high-frequency detail, so a pan is visible
 and a blur is visible), panned **7 px per field horizontally and 1 px per field vertically**, with a static OSD layer
-composited on top that must not be smeared. Each field, ~14 % of the 240 rows are marked missing in one or two
+composited on top that must not be smeared. Each field, 7 to 33 % of the 240 rows (23.5 % on average, measured over 20000 masks) are marked missing in one or two
 contiguous bands (the issue's bands are 176-392 panel rows = 39-87 field rows; the model's are 8-96 field rows). The
 "true" field is known, so every fill can be scored against it.
 
@@ -114,7 +114,7 @@ not a measurement; the model's 146 ms is the measurement.
 ## 5. What is proven and what is a guess
 
 **Proven (reproduced by `conceal_model.py`):**
-- On a panning scene with ~14 % of the rows missing, the motion-shifted previous field plus seam blending has both
+- On a panning scene with 23.5 % of the rows missing on average, the motion-shifted previous field plus seam blending has both
   the lowest error on the missing rows (4.81 vs 15.97 for `keep`) and a much smoother edge (2.04 vs 17.94), and the
   ranking holds across three seeds.
 - Same-field interpolation is the smoothest but the blurriest — worse MAE than `keep` on a high-detail scene.
