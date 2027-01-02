@@ -80,11 +80,11 @@
     ru: "После ответов, не сошедшихся с кадром, ворота вернутся только после целой секунды согласия"
     uk: "Після відповідей, що не зійшлися з кадром, ворота повернуться лише після цілої секунди згоди"
   text:
-    en: "The goggles hold each answer against their own picture and refuse one that is off. The same second is asked for when nothing could be compared for half a second, as before a bare wall. A softer form for that second case is proposed and measured on one drawn flight only, not built in."
-    es: "Las gafas comparan cada respuesta con su propia imagen y rechazan la que no encaja. Piden el mismo segundo si durante medio segundo no hubo nada que comparar, como ante una pared vacía. Para ese caso hay propuesta una forma más suave, medida en un solo vuelo dibujado y sin incorporar."
-    pl: "Gogle porównują każdą odpowiedź z własnym obrazem i odrzucają niezgodną. Tej samej sekundy wymagają, gdy przez pół sekundy nie było czego porównać, jak przed gołą ścianą. Dla tego przypadku zaproponowano łagodniejszą formę, zmierzoną tylko na jednym rysowanym locie i niewbudowaną."
-    ru: "Очки сверяют каждый ответ со своим кадром и отвергают несовпавший. Та же секунда нужна, если полсекунды сверять было не с чем, как перед голой стеной. Для этого случая предложена более мягкая форма, она измерена на одном нарисованном полёте и не встроена."
-    uk: "Окуляри звіряють кожну відповідь зі своїм кадром і відкидають ту, що не збіглася. Та сама секунда потрібна, якщо пів секунди звіряти було ні з чим, як перед голою стіною. Для цього випадку запропоновано м'якшу форму, її виміряно на одному намальованому польоті й не вбудовано."
+    en: "The goggles hold each answer against their own picture and refuse one that is off. The same second is asked for when nothing could be compared for half a second, as before a bare wall. A softer form for that second case is proposed and measured on one drawn flight; more flights and rooms are the next step, and open to take."
+    es: "Las gafas comparan cada respuesta con su propia imagen y rechazan la que no encaja. Piden el mismo segundo si durante medio segundo no hubo nada que comparar, como ante una pared vacía. Para ese caso hay propuesta una forma más suave, medida en un vuelo dibujado; lo siguiente, abierto para quien quiera, son más vuelos y habitaciones."
+    pl: "Gogle porównują każdą odpowiedź z własnym obrazem i odrzucają niezgodną. Tej samej sekundy wymagają, gdy przez pół sekundy nie było czego porównać, jak przed gołą ścianą. Dla tego przypadku zaproponowano łagodniejszą formę, zmierzoną na jednym rysowanym locie; następny krok, do wzięcia, to więcej lotów i pokoi."
+    ru: "Очки сверяют каждый ответ со своим кадром и отвергают несовпавший. Та же секунда нужна, если полсекунды сверять было не с чем, как перед голой стеной. Для этого случая предложена более мягкая форма, она измерена на одном нарисованном полёте; следующий шаг, его можно взять: больше полётов и комнат."
+    uk: "Окуляри звіряють кожну відповідь зі своїм кадром і відкидають ту, що не збіглася. Та сама секунда потрібна, якщо пів секунди звіряти було ні з чим, як перед голою стіною. Для цього випадку запропоновано м'якшу форму, її виміряно на одному намальованому польоті; наступний крок, його можна взяти: більше польотів і кімнат."
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
@@ -108,11 +108,11 @@
     ru: "Рамы окон, книги и лампы оставляют дырки: в половине кадров видно 85 % ворот или меньше, в каждом десятом меньше 59 %. Место ворот верное. Фильм проекта нарисован без маски, поэтому в нём ворота целые там, где в очках они были бы с дырами."
     uk: "Рами вікон, книжки й лампи лишають дірки: у половині кадрів видно 85 % воріт або менше, у кожному десятому менш як 59 %. Місце воріт правильне. Фільм проєкту намальовано без маски, тому в ньому ворота цілі там, де в окулярах вони були б з дірками."
   instead:
-    en: "Open task, the function is mask_text in goggles/layer/layer.c. An idea that nobody has tried: the flight text stands still on the screen while the room moves behind it."
-    es: "Tarea abierta; la función es mask_text en goggles/layer/layer.c. Una idea que nadie ha probado: el texto de vuelo está quieto en la pantalla mientras la habitación se mueve detrás."
-    pl: "Otwarte zadanie, funkcja to mask_text w goggles/layer/layer.c. Pomysł, którego nikt nie sprawdził: tekst lotu stoi na ekranie w miejscu, a pokój za nim się przesuwa."
-    ru: "Открытая задача, функция mask_text в goggles/layer/layer.c. Идея, которую никто не пробовал: полётный текст на экране неподвижен, а комната за ним движется."
-    uk: "Відкрита задача, функція mask_text у goggles/layer/layer.c. Ідея, яку ніхто не пробував: польотний текст на екрані нерухомий, а кімната за ним рухається."
+    en: "Open task, the function is mask_text in goggles/layer/layer.c. An idea to begin with: the flight text stands still on the screen while the room moves behind it."
+    es: "Tarea abierta; la función es mask_text en goggles/layer/layer.c. Una idea para empezar: el texto de vuelo está quieto en la pantalla mientras la habitación se mueve detrás."
+    pl: "Otwarte zadanie, funkcja to mask_text w goggles/layer/layer.c. Pomysł na początek: tekst lotu stoi na ekranie w miejscu, a pokój za nim się przesuwa."
+    ru: "Открытая задача, функция mask_text в goggles/layer/layer.c. Идея для начала: полётный текст на экране неподвижен, а комната за ним движется."
+    uk: "Відкрита задача, функція mask_text у goggles/layer/layer.c. Ідея для початку: польотний текст на екрані нерухомий, а кімната за ним рухається."
   basis: measured
   how:
     en: "One flight of 31.9 s in a drawn room, share of the gate seen in each picture of the chain's film, 29 December 2026"
@@ -138,11 +138,11 @@
     ru: "Это казалось бедой трёх ворот сразу, но было и у одних: проверка мерила до ближайшей линии и не заметила. Предсказание для живого видео прибавляло прошедшее время, а под записанным кадром время не идёт. На живом видео та же сумма верна."
     uk: "Це здавалося бідою трьох воріт одразу, але було й в одних: перевірка міряла до найближчої лінії й не помітила. Передбачення для живого відео додавало час, що минув, а під записаним кадром час не йде. На живому відео та сама сума правильна."
   instead:
-    en: "Add no time when the picture under the gates is the stored one (function when_seen in goggles/layer/layer.c, now so): 1.5 points at the worst on a PC. On the goggles three gates have still to be measured again."
-    es: "No sumar tiempo si la imagen de debajo es la grabada (función when_seen en goggles/layer/layer.c, ya está así): 1,5 puntos en el peor caso en un PC. En las gafas falta volver a medir tres puertas."
-    pl: "Nie dodawać czasu, gdy pod bramkami jest zapisany obraz (funkcja when_seen w goggles/layer/layer.c, już tak jest): najwyżej 1,5 punktu na komputerze. W goglach trzy bramki trzeba zmierzyć jeszcze raz."
-    ru: "Не прибавлять время, если под воротами записанный кадр (функция when_seen в goggles/layer/layer.c, теперь так): в худшем случае 1,5 точки на компьютере. В очках трое ворот нужно измерить заново."
-    uk: "Не додавати час, якщо під воротами записаний кадр (функція when_seen у goggles/layer/layer.c, тепер так): у найгіршому разі 1,5 точки на комп'ютері. В окулярах троє воріт треба виміряти знову."
+    en: "Add no time when the picture under the gates is the stored one (function when_seen in goggles/layer/layer.c, now so): 1.5 points at the worst on a PC. Next: three gates measured again on the goggles."
+    es: "No sumar tiempo si la imagen de debajo es la grabada (función when_seen en goggles/layer/layer.c, ya está así): 1,5 puntos en el peor caso en un PC. Lo siguiente: medir otra vez tres puertas en las gafas."
+    pl: "Nie dodawać czasu, gdy pod bramkami jest zapisany obraz (funkcja when_seen w goggles/layer/layer.c, już tak jest): najwyżej 1,5 punktu na komputerze. Następne: trzy bramki zmierzone ponownie w goglach."
+    ru: "Не прибавлять время, если под воротами записанный кадр (функция when_seen в goggles/layer/layer.c, теперь так): в худшем случае 1,5 точки на компьютере. Дальше: снова измерить трое ворот в очках."
+    uk: "Не додавати час, якщо під воротами записаний кадр (функція when_seen у goggles/layer/layer.c, тепер так): у найгіршому разі 1,5 точки на комп'ютері. Далі: знову виміряти троє воріт в окулярах."
   basis: measured
   how:
     en: "80 captures of the panel of DJI Goggles 3, then about 800 drawings for each case on a PC, 29 December 2026"
@@ -168,11 +168,11 @@
     ru: "8,1 из 11,3 МБ уходило на почти пустую картинку. Когда свободной памяти мало, система забирает страницы, и рисование, ждущее свою страницу, зависает."
     uk: "8,1 з 11,3 МБ йшло на майже порожню картинку. Коли вільної пам'яті мало, система забирає сторінки, і малювання, що чекає на свою сторінку, зависає."
   instead:
-    en: "Keep only the lit parts, packed row by row (goggles/layer/tube.c): 3.6 MB in all, and 0 of 7693 pictures differ from the old ones. How much it is on the goggles has still to be measured."
-    es: "Guardar solo las partes iluminadas, fila por fila (goggles/layer/tube.c): 3,6 MB en total, y 0 de 7693 imágenes difieren de las anteriores. Falta medir cuánto es en las gafas."
-    pl: "Trzymać tylko świecące części, wiersz po wierszu (goggles/layer/tube.c): łącznie 3,6 MB, a 0 z 7693 obrazów różni się od poprzednich. Ile to jest w goglach, trzeba dopiero zmierzyć."
-    ru: "Хранить только светящиеся части, строка за строкой (goggles/layer/tube.c): всего 3,6 МБ, и 0 из 7693 кадров отличаются от прежних. Сколько это в очках, ещё нужно измерить."
-    uk: "Зберігати лише частини, що світяться, рядок за рядком (goggles/layer/tube.c): разом 3,6 МБ, і 0 з 7693 кадрів відрізняються від попередніх. Скільки це в окулярах, ще треба виміряти."
+    en: "Keep only the lit parts, packed row by row (goggles/layer/tube.c): 3.6 MB in all, and 0 of 7693 pictures differ from the old ones. Next: count it on the goggles."
+    es: "Guardar solo las partes iluminadas, fila por fila (goggles/layer/tube.c): 3,6 MB en total, y 0 de 7693 imágenes difieren de las anteriores. Lo siguiente: contarlo en las gafas."
+    pl: "Trzymać tylko świecące części, wiersz po wierszu (goggles/layer/tube.c): łącznie 3,6 MB, a 0 z 7693 obrazów różni się od poprzednich. Następne: policzyć to w goglach."
+    ru: "Хранить только светящиеся части, строка за строкой (goggles/layer/tube.c): всего 3,6 МБ, и 0 из 7693 кадров отличаются от прежних. Дальше: посчитать это в очках."
+    uk: "Зберігати лише частини, що світяться, рядок за рядком (goggles/layer/tube.c): разом 3,6 МБ, і 0 з 7693 кадрів відрізняються від попередніх. Далі: порахувати це в окулярах."
   basis: measured
   how:
     en: "Memory counted on a PC with gates in sight, pictures of two whole flights compared, 29 December 2026"

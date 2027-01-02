@@ -169,9 +169,9 @@ static void mask_text(far_layer *l, const far_field *f) {
     }
 }
 
-/* How long a field takes: 1001 / 60 or 20 ms by its lines, and from there on what the times of the last 64 say */
+/* How long a field takes: what its source says, else 1001 / 60 or 20 ms by its lines; and from there on what the times of the last 64 say */
 static void pace(far_layer *l, const far_field *f) {
-    const double usual = f->lines == 240 ? 1001e6 / 60 : 20e6;
+    const double usual = f->every_ns > 0 ? (double)f->every_ns : f->lines == 240 ? 1001e6 / 60 : 20e6;
     const far_kept *k = l->newest < 0 ? NULL : &l->ring[l->newest];
     if (!l->periods || fabs(l->period_ns / usual - 1) > 0.1) { l->period_ns = usual; l->periods = 8; }
     if (!k || f->number <= k->number || f->number - k->number > 8) return;

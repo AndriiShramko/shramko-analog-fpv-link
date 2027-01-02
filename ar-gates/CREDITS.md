@@ -11,7 +11,7 @@ A file taken from another project keeps its licence header and gets a line here:
 | Project | Author | Licence | Fits | What is here |
 |---|---|---|---|---|
 | [ghostline](https://github.com/Saqoosha/ghostline), commit c682597 | Saqoosha | MIT, `tracker/ghostline/LICENSE`; our changes AGPL-3.0-or-later | yes | `tracker/ghostline/`: the program that finds the camera's place in live video (`rt_track.py`), its map maker (`rt_map.py`) and renderer (`rt_render.py`), changed, our changes marked `AR:`; `rt_trt.py`, `rt_signal.py`, `frustum.py` unchanged but for the header |
-| [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) v0.2.4, commit d9fd41c | Quintin-Online | AGPL-3.0-or-later, with the term about toolya (below) | yes | `goggles/layer/tube.c` is made from its `src/draw/neon.c`, `goggles/layer/plane.c` from its `src/fly/display/pane.c`; what was changed is said in both. `gates.c` follows its `tubes.c`, `guard.c` its `ar.c`, `show_goggles.c` its `wg_panel_place`, `main.c` its `first.c`, `draw_gate` in `goggles/bench/arbench.c` its `tubes.c` |
+| [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) v0.2.4, commit d9fd41c | Quintin-Online | AGPL-3.0-or-later, with the term about toolya (below) | yes | `goggles/layer/tube.c` is made from its `src/draw/neon.c`, `goggles/layer/plane.c` from its `src/fly/display/pane.c`; what was changed is said in both. `gates.c` follows its `tubes.c`, `guard.c` its `ar.c`, `show_goggles.c` its `wg_panel_place`, `main.c` its `first.c`, `draw_gate` in `goggles/bench/arbench.c` its `tubes.c`. `goggles/layer/screen.c` reads the picture that the goggles show through its `panel.c`, `half.c`, `torn.c` and `pace.c`; the made-up driver texts of `goggles/layer/test/screen_test.c` follow its tests, and the numbers of `scan/lens-dji-o4-guess.json` are those of its `test/support/flight.ts` |
 | [OverLap](https://github.com/juliensnz/tinkerglass-mod-overlap) | juliensnz | AGPL-3.0-or-later (as WhoopGates' notices say) | yes | through WhoopGates: its `pane.c`, and so our `plane.c`, comes after OverLap's `src/pane.c` |
 | [fpvOS for tinkerglass](https://github.com/bkleiner/tinkerglass-mod-fpvos), commit 3b70b1e | Benedikt Kleiner | AGPL-3.0-or-later | yes | the calls of the goggles' 2D engine in `goggles/c2d/engine.c` follow its `service/fpvos_enlarge.c` and `service/video_out.c` |
 
@@ -36,10 +36,10 @@ They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/l
 
 | Project | Licence | Fits | What for |
 |---|---|---|---|
-| WhoopGates v0.2.4, d9fd41c | AGPL-3.0-or-later | yes | its `lens.c` and `hal.c` in the layer, `neon.c` in the benches and tests, `lines.h` in `goggles/c2d/`. Its tag finder (NAPA, GPL-3.0-only; tag codes from AprilTag, BSD-2-Clause) is **not** used |
+| WhoopGates v0.2.4, d9fd41c | AGPL-3.0-or-later | yes | its `lens.c`, `hal.c`, `panel.c`, `half.c`, `torn.c` and `pace.c` in the layer, `neon.c` in the benches and tests, `lines.h` in `goggles/c2d/`. Its tag finder (NAPA, GPL-3.0-only; tag codes from AprilTag, BSD-2-Clause) is **not** used |
 | [Shramko Analog Link](https://github.com/AndriiShramko/shramko-analog-fpv-link), 8a6a9b5 | AGPL-3.0-or-later | yes | the analog receiver, for the tests of the whole chain and later on the goggles. Its own list of authors goes with it |
 | [tinkerglass](https://github.com/tinkerglass-org/tinkerglass), f5042f0 (Zuim; the analog mod by MacieGx) | AGPL-3.0-or-later, same term about toolya | yes | the receiver runs on it. From its `mods/analog/view/picture.c` we learned where the two halves of a frame lie and how its text blocks are told; no file is taken |
-| `gatereplay`, [pull request 14](https://github.com/dominikbundz-ui/shramko-analog-fpv-link/pull/14) of a fork of Analog Link | AGPL-3.0 | yes | `goggles/offline/gatereplay_offline.sh` would run it. It was never run |
+| `gatereplay`, [pull request 14](https://github.com/dominikbundz-ui/shramko-analog-fpv-link/pull/14) of a fork of Analog Link | AGPL-3.0 | yes | `goggles/offline/gatereplay_offline.sh` is written to run it |
 
 ## Used while it runs, installed by whoever uses the tracker, not in this repository
 
@@ -55,9 +55,11 @@ They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/l
 | **NVIDIA TensorRT 11.3** | **NVIDIA's own, closed** ("Proprietary") | **no** | makes XFeat and LighterGlue faster. By its code the tracker also runs without it; how fast was not measured |
 | [plyfile](https://github.com/dranjan/python-plyfile) 1.1.5 | GPL-3.0-or-later | yes | reads the scan |
 | OpenCV 5 | Apache-2.0 | yes | pictures, the lens |
-| [stella_vslam](https://github.com/stella-cv/stella_vslam), commit c85cbec, with FBoW and tinycolormap in it | BSD-2-Clause, MIT, MIT | yes | the map out of the drone's own video, before a flight or during it. Fetched and built by `slam/setup_wsl.sh`; one small change lies here as `slam/small_picture.patch` |
-| [g2o](https://github.com/RainerKuemmerle/g2o) 20230223_git, with Eigen and SuiteSparse of Ubuntu | BSD-2-Clause, some of its libraries LGPL-3.0-or-later; MPL-2.0; LGPL and GPL-2.0-or-later parts | yes | the sums of stella_vslam |
-| OpenCV 4.10.0 | Apache-2.0 | yes | pictures for stella_vslam, built in WSL |
+| [stella_vslam](https://github.com/stella-cv/stella_vslam), commit c85cbec, with FBoW and tinycolormap in it | BSD-2-Clause, MIT, MIT | yes | the map out of the drone's own video, before a flight or during it. Fetched and built for Windows by `slam/build_win.py`, for WSL by `slam/setup_wsl.sh`; one small change lies here as `slam/small_picture.patch` |
+| [g2o](https://github.com/RainerKuemmerle/g2o) 20230223_git, with Eigen and, in WSL, SuiteSparse of Ubuntu | BSD-2-Clause, some of its libraries LGPL-3.0-or-later; MPL-2.0; LGPL and GPL-2.0-or-later parts | yes | the sums of stella_vslam |
+| OpenCV 4.10.0 | Apache-2.0 | yes | pictures for stella_vslam, built by the same two |
+| CXSparse out of [SuiteSparse](https://github.com/DrTimothyAldenDavis/SuiteSparse) 7.6.1 | LGPL-2.1-or-later | yes | the sums of g2o in `live_stella.exe`; its source lies beside the program in the package |
+| [yaml-cpp](https://github.com/jbeder/yaml-cpp) 0.8.0, [SQLite](https://sqlite.org) 3.45.1 | MIT, public domain | yes | settings and storage of stella_vslam in `live_stella.exe` |
 | [FBoW_orb_vocab](https://github.com/stella-cv/FBoW_orb_vocab), commit 708407a | MIT | yes | the words of stella_vslam, 45 MB, fetched by its SHA-256 |
 | **[LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) by Robbyant**, code at commit 27cf2bde, weights [lingbot-map-v2-base-streaming](https://huggingface.co/robbyant/lingbot-map-v2-base-streaming) at b089a8a9; [paper](https://arxiv.org/abs/2611.36099) | **CC BY-NC 4.0; its encoder, by Meta, under the DINOv3 License and the FAIR Noncommercial Research License v1** | **not in this repository and in no package of ours** | the room that grows on the screen while it is scanned (`grow/`). A program of its own: whoever wants it fetches it from its authors with `ar.py setup --grow`, by commit and SHA-256, and accepts its terms himself. **Not for commercial use.** Our part of `grow/` is under the AGPL |
 | NumPy, SciPy | BSD-3-Clause (NumPy: also 0BSD, MIT, Zlib, CC0) | yes | sums |

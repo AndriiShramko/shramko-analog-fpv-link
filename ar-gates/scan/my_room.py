@@ -199,7 +199,7 @@ def make(a):
     if old and old["same"] != same and (old.get("ready") or "slam" in old["done"]): x = old["same"]; raise Stop(f"the room {a.name} is there already, it was made of {x['recording'][0]}" + (f", seconds {x['part']}" if x["part"] else "") + ". Name another one, this one stays as it was")
     w.mkdir(parents=True, exist_ok=True); done = [s for s in old.get("done", [])]; cutoff = 0 if old.get("same") != same else STEPS.index(a.again) if a.again else STEPS.index("map") if old.get("scale") != scale else len(STEPS); done = [s for s in done if STEPS.index(s) < cutoff]; signs = old.get("signs", []) if "look" in done else []; doubt = old.get("doubt") if "map" in done else None
     if "slam" not in done and "fields" in done and not a.map and not (w / "fields.npy").exists(): done = []
-    def keep(): note.write_text(json.dumps(dict(name=old.get("name", a.name), far=str(a.far.resolve()), same=same, scale=scale, done=done, signs=signs, doubt=doubt, ready="gates" in done), ensure_ascii=False, indent=1), "utf-8")
+    def keep(): note.write_text(json.dumps(dict(name=old.get("name", a.name), far=str(a.far.resolve()), same=same, scale=scale, done=done, signs=signs, doubt=doubt, ready="gates" in done, **({"sample": True} if old.get("sample") else {})), ensure_ascii=False, indent=1), "utf-8")
     def finish(s): s in done or done.append(s); keep()
     keep(); t = time.time()
     def tell(s): print(f"[{time.time() - t:4.0f} s] {s}", flush=True)
@@ -215,7 +215,8 @@ def make(a):
         if len(k) < 60: raise Refused("there is no walk in the recording: it ended before")
         if not a.map: real_pass.cut(argparse.Namespace(out=str(w)), T, s, b, e)
         np.save(w / "pick.npy", T["pick"][k[0] + int(T["lower"][k[0]]):k[-1] + 1]); off = lens_files(a); finish("fields"); tell(f"the pictures are ready, the lens of the layer fits to {off:.2f} px")
-    pick = np.load(w / "pick.npy"); ns = lambda n: (r.rows[pick[int(np.clip(n, 0, len(pick) - 1))]].ns - r.rows[0].ns) / 1e9
+    pick = np.load(w / "pick.npy") if (w / "pick.npy").exists() else np.linspace(0, len(r) - 1, max(2, round((r.rows[-1].ns - r.rows[0].ns) / 1e9 * RATE))).astype(int)        # the ready room comes without it: only the seconds in the words need it
+    ns = lambda n: (r.rows[pick[int(np.clip(n, 0, len(pick) - 1))]].ns - r.rows[0].ns) / 1e9
     if "look" not in done: step.begin("look"); signs = look(r, pick); finish("look"); tell(f"the picture is there in the whole walk, {ns(1e9) - ns(0):.0f} s" + "".join(f"\n  may be in the way: second {b:.0f}-{e:.0f}: {what}" for b, e, what in signs))
     def again(): tell("your drone has another lens than the file says: the map found it by itself. I make the room again with the right one, 5 to 15 minutes more"); done.clear(); keep(); shutil.rmtree(w / "map"); return make(a)
     m = a.map or w / "map"; a.walk = m / "walk.npz"; second, word = (lambda s: s, "walk, second") if a.map else (lambda s: ns(s * RATE), "recording, second")
@@ -255,7 +256,7 @@ def fly(a):
     if lack: raise Stop("missing: " + ", ".join(lack))
     doubt = json.loads(note.read_text("utf-8")).get("doubt"); doubt and print(f"MIND, the size of the room cannot be trusted: {doubt}")
     for x in a.dir.glob("anchors-*.txt"): x.unlink(missing_ok=True)
-    f = lambda n: a.dir / n; ok = live.begin(a.dir, f("room.map"), f("lens.txt"), f("osd.png"), f("course.txt"), "pass", f(f"anchors-{int(time.time())}.txt"), a.port, "20", a.program, ["--check", live.wsl(f("way-check.json").resolve()), *a.more], f("glass.bin"))
+    f = lambda n: a.dir / n; ok = live.begin(a.dir, f("room.map"), f("lens.txt"), f("osd.png"), f("course.txt"), "pass", f(f"anchors-{int(time.time())}.txt"), a.port, "20", a.program, ["--check", live.side(a.program)(f("way-check.json").resolve()), *a.more], f("glass.bin"))
     print("IT RUNS. The layer in the goggles needs this lens.txt:" if ok else "IT DID NOT START", f("lens.txt") if ok else ""); return 0 if ok else 2
 
 
@@ -266,9 +267,9 @@ def folder(name):
 
 
 def main(argv):
-    rooms = argparse.ArgumentParser(add_help=False); rooms.add_argument("--rooms", type=Path, default=live.ROOT / "data" / "rooms-own")
+    rooms = argparse.ArgumentParser(add_help=False); rooms.add_argument("--rooms", type=Path, default=Path(work.folders.DATA) / "rooms-own")
     if argv and argv[0] in ("fly", "state", "stop"):
-        p = argparse.ArgumentParser(parents=[rooms]); p.add_argument("what"); p.add_argument("name"); p.add_argument("--port", type=int, default=42431); p.add_argument("--program", default="/root/run/ar/place_live"); p.add_argument("more", nargs="*")
+        p = argparse.ArgumentParser(parents=[rooms]); p.add_argument("what"); p.add_argument("name"); p.add_argument("--port", type=int, default=42431); p.add_argument("--program", default=live.PROGRAM); p.add_argument("more", nargs="*")
     else:
         p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, parents=[rooms]); p.add_argument("far", type=Path); p.add_argument("name"); p.set_defaults(what="make"); [p.add_argument(x, type=Path) for x in ("--film", "--found", "--map")]; p.add_argument("--part"); [p.add_argument(x, type=float) for x in ("--stature", "--high", "--metres")]
         p.add_argument("--lens", type=Path, default=live.ROOT / "scan" / "lens-example.json"); p.add_argument("--threads", default="2"); p.add_argument("--every", default="0", help="each so-many-th picture of one half of the lines goes into the map; 0: 4, and more in a walk of more than about 3 minutes"); p.add_argument("--again", choices=STEPS); p.add_argument("--keep", action="store_true", help="leave the straightened pictures on the disk"); p.add_argument("--more", default="", type=str.split, help="for walkmap.py"); p.add_argument("--piece", type=float, default=0, metavar="SHARE", help="a map that is not whole is taken all the same, its largest piece alone, when that has this share of the pictures, 0 to 1"); p.add_argument("--slam", default="", type=str.split, help="for slam/build_map.py: --slam='--most 3000 --views 1000'")

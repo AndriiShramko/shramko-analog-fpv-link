@@ -4,6 +4,7 @@
 """All that reaches the goggles goes through here: adb to Goggles 3 alone, the analog package's own commands, and the layer's own start and end.
 The shell lines are those that ran on the real goggles in the shows (start, end_layer, before, guard), with the names of this program.
 We write only to /data/local/tmp/fpvar, set no property, end no process by a signal, restart nothing."""
+import ctypes
 import json
 import re
 import subprocess
@@ -12,6 +13,7 @@ import time
 
 HIDDEN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 F = '/data/local/tmp/fpvar'
+ANALOG = '/data/tinkerglass/data/analog'     # the receiver's own folder; of ours only its rec-toggle, as its README offers it
 OURS = ('far-layer', 'far-layer.tmp', 'lens', 'lens.tmp', 'log', 'far-[0-9][0-9][0-9].log', 'stop', 'ar.note')      # far-NNN.log: the layer's own copy of its log, since far-layer-5
 TAP = 'shramko-fpv-ar-tap'
 
@@ -120,6 +122,7 @@ class Adb:
 
 class Eyes:
     """The one line a second. `at` is when the last one came."""
+    QUIET = 6                           # s without a line
 
     def __init__(self, adb, floor):
         self.memory, self.layer, self.view, self.synced, self.gates, self.answers, self.low, self.at, self.seen = 0, '', '', None, 0, 0, False, time.monotonic(), 0
@@ -144,11 +147,23 @@ class Eyes:
         return None if self.synced is None else bool(self.view) and self.synced >= 50
 
     def silent(self):
-        return self.p.poll() is not None or time.monotonic() - self.at > 6
+        return self.p.poll() is not None or time.monotonic() - self.at > self.QUIET
 
     def end(self):
         if self.p.poll() is None:
             self.p.kill()               # our own adb.exe; the loop in the goggles ends with its line
+
+
+def on_cable(maker='VID_2CA3'):
+    """is a thing of DJI on the cable, by Windows' own list: nothing is said to it. After every power-on adb does not see the goggles until somebody opens them"""
+    try:
+        cfg, size, now = ctypes.WinDLL('cfgmgr32'), ctypes.c_ulong(), 0x101          # one enumerator, only what is there now
+        if cfg.CM_Get_Device_ID_List_SizeW(ctypes.byref(size), 'USB', now):
+            return False
+        names = ctypes.create_unicode_buffer(size.value + 1)
+        return not cfg.CM_Get_Device_ID_ListW('USB', names, size, now) and maker in names[:].upper()
+    except (AttributeError, OSError):       # not on this system
+        return False
 
 
 class Analog:
@@ -160,7 +175,7 @@ class Analog:
     def _start(self, verb):
         a = [*self.part['cli'], verb, '--json', '--adb', self.adb.words[0], '--out', '%s/%s-%s' % (self.runs, verb, time.strftime('%H%M%S'))]
         a += [] if verb == 'status' else ['--accept-risk']
-        a += ['--no-service-mode'] if verb in ('status', 'end') else ['--ggl-setup', self.part['setup']] if self.part.get('setup') else []
+        a += ['--no-service-mode'] if verb in ('status', 'end') or self.part.get('lent') else ['--ggl-setup', self.part['setup']] if self.part.get('setup') else []
         a += ['--lock', self.part['lock']] if self.part.get('lock') else []
         self.p = subprocess.Popen(a, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=HIDDEN)
 

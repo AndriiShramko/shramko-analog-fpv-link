@@ -6,16 +6,29 @@
 
   python -X utf8 tools/folders.py        says what was found, what is missing and what needs it
 
-In a program: folders.DATA, WHOOPGATES, ANALOG, NDK, FFMPEG, SPIRULA, ROOT. A variable of that name (FPVAR_DATA ...) goes first, then folders.env in this folder or beside
+In a program: folders.DATA, WHOOPGATES, ANALOG, NDK, FFMPEG, SPIRULA, ROOT, PACKAGE, INSIDE, PORT. A variable of that name (FPVAR_DATA ...) goes first, then folders.env in this folder or beside
 the clone (folders.example.env says how), then the ones below. C:/... becomes /mnt/c/... in WSL, and the other way round on Windows.
+In the package for Windows (install/build_package.py) the data lies in %LOCALAPPDATA%/ShramkoFpvAr/data: a new version or none at all does not touch it.
 """
+import json
 import os
 import re
 import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\', '/')
+PORT = int(os.environ.get('FPVAR_PORTS') or 42480)       # the first of eight ports of 127.0.0.1: the places, the page beside a flight, their way in, the 3D page, the home page, ..., the tape
 NAMES = ('DATA', 'WHOOPGATES', 'ANALOG', 'NDK', 'FFMPEG', 'SPIRULA')
+
+
+def package():
+    """the folder with package.json, python/ and this folder in it, when this copy came as the package for Windows; else ''"""
+    top = os.path.dirname(ROOT)
+    try:
+        with open(top + '/package.json', encoding='utf-8') as f:
+            return top if json.load(f).get('name') == 'shramko-fpv-ar' else ''
+    except (OSError, ValueError, AttributeError):
+        return ''
 
 
 def side(path):
@@ -40,8 +53,9 @@ def said():
     return out
 
 
+PACKAGE, INSIDE = package(), ROOT + '/goggles/inside'       # INSIDE: what only the package has: the layer, adb, the viewer of the 3D page
 _said = said()
-DATA = side(_said.get('DATA', ROOT + '/data'))
+DATA = side(_said.get('DATA') or ((os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/AppData/Local')) + '/ShramkoFpvAr/data' if PACKAGE else ROOT + '/data')).replace('\\', '/')
 WHOOPGATES = side(_said.get('WHOOPGATES', DATA + '/upstream/tinkerglass-mod-whoopgates'))
 _around = os.path.dirname(ROOT)                     # this folder lies in the repository of the analog program
 ANALOG = side(_said.get('ANALOG') or (_around if os.path.isfile(_around + '/addon/src/far_tap.h') else DATA + '/chain/analog'))

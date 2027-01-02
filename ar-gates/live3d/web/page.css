@@ -82,6 +82,8 @@ input[type=range] { accent-color: var(--on); margin: 0; cursor: pointer; height:
 .grow:not(.two) #roomWord { left: 50%; bottom: 76px; transform: translateX(-50%); max-width: 44vw; text-align: center }
 @media (max-width: 760px) { .grow:not(.two) #film { width: 42vw; bottom: 130px } .grow:not(.two) #roomWord { display: none } }
 
+.plain #roomWord { left: 12px; bottom: 12px; max-width: min(360px, calc(50% - 300px)) } @media (max-width: 1100px) { .plain #roomWord { bottom: 64px; max-width: 60% } }
+
 /* the buttons of a scan: seen and hit from two metres away, the person holds a drone */
 #hand { flex-direction: column; gap: 8px; padding: 12px 16px; max-width: min(760px, 52vw) } #keys { display: flex; align-items: center; gap: 12px } #tell { text-align: center; font-size: 17px }
 #hand button { font-size: 24px; font-weight: 600; min-height: 64px; min-width: min(190px, 14vw); border-radius: 14px; background: #2a3442; border-color: var(--edge) } #hand button:hover { background: #384557 } #hand button:disabled { opacity: .45; cursor: default }

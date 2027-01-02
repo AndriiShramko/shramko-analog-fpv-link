@@ -4,25 +4,17 @@ From easy to large. State: 2 January 2027. Stop wherever you like; everything la
 
 `python3 tools/folders.py` says at any time what is there and what is missing for which part.
 
-## 0. A real room in your browser: Windows, Python, five minutes
+## 0. Your own room on the screen of your PC: Windows, a few minutes
 
-```bash
-git clone https://github.com/AndriiShramko/shramko-analog-fpv-link
-cd shramko-analog-fpv-link/ar-gates
-python -m pip install numpy scipy opencv-python psutil
-python -X utf8 ar.py get sample      # 107 MB out of our release, checked by its SHA-256
-python -X utf8 ar.py open            # the window: look at the room, move the gates with the mouse, take a ready track
-```
+[Start in one minute](../README.md#start-in-one-minute): the button "Install and open" of the card "An AR race game in your own room" in Shramko Goggles Link, or the zip of [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha) and a double click on `start.cmd`. Then:
 
-With WSL set up (`ar.py setup` says what is missing and how to get it, `ar.py setup --build` builds the Linux part) a flight over it, the place found from the pictures alone:
+1. **Picture from: Camera.** Your receiver on a USB stick, a phone or a webcam, whatever this PC knows as a camera.
+2. **Scan your room with the drone and fly in it.** A slow walk with the same camera, 5 to 20 minutes of work for the PC, and your room stands there in 3D. Move the gates with the mouse, take a ready track, and **Replay** runs your walk through them.
+3. **In a hurry? Try it at once, without a scan.** Pick a track, press **Try it**, lift the camera to your eyes and walk slowly with it. After about half a minute the gates stand around you, in the picture on your screen; **Bigger** and **Smaller** mend their size. We are still working on this way, with a scan they stand better.
 
-```bash
-python -X utf8 ar.py fly --map sample --recording data/ar/recordings/sample.far --view
-```
+From a clone, with Python: [for-developers.md](for-developers.md). More about cameras: [one-game-many-cameras.md](one-game-many-cameras.md).
 
-You see the room, a drone that moves through it, the gates, and what its camera sees. The pictures are made up from a 3D scan of a real bedroom, with the noise of analog video; the program that finds the place is the real one. Your agent can do all of it for you through `ar_mcp.py`.
-
-*Tried on a clean copy with an empty Python on 2.1.2027: 3670 fields, 3663 answers, a gate in 3586 of them.*
+**For an AI agent** that checks a change, with nobody there to carry a drone: [the test room](../AGENTS.md#the-test-room), a scanned room with its gates and a recorded flight.
 
 ## 1. Gates over a made-up flight: five minutes, nothing special
 
@@ -86,6 +78,6 @@ bash chain/do.sh judge first                 # how far off each gate stands
 
 *This is how it runs on our PC with an RTX 4090. On 31 December 2026 it also ran on a second PC, from a clean copy, with an RTX 4070 ([the times](how-it-was-measured.md#2-the-whole-chain-on-one-pc)). If you try it on another card, please write down how it goes, also when it fails: that is one of the open tasks.*
 
-## 5. Your own room
+## 5. Your own room out of a 3D scan
 
-A 3D scan of it, a map, a course of gates: [environment.md](environment.md#a-rooms-map-from-a-scan).
+Gaussian splats, a map, a course of gates: [environment.md](environment.md#a-rooms-map-from-a-scan).

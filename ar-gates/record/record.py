@@ -90,13 +90,18 @@ def quickest(looks):
     return best, lost
 
 
+WHOLE = 24          # whole pictures a second at least: the map takes 15 and fewer
+
+
 def faults(rows, looks, now, seconds, since=0.0):
-    """rows: (came s, clear, lines, number, ns) since the begin; since: from this second on the drone is carried, before it stands and films a screen; what is wrong, by the page above"""
+    """rows: (came s, clear, lines, number, ns, is it a lower half) since the begin; since: from this second on the drone is carried, before it stands and films a screen; what is wrong, by the page above"""
     out = []; walk = now >= since; looks = [l for l in looks if l["t"] >= since] if since else looks; pal = bool(rows) and rows[-1][2] == 288
     if not rows: return ["NO FIELDS"]
     if now - rows[-1][0] > 2: out.append("NO FIELDS")
     span = max(1e-3, (rows[-1][4] - rows[0][4]) / 1e9); should = span * 1e9 / period(rows[0][2]) + 1
-    if span > 2 and (len(rows) < should * 0.98 or (len(rows) - 1) / span < (47.5 if pal else 57)): out.append("FEW FIELDS")
+    if len(rows[0]) > 5 and not any(r[5] for r in rows):        # whole pictures, 30 to 100 a second as their source has them, and a layer leaves some out when its rounds are longer: what counts is how many there are
+        if span > 2 and (len(rows) - 1) / span < WHOLE: out.append("FEW FIELDS")
+    elif span > 2 and (len(rows) < should * 0.98 or (len(rows) - 1) / span < (47.5 if pal else 57)): out.append("FEW FIELDS")
     if sum(not r[1] for r in rows) > 0.05 * len(rows): out.append("SNOW")
     if len(looks) >= 10:
         mid = lambda k: sorted(l[k] for l in looks)[len(looks) // 2]
@@ -222,7 +227,7 @@ def record(out, seconds=60.0, port=42431, cam="tests", note="", gone=10.0, wait=
                         if H:
                             if (x := H.field(n, ns, lines, (pw, ph), clear, grey)) is None: continue
                             came -= ns - x[1] if begin is not None else 0; n, ns = x
-                        begin = at(came) if begin is None else begin; q.put((w.field, n, ns, came, pw, ph, lower, clear, lines, grey)); rows.append((at(came) - begin, clear, lines, n, ns)); count += 1
+                        begin = at(came) if begin is None else begin; q.put((w.field, n, ns, came, pw, ph, lower, clear, lines, grey)); rows.append((at(came) - begin, clear, lines, n, ns, lower)); count += 1
                         if count % EVERY == 0: judge.give(at(came) - begin, pw, ph, lower, grey)
             except OSError: pass
             except ValueError as e: tell(f"{e}, the line is closed"); q.put((w.event, str(e), time.perf_counter_ns()))

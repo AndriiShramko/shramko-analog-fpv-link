@@ -82,4 +82,4 @@ def lay_out(C, b, db, threads, scale, say=print):
 
 
 if __name__ == "__main__":                            # turning.py SPARSE DB OUT [threads]: over a map that is there
-    import os, sys; sys.path[:0] = [os.environ.get("PYCOLMAP", os.path.dirname(os.path.abspath(__file__)) + "/../data/pycolmap_lib")]; import pycolmap as C; C.logging.minloglevel = 1; b = lay_out(C, C.Reconstruction(sys.argv[1]), sys.argv[2], int((sys.argv + [2])[4]), 3); os.makedirs(sys.argv[3], exist_ok=True); b.write(sys.argv[3]); print(b.summary())
+    import os, sys; sys.path.append(os.path.dirname(os.path.abspath(__file__)) + "/../tools"); import folders; sys.path[:0] = [os.environ.get("PYCOLMAP", folders.DATA + "/pycolmap_lib")]; import pycolmap as C; C.logging.minloglevel = 1; b = lay_out(C, C.Reconstruction(sys.argv[1]), sys.argv[2], int((sys.argv + [2])[4]), 3); os.makedirs(sys.argv[3], exist_ok=True); b.write(sys.argv[3]); print(b.summary())

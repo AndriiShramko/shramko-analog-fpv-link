@@ -14,7 +14,7 @@
 | The whole picture and the gate jump up or down together | the analog picture rolls | rule `place.failed.rolling_picture` | `noise/seen.py` | **open**, task 3 |
 | The gate swims at the edges of the picture | the lens is measured badly | rule `place.measure_the_lens` | `scan/own_lens.py` | `ar.py scan` once more: it finds the lens in the pass |
 | Fewer gates than expected, picture soft | lens out of focus, vibration | rule `place.focus_the_lens` | | mend the drone |
-| All gates one step ahead of a stored picture | time added that did not pass | `when_seen` in `goggles/layer/layer.c`, rule `gates.failed.one_field_ahead` | `goggles/layer/test/three.sh` | mended, not measured again on goggles |
+| All gates one step ahead of a stored picture | time added that did not pass | `when_seen` in `goggles/layer/layer.c`, rule `gates.failed.one_field_ahead` | `goggles/layer/test/three.sh` | mended; next: measured again on goggles |
 | The place program ends at the start with `KeyError` | the first search took longer than the pictures were kept | `push` in `tracker/ghostline/rt_track.py`, rule `place.failed.forgot_the_first_picture` | five live starts | mended |
 | Next to no gate on a PC that does other work | the answer comes later than the 100 ms that the layer accepts | `FAR_HOLD_MS` in `goggles/layer/far.h` | time from the picture to the answer, `chain/judge.py` | nothing else on the card and the processor while it runs |
 | A download has another SHA-256 each time | the network inside WSL | rule `work.failed.downloads_inside_wsl` | | download on Windows |

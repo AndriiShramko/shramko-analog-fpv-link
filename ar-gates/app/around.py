@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -68,7 +69,9 @@ NO_PLACE = {'': 'slam_none', 'the SLAM has no place': 'slam_none', 'a map withou
 NO_METRES = (('has not seen enough', 'little_seen'), ('hardly moved', 'too_little'), ('lies on its side', 'on_side'), ('does not stand on the floor', 'not_down'), ('floor was not found', 'no_floor'), ('not held at your eyes', 'no_eyes'),
              ('size came out wrong', 'no_size'), ('only a guess', 'no_eyes'), ('what is level', 'no_level'), ('straight up or down', 'up_down'), ('place was lost', 'slam_none'), ('not known yet', 'little_seen'), ('No start yet', 'too_little'))
 WANTED_S = 150                             # so long a start is tried in all, from the first picture on, however the states change; then the person has to press again
-TIMES = {'bigger': 1.05, 'smaller': 0.95}  # one press: lane metres' own steps
+BLINK_S = 1.0                              # a place lost for less than this is not worth a word: the line would change faster than it is read
+FRESH_S = 10                               # without a map of the room, and the place lost for so long: a new map is quicker than finding back into the old one
+TIMES = {'bigger': 1.1, 'smaller': 1 / 1.1}  # one press; about the middle of the track, which stays where it is
 STEPS = ('picture', 'finds', 'anchor', 'stand')
 NUMBERS = {'near': 3.0, 'far': 5.0, 'number': 8, 'size': 1.5}
 # the sentences of the generator and ours for them; what is not here is shown as it comes
@@ -188,8 +191,8 @@ def why_not(e):
 
 def rows_of(parts):
     """What a window has to show: (what is there, the steps)"""
-    live = parts['around']['source'] == 'live'
-    return (('approved', 'goggles', 'analog', 'layer_file') if live else ('source',)) + ('program', 'course'), (('receiver', 'layer') if live else ()) + STEPS
+    live, screen = parts['around']['source'] == 'live', parts['layer'].get('reads') == 'screen'
+    return (('approved', 'goggles', *(() if screen else ('analog',)), 'layer_file') if live else ('source',)) + ('program', 'course'), (('layer',) if live and screen else ('receiver', 'layer') if live else ()) + STEPS
 
 
 class Around(Engine):
@@ -199,11 +202,12 @@ class Around(Engine):
     def __init__(self, parts, folder, pid=0, link=False):
         self.a = chosen(parts)['around']
         self.live_source = self.a['source'] == 'live'
+        self.real = self.a['source'] in ('live', 'camera')          # somebody flies by it just now
         self.lift = not any(x == 'METRES=known' for x in self.settings()) and self.a['program'] != 'stand-in'       # the metres of the real part come from another move: to the eyes, round once, down again
         self.first, self.steps = rows_of(parts)
         super().__init__(parts, folder, pid, link)
         os.environ.setdefault('BRIDGE_RUN', str(self.dir / 'bridge'))
-        if self.a.get('wsl_python'):
+        if self.a.get('wsl_python') and self.a['bridge'] == 'wsl':
             os.environ.setdefault('BRIDGE_PYTHON', self.a['wsl_python'])
         self.again, self.good_at, self.reason, self.reason_said = False, None, 'too_little', None
         self.middle = self.source = self.phase = None
@@ -247,6 +251,8 @@ class Around(Engine):
         return (True, 'a_approved', {'name': layer['name']}) if sha in approved else (False, 'a_other_layer', {'name': layer['name']})
 
     def look_source(self):
+        if self.a['source'] == 'camera':    # its program runs already, ar.py has started it
+            return True, 'a_source_camera', {}
         words = filled(self.a['sources'].get(self.a['source']) or [])
         missing = [w for w in words if w.endswith('.py') and not Path(w).is_file()]
         if missing or not words:
@@ -268,13 +274,17 @@ class Around(Engine):
         if missing:
             return False, 'a_program_missing', {'what': missing}
         made = [x for x in self.settings() if x.startswith('PLAY=') or x == 'METRES=known']
-        if self.live_source and ('stand_in/' in file or 'stand_in/' in by or made):       # it would answer real pictures with a place that it made up
+        if self.real and ('stand_in/' in file or 'stand_in/' in by or made):       # it would answer real pictures with a place that it made up
             return False, 'a_program_not_live', {'what': made or [w.rsplit('/', 1)[-1] for w in (file, by) if 'stand_in/' in w]}
-        if self.live_source and not Path(self.a.get('lens') or '/none').is_file():           # another lens and the gates float
+        if self.real and not Path(self.a.get('lens') or '/none').is_file():           # another lens and the gates float
             return False, 'a_lens_missing', {'path': self.a.get('lens') or '-'}
-        inside = [w for x in self.settings() if x.startswith('SLAM=') for w in x[5:].split() if w.startswith('/')]
+        inside = [w for x in self.settings() if x.startswith('SLAM=') for w in shlex.split(x[5:]) if os.path.isabs(w) or w.startswith('/')]
+        if bridge == 'native':
+            missing = [Path(w).name for w in inside if not Path(w).is_file()]
+            if missing:
+                return False, 'a_program_missing', {'what': missing}
         if bridge == 'wsl' and inside:
-            out = command([*self.c['place']['wsl'], 'sh', '-c', 'for f in %s; do [ -s "$f" ] || echo "missing $f"; done; echo looked' % ' '.join(inside)], 60)
+            out = command([*self.c['place']['wsl'], 'sh', '-c', 'for f in %s; do [ -s "$f" ] || echo "missing $f"; done; echo looked' % ' '.join(map(shlex.quote, inside))], 60)
             if not out or 'looked' not in out:
                 return False, 'room_no_linux', {}
             missing = [x[8:] for x in out.splitlines() if x.startswith('missing ')]
@@ -286,7 +296,7 @@ class Around(Engine):
         """What the place program is told: its own words, and the lens that the layer gets too"""
         words = filled(self.a.get('settings', {}).get(self.a['program'], []))
         if self.a.get('lens') and self.a['program'] != 'stand-in':      # the SLAM, the place program and the layer: one file for all three
-            words = [f'{w} --lens {self.a["lens"]}' if w.startswith('SLAM=') and '--lens' not in w else w for w in words] + ['LENS=' + self.a['lens'], 'COURSE=']     # the gates come from here (middle.py), the place program has no file of them
+            words = [f'{w} --lens {shlex.quote(self.a["lens"])}' if w.startswith('SLAM=') and '--lens' not in w else w for w in words] + ['LENS=' + self.a['lens'], 'COURSE=']     # the gates come from here (middle.py), the place program has no file of them
         return [re.sub(r'\b([A-Za-z]):/', lambda m: '/mnt/%s/' % m[1].lower(), w.replace('\\', '/')) for w in words] if self.a.get('bridge') == 'wsl' else words
 
     def look_course(self):
@@ -423,19 +433,31 @@ class Around(Engine):
 
     def place_track(self, ask):
         """Here and now: a new start where the drone is, and the track in front of it. The old one goes first"""
-        if not self.middle or not self.choice['track'] or self.phase not in ('a_ready', 'a_stand'):
+        if not self.middle or not self.choice['track'] or self.phase not in ('a_ready', 'a_stand') and not self.lift:
             self.tell(say='a_no_track' if not self.choice['track'] else 'a_not_yet' if self.middle else 'a_here_first', **{'with': {}})
             self.tell(done=4, **{'for': ask.get('id')})
             return
         self.waits['here'].append(ask.get('id'))
+        lost = self.lift and self.phase == 'a_not_found'
         self.wish()
+        self.set_up()
+        lost and self.fresh()
+
+    def set_up(self):
         self.placed = self.put()
         self.lap = tracks.Lap(self.placed.openings)
         self.middle.stand(self.pack(self.lap.shown()))
 
+    def middle_of_it(self):
+        """The middle of what stands, on the floor: the track, or the ring round the start"""
+        at = [o.at for o in self.placed.openings] if self.placed else [(0.0, 0.0, 0.0)]
+        return [sum(p[0] for p in at) / len(at), 0.0, sum(p[2] for p in at) / len(at)]
+
     def unplace(self):
-        """With a track "start here" only looks for the place again; the track waits for "Place the track" """
-        if self.choice['track']:
+        """With a track "start here" only looks for the place again; the track waits for "Place the track". Without a map of the room the track stands at once: nobody shall wait for gates while the place is known"""
+        if self.choice['track'] and self.lift:
+            self.set_up()
+        elif self.choice['track']:
             self.placed = self.lap = None
             self.middle.stand(self.pack([]))
 
@@ -455,10 +477,12 @@ class Around(Engine):
             self.place_track(ask)
         elif ask['do'] == 'here' and self.middle:
             self.waits['here'].append(ask.get('id'))
+            lost = self.lift and self.phase == 'a_not_found'
             self.wish()
             self.unplace()
+            lost and self.fresh()
         elif ask['do'] in TIMES and self.lift and self.middle:
-            self.tell(done=0 if self.middle.press(TIMES[ask['do']]) else 5, **{'for': ask.get('id')})
+            self.tell(done=0 if self.middle.press(TIMES[ask['do']], self.middle_of_it()) else 5, **{'for': ask.get('id')})
         elif ask['do'] in ('here', *TIMES):
             self.tell(say='a_here_first', **{'with': {}})
             self.tell(done=4, **{'for': ask.get('id')})
@@ -469,7 +493,14 @@ class Around(Engine):
     def wish(self):
         """Start here: the gates go, and come back round the place where the drone is now"""
         self.wanted, self.fell, self.wished = True, False, time.monotonic()
-        self.again, self.good_at = self.phase in ('a_stand', 'a_ready', 'a_setting', 'a_lost', 'a_slow'), None
+        self.again, self.good_at, self.stood_here, self.anew = self.phase in ('a_stand', 'a_ready', 'a_setting', 'a_lost', 'a_slow'), None, False, False
+        self.middle.start_here()
+
+    def back(self):
+        """Another map, without a map of the room: what stood comes back in it by itself, before the camera. Nobody can press anything in the air"""
+        self.wanted, self.wished, self.again, self.good_at, self.anew = True, time.monotonic(), False, None, self.anew or self.stood_here
+        if self.placed:
+            self.set_up()
         self.middle.start_here()
 
     # ---- START
@@ -492,24 +523,36 @@ class Around(Engine):
     def lens(self):
         return Path(self.a['lens']).read_bytes()
 
+    def osd(self):
+        """The text of the drone in the picture: one file for this flight, and what an earlier scan has found with this lens"""
+        if not any(x.startswith('SLAM=') for x in self.settings()):
+            return []
+        side = (lambda p: re.sub(r'^([A-Za-z]):', lambda m: '/mnt/' + m[1].lower(), p)) if self.a['bridge'] == 'wsl' else str
+        return ['OSD=' + side(self.text.as_posix()), *(['OSD_BEFORE=' + side(self.a['osd'])] if self.a.get('osd') else [])]
+
     def start_place(self):
         self.starts += 1
         a = self.a
-        self.place = Place({'place': {'bridge': filled(a['bridges'][a['bridge']]), 'room': '/none', 'more': ['--place', filled([a['programs'][a['program']]])[0], *self.settings()]}, 'layer': {'port': self.middle.port}, 'limits': self.c['limits']}, self.dir)
+        self.place = Place({'place': {'bridge': filled(a['bridges'][a['bridge']]), 'room': '/none', 'more': [*(['--native'] if a['bridge'] == 'native' else []), '--place', filled([a['programs'][a['program']]])[0], *self.settings(), *self.osd()]}, 'layer': {'port': self.middle.port}, 'limits': self.c['limits']}, self.dir)
 
     def work(self):
+        self.stood_here, self.anew, self.sized, self.sized_said, self.gone_at = False, False, (None, False), None, None
+        self.looks, self.looks_said, self.text = False, False, self.dir / 'osd.png'
+        self.text.unlink(missing_ok=True)   # another drone, another text
         self.wanted, self.seen, self.fell, self.map, self.stood, self.phase, self.since, self.overdue = True, False, False, None, False, None, time.monotonic(), False
         self.step_checks()
         if self.live_source:
-            self.step_receiver()
+            self.screen or self.step_receiver()
             self.step_layer()
             port = self.c['layer']['port']
+        elif self.a['source'] == 'camera':
+            port = self.a['line']
         else:
             fly = ['--flight', 'made'] if self.a['source'] == 'imitation' and 'PLAY=made' in self.settings() else []        # the drone flies what the records tell of
             fly += ['--file', self.a['recording'], *(['--lens', self.a['lens']] if self.a.get('lens') else [])] if self.a['source'] == 'recording' else []
             self.source = Source([*filled(self.a['sources'][self.a['source']]), *fly], self.a['ports'][0], self.dir / 'source', self.a.get('scene') if self.a['source'] == 'imitation' else None)
             port = self.source.port
-        self.middle = Middle(port, self.a['ports'][1], hold=self.a['source'] == 'recording')        # a recording begins when somebody listens, and its first seconds are the ones the place is made of
+        self.middle = Middle(port, self.a['ports'][1], hold=self.a['source'] in ('recording', 'camera'))        # a recording, and a film in place of a camera, begins when somebody listens, and its first seconds are the ones the place is made of
         self.wish()
         self.unplace() if self.choice['track'] else self.middle.stand(self.gates)
         self.start_place()
@@ -520,7 +563,7 @@ class Around(Engine):
     def round(self):
         if self.live_source:
             self.watch()
-        elif self.source.p.poll() is not None:
+        elif self.source and self.source.p.poll() is not None:
             raise Failed('picture', 'a_recording_over' if self.a['source'] == 'recording' and self.source.p.returncode == 0 else 'a_source_ended')
         if self.place.dead:
             self.fall()
@@ -528,13 +571,18 @@ class Around(Engine):
         if f['warm']:
             self.middle.open.set()
         p = phase_of(f)
+        self.gone_at = (self.gone_at or time.monotonic()) if p == 'a_lost' else None
+        if self.lift and p == 'a_lost' and self.phase == 'a_stand' and time.monotonic() - self.gone_at < BLINK_S:
+            p = 'a_stand'
         if p != self.phase:
             self.phase, self.since, self.overdue = p, time.monotonic(), False
             self.enter(p)
-        elif p in ('a_lost', 'a_bad') and self.reason != self.reason_said and not self.overdue:
+        elif p in ('a_lost', 'a_bad') and self.reason != self.reason_said and not self.overdue or p == 'a_stand' and self.sized != self.sized_said or p == 'a_move' and self.looks != self.looks_said:
             self.enter(p)
         if self.lap and p == 'a_stand':
             self.follow()
+        if self.lift and p in ('a_move', 'a_lost') and f['says'].get('state') == 'lost' and time.monotonic() - self.since > self.a.get('limits', {}).get('fresh', FRESH_S):
+            return self.fresh()
         most, after = PHASES[p][2:]
         most = self.a.get('limits', {}).get(p, most and most * (2 if self.lift and p == 'a_bad' else 1))         # to lift it, turn round and put it down takes longer than a move to the side
         if most and not self.overdue and time.monotonic() - self.since > most:
@@ -562,6 +610,8 @@ class Around(Engine):
             self.map = None
             if self.wanted:
                 self.middle.start_here()
+            elif self.lift:
+                self.back()
             else:
                 self.why = 'a_restarted'
                 self.middle.no_start()
@@ -571,7 +621,8 @@ class Around(Engine):
         self.seen = self.seen or f['picture']
         why = says.get('why') or ''
         self.reason = next((k for x, k in NO_METRES if x in why), why or 'too_little') if says.get('state') == 'place' else NO_PLACE.get(why, why)
-        self.late = f['late']
+        self.looks = bool(says.get('looks'))
+        self.late, self.sized = f['late'], (says.get('size') if f['good'] else None, bool(says.get('better')))
         if f['good'] and f['known']:
             self.good_at = self.good_at or time.monotonic()
         return dict(f, placed=bool(self.placed or not self.choice['track']), again=self.again, settling=self.again and (not self.good_at or time.monotonic() - self.good_at < SETTLE_S),warm=self.place.ready.is_set() and f['line'], seen=self.seen, fell=self.fell, wanted=self.wanted, why=self.why, refused=says.get('good') is False)
@@ -587,19 +638,35 @@ class Around(Engine):
         self.fell, self.map, self.told_why = True, None, why
         if self.wanted:
             self.middle.start_here()
+        elif self.lift:
+            self.back()
         else:
             self.why = 'a_fell'
             self.middle.no_start()
         self.start_place()
 
+    def fresh(self):
+        """The place is lost. The SLAM looks for the old map only, however often the drone is lifted: so it starts once more, and makes a new one from here"""
+        self.place.end()
+        self.map, self.starts = None, 0
+        self.back()
+        self.start_place()
+
     def enter(self, p, say=None):
         """A new state: the rows before its own are good, those after it wait"""
         name, mark = PHASES[p][:2]
-        if self.lift:
+        if self.lift and p == 'a_stand':
+            say = 'a_stand_better' if self.sized == ('guess', True) else 'a_stand_anew' if self.anew else 'a_stand_guess' if self.sized[0] == 'guess' else say
+            self.sized_said, self.stood_here = self.sized, True
+        elif self.lift and p == 'a_move' and self.looks and not say:
+            say = 'a_move_look'
+        elif self.lift and self.anew and p + '_anew' in words.WORDS:
+            say = p + '_anew'
+        elif self.lift:
             say = 'a_put_down' if p == 'a_bad' and self.reason == 'not_down' and not say else next((x for x in ((say or p) + '_lift',) if x in words.WORDS), say)
         if (self.placed or self.choice['track'] and say == 'a_put_down') and (say or p) + '_track' in words.WORDS:
             say = (say or p) + '_track'
-        self.reason_said = self.reason
+        self.reason_said, self.looks_said = self.reason, self.looks
         with_ = {'why': {'key': 'why_' + self.reason, 'with': {}} if 'why_' + self.reason in words.WORDS else self.reason, 'ms': self.late, **self.shown()}
         for at, s in enumerate(STEPS):
             here = STEPS.index(name)

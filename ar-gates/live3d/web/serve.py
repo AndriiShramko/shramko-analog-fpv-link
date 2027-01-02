@@ -125,7 +125,7 @@ class H(BaseHTTPRequestHandler):
                 log = Path(folders.DATA) / "live3d/size.log"
                 with open(log, "wb") as f: o.sizing = (subprocess.Popen([sys.executable, "-X", "utf8", str(HERE.parents[1] / "ar.py"), "size", at.name, "--things", ",".join(f"{a:.4f}:{b:.4f}" for a, b in t)], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)), log, name)
             q = o.sizing if o.sizing and o.sizing[2] == name else None; code = q[0].poll() if q else None
-            say = [s for s in q[1].read_text("utf-8", "replace").splitlines() if s.strip()][-1:] if q else []
+            said = [s for s in q[1].read_text("utf-8", "replace").splitlines() if s.strip()] if q else []; say = [s[6:] for s in said if s.startswith("STOP: ")][-1:] or said[-1:]
             self.say(200, json.dumps(dict(room=name, runs=bool(q) and code is None, code=code, say=say[0][:300] if say else "")).encode(), KIND[".json"])
         except (ValueError, KeyError, TypeError, AttributeError) as e: self.say(400, json.dumps(dict(why=str(e))).encode(), KIND[".json"])
         except OSError as e: self.say(502, json.dumps(dict(why=f"the size cannot be worked out: {e}")).encode(), KIND[".json"])
@@ -232,7 +232,7 @@ def span(s): a, b = s.split(":"); return float(a), float(b)
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("--port", type=int, default=42481); a.add_argument("--feed", default="http://127.0.0.1:42480"); a.add_argument("--play", type=Path)
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("--port", type=int, default=folders.PORT + 1); a.add_argument("--feed", default=f"http://127.0.0.1:{folders.PORT}"); a.add_argument("--play", type=Path)
     a.add_argument("--room", type=Path, default=Path(folders.DATA + "/live3d/feed/room.json")); a.add_argument("--rooms", type=Path, default=Path(os.environ.get("FEED_ROOMS", folders.DATA + "/live3d/rooms"))); a.add_argument("--gap", type=span); a.add_argument("--cut", type=span); a.add_argument("--open", action="store_true")
     a.add_argument("--grow", action="store_true", help="a room that grows, point by point: POST /grow"); a.add_argument("--hand", type=Path, help="with --grow: the folder of the buttons Record, Pause, Stop (record/record.py, Hand)"); a = a.parse_args()
     a.sizing = None; a.tail = a.show_dir = None                               # a finished show, a show that runs: not in this folder yet

@@ -1,22 +1,24 @@
 # Shramko FPV AR
 
-> Open-source project (AGPL-3.0-or-later) by Andrii Shramko: virtual race gates drawn in DJI Goggles 3 over the live video of an analog FPV drone, so that they seem to stand in the real room. The place of the drone's camera is found from the video alone, by comparing it on a PC with a map of the room (a 3D scan, a pass with the drone itself, or a map made on the way): no markers, no GPS. State on 2 January 2027, alpha 0.1.0: for a table and a drone in the hand, nobody has flown with it. Seven gates stood in a real flat in real goggles, over the video of a drone carried by hand, with gaps; they tremble in quick turns. Without goggles it can be tried today on a Windows PC: `python -X utf8 ar.py get sample`, then `python -X utf8 ar.py open`.
+> Open-source project (AGPL-3.0-or-later) by Andrii Shramko: virtual race gates drawn in DJI Goggles 3 over the live video of an analog FPV drone, so that they seem to stand in the real room. The place of the drone's camera is found from the video alone, by comparing it on a PC with a map of the room (a 3D scan, a pass with the drone itself, or a map made on the way): no markers, no GPS. State on 2 January 2027, alpha 0.2.0: seven gates stood in a real flat in real DJI Goggles 3, over the live video of a drone carried by hand, for more than two minutes without a break; with a film as the camera of a PC the gates came into the goggles at 55 pictures a second. All tests were made with the drone in the hand or on a table; free flight is the next step. Without goggles and without a drone it can be tried today on a Windows PC, with no Python, no WSL and no commands: in Shramko Goggles Link the card "An AR race game in your own room" and the button "Install and open", or the zip of the release ar-gates-v0.2.0-alpha and a double click on `start.cmd`.
 
 This is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The analog program around it receives and shows the video; the gates are a separate program beside it.
 
 ## Knowledge for agents
 - [Start here: order of work](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/base/skills/fpv-ar-gates/SKILL.md): the state today, set-up, care for the goggles, open tasks, checks, how to send a change
-- [Rules and what did not work](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates/base/rules): each with how it is known and the day
+- [Rules and what was tried](https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates/base/rules): each with how it is known and the day
 - [AGENTS.md](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/AGENTS.md): four ways to begin, what to ask first, the map of the code
 
-## What it is and how far
+## What it gives, and how it was tested
 - [README](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/README.md): what works today and where it was seen
-- [How it was measured](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/how-it-was-measured.md): the numbers, what each one covers, what failed
+- [How it was measured](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/how-it-was-measured.md): the numbers, what each one covers, what was learned
 - [What comes next](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/roadmap.md): open work, and ways that were tried and given up
 
 ## Do something
-- [Try it without goggles](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/try-without-goggles.md): a real bedroom in the browser, gates to move with the mouse, a recorded flight over it, then more
-- Work it for your person: `claude mcp add fpv-ar-control -- python -X utf8 FOLDER/ar-gates/ar_mcp.py` (a local MCP server over stdio, 16 tools `gates_...`)
+- [Start in one minute](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/README.md): one button in [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), or [the zip of the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha) and `start.cmd`. The way for every newcomer
+- [For developers](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/for-developers.md): from a clone, with Python, WSL and every command
+- [Try it without goggles](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/try-without-goggles.md): your own room on the screen of your PC, with any camera; then, for an AI agent, a test room with a recorded flight
+- Work it for your person: `claude mcp add fpv-ar-control -- FOLDER\python\python.exe -X utf8 FOLDER\ar-gates\ar_mcp.py`, in a clone `python -X utf8 FOLDER/ar-gates/ar_mcp.py` (a local MCP server over stdio, 16 tools `gates_...`)
 - [Connect the knowledge as an MCP server](https://fpv-ar.skills.flyreelstudio.eu/en/#connect): the same base, searched by rule
 - [Your own copy](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/your-own-copy.md): change it for yourself, send nothing
 - [The environment](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/environment.md): WSL and the PC part, the layer to the same SHA-256, a map from a scan

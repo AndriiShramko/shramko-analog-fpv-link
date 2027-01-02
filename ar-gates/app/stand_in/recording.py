@@ -21,8 +21,8 @@ import threading
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
-from PIL import Image, ImageDraw
 from scipy.spatial.transform import Rotation
 
 import flight as F
@@ -80,8 +80,7 @@ class Screen:
             return
         w, h, lower, clear, _ = F.PICTURE.unpack_from(body)
         grey = np.frombuffer(body, np.uint8, w * h, F.PICTURE.size).reshape(h, w)
-        im = Image.fromarray(grey).resize((W, H), Image.Resampling.BILINEAR).convert('RGB')
-        d, world = ImageDraw.Draw(im), []
+        im, world = cv2.cvtColor(cv2.resize(grey, (W, H), interpolation=cv2.INTER_LINEAR), cv2.COLOR_GRAY2BGR), []
         stamp = F.STAMP.unpack_from(grey.tobytes())
         true = None
         if self.truth is not None and 0 < n <= len(self.truth['p']):
@@ -99,13 +98,13 @@ class Screen:
                 p = (self.small(np.where(ok[:, None], x, (0, 0, 1.0)), lower) + 0.5) * (W / w, H / h)
                 for i in range(len(p) - 1):
                     if ok[i] and ok[i + 1]:
-                        d.line([tuple(p[i]), tuple(p[i + 1])], fill=COLOURS[colour % len(COLOURS)], width=4)
+                        cv2.line(im, *([round(min(max(float(z), -1e4), 1e4)) for z in q] for q in p[i:i + 2]), [int(COLOURS[colour % len(COLOURS)][k:k + 2], 16) for k in (5, 3, 1)], 4, cv2.LINE_AA)
                 if true:
                     world.append([round(float(z), 3) for z in (c @ R.T + t) @ true[1] + true[0]])
         row = dict(n=n, up=len(course) if stands else 0, at=world, me=[round(float(z), 3) for z in true[0]] if true else None, zero=[0, 0, 0], heading=0, lines=1)
         self.seen.write(json.dumps(row) + '\n')
         new = self.dir / 'view.new'
-        im.save(new, 'PPM')
+        new.write_bytes(cv2.imencode('.ppm', im)[1].tobytes())      # imwrite takes no folder with letters that are not English
         try:
             os.replace(new, self.dir / 'view.ppm')
         except OSError:                     # the window reads it just now
@@ -139,7 +138,6 @@ def make(a):
 def room(a):
     """What lane metres asks of the person, seen by a camera: the drone on the floor of a drawn room is lifted to the eyes, turned once round, put down where it was taken from; stands; goes up, flies a loop round the spot, comes back.
     The room and its walls are those of record/scene.py, the moves those of metres/starts.py. Beside OUT stands OUT.truth.npz: where the camera really was, and the floor"""
-    import cv2
     from scipy.interpolate import CubicSpline
     from scipy.spatial.transform import Slerp
     sys.path[:0] = [str(TOP / 'record'), str(TOP / 'metres')]
@@ -156,8 +154,8 @@ def room(a):
     floor = walls.box[0, 4]
     p, R = w['c'] @ turned + (0, floor, 0), turned @ w['R']
     end, fps = w['t'][-1], scene.FPS
-    t = np.arange(int((end + a.stand + a.fly) * fps)) / fps
-    on = np.minimum(t, end)
+    t = np.arange(int((a.wait + end + a.stand + a.fly) * fps)) / fps - a.wait
+    on = np.clip(t, 0, end)
     C, M = CubicSpline(w['t'], p)(on), Slerp(w['t'], Rotation.from_matrix(R))(on).as_matrix()
     hand = np.clip((floor - C[:, 1] - 0.04) / 0.3, 0, 1)[:, None]      # nothing shakes a drone that stands
     wave = lambda f, much, h: much * np.sin(2 * np.pi * f * t + h)
@@ -170,10 +168,10 @@ def room(a):
     out = rec.Writer(a.out, dict(note='app/stand_in/recording.py room: a drawn room, no camera has seen it'))
     out.event('line opened')
     for n, g in enumerate(grey):
-        ns = 4_000_000_000 + round(t[n] * 1e9)
+        ns = 4_000_000_000 + round((t[n] + a.wait) * 1e9)
         out.field(n + 1, ns, ns, g.shape[1], g.shape[0], n % 2, 1, 240, g.tobytes())
     out.close()
-    np.savez(a.out + '.truth.npz', p=C, R=M, t=t, down=end, stand=a.stand, zero=CubicSpline(w['t'], p)(end), floor=floor)
+    np.savez(a.out + '.truth.npz', p=C, R=M, t=t + a.wait, down=end + a.wait, stand=a.stand, zero=CubicSpline(w['t'], p)(end), floor=floor)
     print(f'MADE {a.out}: {t[-1]:.0f} s, {out.n} fields, eyes at {floor - p[:, 1].min():.2f} m, down again at {end:.0f} s, flies from {end + a.stand:.0f} s', flush=True)
 
 
@@ -182,6 +180,7 @@ def main():
         p = argparse.ArgumentParser()
         p.add_argument('out')
         p.add_argument('--seed', type=int, default=1)
+        p.add_argument('--wait', type=float, default=0, help='seconds on the floor before it is lifted')
         p.add_argument('--stand', type=float, default=8)
         p.add_argument('--fly', type=float, default=20)
         p.add_argument('--wide', type=float, default=0, help='a room of so many metres each way, 0: that of scene.py, 6 x 6.5')

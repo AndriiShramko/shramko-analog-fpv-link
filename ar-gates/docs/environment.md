@@ -46,10 +46,10 @@ The [whole chain on one PC](try-without-goggles.md) builds the receiver and the 
 On Windows, in Git Bash. It needs the Android NDK r27d (`FPVAR_NDK`) and WhoopGates at commit `d9fd41c` (`FPVAR_WHOOPGATES`; `goggles/whoopgates.sh` looks whether it is that one).
 
 ```bash
-N=21 bash goggles/layer/build.sh goggles
+N=23 bash goggles/layer/build.sh goggles
 ```
 
-`<data>/build/far-layer-21/far-layer`, 273 304 bytes, SHA-256 `dd0688b9916f7819b24db7999351e62226e2a07f2599cd5d7d41398c868503cc`: on 1 January 2027 two builds in different folders gave these bytes, one of them out of this folder. It is the one that stands in `ar.json` under `cleared`. `ar.py setup` says whether yours is the same; `ar.py` sends no other to goggles. After a change of the source it is another program, give it another number: `N=22 bash goggles/layer/build.sh goggles`.
+`<data>/build/far-layer-23/far-layer`, 288 600 bytes, SHA-256 `4d7abeca8bb7ef1c5244dd8bc346dd8043b8ad728ad700c93644853837b7a947`: on 2 January 2027 two builds in different folders gave these bytes, one of them out of this folder. It is the one that stands in `ar.json` under `cleared`. `ar.py setup` says whether yours is the same; `ar.py` sends no other to goggles. After a change of the source it is another program, give it another number: `N=24 bash goggles/layer/build.sh goggles`.
 
 **Building it is harmless, putting it on goggles is not.** Start it on goggles only through `ar.py`: it lets on goggles no other file than the one that a safety review has cleared (its SHA-256 stands in `ar.json`), and it puts everything back at the end. A build of your own is another file and stays off the goggles. Nothing of it is for a person who flies.
 
@@ -67,6 +67,6 @@ What you need: a scan of the room as Gaussian splats, **in true metres**, close 
 | the camera | `cam.json`: the lens of the drone's camera, see `tracker/map_poses.py` | |
 | the map | `bash rooms/run.sh map <name> light` | `maps/light.npz`; ours for the drawn room is 292 MB |
 
-What is awkward today, and an open task: `prep` reads only streamed SOG scans (`lod-meta.json`, as superspl.at gives them out), so an ordinary `.ply` needs a converter; the route has to be written by hand; and there is no way yet from an ordinary phone or 360 film to a map in one go.
+Three open tasks that make this way shorter: a converter for an ordinary `.ply` (`prep` reads streamed SOG scans, `lod-meta.json`, as superspl.at gives them out); a route that the program works out (today it is written by hand); and a map in one go from an ordinary phone or 360 film. Without a scan there is the quicker way: `ar.py scan` makes the map from a walk with the drone itself.
 
 **Things to know before you scan:** a room with much bare wall gives wrong or no places near those walls. Two rooms with the same windows and doors look alike to the program: use the map of the right room. Light and furniture may differ a little; how much is in [how-it-was-measured.md](how-it-was-measured.md).

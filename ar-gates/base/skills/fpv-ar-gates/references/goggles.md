@@ -4,7 +4,9 @@
 
 ## Today: look, start nothing
 
-There is no build of the layer for people, no reviewed way to start it at home, and no version of the receiver for it. So an agent does not build the layer and put it on somebody's goggles, also when the person asks for it. Say why, and offer the tasks that need a PC only. When a build comes out, its notes say how it is started, and they are newer than this page.
+The receiver that hands its pictures on, Shramko Analog FPV Link v0.11.0-alpha, is in its last checks on our own goggles. Its notes will say how the goggles part is started at home, and they are newer than this page. Until then an agent does not build the layer and put it on somebody's goggles, also when the person asks for it. Say why, and offer the tasks that need a PC only.
+
+One exception, the control door `ar_mcp.py`: `gates_fly`, `gates_scan` and the step `gates_picture_is_there` may be called after your person has read or heard what happens to the goggles and has said yes to this very start, drone in the hand, propellers off. They put up only a layer that stands in `ar.json` under `cleared`. With commands of your own (adb, `ar.py fly`, a layer you have built) you start nothing there.
 
 What may be done with a yes to each step, because it changes nothing: read the firmware (`adb shell getprop ro.build.display.id`), list a folder (`ls`), read a file of `/proc` (`cat`), look at the free memory. Take the serial number out before you show or send any of it.
 
@@ -32,6 +34,6 @@ What may be done with a yes to each step, because it changes nothing: read the f
 
 If goggles behave oddly after a restart: stop, write down what was done in which order and the firmware, and open an issue. If it could hurt people or devices, not in public: `SECURITY.md` says where.
 
-## Around a flight, once there is one
+## Around a flight
 
 Somebody stands beside the pilot who sees the drone with their own eyes and can say stop. A small drone with guards around the propellers, a room they know, doors closed, never over people or animals, nobody else on the video channel. Fly by the room, not by the gate. If the gates jump, land. The drone rules of the country hold.

@@ -6,9 +6,11 @@
 
   python -X utf8 ar.py get sample      a real bedroom, scanned: its map, its gates, and the recording of a flight through it. All of it can be tried without goggles and without a drone
   python -X utf8 ar.py get layer       the program that draws the gates in the goggles, as goggles/layer/build.sh builds it out of this folder, byte for byte
+  python -X utf8 ar.py get analog      the receiver for the goggles, Shramko Analog FPV Link: the zip in Downloads or in the folder SHRAMKO_ANALOG if it is there, else from its own release
   ... --file ZIP                       the same file, fetched by hand from the page of the release
 
 Nothing here talks to goggles."""
+import errno
 import hashlib
 import json
 import os
@@ -20,7 +22,10 @@ from pathlib import Path
 
 FROM = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/ar-gates-v0.1.0-alpha/'
 PINS = {'sample': ('fpv-ar-sample-1.zip', 'bbf76c2e2a5014991c7ac1d98b3d9cd71a0c22d6da41ea93ea5366fd61c4b7e4', 107188570),
-        'layer': ('fpv-ar-far-layer-21.zip', '78d0fecdb831c8c4875324ed79052383752cafdb189a3866b84d8c3b8811fbbc', 169604)}
+        'layer': ('fpv-ar-far-layer-23.zip', '46d2c4a98c85be121d36b587281f2cb208be48dba32db34fa6a288c124567a6b', 178171),
+        'analog': ('analog-v0.11.0-alpha.zip', '899e9a92bea5669ac75e861c0738dd840dc188b14834a2b027ae23c0c558026f', 2172431)}
+ELSEWHERE = {'analog': 'https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.11.0-alpha/',
+             'layer': 'https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/ar-gates-v0.2.0-alpha/'}
 
 
 class Bad(Exception):
@@ -32,18 +37,19 @@ def sha(file):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def fetch(what, folder, say=print):
-    """-> the zip, the one we know"""
+def fetch(what, folder, say=print, inside=()):
+    """-> the zip, the one we know. inside: folders where it may lie already, the package for Windows brings some"""
     name, pin, size = PINS[what]
-    file, part = Path(folder) / name, Path(folder) / (name + '.part')
-    if file.is_file() and sha(file) == pin:
-        return file
+    file, part, url = Path(folder) / name, Path(folder) / (name + '.part'), ELSEWHERE.get(what, FROM) + name
+    for f in (file, *(Path(x) / name for x in inside)):
+        if f.is_file() and sha(f) == pin:
+            return f
     file.parent.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(file.parent).free < 3 * size:
         raise Bad('not enough room on the disk: %d MB are needed' % (3 * size >> 20))
     done, told, sums = 0, -1, hashlib.sha256()
     try:
-        with urllib.request.urlopen(FROM + name, timeout=60) as r, open(part, 'wb') as out:
+        with urllib.request.urlopen(url, timeout=60) as r, open(part, 'wb') as out:
             while piece := r.read(1 << 20):
                 done += len(piece)
                 if done > size:
@@ -57,9 +63,22 @@ def fetch(what, folder, say=print):
             raise Bad('it came broken, or it is another file than the one written down here: nothing was kept. Once more, please' if done == size else 'the line broke off at %.1f of %.1f MB. Once more, please' % (done / 1e6, size / 1e6))
         os.replace(part, file)
     except OSError as e:
-        raise Bad('it could not be fetched (%s). The file by hand: %s, then --file' % (e, FROM + name)) from e
+        raise Bad('it could not be fetched (%s). The file by hand: %s, then --file' % (e, url)) from e
     finally:
         part.unlink(missing_ok=True)
+    return file
+
+
+def take(url, pin, size, file):
+    """-> the file, fetched from there when it is not here yet: only with that SHA-256. For build_package.py, whose addresses stand with their sums in install/pins.json and get_viewer.py"""
+    if not (file.is_file() and sha(file) == pin):
+        new = file.with_name(file.name + '.part')
+        with urllib.request.urlopen(url, timeout=120) as r, open(new, 'wb') as out:
+            out.write(r.read(size + 1))
+        if sha(new) != pin:
+            new.unlink()
+            raise Bad('%s is another file than the one written down here: nothing was kept' % url)
+        os.replace(new, file)
     return file
 
 
@@ -93,6 +112,10 @@ def sample(file, rooms, recordings):
         (new / 'room.json').write_text(json.dumps(note, indent=1, ensure_ascii=False), encoding='utf-8')
         os.replace(far.with_suffix('.part'), far)
         os.replace(new, room)           # the last step: a room is there whole or not at all
+    except OSError as e:
+        if e.errno != errno.ENOSPC:
+            raise
+        raise Bad('the disk is full: the sample room needs %d MB. Make room, then once more' % (3 * PINS['sample'][2] >> 20)) from None
     finally:
         shutil.rmtree(new, ignore_errors=True)
         far.with_suffix('.part').unlink(missing_ok=True)

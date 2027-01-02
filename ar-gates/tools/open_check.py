@@ -52,7 +52,7 @@ QUESTIONS = [
 R3 = r'[а-яёА-ЯЁ]{2,}[^«»"“”\n]*?\s+[а-яёА-ЯЁ]{2,}[^«»"“”\n]*?\s+[а-яёА-ЯЁ]{2,}'                              # three Russian words
 PRIVATE = re.compile('|'.join([r'(?i:obs' r'idian)', r'(?i:\bva' r'ult\b)', r'\b0[0-4] - (?:Inbox|Projects|Areas|Resources|Archive)\b', r'\.clau' r'de/skills/',
                                r'[а-яёА-ЯЁ][^`"|\n]{0,90}\.m' r'd\b', r'\bShramko [A-Z][\w ]+ — [а-яё]', r'["«][^"»\n]{0,60}[а-яё][^"»\n]{0,60}["»],\s*section\b']))
-OURS = re.compile(r'\b(?:README|CREDITS|AGENTS|CONTRIBUTING|SECURITY)\.md\b')      # our own files, named in a sentence that is not English (base/)
+OURS = re.compile(r'\b(?:README|CREDITS|AGENTS|CONTRIBUTING|SECURITY|docs/one-game-many-cameras)\.md\b')      # our own files, named in a sentence that is not English (base/)
 WORDS = re.compile('«[^«»\n]*?' + R3)
 SAID = re.compile(r'(?i)\b(?:owner|his words|he said|he asked|asked|question|andri[iy]|andrey)\b|Андре')
 QUOTE = re.compile(r'["“][^"“”\n]*?' + R3)

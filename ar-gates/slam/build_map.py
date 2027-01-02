@@ -13,7 +13,8 @@ writes <out>/poses.csv (field, x y z, qx qy qz qw: camera in the map; only the p
 point which picture saw where, in points of the small picture), <out>/report.json"""
 import argparse, json, os, shutil, sys, time, cv2, numpy as np
 from concurrent.futures import ThreadPoolExecutor
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../tracker", os.environ.get("PYCOLMAP", HERE + "/../data/pycolmap_lib")]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(HERE + "/../tools"); import folders
+sys.path[:0] = [HERE + "/../tracker", os.environ.get("PYCOLMAP", folders.DATA + "/pycolmap_lib")]
 import small, pycolmap as C
 FPS = 60000 / 1001
 
@@ -69,6 +70,7 @@ def main():
     a = argparse.ArgumentParser(); a.add_argument("dir"); a.add_argument("file"); a.add_argument("out"); a.add_argument("--lens", type=float, default=381.8); a.add_argument("--every", type=int, default=4); a.add_argument("--first", type=int, default=0); a.add_argument("--last", type=int, default=0)
     a.add_argument("--threads", type=int, default=2); a.add_argument("--most", type=int, default=1500, help="points of one picture at the most"); a.add_argument("--views", type=int, default=100, help="a point seen by more pictures than that is left out by --how global: too few for a pass where somebody stands still or goes round three times"); a.add_argument("--scale", type=int, default=3); a.add_argument("--denoise", type=float, default=0); a.add_argument("--peak", type=float, default=.003); a.add_argument("--ratio", type=float, default=.85); a.add_argument("--near", type=int, default=12); a.add_argument("--far", type=int, default=15); a.add_argument("--how", default="incremental", choices=("incremental", "global", "turning"), help="turning: for somebody who stands and turns, turning.py"); a.add_argument("--keep", action="store_true"); a.add_argument("--curves", action="store_true", help="look for the lens's own curves as well: angle x (1 + k1 angle^2 + k2 angle^4)"); a.add_argument("--same", help="a map made with --keep: its points and pairs are taken, only the laying out is done anew"); a = a.parse_args()
     t0 = time.time(); took = {}; cv2.setNumThreads(a.threads); C.set_random_seed(1); C.logging.minloglevel = 1; shutil.rmtree(a.out, ignore_errors=True); os.makedirs(a.out)
+    a.dir, a.same = os.path.abspath(a.dir), a.same and os.path.abspath(a.same); os.chdir(a.out); a.out = "."      # COLMAP opens no file whose path has letters outside the old Windows code page: it gets short names
     X = np.load(f"{a.dir}/{a.file}.npy", mmap_mode="r"); N, h, w = X.shape; m = f"{a.dir}/{a.file}_osd.png"; mask = cv2.resize(cv2.imread(m, 0), (w, h), interpolation=cv2.INTER_AREA) > 0 if os.path.exists(m) else np.zeros((h, w), bool)
     small.F = a.lens; k = small.lens(0, w, h); ratio = k["fx"] / k["fy"]; fields = list(range(a.first, a.last or N, 2 * a.every)); names, W, H = pictures(X, fields, mask, a.out, a.scale, ratio, a.denoise); took["pictures"] = time.time() - t0
     cam = [k["fx"] * a.scale, (k["cx"] + .5) * a.scale, (k["cy"] + .5) * H / h]; db = a.out + "/map.db"; r = C.ImageReaderOptions(); r.camera_model = "RADIAL_FISHEYE" if a.curves else "SIMPLE_FISHEYE"; r.camera_params = ",".join(map(str, cam + [0, 0] * a.curves)); r.camera_mask_path = a.out + "/mask.png"

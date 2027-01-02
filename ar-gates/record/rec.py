@@ -27,6 +27,17 @@ Row = namedtuple("Row", "at number ns came lower clear lines line")
 period = lambda lines: 1e9 / 50 if lines == 288 else 1e9 * 1001 / 60000
 
 
+def whole(rows):
+    """Is it a source of whole pictures? An analog receiver's halves take turns; a DJI drone's video (goggles/layer/screen.c) and a camera have no lower half, and a rate of their own"""
+    return len(rows) > 2 and not any(r.lower for r in rows)
+
+
+def beat(rows):
+    """from one picture to the next, ns: as the lines say, or for whole pictures the middle one of their steps"""
+    s = sorted((b.ns - a.ns) / (b.number - a.number) for a, b in zip(rows, rows[1:]) if b.number > a.number and b.ns > a.ns) if whole(rows) else []
+    return s[len(s) // 2] if s else period(rows[0].lines if rows else 240)
+
+
 class Stream:
     """bytes of the line in pieces of any length -> whole messages (kind, number, ns, body). ValueError: these are not our goggles"""
     def __init__(self): self.have = b""
@@ -122,9 +133,9 @@ class Picked:                                        # like the array, without t
 
 def losses(rows):
     """way, air, back: how often the receiver began to count anew or its clock went back, gaps: [(second, fields lost there)]"""
-    way = air = back = 0; gaps = []; t0 = rows[0].ns if rows else 0
+    way = air = back = 0; gaps = []; t0 = rows[0].ns if rows else 0; own = beat(rows) if whole(rows) else None
     for a, b in zip(rows, rows[1:]):
-        n, t = b.number - a.number, round((b.ns - a.ns) / period(b.lines))
+        n, t = b.number - a.number, round((b.ns - a.ns) / (own or period(b.lines)))
         if n <= 0 or b.ns <= a.ns: back += 1; continue
         way += n - 1; air += max(0, t - n)
         if max(n, t) > 1: gaps.append((round((a.ns - t0) / 1e9, 2), max(n, t) - 1))
@@ -140,11 +151,14 @@ def info(path):
 
 
 def grid(rows):
-    """[(row of the recording, is it a repeat)] for each step of an even time: the grid of slam/run_stella.cc, where field i is at i / 59.94 s. Which half comes first is as in the recording"""
-    out, base = [], None
+    """[(row of the recording, is it a repeat)] for each step of an even time: the grid of slam/run_stella.cc, where field i is at i / 59.94 s. Which half comes first is as in the recording.
+    Whole pictures that come more often than that: one for each step, the others are left out. Halves are never left out, their turn would be lost"""
+    out, base, thin = [], None, whole(rows)
     for i, r in enumerate(rows):
         if base is None or r.ns <= rows[i - 1].ns: base = r.ns - len(out) * period(r.lines) if out else r.ns
-        at = max(len(out), round((r.ns - base) / period(r.lines)))
+        at = round((r.ns - base) / period(r.lines))
+        if thin and at < len(out): continue
+        at = max(len(out), at)
         while len(out) < at: out.append((i - 1, 1))
         out.append((i, 0))
     return out

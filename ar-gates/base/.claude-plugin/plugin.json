@@ -1,6 +1,6 @@
 {
   "name": "fpv-ar-gates",
-  "description": "Add virtual AR racing gates to the analog FPV video in DJI Goggles 3, or help build it: your agent learns what works today, what failed, how to treat the goggles, how to run the checks and how to send a change. Knowledge only: nothing in it starts by itself.",
+  "description": "Add virtual AR racing gates to the analog FPV video in DJI Goggles 3, or help build it: your agent learns what works today, how it was tested, how to treat the goggles, how to run the checks and how to send a change. Knowledge only: nothing in it starts by itself.",
   "author": {
     "name": "Andrii Shramko",
     "url": "https://github.com/AndriiShramko"

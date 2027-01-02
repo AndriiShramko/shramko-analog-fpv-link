@@ -1,0 +1,13 @@
+{
+ "note": "All that install/build_package.py takes from elsewhere: the address at the source itself, the size, the SHA-256. Another file ends the build. python: the sum stands in python.org's own .sigstore file too. wheels: the sums of pypi.org. adb: the same file as release/oneclick of the analog program uses.",
+ "version": "0.2.0-alpha",
+ "python": {"name": "python-3.13.14-embed-amd64.zip", "from": "https://www.python.org/ftp/python/3.13.14/", "bytes": 10964839, "sha256": "90b4e5b9898b72d744650524bff92377c367f44bd5fbd09e3148656c080ad907"},
+ "wheels": [
+  {"name": "numpy-2.5.4-cp313-cp313-win_amd64.whl", "from": "https://files.pythonhosted.org/packages/90/8c/140a40398a66b4471211be1affdb6ed24c486d581bd28d07b7f2fcb69540/", "bytes": 12566113, "sha256": "8b4d2fd2d34e5f8c9235ee787de5631a37a28402b15cb80814df973d2be54129"},
+  {"name": "scipy-1.18.1-cp313-cp313-win_amd64.whl", "from": "https://files.pythonhosted.org/packages/93/0e/e0348fbc0dbab65c114cf78957e7dfeb49f8e8b556b4d930cc12ff195e18/", "bytes": 36622841, "sha256": "559ed65f60c1af5a03f3912605a1b5114f522c7c32fb23c3376ae8f03219fe28"},
+  {"name": "opencv_python-4.10.0.84-cp37-abi3-win_amd64.whl", "from": "https://files.pythonhosted.org/packages/ec/6c/fab8113424af5049f85717e8e527ca3773299a3c6b02506e66436e19874f/", "bytes": 38842521, "sha256": "32dbbd94c26f611dc5cc6979e6b7aa1f55a64d6b463cc1dcd3c95505a63e48fe"},
+  {"name": "psutil-7.0.0-cp37-abi3-win_amd64.whl", "from": "https://files.pythonhosted.org/packages/50/1b/6921afe68c74868b4c9fa424dad3be35b095e16687989ebbb50ce4fceb7c/", "bytes": 244885, "sha256": "4cf3d4eb1aa9b348dec30105c55cd9b7d4629285735a102beb4441e38db90553"},
+  {"name": "pycolmap-4.2.1-cp313-cp313-win_amd64.whl", "from": "https://files.pythonhosted.org/packages/1e/bb/f3c05e127281989ca7bb792a1acdbe788757d8cf2b029caad14288c001b4/", "bytes": 23974670, "sha256": "2aa586acd21154ed92c1d674d5da9b1b05e1dd9e2156627caf0ae42278423f02"}
+ ],
+ "adb": {"name": "platform-tools_r37.0.3-win.zip", "from": "https://dl.google.com/android/repository/", "bytes": 8188601, "sha256": "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d"}
+}

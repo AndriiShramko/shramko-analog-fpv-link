@@ -15,7 +15,7 @@ python -X utf8 app/fpv_ar.py set   --mode around --number 4 --size 1.2     other
 python -X utf8 app/fpv_ar.py state | stop --mode around
 ```
 
-Exit codes: those of `COMMANDS.md`; `set`: 2 the numbers are impossible and the old ones stay, `here`: 4 nothing runs. `bigger`, `smaller`: 5 % each press, only where the size comes from the person's eyes.
+Exit codes: those of `COMMANDS.md`; `set`: 2 the numbers are impossible and the old ones stay, `here`: 4 nothing runs. `bigger`, `smaller`: 10 % each press, about the middle of the track.
 
 The same command with another source:
 
@@ -24,7 +24,7 @@ python -X utf8 app/window.py --mode around --go --recording FLIGHT.far     a rec
 python -X utf8 app/window.py --mode around --source live                   the goggles; shut until approved_layers has the SHA-256 of the layer
 ```
 
-What a source needs besides is in `parts.json` "around" "with": both take the bridge in WSL and the program `slam` (live SLAM and `metres/give.py`).
+What a source needs besides is in `parts.json` "around" "with": all of them take `bridge/bridge.py` and the program `slam` (live SLAM and `metres/give.py`). `ar.py` puts the bridge in by what is there: `native` with the SLAM for Windows, no WSL, else `wsl`.
 
 ## A track out of the list
 
@@ -57,11 +57,11 @@ How much error a track bears: `gates/track_error.py`.
 
 | Key | Now | Later |
 |---|---|---|
-| `source` | `imitation` (`stand_in/goggles.py`) | `recording`, a program with `--port --folder` that plays a field stream; `live` |
-| `bridge` | `stand-in` (Windows only) | `wsl`: `bridge/bridge.py`, Python of `wsl_python` |
+| `source` | `imitation` (`stand_in/goggles.py`) | `recording`, a program with `--port --folder` that plays a field stream; `camera`, a camera of this PC: `camera_free.py` shows its window and runs already, `line` is its port; `live`, with `layer.reads` `tap` (the analog receiver) or `screen` (what the goggles show) |
+| `bridge` | `stand-in` (Windows only) | `native`: `bridge/bridge.py --native`, the place program on Windows; `wsl`: the same bridge, Python of `wsl_python` |
 | `program` | `stand-in` (`stand_in/place.py`) | `adapter`: `place_slam.py`, which runs `video/place.py` as it is |
 | `settings.adapter` | `PLAY=made`, `METRES=known`: made records and known metres | |
-| `settings.slam` | `SLAM=<program, lens file, words>` in WSL, `METRES=<.../metres/give.py>` | |
+| `settings.slam` | `SLAM=<program, lens file, words>`, each of them quoted as for a shell, for Windows or in WSL as `bridge` says, `METRES=<.../metres/give.py>` | |
 | `lens` | empty: `live` is refused without it | the lens as the layer has it |
 | `approved_layers` | empty: the goggles are shut | the exact SHA-256 of a layer both safety reviewers have cleared for this mode |
 
@@ -94,7 +94,7 @@ A start as a whole is tried for 150 s. The place program is started again by its
 
 Protocol 2 of `goggles/layer/far.h`, and two kinds that the layer never sees:
 
-- **100 ASK**, PC to place program: `{"do": "start", "id": N}`, `{"do": "press", "times": 1.05 or 0.95}`;
+- **100 ASK**, PC to place program: `{"do": "start", "id": N}`, `{"do": "press", "times": 1.1 or 1 / 1.1, "about": [x, y, z]}`;
 - **101 SAYS**, back, before the answers it speaks of, at each change and twice a second: `{"map": any name of the map, "state": "begins" | "place" | "lost", "start": the id the answers are for or 0, "good": null | true | false, "why": text}`.
 
 `middle.py` stands between the goggles' port and the bridge. It owns the course, so other numbers need no restart. It hands on an answer with a place only when `good` is true, `start` is the last id asked for, and the answer is at most 100 ms old; else the same field gets "no place" and the layer takes the gates away in 75 ms.

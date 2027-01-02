@@ -1,0 +1,6 @@
+# the built SLAM for Windows: build_win.py
+live_stella.exe
+orb_vocab.fbow
+SHA256
+LICENSE-*.txt
+SOURCE-LGPL.zip

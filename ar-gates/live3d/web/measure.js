@@ -99,7 +99,7 @@ export class Measure {
             while (j.runs) { await new Promise((f) => setTimeout(f, 1000)); r = await fetch('/size'); j = await r.json(); if (!r.ok) throw new Error(j.why); }
             if (j.code) throw new Error(j.say);
             this.tell(W.sizeDone); setTimeout(() => location.reload(), 1500);
-        } catch (e) { this.busy = false; this.sum(); this.tell(`${W.sizeFailed} ${e.message}`, true); }
+        } catch (e) { this.busy = false; this.sum(); this.tell((W.sizeWhy.find(([said]) => e.message?.includes(said)) || [0, W.sizeFailed])[1], true); this.$('sizeSay').title = e.message; }
     }
 
     /** the lines over the picture, drawn anew with it */

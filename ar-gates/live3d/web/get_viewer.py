@@ -22,8 +22,8 @@ VERSION = "supersplat-viewer 1.44.0, playcanvas 2.24.3"
 
 
 def home():
-    """where the viewer lies on this PC: LIVE3D_VIEW, or the folder for data (tools/folders.py)"""
-    return Path(os.environ.get("LIVE3D_VIEW") or folders.DATA + "/live3d/view")
+    """where the viewer lies on this PC: LIVE3D_VIEW, the package, or the folder for data (tools/folders.py)"""
+    return Path(os.environ.get("LIVE3D_VIEW") or (folders.INSIDE + "/view" if folders.PACKAGE else folders.DATA + "/live3d/view"))
 
 
 def there(to): return (to / "version").is_file() and (to / "version").read_text(encoding="utf-8") == VERSION and all((to / n).is_file() for _, f in PINS.values() for n in f.values())

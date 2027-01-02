@@ -15,3 +15,5 @@ out/
 checks/.log/
 data/
 folders.env
+# the built place program: scan/build_win.py
+place/
