@@ -18,7 +18,7 @@ import camera
 from camera import cv2
 
 LENS_S, LOOK_S = 60, 0.2
-LIFT = 'Lift it to your eyes, turn round once, slowly.\nThe gates stand as soon as the place is known'
+LIFT = 'Go on moving it slowly, a step to the side and back.\nThe gates stand as soon as the place is known'
 DOWN = 'The size is known. Put it on the floor,\nits nose to where the track shall be'
 AGAIN = ' Press "Start is here" on the page,\nlift it to your eyes, turn round once, put it on the floor'
 # the sentences of words.py that the engine says, short and in letters that OpenCV can write

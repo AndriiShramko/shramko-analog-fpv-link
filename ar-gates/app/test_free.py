@@ -149,7 +149,7 @@ def main():
     text, states, data, code = flown('no metres', '--recording', str(Path(HOME.name) / 'walk.far'), '--track', '2025-12-20-racegow5-track6', FREE_TURNS='1')
     up, stood = gates(data), [x for x in states if x.startswith('a_stand')]
     check('no metres: the track stands all the same, before the camera, and the line says how to get its size', stood == ['a_stand_guess'] and up and min(z for _, _, z in up[-1]['at']) > 1, (code, states, up[-1:], text[-300:]))
-    for name, limits, at, last in (('lost for good', dict(fresh=2), 300, 'a_stand_anew'), ('a try that came to nothing', dict(a_move=3), 90, 'a_stand')):        # without these limits 10 s and 60 s
+    for name, limits, at, last in (('lost for good', dict(fresh=2), 300, 'a_stand_anew'), ('a try that came to nothing', dict(a_move=9), 90, 'a_stand')):        # without these limits 10 s and 60 s; the text in the picture is looked for within them, 5 s
         text, states, data, code = flown(name, '--recording', str(Path(HOME.name) / 'walk.far'), FREE_LOSE=str(Path(HOME.name) / (name + '.lost')), FREE_LIMITS=json.dumps(limits), FREE_LOSE_AT=str(at))
         check('%s: the flight goes on with a new map, and the gates stand' % name, (Path(HOME.name) / (name + '.lost')).is_file() and any(x.startswith(last) for x in states) and code == 0, (code, states, text[-500:]))
         check('%s: given up in between, or not' % name, ('a_not_found_lift' in states) == ('a_move' in limits), states)
