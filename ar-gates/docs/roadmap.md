@@ -9,7 +9,7 @@ State: 2 January 2027. What was tested stands in [how-it-was-measured.md](how-it
 3. **A sure place in the whole room,** from the first second of a walk to the last, and a number for how exactly a gate stands.
 4. **Your own goggles:** v0.11.0-alpha of the analog program hands its pictures on. The program comes with one button of Shramko Goggles Link; then the two grow together into one.
 5. **Free flight, slowly first, then at race speed,** with an observer beside the pilot. Before it, on the table: the kill of the drawing process beside live analog video, with the finer reading.
-6. **Glowing 3D things in the editor,** and gates without a scan: you switch the drone on and fly.
+6. **Glowing 3D things in the editor,** and gates that stand as firmly without a scan as with one: you switch the drone on and fly.
 7. **Your room online:** the colour scan of your own drone, to show it and to fly in it in the simulator.
 
 ## Open, and good for others to take

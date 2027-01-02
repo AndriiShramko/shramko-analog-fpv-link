@@ -27,30 +27,6 @@
   checked: 2027-01-02
   status: verified
 
-- id: today.your_room_at_once
-  kind: rule
-  title:
-    en: "Fly in your own room at once: pick a track, turn around once with the drone, put it on the floor"
-    es: "Vuela ya en tu habitación: elige un circuito, gira una vez con el dron y déjalo en el suelo"
-    pl: "Lataj od razu w swoim pokoju: wybierz tor, obróć się raz z dronem i postaw go na podłodze"
-    ru: "Летайте сразу у себя: выберите трассу, один раз повернитесь с дроном и поставьте его на пол"
-    uk: "Літайте одразу у себе: оберіть трасу, один раз оберніться з дроном і поставте його на підлогу"
-  text:
-    en: "No scan. In the window: Fly in your room now. Pick a track, ten of RaceGOW are there, lift the drone to your eyes, turn around once with it, slowly, put it on the floor: the gates stand around you. Picture from: analog in DJI Goggles 3, whatever they show, or any camera on the PC. In a calm walk the PC knew the place 98 % of the time, after 40 s to 4 cm. To fly faster, scan the room."
-    es: "Sin escaneo. En la ventana: Fly in your room now. Elige un circuito, hay diez de RaceGOW, sube el dron a los ojos, gira una vez con él, despacio, y déjalo en el suelo: las puertas quedan a tu alrededor. Imagen: analógico en DJI Goggles 3, lo que ellas muestren o una cámara del PC. En un paseo tranquilo el PC supo el lugar el 98 % del tiempo, tras 40 s con 4 cm. Para ir más rápido, escanea la habitación."
-    pl: "Bez skanu. W oknie: Fly in your room now. Wybierz tor, jest tam dziesięć RaceGOW, podnieś drona do oczu, obróć się z nim raz, powoli, i postaw go na podłodze: bramki stoją wokół Ciebie. Obraz: analog w DJI Goggles 3, to, co one pokazują, albo dowolna kamera w komputerze. W spokojnym przejściu komputer znał miejsce przez 98 % czasu, po 40 s do 4 cm. Szybciej? Zeskanuj pokój."
-    ru: "Съёмка не нужна. В окне: Летать сразу у себя. Выберите трассу, среди них десять RaceGOW, поднимите дрон к глазам, один раз медленно повернитесь с ним и поставьте на пол: ворота встанут вокруг вас. Картинка: аналог в DJI Goggles 3, всё, что они показывают, или камера на компьютере. В спокойном проходе компьютер знал место 98 % времени, через 40 с до 4 см. Быстрее? Снимите комнату."
-    uk: "Без зйомки. У вікні: Fly in your room now. Оберіть трасу, серед них десять RaceGOW, підніміть дрон до очей, один раз повільно оберніться з ним і поставте на підлогу: ворота стануть навколо вас. Картинка: аналог у DJI Goggles 3, усе, що вони показують, або камера на комп'ютері. У спокійному проході комп'ютер знав місце 98 % часу, за 40 с до 4 см. Швидше? Зніміть кімнату."
-  basis: measured
-  how:
-    en: "The recording of a calm walk with our drone in place of the goggles, one laptop, 1 January 2027"
-    es: "La grabación de un paseo tranquilo con nuestro dron en lugar de las gafas, un portátil, 1 de enero de 2027"
-    pl: "Nagranie spokojnego przejścia z naszym dronem zamiast gogli, jeden laptop, 1 stycznia 2027"
-    ru: "Запись спокойного прохода с нашим дроном вместо очков, один ноутбук, 1 января 2027"
-    uk: "Запис спокійного проходу з нашим дроном замість окулярів, один ноутбук, 1 січня 2027"
-  checked: 2027-01-01
-  status: verified
-
 - id: today.scan_your_room
   kind: rule
   title:
@@ -60,11 +36,11 @@
     ru: "Снимите комнату дроном: в ней ворота стоят точнее всего и там и остаются"
     uk: "Зніміть кімнату дроном: у ній ворота стоять найточніше, там і лишаються"
   text:
-    en: "Carry the drone slowly through the room, propellers off, as long as you like; then the PC works for 5 to 15 minutes, no graphics card needed. The room stands there in 3D: move the gates with the mouse, put a whole race track in, measure two walls with a tape for the true size. Replay runs your walk through the gates without goggles. So seven gates stood in a real flat in DJI Goggles 3."
-    es: "Lleva el dron despacio por la habitación, sin hélices, el tiempo que quieras; después el PC trabaja de 5 a 15 minutos, sin tarjeta gráfica. La habitación queda en 3D: mueve las puertas con el ratón, pon un circuito entero, mide dos paredes con una cinta para el tamaño real. Replay pasa tu paseo por las puertas sin gafas. Así hubo siete puertas en un piso real en unas DJI Goggles 3."
-    pl: "Przenieś drona powoli przez pokój, bez śmigieł, tak długo, jak chcesz; potem komputer pracuje od 5 do 15 minut, bez karty graficznej. Pokój stoi w 3D: przesuwaj bramki myszą, wstaw cały tor, zmierz dwie ściany taśmą, a rozmiar będzie prawdziwy. Replay puszcza Twoje przejście przez bramki bez gogli. Tak siedem bramek stało w prawdziwym mieszkaniu w DJI Goggles 3."
-    ru: "Медленно пронесите дрон по комнате, винты сняты, времени сколько нужно; потом компьютер считает от 5 до 15 минут, видеокарта не нужна. Комната стоит в 3D: двигайте ворота мышью, ставьте целую трассу, измерьте рулеткой две стены, и размер станет настоящим. «Повтор записи» пускает ваш проход сквозь ворота без очков. Так семь ворот стояли в настоящей квартире в DJI Goggles 3."
-    uk: "Повільно пронесіть дрон кімнатою, гвинти зняті, часу скільки треба; потім комп'ютер рахує від 5 до 15 хвилин, відеокарта не потрібна. Кімната стоїть у 3D: рухайте ворота мишею, ставте цілу трасу, виміряйте рулеткою дві стіни, і розмір стане справжнім. Replay пускає ваш прохід крізь ворота без окулярів. Так сім воріт стояли у справжній квартирі в DJI Goggles 3."
+    en: "The way we recommend. Carry the drone slowly through the room, propellers off, take all the time you need; then the PC works for 5 to 15 minutes, no graphics card needed. The room stands there in 3D: move the gates with the mouse, put a whole race track in, measure two walls for the true size. Replay runs your walk through the gates. So seven gates stood in a real flat in DJI Goggles 3."
+    es: "La vía que recomendamos. Lleva el dron despacio por la habitación, sin hélices, el tiempo que quieras; luego el PC trabaja de 5 a 15 minutos, sin tarjeta gráfica. La habitación queda en 3D: mueve las puertas con el ratón, pon un circuito entero, mide dos paredes para el tamaño real. Replay pasa tu paseo por las puertas. Así hubo siete puertas en un piso real en unas DJI Goggles 3."
+    pl: "Tę drogę polecamy. Przenieś drona powoli przez pokój, bez śmigieł, tak długo, jak chcesz; potem komputer pracuje od 5 do 15 minut, bez karty graficznej. Pokój stoi w 3D: przesuwaj bramki myszą, wstaw cały tor, zmierz dwie ściany, a rozmiar będzie prawdziwy. Replay puszcza Twoje przejście przez bramki. Tak siedem bramek stało w prawdziwym mieszkaniu w DJI Goggles 3."
+    ru: "Этот способ мы советуем. Медленно пронесите дрон по комнате, винты сняты, времени сколько нужно; потом компьютер считает от 5 до 15 минут, видеокарта не нужна. Комната стоит в 3D: двигайте ворота мышью, ставьте целую трассу, измерьте две стены, и размер станет настоящим. «Повтор записи» пускает ваш проход сквозь ворота. Так семь ворот стояли в настоящей квартире в DJI Goggles 3."
+    uk: "Цей спосіб ми радимо. Повільно пронесіть дрон кімнатою, гвинти зняті, часу скільки треба; потім комп'ютер рахує від 5 до 15 хвилин, відеокарта не потрібна. Кімната стоїть у 3D: рухайте ворота мишею, ставте цілу трасу, виміряйте дві стіни, і розмір стане справжнім. Replay пускає ваш прохід крізь ворота. Так сім воріт стояли у справжній квартирі в DJI Goggles 3."
   basis: measured
   how:
     en: "Seven gates in a real flat, one laptop, one pair of DJI Goggles 3, 1 January 2027; the window on a laptop, 2 January"
@@ -72,6 +48,30 @@
     pl: "Siedem bramek w prawdziwym mieszkaniu, jeden laptop, jedna para DJI Goggles 3, 1 stycznia 2027; okno na laptopie, 2 stycznia"
     ru: "Семь ворот в настоящей квартире, один ноутбук, одни DJI Goggles 3, 1 января 2027; окно на ноутбуке, 2 января"
     uk: "Сім воріт у справжній квартирі, один ноутбук, одні DJI Goggles 3, 1 січня 2027; вікно на ноутбуці, 2 січня"
+  checked: 2027-01-02
+  status: verified
+
+- id: today.your_room_at_once
+  kind: rule
+  title:
+    en: "Try it at once, without a scan: pick a track, walk slowly with the drone, and the gates stand"
+    es: "Prueba ya, sin escaneo: elige un circuito, camina despacio con el dron y aparecen las puertas"
+    pl: "Wypróbuj od razu, bez skanu: wybierz tor, przejdź się powoli z dronem i bramki stoją"
+    ru: "Попробовать сразу, без съёмки: выберите трассу, медленно пройдитесь с дроном, и ворота стоят"
+    uk: "Спробувати одразу, без зйомки: оберіть трасу, повільно пройдіться з дроном, і ворота стоять"
+  text:
+    en: "The quick try. Press Try it, pick a track, ten of RaceGOW are there, lift the drone to your eyes and walk slowly with it. After about half a minute the gates stand around you. Their size is a guess by eye: mend it with Bigger and Smaller. Picture from: analog in DJI Goggles 3, whatever they show, or a camera on the PC. We are still working on this way; with a scan they stand better."
+    es: "La prueba rápida. Pulsa Try it en la ventana, elige un circuito, hay diez de RaceGOW, sube el dron a los ojos y camina despacio con él. En medio minuto más o menos las puertas te rodean. Su tamaño es a ojo: corrígelo con Bigger y Smaller. Imagen: analógico en DJI Goggles 3, lo que ellas muestren o una cámara del PC. Seguimos mejorando esta vía; con un escaneo quedan mejor."
+    pl: "Szybka próba. Naciśnij w oknie Try it, wybierz tor, jest tam dziesięć RaceGOW, podnieś drona do oczu i przejdź się z nim powoli. Po około pół minuty bramki stoją wokół Ciebie. Rozmiar jest na oko: popraw go przyciskami Bigger i Smaller. Obraz: analog w DJI Goggles 3, to, co one pokazują, albo kamera w komputerze. Tę drogę jeszcze dopracowujemy; ze skanem stoją lepiej."
+    ru: "Быстрая проба. Нажмите «Попробовать», выберите трассу, среди них десять RaceGOW, поднимите дрон к глазам и медленно пройдитесь с ним. Примерно через полминуты ворота встанут вокруг вас. Размер на глаз: поправьте его кнопками «Больше» и «Меньше». Картинка: аналог в DJI Goggles 3, всё, что они показывают, или камера ПК. Способ мы ещё дорабатываем, со съёмкой ворота стоят лучше."
+    uk: "Швидка проба. Натисніть Try it, оберіть трасу, серед них десять RaceGOW, підніміть дрон до очей і повільно пройдіться з ним. Приблизно за пів хвилини ворота стануть навколо вас. Розмір на око: поправте його кнопками Bigger і Smaller. Картинка: аналог у DJI Goggles 3, усе, що вони показують, або камера на комп'ютері. Спосіб ми ще допрацьовуємо, зі зйомкою ворота стоять краще."
+  basis: measured
+  how:
+    en: "Real DJI Goggles 3 over a film of a walk, 2 January 2027: gates after 36 s; in 3 recordings the size was 0.66 to 1.7 of the true one"
+    es: "DJI Goggles 3 reales sobre la película de un paseo, 2 de enero de 2027: puertas a los 36 s; en 3 grabaciones, tamaño de 0,66 a 1,7 del real"
+    pl: "Prawdziwe DJI Goggles 3 nad filmem z przejścia, 2 stycznia 2027: bramki po 36 s; w 3 nagraniach rozmiar od 0,66 do 1,7 prawdziwego"
+    ru: "Настоящие DJI Goggles 3 над фильмом прохода, 2 января 2027: ворота через 36 с; в 3 записях размер от 0,66 до 1,7 настоящего"
+    uk: "Справжні DJI Goggles 3 над фільмом проходу, 2 січня 2027: ворота за 36 с; у 3 записах розмір від 0,66 до 1,7 справжнього"
   checked: 2027-01-02
   status: verified
 
@@ -196,17 +196,17 @@
 - id: today.what_you_need
   kind: rule
   title:
-    en: "You need a Windows PC and your drone; it is made for DJI Goggles 3, and no scan is needed to begin"
-    es: "Necesitas un PC con Windows y tu dron; está hecho para DJI Goggles 3 y se empieza sin escaneo"
-    pl: "Potrzeba komputera z Windows i drona; powstaje dla DJI Goggles 3, a na początek skan nie jest potrzebny"
-    ru: "Нужны компьютер с Windows и ваш дрон; сделано для DJI Goggles 3, и начать можно без съёмки"
-    uk: "Потрібні комп'ютер з Windows і ваш дрон; зроблено для DJI Goggles 3, і почати можна без зйомки"
+    en: "You need a Windows PC and your drone; it is made for DJI Goggles 3, and the drone itself scans the room"
+    es: "Necesitas un PC con Windows y tu dron; está hecho para DJI Goggles 3 y el propio dron escanea la habitación"
+    pl: "Potrzeba komputera z Windows i drona; powstaje dla DJI Goggles 3, a pokój skanuje sam dron"
+    ru: "Нужны компьютер с Windows и ваш дрон; сделано для DJI Goggles 3, а комнату снимает сам дрон"
+    uk: "Потрібні комп'ютер з Windows і ваш дрон; зроблено для DJI Goggles 3, а кімнату знімає сам дрон"
   text:
-    en: "Three ways to a map of your room: it is made while the drone moves, no scan before; a slow walk with the drone in your hand; a 3D scan (Gaussian splats, and an NVIDIA card). The first two need no graphics card. Buying goggles for it? Take DJI Goggles 3: made for them and tested on them, firmware 01.00.1600, with an NTSC camera. Another drone: a camera on the PC brings its picture."
-    es: "Tres vías al mapa de tu habitación: se hace mientras el dron se mueve, sin escaneo previo; un paseo lento con el dron en la mano; un escaneo 3D (Gaussian splats, y una tarjeta NVIDIA). Las dos primeras no piden tarjeta gráfica. ¿Vas a comprar gafas? Las DJI Goggles 3: hecho para ellas y probado en ellas, firmware 01.00.1600, con una cámara NTSC. Otro dron: su imagen llega por una cámara del PC."
-    pl: "Trzy drogi do mapy pokoju: powstaje, gdy dron się porusza, bez skanu przedtem; powolne przejście z dronem w ręce; skan 3D (Gaussian splats i karta NVIDIA). Dwie pierwsze nie potrzebują karty graficznej. Kupujesz gogle? Weź DJI Goggles 3: dla nich to powstaje i na nich jest sprawdzone, firmware 01.00.1600, z kamerą NTSC. Inny dron: jego obraz daje kamera w komputerze."
-    ru: "Три пути к карте комнаты: она строится, пока дрон движется, без съёмки заранее; медленный проход с дроном в руке; 3D-скан (Gaussian splats и карта NVIDIA). Первым двум видеокарта не нужна. Покупаете очки? Берите DJI Goggles 3: программа сделана для них и проверена на них, прошивка 01.00.1600, камера NTSC. Другой дрон: его картинку даёт камера на компьютере."
-    uk: "Три шляхи до карти кімнати: вона будується, поки дрон рухається, без зйомки наперед; повільний прохід з дроном у руці; 3D-скан (Gaussian splats і карта NVIDIA). Першим двом відеокарта не потрібна. Купуєте окуляри? Беріть DJI Goggles 3: програму зроблено для них і перевірено на них, прошивка 01.00.1600, камера NTSC. Інший дрон: його картинку дає камера на комп'ютері."
+    en: "Three ways to a map of your room: a slow walk with the drone in your hand, the best one; a 3D scan (Gaussian splats, and an NVIDIA card); or on the way, for a quick try. The first and the last need no graphics card. Buying goggles for it? Take DJI Goggles 3: made for them and tested on them, firmware 01.00.1600, with an NTSC camera. Another drone: a camera on the PC brings its picture."
+    es: "Tres vías al mapa de tu habitación: un paseo lento con el dron en la mano, la mejor; un escaneo 3D (Gaussian splats, y una tarjeta NVIDIA); o sobre la marcha, para probar. La primera y la última no piden tarjeta gráfica. ¿Vas a comprar gafas? Las DJI Goggles 3: hecho para ellas y probado en ellas, firmware 01.00.1600, con una cámara NTSC. Otro dron: su imagen llega por una cámara del PC."
+    pl: "Trzy drogi do mapy pokoju: powolne przejście z dronem w ręce, najlepsza; skan 3D (Gaussian splats i karta NVIDIA); albo po drodze, na szybką próbę. Pierwsza i ostatnia nie potrzebują karty graficznej. Kupujesz gogle? Weź DJI Goggles 3: dla nich to powstaje i na nich jest sprawdzone, firmware 01.00.1600, z kamerą NTSC. Inny dron: jego obraz daje kamera w komputerze."
+    ru: "Три пути к карте комнаты: медленный проход с дроном в руке, он лучший; 3D-скан (Gaussian splats и карта NVIDIA); или карта на ходу, для быстрой пробы. Первому и последнему видеокарта не нужна. Покупаете очки? Берите DJI Goggles 3: программа сделана для них и проверена на них, прошивка 01.00.1600, камера NTSC. Другой дрон: его картинку даёт камера на компьютере."
+    uk: "Три шляхи до карти кімнати: повільний прохід з дроном у руці, він найкращий; 3D-скан (Gaussian splats і карта NVIDIA); або карта на ходу, для швидкої проби. Першому й останньому відеокарта не потрібна. Купуєте окуляри? Беріть DJI Goggles 3: програму зроблено для них і перевірено на них, прошивка 01.00.1600, камера NTSC. Інший дрон: його картинку дає камера на комп'ютері."
   basis: measured
   how:
     en: "Run on one laptop with recordings of a drone in the hand, without goggles, 1 January 2027"
@@ -226,11 +226,11 @@
     ru: "Чтобы летать у себя в комнате, видеокарта не нужна; только 3D-скану нужна NVIDIA"
     uk: "Щоб літати у своїй кімнаті, відеокарта не потрібна; лише 3D-скану потрібна NVIDIA"
   text:
-    en: "At once, or in a room that your drone has scanned: the processor finds the place. In a 3D scan (Gaussian splats) an NVIDIA card does it. An RTX 4070 with 12 GB, in a room drawn by a program: half of the answers within about 39 ms, 95 of 100 within 51 to 55 ms, at most 3.1 GB of its memory in use. A smaller card? Your times are welcome as an issue."
-    es: "Al momento, o en una habitación escaneada con tu dron: el procesador halla el lugar. En un escaneo 3D (Gaussian splats) lo hace una tarjeta NVIDIA. Una RTX 4070 de 12 GB, en una habitación dibujada por un programa: la mitad de las respuestas en unos 39 ms, 95 de 100 en 51 a 55 ms, con 3,1 GB ocupados como máximo. ¿Una más pequeña? Tus tiempos son bienvenidos en un issue."
-    pl: "Od razu albo w pokoju zeskanowanym dronem: położenie znajduje procesor. W skanie 3D (Gaussian splats) robi to karta NVIDIA. RTX 4070 z 12 GB, w pokoju narysowanym przez program: połowa odpowiedzi w ok. 39 ms, 95 na 100 w czasie od 51 do 55 ms, zajęte najwyżej 3,1 GB. Masz słabszą kartę? Twoje czasy są mile widziane w issue."
-    ru: "Сразу или в комнате, снятой дроном: место находит процессор. В 3D-скане (Gaussian splats) это делает карта NVIDIA. RTX 4070 с 12 ГБ, в комнате, нарисованной программой: половина ответов примерно за 39 мс, 95 из 100 за время от 51 до 55 мс, занято не больше 3,1 ГБ. Карта слабее? Пришлите свои времена в issue."
-    uk: "Одразу або в кімнаті, знятій дроном: місце знаходить процесор. У 3D-скані (Gaussian splats) це робить карта NVIDIA. RTX 4070 з 12 ГБ, у кімнаті, намальованій програмою: половина відповідей приблизно за 39 мс, 95 зі 100 за час від 51 до 55 мс, зайнято щонайбільше 3,1 ГБ. Карта слабша? Надішліть свої часи в issue."
+    en: "In a room that your drone has scanned, or without a scan: the processor finds the place. In a 3D scan (Gaussian splats) an NVIDIA card does it. An RTX 4070 with 12 GB, in a room drawn by a program: half of the answers within about 39 ms, 95 of 100 within 51 to 55 ms, at most 3.1 GB of its memory in use. A smaller card? Your times are welcome as an issue."
+    es: "En una habitación escaneada con tu dron, o sin escaneo: el procesador halla el lugar. En un escaneo 3D (Gaussian splats) lo hace una tarjeta NVIDIA. Una RTX 4070 de 12 GB, en una habitación dibujada por un programa: la mitad de las respuestas en unos 39 ms, 95 de 100 en 51 a 55 ms, con 3,1 GB ocupados como máximo. ¿Una más pequeña? Tus tiempos son bienvenidos en un issue."
+    pl: "W pokoju zeskanowanym dronem albo bez skanu: położenie znajduje procesor. W skanie 3D (Gaussian splats) robi to karta NVIDIA. RTX 4070 z 12 GB, w pokoju narysowanym przez program: połowa odpowiedzi w ok. 39 ms, 95 na 100 w czasie od 51 do 55 ms, zajęte najwyżej 3,1 GB. Masz słabszą kartę? Twoje czasy są mile widziane w issue."
+    ru: "В комнате, снятой дроном, или без съёмки: место находит процессор. В 3D-скане (Gaussian splats) это делает карта NVIDIA. RTX 4070 с 12 ГБ, в комнате, нарисованной программой: половина ответов примерно за 39 мс, 95 из 100 за время от 51 до 55 мс, занято не больше 3,1 ГБ. Карта слабее? Пришлите свои времена в issue."
+    uk: "У кімнаті, знятій дроном, або без зйомки: місце знаходить процесор. У 3D-скані (Gaussian splats) це робить карта NVIDIA. RTX 4070 з 12 ГБ, у кімнаті, намальованій програмою: половина відповідей приблизно за 39 мс, 95 зі 100 за час від 51 до 55 мс, зайнято щонайбільше 3,1 ГБ. Карта слабша? Надішліть свої часи в issue."
   basis: measured
   how:
     en: "Three runs of the whole chain in the drawn room, one PC with an RTX 4070 12 GB, 31 December 2026"

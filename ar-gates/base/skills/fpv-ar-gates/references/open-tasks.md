@@ -27,6 +27,7 @@ An answer there needs a free GitHub account, which your person makes themself. W
 12. **A lens without a printed board.** Done for a room with a map: `ar.py scan` finds the lens in the pass (`scan/own_lens.py`), begun 1.65 times wrong it came within 0.3 % of the right one. Tried with one camera. Wanted: the same with other cameras, and without a map.
 13. **Steady gates in quick turns.** With a recording of your own and `ar.py fly --map`: where do they tremble or go, and why.
 14. **Put an exact map into the picture sooner.** `slam/build_map.py` takes three to eight minutes for a pass of one to five minutes. Over the draft of the growing room only 7 of 100 pictures found their place, over the exact map 68 (one recording). Wanted: the exact map in a minute, or a draft that holds. Checked with `ar.py fly --map` and a recording.
+15. **Gates that stand more firmly without a scan.** `ar.py fly --no-map`, built on stella_vslam (`slam/live_stella.cc`, `app/place_slam.py`, `metres/`). The gates stand after about half a minute, their size is a first guess: in three recordings between 0.66 and 1.7 of the true one (`metres/anchor.py`). Wanted: a size closer to the true one from the start, a place that holds in a quicker walk, a surer floor. Checked with `ar.py fly --no-map --recording FILE.far` and a recording of your own, no goggles needed; `chain/judge.py` judges it where the truth is known.
 
 ## Only with DJI Goggles 3, and only after a word with the maintainer in an issue
 

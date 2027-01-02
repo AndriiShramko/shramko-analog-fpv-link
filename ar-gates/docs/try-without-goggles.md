@@ -9,8 +9,8 @@ From easy to large. State: 2 January 2027. Stop wherever you like; everything la
 [Start in one minute](../README.md#start-in-one-minute): the button "Install and open" of the card "An AR race game in your own room" in Shramko Goggles Link, or the zip of [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha) and a double click on `start.cmd`. Then:
 
 1. **Picture from: Camera.** Your receiver on a USB stick, a phone or a webcam, whatever this PC knows as a camera.
-2. **Fly in your room now.** Pick a track, lift the camera to your eyes, turn around once with it and put it on the floor. The gates stand around you, in the picture on your screen.
-3. **Scan your room with the drone and fly in it.** A slow walk with the same camera, 5 to 20 minutes of work for the PC, and your room stands there in 3D. Move the gates with the mouse, take a ready track, and **Replay** runs your walk through them.
+2. **Scan your room with the drone and fly in it.** A slow walk with the same camera, 5 to 20 minutes of work for the PC, and your room stands there in 3D. Move the gates with the mouse, take a ready track, and **Replay** runs your walk through them.
+3. **In a hurry? Try it at once, without a scan.** Pick a track, press **Try it**, lift the camera to your eyes and walk slowly with it. After about half a minute the gates stand around you, in the picture on your screen; **Bigger** and **Smaller** mend their size. We are still working on this way, with a scan they stand better.
 
 From a clone, with Python: [for-developers.md](for-developers.md). More about cameras: [one-game-many-cameras.md](one-game-many-cameras.md).
 
