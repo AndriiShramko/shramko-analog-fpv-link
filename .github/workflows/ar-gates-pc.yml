@@ -35,7 +35,7 @@ jobs:
       - name: ar.py starts, and says what is missing
         run: |
           code=0; python -X utf8 ar.py setup || code=$?
-          [ "$code" = 2 ]          # 2: something is missing. Here it is WSL and the goggles
+          [ "$code" = 1 ]          # 1: something is missing. Here it is WSL and the goggles
       - name: The checks of the PC part
         run: |
           bad=0
