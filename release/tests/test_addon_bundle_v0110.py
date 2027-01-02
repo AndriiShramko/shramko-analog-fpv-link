@@ -186,7 +186,7 @@ def test_the_readme_does_not_lend_v0110_the_checks_of_older_versions():
     head, checked = text.split('## Checked on real goggles')
     assert '**How this version was checked.** On one pair of DJI Goggles 3, firmware 01.00.1600, with `try` and `end`,' in head
     assert 'The rest of this package is checked on a PC.' in head
-    assert text.count('**Permanent with this version:** its run on our goggles is the next check.') == 1
+    assert text.count('**Permanent with this version,** on the same goggles, 2 January 2027: `install` took 51 s') == 1
     assert checked.strip().startswith('**These are checks of earlier versions.**')
     assert 'the files in this zip' not in checked and 'is the same that was checked above' not in checked
 

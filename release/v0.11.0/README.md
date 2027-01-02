@@ -26,8 +26,8 @@ While a command writes, leave the goggles on and connected until you read `OVER`
   at the right speed also when single frames were lost on the way.
 - **Recording by itself** (`Auto REC`, off until you switch it on): it starts when the picture locks and stops when it has been gone
   for 5 seconds.
-- **Two pushes of Back** over the picture start or stop a recording. We are checking this one on our goggles (#NEW-3); the
-  goggles' Record button does the same.
+- **Two pushes of Back** over the picture are made to start and stop a recording. In our first test a program sent the keys and no recording
+  started; a test by hand is next ([#442](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/442)). Use the goggles' Record button: it works.
 - **A smaller picture** (`Small`, 1024x768) as one more picture shape.
 - **The screen keeps step with the camera** by a small change of its clock.
 - **Switched off in analog, then on again:** analog waits until DJI's screen knows its aircraft.
@@ -45,8 +45,7 @@ While a command writes, leave the goggles on and connected until you read `OVER`
 
 Everything else in the receiver is theirs, as they released it. What is off in theirs is off here too.
 
-**How this version was checked.** On one pair of DJI Goggles 3, firmware 01.00.1600, with `try` and `end`, 31 December 2026 to
-2 January 2027:
+**How this version was checked.** On one pair of DJI Goggles 3, firmware 01.00.1600, 31 December 2026 to 2 January 2027:
 - **13 Temporary starts:** every one came up, and after each `end` DJI's screen and radio ran again.
 - **With a live drone:** 5 minutes at 59.9 fields a second, 0 lost.
 - **Recording works. Stop it before you leave analog:** a recording that is still running at that moment needs a repair before it
@@ -55,12 +54,13 @@ Everything else in the receiver is theirs, as they released it. What is off in t
 The rest of this package is checked on a PC. TinkerGlass calls its receiver stable on this firmware, and tested it on the bench and in
 flight. What we checked with earlier versions stands under "Checked on real goggles".
 
-**Permanent with this version:** its run on our goggles is the next check. Until it is done, use Temporary.
+**Permanent with this version,** on the same goggles, 2 January 2027: `install` took 51 s, and after a restart of the goggles analog came up
+by itself. `remove` took 9 s, and after one more restart the files in `/vendor` equal those from before the install, by SHA-256.
 
 **What comes next,** each a task you can follow or take:
-- a recording that closes by itself when you leave analog (#NEW-2);
-- the cause of a crash of DJI's media services, seen once in the 13 starts; that start and its `end` went through (#NEW-1);
-- goggles that answer over USB at every power-on after Screen Cast over the cable (#NEW-4, and "Screen Cast" below);
+- a recording that closes by itself when you leave analog ([#441](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/441));
+- the cause of a crash of DJI's media services, seen once in the 13 starts; that start and its `end` went through ([#440](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/440));
+- goggles that answer over USB at every power-on after Screen Cast over the cable ([#443](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/443), and "Screen Cast" below);
 - our own measurement of the delay. TinkerGlass filmed about 27 ms from the camera to the eye with its receiver (NTSC, at 240 pictures a
   second, before 18 December 2026).
 
@@ -258,7 +258,7 @@ Screen Cast in the goggles' menu starts the picture stream and leaves the USB mo
   password is `tinkerglass`, and that is public. While both are on, anyone near you who joins it can watch your live
   picture, with no other password. They can watch only.
 - **Silent on USB at the next power-on?** Switch the goggles off and on once more. Seen once with v0.6.1 after Screen Cast over the
-  cable; the cause is #NEW-4.
+  cable; the cause is [#443](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/443).
 - **What you can do.** Leave Network off when you do not need it: it is off after an install and after every power-on. Or
   set your own hotspot password, or `Join` with your home Wi-Fi (then everyone on that Wi-Fi can watch). The goggles have
   no keyboard, so names and passwords are set in tinkerglass' web app, over its USB mode: `usb-on`, set it, `usb-off`.
