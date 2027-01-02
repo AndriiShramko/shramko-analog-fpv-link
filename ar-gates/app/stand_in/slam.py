@@ -5,7 +5,8 @@
 
  slam.py TRUTH.npz [the words that live_stella gets: settings, words file] --lens FILE
 
-FREE_LOSE=FILE: the first start that does not find FILE makes it, and loses its place for good after a second and a half, as live_stella does when the drone is turned too quickly.
+FREE_LOSE=FILE: the first start that does not find FILE makes it, and loses its place for good after FREE_LOSE_AT pictures, as live_stella does when the drone is turned too quickly.
+FREE_TURNS=1: the map knows how the camera turns and next to nothing of how it moves, as one does that was begun while the drone stood: no metres come out of it.
 
 The field's number says which moment it is. What it answers is what a SLAM would know: a map of its own size, laid anyhow, with its own zero, and the points of the room that stand in this picture through the lens of --lens."""
 import os
@@ -44,7 +45,9 @@ def main():
     lay *= np.linalg.det(lay)
     zero, flat = at[0] + (.3, .2, -.4), (room - at[0] - (.3, .2, -.4)) @ lay.T / SIZE
     lose = os.environ.get('FREE_LOSE')
-    lose = lose and not os.path.exists(lose) and bool(open(lose, 'w').close() or True)
+    lose = lose and not os.path.exists(lose) and bool(open(lose, 'w').close() or True) and int(os.environ['FREE_LOSE_AT'])
+    if 'FREE_TURNS' in os.environ:
+        at = at[0] + (0, -1, 0) + (at - at[0]) * .01
     while True:
         head = sys.stdin.buffer.read(adapt.HEAD.size)
         if len(head) < adapt.HEAD.size:
@@ -57,7 +60,7 @@ def main():
         k = np.flatnonzero((c[:, 2] > .2) & (uv > 2).all(1) & (uv < (adapt.WIDE - 3, adapt.HIGH - 3)).all(1))[:MOST]
         uv = (uv[k] + .5) * (w / adapt.WIDE, h / adapt.HIGH) - .5 + g.normal(size=(len(k), 2)) * .2
         M = np.c_[lay @ turn[i], lay @ (at[i] - zero) / SIZE]
-        there = seen > BEGINS and not (lose and seen > 90)
+        there = seen > BEGINS and not (lose and seen > lose)
         out.write(adapt.record(adapt.Result(n, 1, ns, w, h, 1 if there else 2 if seen > BEGINS else 0, lower, 5.0, run, M, flat[k] if there else flat[:0], uv if there else uv[:0])))
         out.flush()
 

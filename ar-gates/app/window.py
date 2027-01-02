@@ -519,8 +519,8 @@ class Side:
         for by, b in self.moves.items():
             b['text'] = say(by, lang)
         stands = w.text['stand'][1] if on else ''
-        self.place['text'] = say('place_again' if stands == 'a_stand_track' else 'place_track', lang)
-        for b, may in ((self.here, on), *((b, on) for b in self.sizes.values()), (self.place, stands in ('a_ready', 'a_stand_track')), *((b, track and w.state != 'stopping') for b in self.moves.values())):
+        self.place['text'] = say('place_again' if stands.startswith('a_stand') else 'place_track', lang)
+        for b, may in ((self.here, on), *((b, on) for b in self.sizes.values()), (self.place, track and (stands == 'a_ready' or stands.startswith('a_stand'))), *((b, track and w.state != 'stopping') for b in self.moves.values())):
             b['state'], b['bg'] = ('normal', b.colour) if may else ('disabled', '#2a3038')
 
 

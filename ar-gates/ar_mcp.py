@@ -41,7 +41,7 @@ TOOLS = {
     'gates_fly': ('Starts the gates: with a map (map) or without one (no_map). With a recording nothing is said to any goggles. Without a recording it works on the goggles of your person: call it first without confirm, read them the answer, and call it again with confirm true only after THEY have said yes to it.',
                   {'map': text('The room whose map is used.' + NAME), 'no_map': yes('No scan before: the person flies in their own room at once, the map is made while the drone moves. Slow and calm at first; with a scan of the room the gates hold most exactly.'), 'track': text('With no_map: a track in place of the gates round the start.' + NAME),
                    'view': yes('A 3D page of this PC beside it, ' + ar.PAGE + ', with the gates and a drone at the places of the real one. Give your person the address.'),
-                   'recording': text('A recording in place of the goggles.' + NAME), 'camera': text('With map: a camera of this PC in place of the goggles, its number or a part of its name (gates_state lists them). Its picture with the gates fills the screen of the PC, Esc ends it. For a drone with any other video than analog in Goggles 3.'), 'confirm': yes('Your person has read what happens to the goggles, or that the camera goes on, and has said yes, now, to this start.')}, (), False),
+                   'recording': text('A recording in place of the goggles.' + NAME), 'camera': text('With map or no_map: a camera of this PC in place of the goggles, its number or a part of its name (gates_state lists them). Its picture with the gates fills the screen of the PC, Esc ends it. For a drone with any other video than analog in Goggles 3.'), 'confirm': yes('Your person has read what happens to the goggles, or that the camera goes on, and has said yes, now, to this start.')}, (), False),
     'gates_picture_is_there': ('The second step of a start with goggles: your person has picked ANALOG (Status > Switch > ANALOG) and says that the picture of the drone is there. Then the layer goes onto the goggles.', {'confirm': yes('They have said so.')}, ('confirm',), False),
     'gates_scan': ('Makes the map of a room: your person carries the drone through it, propellers off, as long as he likes, then this PC works for 5 to 15 minutes. With the goggles: call it first without confirm, read them the answer, and again with confirm true after THEIR yes; then gates_picture_is_there, then gates_walk. With a recording nothing is said to any goggles.',
                    {'room': text('A new name for the room: letters, figures, - and _, 40 at most.'), 'stature': text('The height of your person in metres, such as 1.75: the drone is held at their eyes, so the room gets its true size.'),
@@ -135,8 +135,6 @@ def fly(a):
     if a.get('recording'):
         words += ['--recording', named(a, 'recording', lambda n: ar.RECORDINGS / (n + '.far'))]
     elif a.get('camera'):
-        if a.get('no_map'):
-            raise No('camera goes with map: make the map first, gates_scan with the same camera')
         words += ['--camera', a_camera(a)]
     if a.get('camera') and not a.get('confirm'):
         return CAMERA_YES % ('fly', words[-1], 'fly')
