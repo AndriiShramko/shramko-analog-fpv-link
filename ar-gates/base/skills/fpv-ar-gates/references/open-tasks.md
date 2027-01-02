@@ -2,6 +2,14 @@
 
 2 January 2027. Look into the issues with the label `ar-gates` and the closed pull requests first: a task may be done or taken. The numbers are only for pointing at. The newest layer, `far-layer-21`, is in the folder now; ask in the issue before you work on it, others do too.
 
+## Without code
+
+- **Say what you would like to fly through:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375, two minutes, any language.
+- **Try the sample room and say where you got stuck:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422, ten minutes, a Windows PC.
+- **Build a race track with the mouse and send it:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/423.
+
+An answer there needs a free GitHub account, which your person makes themself. Without one: `fpvar_share_link`.
+
 ## For a PC, no goggles
 
 1. **Try it on your PC and say what broke.** Every script was written on one PC. The folders stand in one file now (`folders.example.env`, rule `work.big_files_in_data`), and clean copies were tried on that PC and on one tester's PC with Windows 11, nowhere else. Wanted: `bash tools/first_look.sh` and the checks of `references/checks.md` on another system, with its name and what came. Worth as much as code, and the best first task.

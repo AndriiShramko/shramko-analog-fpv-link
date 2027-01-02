@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -80,7 +81,7 @@ def size(ends):
 
 
 def checks():
-    bad = []
+    bad, OTHER = [], subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], stdin=subprocess.DEVNULL)
 
     def ok(what, good):
         if not good:
@@ -107,6 +108,16 @@ def checks():
         ok('the next command puts it back: %s' % e, False)
     ok('after that the room is what it was', files() == before and not (ROOM / 'before-size').exists())
     room()
+    size(None)
+    (ROOM / 'before-size' / 'by.pid').write_text(str(OTHER.pid))      # another ar.py made this copy and is still at it
+    os.utime(ROOM / 'before-size' / 'by.pid')
+    refused('the copy of another command that still runs is left alone', ar.mended, ROOM)
+    ok('and is still there', (ROOM / 'before-size' / 'room.map').is_file())
+    OTHER.kill()
+    OTHER.wait()
+    ar.mended(ROOM)
+    ok('when that one is gone the room goes back, without the note of who it was', files() == before and not (ROOM / 'by.pid').exists())
+    room()
     ok('a size that got in', size(0) == 'done')
     ok('takes the gates of the person along, at their spot of the floor', stands() == [round(1.1 * x, 2) for x in HAND])
     ok('keeps those of the walk', [g['at'][0] for g in room_course.read((ROOM / 'course-walk.txt').read_text('ascii'))] == [1])
@@ -125,7 +136,7 @@ def main():
             n = len(checks())
             print('NUMBER room_size_bad', n)
             return bool(n)
-        faults, through = {'nothing_kept': (ar, 'keep', lambda f: None), 'nothing_put_back': (ar, 'mended', lambda f: None), 'always_free': (room_course, 'free', lambda r: None)}, []
+        faults, through = {'nothing_kept': (ar, 'keep', lambda f: None), 'nothing_put_back': (ar, 'mended', lambda f: None), 'always_free': (room_course, 'free', lambda r: None), 'nobody_holds_it': (ar, 'held', lambda o: False)}, []
         for name, (where, what, other) in faults.items():
             real = getattr(where, what)
             setattr(where, what, other)

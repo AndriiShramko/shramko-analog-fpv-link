@@ -228,7 +228,7 @@ def make(a):
             if not a.slam and not a.piece and not both.exists() and torn(): step.begin("turning"); tell("the first way gave a torn map; I make it in a second way, meant for those who stand and turn. 5 to 10 minutes more"); build("--how", "turning", "--most", "3000")
             if anew(a, w, m, own): return again()
             if not a.slam and not a.piece and torn() and (m / "report.json").exists(): both.touch(); most_of_it(a, w, m, ns, tell)
-        if not (m / "check.json").exists() and "Traceback (most recent call last)" in (a.dir / "slam.log").read_text("utf-8"): raise Stop(f"the program that makes the map broke, that is our fault and not your walk. All of it in {a.dir / 'slam.log'}")
+        if not (m / "check.json").exists() and (a.dir / "slam.log").is_file() and "Traceback (most recent call last)" in (a.dir / "slam.log").read_text("utf-8"): raise Stop(f"the program that makes the map broke, that is our fault and not your walk. All of it in {a.dir / 'slam.log'}")
         if not (m / "check.json").exists(): raise Refused("no map: not one picture found its place. Begin with a step to the side and back, then slowly through the room")
         c = json.load(open(m / "check.json")); c.update(pictures=json.load(open(m / "report.json"))["pictures"]) if a.piece else None; whole(c, second, word, () if a.map else signs, a.piece)
         if not a.walk.exists(): raise Stop(f"there is no {a.walk}")
