@@ -15,10 +15,11 @@ python -X utf8 ar.py open
 
 `open` shows everything in one window: fly in your room now, or scan it with the drone and fly in it. Next time a double click on `Shramko FPV AR.cmd` does the same.
 
-Two programs find the place of the camera, each one file for Windows, no WSL: `slam/live_stella.exe` with its words `slam/orb_vocab.fbow` for the flight without a scan, and the one in `place/` for a room that is scanned. Take both out of the [zip of the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases), folder `ShramkoFpvAr/ar-gates/`. The second you can build too, about 6 minutes with the C++ tools of Visual Studio 2019 or newer:
+Two programs find the place of the camera, each one file for Windows, no WSL: `slam/live_stella.exe` with its words `slam/orb_vocab.fbow` for the flight without a scan, and the one in `place/` for a room that is scanned. Take both out of the [zip of the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases), folder `ShramkoFpvAr/ar-gates/`. Or build them yourself, each in some minutes, with the C++ tools of Visual Studio 2019 or newer:
 
 ```bash
-python -X utf8 scan/build_win.py
+python -X utf8 slam/build_win.py                            # the flight without a scan
+python -X utf8 scan/build_win.py                            # the flight in a scanned room
 ```
 
 Everything in the window also goes by words, or through your AI agent: `claude mcp add fpv-ar-control -- python -X utf8 "$PWD/ar_mcp.py"`.
@@ -29,7 +30,8 @@ Everything in the window also goes by words, or through your AI agent: `claude m
 python -m pip install numpy scipy opencv-python psutil
 python -X utf8 ar.py open                                   # everything below in one window
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
-python -X utf8 scan/build_win.py                            # once: the place program for Windows, for every flight and replay with a map
+python -X utf8 slam/build_win.py                            # once: the program for a flight without a scan
+python -X utf8 scan/build_win.py                            # once: the place program for every flight and replay in a scanned room
 python -X utf8 ar.py fly --no-map --track NAME              # fly in your room now, no scan: the map is made on the way, the gates stand round the place where you put the drone down
 python -X utf8 ar.py setup --grow                           # once, if you like: the room grows on your screen while you walk. NVIDIA card with 8 GB, about 8 GB to fetch
 python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: a walk with the drone in your hand, as long as you like, then 5 to 15 minutes of work for the PC

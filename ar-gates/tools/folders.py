@@ -53,7 +53,7 @@ def said():
     return out
 
 
-PACKAGE, INSIDE = package(), ROOT + '/goggles/inside'       # INSIDE: what only the package has: the layer, adb, the sample room, the viewer of the 3D page
+PACKAGE, INSIDE = package(), ROOT + '/goggles/inside'       # INSIDE: what only the package has: the layer, adb, the viewer of the 3D page
 _said = said()
 DATA = side(_said.get('DATA') or ((os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/AppData/Local')) + '/ShramkoFpvAr/data' if PACKAGE else ROOT + '/data')).replace('\\', '/')
 WHOOPGATES = side(_said.get('WHOOPGATES', DATA + '/upstream/tinkerglass-mod-whoopgates'))
