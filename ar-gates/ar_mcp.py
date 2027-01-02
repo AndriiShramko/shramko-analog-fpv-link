@@ -47,7 +47,17 @@ TOOLS = {
                    {'room': text('A new name for the room: letters, figures, - and _, 40 at most.'), 'stature': text('The height of your person in metres, such as 1.75: the drone is held at their eyes, so the room gets its true size.'),
                     'recording': text('A recording in place of the goggles.' + NAME), 'view': yes('With a recording: the room grows on the page ' + ar.PAGE + ' first. With the goggles it does so by itself once ar.py setup --grow was done.'), 'confirm': yes('Your person has read what happens to the goggles and has said yes, now, to this start.')}, ('room', 'stature'), False),
     'gates_walk': ('The third step of gates_scan with goggles: your person has read how to walk (gates_state shows it) and is ready. The recording begins at once.', {'confirm': yes('They have said so.')}, ('confirm',), False),
-    'gates_size': ('The true size of a room that gates_scan has made, when the map says that its size is a guess. Your person measures two long things with a tape measure, such as two walls. This opens a page of this PC, http://127.0.0.1:42487/, where THEY click both ends of each thing in the pictures of their drone and type the length. Tell them so. Then the map is made anew, about a minute; gates_state says how it goes.', {'room': text('The name of the room.')}, ('room',), False),
+    'gates_size': ('The true size of a room that gates_scan has made, when the map says that its size is a guess. Your person measures two long things with a tape measure, such as two walls. This opens a page of this PC, http://127.0.0.1:42487/, where THEY click both ends of each thing in the pictures of their drone and type the length. Tell them so. Then the map is made anew, about a minute; gates_state says how it goes. With things no page opens.',
+                   {'room': text('The name of the room.'), 'things': text('No page, the numbers instead: for each thing the distance in the room as it is now, a colon, the same by the tape in metres, as 2.31:2.60,0.79:0.90.')}, ('room',), False),
+    'gates_room': ('The gates of a scanned room. With the room alone: shows them as JSON and changes nothing. With gates, track or walk: others take their place, and a flight with this map that goes on shows them in the goggles within seconds. '
+                   'A gate: kind 0 square, 1 ring, 2 arch, 3 pole; colour 0 red, 1 orange, 2 yellow, 3 green, 4 blue, 5 violet, 6 pink; at [x to the right, y DOWN, z ahead] in metres from where the walk of the scan ended, at the height the drone had there: its middle; '
+                   'yaw in degrees, 90 to the right; pitch in degrees, 90 straight up; w and h in metres. 64 at most, in the order of the lap. "Lower the third by 20 cm" is at[1] + 0.2. Read them first, change what your person said, give the whole list back. gates_look shows the result.',
+                   {'room': text('The name of the room.'), 'gates': text('The whole new list as JSON, in the form in which it is read.'), 'track': text('A track of gates_tracks in place of the gates, on the floor of the room.' + NAME),
+                    'at': text('With track: X,Z,HEADING, where the pilot stands and looks to, as 0.5,1.2,90. Without it: where the walk ended, 1.5 m ahead.'), 'walk': yes('Back to the gates that the walk of the scan gave.'),
+                    'keep': text('Keep the gates also as a track of this name, for any other room.')}, ('room',), False),
+    'gates_look': ('Shows a scanned room with its gates in a window of this PC, no flight. There your person moves gates with the mouse, picks a track, measures between two points. Not while a flight is on.', {'room': text('The name of the room.')}, ('room',), False),
+    'gates_map_work': ('A map that is being made: hold lets this PC rest, go lets it go on, stop ends it; the steps that are finished stay. gates_state shows the step and the time that is left.',
+                       {'room': text('The name of the room.'), 'do': text('hold, go or stop')}, ('room', 'do'), False),
     'gates_start_here': ('While a flight without a map goes on: the start is where the drone stands now, and the gates, or the track, go there.', {}, (), False),
     'gates_stop': ('Ends the flight, whoever has begun it, and takes everything back, the gates first. Also takes back what a run that broke off has left. Always allowed.', {}, (), False),
     'gates_tracks': ('The list of tracks: those of your person ("mine") and the tracks of the RaceGOW home races ("racegow") and two made-up examples, with size in metres, and why one cannot be used.', {}, (), True),
@@ -79,9 +89,9 @@ def only_map():
     return begun[:1] == ('scan',) and ar.flying() is None and any(w['runs'] and w['room'] == begun[1] for w in work.every())
 
 
-def run(*words, most=60, given=None, whole=False):
-    """ar.py with these words -> (exit code or None: it is still at it, what it said)"""
-    p = subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=QUIET)
+def run(*words, most=60, given=None, whole=False, by='ar.py'):
+    """ar.py, or another program of ours, with these words -> (exit code or None: it is still at it, what it said)"""
+    p = subprocess.Popen([*ar.PY, str(ar.HERE / by), *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=QUIET)
     try:
         out = p.communicate(given, timeout=most)[0]
     except subprocess.TimeoutExpired:
@@ -167,7 +177,66 @@ def scan(a):
 def size(a):
     if not ar.NAME.fullmatch(a['room']) or not (ar.ROOMS / a['room'] / 'room.map').is_file():
         raise No('room: a name of the maps in gates_state')
-    return begin('size', [a['room']], True)
+    if 'things' in a and not re.fullmatch(r'\d{1,2}(\.\d{1,3})?:\d{1,2}(\.\d{1,3})?(,\d{1,2}(\.\d{1,3})?:\d{1,2}(\.\d{1,3})?){0,9}', a['things']):
+        raise No('things: pairs of metres with a colon between them, the distance in the room as it is now first, as 2.31:2.60,0.79:0.90')
+    return begin('size', [a['room'], *(['--things', a['things']] if 'things' in a else [])], True)
+
+
+def room_of(a):
+    if not ar.NAME.fullmatch(a['room']) or not (ar.ROOMS / a['room'] / 'room.map').is_file():
+        raise No('room: a name of the maps in gates_state')
+    return ar.ROOMS / a['room']
+
+
+def room_gates(a):
+    """the gates of a scanned room: read, and with a word more, changed. gates/room_course.py looks at them first"""
+    room, words, given = room_of(a), [], None
+    if sum(k in a for k in ('gates', 'track', 'walk')) > 1:
+        raise No('one of gates, track and walk')
+    if 'at' in a and 'track' not in a:
+        raise No('at: only with a track')
+    if a.get('walk'):
+        words = ['--walk']
+    elif 'gates' in a:
+        words, given = ['--put'], a['gates'].encode('utf-8')
+    elif 'track' in a:
+        if not ar.NAME.fullmatch(a['track']):
+            raise No('track: a name of gates_tracks, no path')
+        file = [f / (a['track'] + '.toml') for f in ar.TRACKS.values() if (f / (a['track'] + '.toml')).is_file()]
+        if not file:
+            raise No('track: there is no "%s" in gates_tracks' % a['track'])
+        words = ['--track', str(file[0])]
+        if 'at' in a:
+            v = a['at'].split(',')
+            if len(v) != 3 or not all(re.fullmatch(r' *-?\d{1,3}(\.\d{1,3})? *', x) for x in v):
+                raise No('at: three numbers, X,Z,HEADING, as 0.5,1.2,90')
+            words += ['--at', *(x.strip() for x in v)]
+    if 'keep' in a:
+        if not ar.NAME.fullmatch(a['keep']):
+            raise No('keep: letters, figures, - and _, 40 at most, no path')
+        if (ar.TRACKS['mine'] / (a['keep'] + '.toml')).exists():
+            raise No('keep: there is a track "%s" already, take another name' % a['keep'])
+        words += ['--keep', a['keep'], '--tracks', str(ar.TRACKS['mine'])]
+    code, out = run(str(room), *words, given=given, whole=True, by='gates/room_course.py')
+    if code != 0:
+        raise No(out.strip()[-1500:] or 'no answer within a minute')
+    return out
+
+
+def look(a):
+    room_of(a)
+    code, out = run('look', a['room'], most=300)
+    if code != 0:
+        raise No(out or 'no answer within five minutes')
+    return 'The room is on the page %s, in a window of its own.\n%s' % (ar.PAGE, out)
+
+
+def map_work(a):
+    if a['do'] not in ('hold', 'go', 'stop'):
+        raise No('do: hold, go or stop')
+    if not ar.NAME.fullmatch(a['room']) or not any(w['room'] == a['room'] and w['runs'] for w in work.every()):
+        raise No('room: no map is being made in a room of that name, gates_state shows the work')
+    return 'Done: %s' % {'hold': work.hold, 'go': work.go, 'stop': work.stop}[a['do']](ar.ROOMS / a['room'])
 
 
 def next_step(a, question):
@@ -214,6 +283,7 @@ def plain(*words):
 
 def state(a):
     s = json.loads(plain('state')(a))
+    s['maps_being_made'] = [{k: w[k] for k in ('room', 'paused', 'step', 'share', 'left_s')} for w in work.every() if w['runs']]
     if child:
         s['begun_here'] = {'goes_on': child.poll() is None, 'exit': child.returncode, 'last_lines': told().splitlines()[-14:]}
     return json.dumps(s, indent=1, ensure_ascii=False)
@@ -238,7 +308,8 @@ def track_put(a):
     return one_track('--put', a['name'], *(['--replace'] if a.get('replace') else []), given=a['toml'].encode('utf-8'))
 
 
-DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_scan': scan, 'gates_walk': walk, 'gates_size': size, 'gates_start_here': plain('here'), 'gates_stop': stop,
+DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_scan': scan, 'gates_walk': walk, 'gates_size': size, 'gates_room': room_gates, 'gates_look': look, 'gates_map_work': map_work,
+      'gates_start_here': plain('here'), 'gates_stop': stop,
       'gates_tracks': plain('tracks'), 'gates_track_read': track_read, 'gates_track_put': track_put}
 
 
