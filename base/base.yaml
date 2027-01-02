@@ -28,7 +28,7 @@ description:
   es: "Ver un dron analógico de 5,8 GHz en las DJI Goggles 3: cómo empezar, qué canal y ajuste de cámara, qué significa un mensaje y cómo volver a DJI."
   pl: "Analogowy dron 5,8 GHz w DJI Goggles 3: jak zacząć, jaki kanał i ustawienie kamery, co znaczy komunikat i jak wrócić do zwykłych gogli DJI."
   ru: "Аналоговый дрон 5,8 ГГц в DJI Goggles 3: как начать, какой канал и настройка камеры, что значит сообщение и как вернуть обычные очки DJI."
-  uk: "Аналоговий дрон 5,8 ГГц у DJI Goggles 3: як почати, який канал і налаштування камери, що означає повідомлення і як повернути звичайні окуляри."
+  uk: "Аналоговий дрон 5,8 ГГц у DJI Goggles 3: як почати, який канал і налаштування камери, що означає повідомлення і як повернути звичайні окуляри DJI."
 h1:
   en: "Your analog drone, inside your DJI goggles"
   es: "Tu dron analógico, dentro de tus gafas DJI"
@@ -38,7 +38,7 @@ h1:
 lead:
   en: "The radio DJI built for O4 becomes an analog receiver, and ANALOG stands in the goggles' own menu next to your digital drone. Try it, switch the goggles off, and they start as DJI again. Ask your AI how to begin, what a message means, or how to make the picture better."
   es: "La radio que DJI hizo para O4 se convierte en un receptor analógico, y ANALOG aparece en el menú de las gafas junto a tu dron digital. Pruébalo, apaga las gafas y vuelven a arrancar como DJI. Pregunta a tu IA cómo empezar o qué significa un mensaje."
-  pl: "Radio, które DJI zrobiło dla O4, staje się odbiornikiem analogowym, a ANALOG stoi w menu gogli obok Twojego cyfrowego drona. Wypróbuj, wyłącz gogle, a wystartują znów jak od DJI. Zapytaj swoje AI, jak zacząć, co znaczy komunikat i jak poprawić obraz."
+  pl: "Radio, które DJI zrobiło dla O4, staje się odbiornikiem analogowym, a ANALOG jest w menu gogli obok Twojego cyfrowego drona. Wypróbuj, wyłącz gogle, a uruchomią się znów jak prosto od DJI. Zapytaj swoje AI, jak zacząć, co znaczy komunikat i jak poprawić obraz."
   ru: "Радио, которое DJI сделала для O4, становится аналоговым приёмником, а ANALOG стоит в меню самих очков рядом с вашим цифровым дроном. Попробуйте, выключите очки, и они снова запустятся как от DJI. Спросите свой ИИ, как начать и что значит сообщение."
   uk: "Радіо, яке DJI зробила для O4, стає аналоговим приймачем, а ANALOG стоїть у меню самих окулярів поруч із вашим цифровим дроном. Спробуйте, вимкніть окуляри, і вони знову запустяться як від DJI. Запитайте свій ШІ, як почати і що означає повідомлення."
 asks:
@@ -64,35 +64,35 @@ asks:
     - "Що це змінює в моїх окулярах і як повернути їх до стану від DJI?"
 missing:
   en:
-    - "Next in this base: the Permanent mode of v0.11.0, as soon as it has run on goggles"
+    - "Next in this base: all of v0.11.0, as soon as it is released"
     - "Next: first reports from owners of Goggles N3 and Goggles 2. Ask in GitHub issues #73 and #75"
     - "Messages of Shramko Goggles Link itself: ask in its own repository, AndriiShramko/shramko-goggles-link"
     - "Virtual gates over the picture: ask the base fpv-ar"
     - "Digital links (DJI O2 to O4, HDZero, Walksnail): ask their makers"
     - "Settings of one camera or video transmitter: the manual in its box has the last word"
   es:
-    - "Lo siguiente en esta base: el modo permanente de v0.11.0, en cuanto haya funcionado en unas gafas"
+    - "Lo siguiente en esta base: todo sobre v0.11.0, en cuanto se publique"
     - "Lo siguiente: los primeros informes de dueños de Goggles N3 y Goggles 2. Pregunta en los temas #73 y #75 de GitHub"
     - "Mensajes del propio Shramko Goggles Link: pregunta en su repositorio, AndriiShramko/shramko-goggles-link"
     - "Puertas virtuales sobre la imagen: pregunta a la base fpv-ar"
     - "Enlaces digitales (DJI O2 a O4, HDZero, Walksnail): pregunta a sus fabricantes"
     - "Ajustes de una cámara o un transmisor concretos: manda el manual de su caja"
   pl:
-    - "Następne w tej bazie: tryb stały wersji v0.11.0, gdy tylko przejdzie próbę na goglach"
+    - "Następne w tej bazie: wszystko o v0.11.0, gdy tylko zostanie wydana"
     - "Następne: pierwsze relacje właścicieli Goggles N3 i Goggles 2. Pytaj w zgłoszeniach GitHub #73 i #75"
     - "Komunikaty samego Shramko Goggles Link: pytaj w jego repozytorium, AndriiShramko/shramko-goggles-link"
     - "Wirtualne bramki na obrazie: pytaj bazę fpv-ar"
     - "Łącza cyfrowe (DJI od O2 do O4, HDZero, Walksnail): pytaj ich producentów"
     - "Ustawienia konkretnej kamery lub nadajnika: rozstrzyga instrukcja z pudełka"
   ru:
-    - "Следующее в этой базе: постоянный режим v0.11.0, как только он пройдёт проверку на очках"
+    - "Следующее в этой базе: всё о v0.11.0, как только она выйдет"
     - "Следующее: первые отзывы владельцев Goggles N3 и Goggles 2. Спрашивайте в задачах GitHub #73 и #75"
     - "Сообщения самого Shramko Goggles Link: спрашивайте в его репозитории, AndriiShramko/shramko-goggles-link"
     - "Виртуальные ворота поверх картинки: спросите базу fpv-ar"
     - "Цифровые линии (DJI от O2 до O4, HDZero, Walksnail): спрашивайте у их производителей"
     - "Настройки конкретной камеры или передатчика: последнее слово за инструкцией из коробки"
   uk:
-    - "Наступне в цій базі: постійний режим v0.11.0, щойно він пройде перевірку на окулярах"
+    - "Наступне в цій базі: усе про v0.11.0, щойно вона вийде"
     - "Наступне: перші відгуки власників Goggles N3 і Goggles 2. Питайте в задачах GitHub #73 і #75"
     - "Повідомлення самого Shramko Goggles Link: питайте в його репозиторії, AndriiShramko/shramko-goggles-link"
     - "Віртуальні ворота поверх картинки: запитайте базу fpv-ar"
@@ -145,8 +145,8 @@ topics:
       en: "How to record analog in the goggles, when to stop, and how many pictures a second the film has."
       es: "Cómo grabar el analógico en las gafas, cuándo parar y cuántas imágenes por segundo tiene el vídeo."
       pl: "Jak nagrywać analog w goglach, kiedy zatrzymać i ile obrazów na sekundę ma film."
-      ru: "Как записать аналог в очках, когда остановить и сколько кадров в секунду в фильме."
-      uk: "Як записати аналог в окулярах, коли зупинити і скільки кадрів на секунду у фільмі."
+      ru: "Как записать аналог в очках, когда остановить и сколько кадров в секунду в видео."
+      uk: "Як записати аналог в окулярах, коли зупинити і скільки кадрів на секунду у відео."
   - id: logs
     name: {en: "Logs and your fix", es: "Registros y tu arreglo", pl: "Logi i Twoja poprawka", ru: "Логи и ваша правка", uk: "Логи й ваша правка"}
     about:
@@ -156,7 +156,7 @@ topics:
       ru: "Где лежит лог запуска, что читать первым, как починить свою копию и как прислать правку."
       uk: "Де лежить лог запуску, що читати першим, як полагодити свою копію і як надіслати правку."
   - id: radio
-    name: {en: "Radio and decoder, for builders", es: "Radio y decodificador, para crear", pl: "Radio i dekoder, dla twórców", ru: "Радио и декодер, для тех, кто строит", uk: "Радіо й декодер, для тих, хто будує"}
+    name: {en: "Radio and decoder, for builders", es: "Radio y decodificador, para quien construye", pl: "Radio i dekoder, dla twórców", ru: "Радио и декодер, для тех, кто строит", uk: "Радіо й декодер, для тих, хто будує"}
     about:
       en: "How the goggles hear analog, what was measured, what was tried, and where to begin without goggles."
       es: "Cómo oyen las gafas el analógico, qué se midió, qué se probó y por dónde empezar sin gafas."

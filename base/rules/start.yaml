@@ -12,7 +12,7 @@
     uk: "DJI Goggles 3 з прошивкою 01.00.1600: беріть v0.6.0-alpha"
   text:
     en: "It puts ANALOG into the goggles' own Select Aircraft list and shows an analog drone in colour, with the flight controller's readouts. It can be tried until the next power-off or installed to stay. v0.11.0-alpha comes next, with the newest TinkerGlass receiver."
-    es: "Añade ANALOG a la lista Select Aircraft de las propias gafas y muestra el dron analógico en color, con los datos de la controladora. Puedes probarlo hasta apagar las gafas o instalarlo para que se quede. Lo siguiente es v0.11.0-alpha, con el receptor más nuevo de TinkerGlass."
+    es: "Añade ANALOG a la lista Select Aircraft de las propias gafas y muestra el dron analógico en color, con los datos de la controladora de vuelo. Puedes probarlo hasta apagar las gafas o instalarlo para que se quede. Lo siguiente es v0.11.0-alpha, con el receptor más nuevo de TinkerGlass."
     pl: "Dodaje ANALOG do listy Select Aircraft w samych goglach i pokazuje analogowego drona w kolorze, razem z danymi z kontrolera lotu. Możesz go wypróbować do wyłączenia gogli albo zainstalować na stałe. Następna jest v0.11.0-alpha z najnowszym odbiornikiem TinkerGlass."
     ru: "Она добавляет ANALOG в список Select Aircraft самих очков и показывает аналоговый дрон в цвете, вместе с данными полётного контроллера. Можно попробовать до выключения очков или установить насовсем. Следующей выйдет v0.11.0-alpha с новейшим приёмником TinkerGlass."
     uk: "Вона додає ANALOG до списку Select Aircraft самих окулярів і показує аналоговий дрон у кольорі, разом із даними польотного контролера. Можна спробувати до вимкнення окулярів або встановити назавжди. Наступною вийде v0.11.0-alpha з найновішим приймачем TinkerGlass."
@@ -41,22 +41,22 @@
     ru: "DJI Goggles 3 с прошивкой 01.00.1400: цветной сеанс, который запускают с компьютера с Windows"
     uk: "DJI Goggles 3 з прошивкою 01.00.1400: кольоровий сеанс, який запускають з комп'ютера з Windows"
   text:
-    en: "Take v0.4.1-alpha: a few commands in Git Bash and the frequency of your transmitter in MHz. Prefer a double-click? The one-click package v0.3.1 does it in black and white. Afterwards switch the goggles off and on before you fly a DJI drone."
-    es: "Toma v0.4.1-alpha: unas pocas órdenes en Git Bash y la frecuencia de tu transmisor en MHz. ¿Prefieres un doble clic? El paquete v0.3.1 lo hace en blanco y negro. Después apaga y enciende las gafas antes de volar un dron DJI."
-    pl: "Weź v0.4.1-alpha: kilka poleceń w Git Bash i częstotliwość nadajnika w MHz. Wolisz podwójne kliknięcie? Pakiet v0.3.1 robi to w czerni i bieli. Po sesji wyłącz i włącz gogle, zanim polecisz dronem DJI."
-    ru: "Берите v0.4.1-alpha: несколько команд в Git Bash и частота вашего передатчика в МГц. Удобнее двойной щелчок? Пакет v0.3.1 показывает чёрно-белую картинку. После сеанса выключите и включите очки, прежде чем летать на дроне DJI."
-    uk: "Беріть v0.4.1-alpha: кілька команд у Git Bash і частота вашого передавача в МГц. Зручніше подвійне клацання? Пакет v0.3.1 показує чорно-білу картинку. Після сеансу вимкніть і ввімкніть окуляри, перш ніж літати дроном DJI."
+    en: "Take v0.4.1-alpha: a few commands in Git Bash and the frequency of your transmitter in MHz. Prefer a double-click? The one-click package v0.3.1 does it in black and white. The cable stays in for the whole session: let it end or press Ctrl+C, and wait for RESTORED before you unplug. Afterwards switch the goggles off and on before you fly a DJI drone."
+    es: "Toma v0.4.1-alpha: unas pocas órdenes en Git Bash y la frecuencia de tu transmisor en MHz. ¿Prefieres un doble clic? El paquete v0.3.1 lo hace en blanco y negro. El cable se queda puesto toda la sesión: deja que termine o pulsa Ctrl+C, y espera a RESTORED antes de desconectar. Después apaga y enciende las gafas antes de volar un dron DJI."
+    pl: "Weź v0.4.1-alpha: kilka poleceń w Git Bash i częstotliwość nadajnika w MHz. Wolisz podwójne kliknięcie? Pakiet v0.3.1 robi to w czerni i bieli. Kabel zostaje podłączony przez całą sesję: pozwól jej się skończyć albo naciśnij Ctrl+C i poczekaj na RESTORED, zanim go odłączysz. Po sesji wyłącz i włącz gogle, zanim polecisz dronem DJI."
+    ru: "Берите v0.4.1-alpha: несколько команд в Git Bash и частота вашего передатчика в МГц. Удобнее двойной щелчок? Пакет v0.3.1 показывает чёрно-белую картинку. Кабель остаётся на месте весь сеанс: дайте ему закончиться или нажмите Ctrl+C и дождитесь RESTORED, прежде чем вынимать кабель. После сеанса выключите и включите очки, прежде чем летать на дроне DJI."
+    uk: "Беріть v0.4.1-alpha: кілька команд у Git Bash і частота вашого передавача в МГц. Зручніше подвійне клацання? Пакет v0.3.1 показує чорно-білу картинку. Кабель лишається на місці весь сеанс: дайте йому закінчитися або натисніть Ctrl+C і дочекайтеся RESTORED, перш ніж виймати кабель. Після сеансу вимкніть і ввімкніть окуляри, перш ніж літати дроном DJI."
   basis: official
   source:
     name: "Shramko Analog FPV Link: README, Two modes"
     url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/README.md"
     quote: "Firmware 01.00.1400: a colour session started from a Windows PC."
   how:
-    en: "One drone with an NTSC camera on R1, 13 December 2026: 100 % in sync, 60 fields a second"
-    es: "Un dron con cámara NTSC en R1, 13 de diciembre de 2026: 100 % sincronizado, 60 campos por segundo"
-    pl: "Jeden dron z kamerą NTSC na R1, 13 grudnia 2026: 100 % synchronizacji, 60 pól na sekundę"
-    ru: "Один дрон с камерой NTSC на R1, 13 декабря 2026: синхронизация 100 %, 60 полей в секунду"
-    uk: "Один дрон із камерою NTSC на R1, 13 грудня 2026: синхронізація 100 %, 60 полів на секунду"
+    en: "One drone with an NTSC camera on R1, 13 December 2026: 100 % in sync, 60 fields a second; the goggles programs are the same, its launcher changed after that run"
+    es: "Un dron con cámara NTSC en R1, 13 de diciembre de 2026: 100 % sincronizado, 60 campos por segundo; los programas de las gafas son los mismos, el lanzador cambió después"
+    pl: "Jeden dron z kamerą NTSC na R1, 13 grudnia 2026: 100 % synchronizacji, 60 pól na sekundę; programy na goglach są te same, skrypt startowy zmienił się po tej próbie"
+    ru: "Один дрон с камерой NTSC на R1, 13 декабря 2026: синхронизация 100 %, 60 полей в секунду; программы на очках те же, скрипт запуска изменился после этой пробы"
+    uk: "Один дрон із камерою NTSC на R1, 13 грудня 2026: синхронізація 100 %, 60 полів на секунду; програми на окулярах ті самі, скрипт запуску змінився після цієї спроби"
   version: "v0.4.1-alpha"
   checked: 2027-01-02
   status: verified
@@ -70,11 +70,11 @@
     ru: "Оставьте ту прошивку, что стоит в ваших очках"
     uk: "Залиште ту прошивку, що стоїть у ваших окулярах"
   text:
-    en: "01.00.1400 and 01.00.1600 each have a version of their own. On another firmware the program says so and leaves the goggles as they are. Then tell the project your number in GitHub issue #27: that is how a new firmware gets its turn."
-    es: "01.00.1400 y 01.00.1600 tienen cada uno su propia versión. Con otro firmware el programa lo dice y deja las gafas como están. En ese caso escribe tu número en el tema #27 de GitHub: así le llega el turno a un firmware nuevo."
-    pl: "01.00.1400 i 01.00.1600 mają po swojej wersji. Przy innym firmware program o tym mówi i zostawia gogle takie, jakie są. Podaj wtedy swój numer w zgłoszeniu #27 na GitHub: tak przychodzi kolej na nowe firmware."
-    ru: "У 01.00.1400 и 01.00.1600 есть по своей версии. На другой прошивке программа так и скажет и оставит очки как есть. Тогда напишите свой номер в задаче #27 на GitHub: так очередь доходит до новой прошивки."
-    uk: "Для 01.00.1400 і 01.00.1600 є по своїй версії. На іншій прошивці програма так і скаже й залишить окуляри як є. Тоді напишіть свій номер у задачі #27 на GitHub: так черга доходить до нової прошивки."
+    en: "01.00.1400 and 01.00.1600 each have a version of their own. On another firmware the program says so and leaves the goggles as they are. Then tell the project your number in GitHub issue #27: that is how a new firmware gets its turn. Is analog installed to stay, and you do want a DJI update? Press Remove first."
+    es: "01.00.1400 y 01.00.1600 tienen cada uno su propia versión. Con otro firmware el programa lo dice y deja las gafas como están. En ese caso escribe tu número en el tema #27 de GitHub: así le llega el turno a un firmware nuevo. ¿Tienes el analógico instalado para que se quede y quieres una actualización de DJI? Pulsa antes Remove."
+    pl: "01.00.1400 i 01.00.1600 mają po swojej wersji. Przy innym firmware program o tym mówi i zostawia gogle takie, jakie są. Podaj wtedy swój numer w zgłoszeniu #27 na GitHub: tak przychodzi kolej na nowe firmware. Masz analog zainstalowany na stałe, a chcesz aktualizacji DJI? Najpierw naciśnij Remove."
+    ru: "У 01.00.1400 и 01.00.1600 есть по своей версии. На другой прошивке программа так и скажет и оставит очки как есть. Тогда напишите свой номер в задаче #27 на GitHub: так очередь доходит до новой прошивки. Аналог установлен насовсем, а вы всё-таки хотите обновление DJI? Сначала нажмите Remove."
+    uk: "Для 01.00.1400 і 01.00.1600 є по своїй версії. На іншій прошивці програма так і скаже й залишить окуляри як є. Тоді напишіть свій номер у задачі #27 на GitHub: так черга доходить до нової прошивки. Аналог встановлено назавжди, а ви все ж хочете оновлення DJI? Спершу натисніть Remove."
   basis: official
   source:
     name: "Shramko Analog FPV Link: README of v0.6.0, Two modes"
@@ -92,11 +92,11 @@
     ru: "Просто: панель Analog в Shramko Goggles Link, и сначала Try it"
     uk: "Просто: панель Analog у Shramko Goggles Link, і спершу Try it"
   text:
-    en: "Charge the goggles and connect them by a USB-C data cable. In the Analog panel press Try it: it picks the right version for your firmware. Then in the goggles: Status, Switch, ANALOG, and the band and channel of your camera. A power-off ends the try. Like it? Keep it installs the same thing to stay."
-    es: "Carga las gafas y conéctalas con un cable USB-C de datos. En el panel Analog pulsa Try it: elige la versión correcta para tu firmware. Luego, en las gafas: Status, Switch, ANALOG, y la banda y el canal de tu cámara. Al apagarlas termina la prueba. ¿Te gusta? Keep it instala lo mismo para que se quede."
-    pl: "Naładuj gogle i podłącz je kablem USB-C do danych. W panelu Analog naciśnij Try it: program sam dobierze wersję do Twojego firmware. Potem w goglach: Status, Switch, ANALOG oraz pasmo i kanał kamery. Wyłączenie gogli kończy próbę. Podoba się? Keep it instaluje to samo na stałe."
-    ru: "Зарядите очки и подключите их кабелем USB-C для данных. В панели Analog нажмите Try it: программа сама возьмёт версию под вашу прошивку. Затем в очках: Status, Switch, ANALOG, диапазон и канал вашей камеры. Выключение очков заканчивает пробу. Понравилось? Keep it ставит то же самое насовсем."
-    uk: "Зарядіть окуляри й під'єднайте їх кабелем USB-C для даних. У панелі Analog натисніть Try it: програма сама візьме версію під вашу прошивку. Потім в окулярах: Status, Switch, ANALOG, діапазон і канал вашої камери. Вимкнення окулярів завершує спробу. Сподобалося? Keep it ставить те саме назавжди."
+    en: "On firmware 01.00.1600: charge the goggles and connect them by a USB-C data cable. In the Analog panel press Try it, and leave them on and connected until it says Running or Done. Then in the goggles: Status, Switch, ANALOG, and the band and channel of your camera. A power-off ends the try. Like it? Keep it installs the same thing to stay. On 01.00.1400 the picture comes as a session from the PC: read the card for that firmware first."
+    es: "Con el firmware 01.00.1600: carga las gafas y conéctalas con un cable USB-C de datos. En el panel Analog pulsa Try it y déjalas encendidas y conectadas hasta que diga Running o Done. Luego, en las gafas: Status, Switch, ANALOG, y la banda y el canal de tu cámara. Al apagarlas termina la prueba. ¿Te gusta? Keep it instala lo mismo para que se quede. Con 01.00.1400 la imagen llega como una sesión desde el PC: lee antes la ficha de ese firmware."
+    pl: "Na firmware 01.00.1600: naładuj gogle i podłącz je kablem USB-C do danych. W panelu Analog naciśnij Try it i zostaw je włączone i podłączone, aż pokaże Running albo Done. Potem w goglach: Status, Switch, ANALOG oraz pasmo i kanał kamery. Wyłączenie gogli kończy próbę. Podoba się? Keep it instaluje to samo na stałe. Na 01.00.1400 obraz daje sesja z komputera: najpierw przeczytaj kartę tego firmware."
+    ru: "На прошивке 01.00.1600: зарядите очки и подключите их кабелем USB-C для данных. В панели Analog нажмите Try it и не выключайте очки и не вынимайте кабель, пока она не покажет Running или Done. Затем в очках: Status, Switch, ANALOG, диапазон и канал вашей камеры. Выключение очков заканчивает пробу. Понравилось? Keep it ставит то же самое насовсем. На 01.00.1400 картинку даёт сеанс с компьютера: сначала прочтите карточку этой прошивки."
+    uk: "На прошивці 01.00.1600: зарядіть окуляри й під'єднайте їх кабелем USB-C для даних. У панелі Analog натисніть Try it і не вимикайте окуляри й не виймайте кабель, доки вона не покаже Running або Done. Потім в окулярах: Status, Switch, ANALOG, діапазон і канал вашої камери. Вимкнення окулярів завершує спробу. Сподобалося? Keep it ставить те саме назавжди. На 01.00.1400 картинку дає сеанс із комп'ютера: спершу прочитайте картку цієї прошивки."
   basis: official
   source:
     name: "Shramko Analog FPV Link: README, Download"
@@ -115,11 +115,11 @@
     ru: "Без окна программы: по одной команде PowerShell на каждый шаг"
     uk: "Без вікна програми: по одній команді PowerShell на кожен крок"
   text:
-    en: "Unzip v0.6.0-alpha and open PowerShell in the folder that holds analog_menu.ps1. status only looks. try starts the temporary mode and end stops it. install makes it stay and remove takes it off. It fetches adb and Python once by itself and checks both. With Python 3.9 and adb already there, analog_cli.py takes the same words on other computers too."
-    es: "Descomprime v0.6.0-alpha y abre PowerShell en la carpeta donde está analog_menu.ps1. status solo mira. try inicia el modo temporal y end lo termina. install lo deja fijo y remove lo quita. Descarga adb y Python una vez y comprueba ambos. Si ya tienes Python 3.9 y adb, analog_cli.py acepta las mismas palabras también en otros ordenadores."
-    pl: "Rozpakuj v0.6.0-alpha i otwórz PowerShell w folderze, w którym leży analog_menu.ps1. status tylko sprawdza. try uruchamia tryb tymczasowy, a end go kończy. install zostawia na stałe, remove usuwa. Program raz sam pobiera adb i Pythona i sprawdza oba. Gdy masz już Python 3.9 i adb, analog_cli.py przyjmuje te same słowa także na innych komputerach."
-    ru: "Распакуйте v0.6.0-alpha и откройте PowerShell в папке, где лежит analog_menu.ps1. status только смотрит. try запускает временный режим, end его заканчивает. install ставит насовсем, remove убирает. adb и Python программа один раз скачает сама и проверит. Если Python 3.9 и adb уже есть, analog_cli.py понимает те же слова и на других компьютерах."
-    uk: "Розпакуйте v0.6.0-alpha і відкрийте PowerShell у теці, де лежить analog_menu.ps1. status лише дивиться. try запускає тимчасовий режим, end його завершує. install ставить назавжди, remove прибирає. adb і Python програма один раз завантажить сама й перевірить. Якщо Python 3.9 і adb вже є, analog_cli.py розуміє ті самі слова й на інших комп'ютерах."
+    en: "Unzip v0.6.0-alpha and open PowerShell in the folder that holds analog_menu.ps1. status only looks. try starts the temporary mode and end stops it. install makes it stay and remove takes it off. Every command but status needs -AcceptRisk; an agent adds it only after your yes. It fetches adb and Python once by itself and checks both. Put the Shramko Goggles Link installer (1.6.6 to 1.7.0) into Downloads first: it turns service mode on after a power-on. With Python 3.9 and adb already there, analog_cli.py takes the same words on other computers too."
+    es: "Descomprime v0.6.0-alpha y abre PowerShell en la carpeta donde está analog_menu.ps1. status solo mira. try inicia el modo temporal y end lo termina. install lo deja fijo y remove lo quita. Todas las órdenes salvo status piden -AcceptRisk; un agente lo añade solo tras tu sí. Descarga adb y Python una vez y comprueba ambos. Pon antes el instalador de Shramko Goggles Link (1.6.6 a 1.7.0) en Downloads: activa el modo de servicio tras encender. Si ya tienes Python 3.9 y adb, analog_cli.py acepta las mismas palabras también en otros ordenadores."
+    pl: "Rozpakuj v0.6.0-alpha i otwórz PowerShell w folderze, w którym leży analog_menu.ps1. status tylko sprawdza. try uruchamia tryb tymczasowy, a end go kończy. install zostawia na stałe, remove usuwa. Każde polecenie poza status wymaga -AcceptRisk; agent dodaje go dopiero po Twoim tak. Program raz sam pobiera adb i Pythona i sprawdza oba. Najpierw włóż instalator Shramko Goggles Link (1.6.6 do 1.7.0) do folderu Downloads: po włączeniu gogli uruchamia tryb serwisowy. Gdy masz już Python 3.9 i adb, analog_cli.py przyjmuje te same słowa także na innych komputerach."
+    ru: "Распакуйте v0.6.0-alpha и откройте PowerShell в папке, где лежит analog_menu.ps1. status только смотрит. try запускает временный режим, end его заканчивает. install ставит насовсем, remove убирает. Всем командам, кроме status, нужен -AcceptRisk; агент добавляет его только после вашего «да». adb и Python программа один раз скачает сама и проверит. Сначала положите установщик Shramko Goggles Link (от 1.6.6 до 1.7.0) в папку Downloads: он включает сервисный режим после включения очков. Если Python 3.9 и adb уже есть, analog_cli.py понимает те же слова и на других компьютерах."
+    uk: "Розпакуйте v0.6.0-alpha і відкрийте PowerShell у теці, де лежить analog_menu.ps1. status лише дивиться. try запускає тимчасовий режим, end його завершує. install ставить назавжди, remove прибирає. Усім командам, крім status, потрібен -AcceptRisk; агент додає його лише після вашого «так». adb і Python програма один раз завантажить сама й перевірить. Спершу покладіть установник Shramko Goggles Link (від 1.6.6 до 1.7.0) у теку Downloads: він вмикає сервісний режим після ввімкнення окулярів. Якщо Python 3.9 і adb вже є, analog_cli.py розуміє ті самі слова й на інших комп'ютерах."
   basis: official
   source:
     name: "Shramko Analog FPV Link: README of v0.6.0, Run it"
@@ -154,17 +154,17 @@
 - id: start.goggles_n3
   kind: rule
   title:
-    en: "Goggles N3: the fix comes with v0.11.0 and the next Shramko Goggles Link, so wait for these two"
-    es: "Goggles N3: el arreglo llega con v0.11.0 y el próximo Shramko Goggles Link, así que espera a los dos"
-    pl: "Goggles N3: poprawka przychodzi z v0.11.0 i następnym Shramko Goggles Link, więc poczekaj na obie"
-    ru: "Goggles N3: исправление придёт с v0.11.0 и следующим Shramko Goggles Link, дождитесь обоих"
-    uk: "Goggles N3: виправлення прийде з v0.11.0 і наступним Shramko Goggles Link, дочекайтеся обох"
+    en: "Goggles N3, firmware 01.00.0900: the fix comes with v0.11.0 and the next Shramko Goggles Link, so wait for both"
+    es: "Goggles N3, firmware 01.00.0900: el arreglo llega con v0.11.0 y el próximo Shramko Goggles Link; espera a los dos"
+    pl: "Goggles N3, firmware 01.00.0900: poprawka będzie w v0.11.0 i następnym Shramko Goggles Link, poczekaj na oba"
+    ru: "Goggles N3, прошивка 01.00.0900: исправление придёт с v0.11.0 и следующим Shramko Goggles Link, дождитесь обоих"
+    uk: "Goggles N3, прошивка 01.00.0900: виправлення прийде з v0.11.0 і наступним Shramko Goggles Link, дочекайтеся обох"
   text:
-    en: "An owner's run on a real N3 showed that our firmware check asked for the wrong form of the number. That is mended. The N3 part is made for firmware 01.00.0900, which the goggles also write as 01.00.09.00; keep the firmware you have. Progress and your own report: GitHub issue #73."
-    es: "La prueba de un dueño en unas N3 reales mostró que nuestra comprobación del firmware esperaba el número escrito de otra forma. Ya está arreglado. La parte para N3 es para el firmware 01.00.0900, que las gafas también escriben como 01.00.09.00; deja el que tienes. Avances y tu informe: tema #73 de GitHub."
-    pl: "Próba właściciela na prawdziwych N3 pokazała, że nasza kontrola firmware oczekiwała numeru w innym zapisie. To już naprawione. Część dla N3 jest dla firmware 01.00.0900, które gogle zapisują też jako 01.00.09.00; zostaw to, które masz. Postępy i Twoja relacja: zgłoszenie #73 na GitHub."
-    ru: "Запуск у владельца на настоящих N3 показал, что наша проверка прошивки ждала номер в другой записи. Это исправлено. Часть для N3 сделана под прошивку 01.00.0900, которую очки пишут и как 01.00.09.00; оставьте ту, что стоит. Ход дела и ваш отзыв: задача #73 на GitHub."
-    uk: "Запуск у власника на справжніх N3 показав, що наша перевірка прошивки чекала номер в іншому записі. Це виправлено. Частина для N3 зроблена під прошивку 01.00.0900, яку окуляри пишуть і як 01.00.09.00; залиште ту, що стоїть. Хід справи і ваш відгук: задача #73 на GitHub."
+    en: "An owner's run on a real N3 showed that our firmware check asked for the wrong form of the number. The fix is written and checked on a PC; the next step is a run on an owner's N3. This part is for firmware 01.00.0900, which the goggles also write as 01.00.09.00. Yours is another one? Keep it and write the number in GitHub issue #73. Progress and your own report are there too."
+    es: "La prueba de un dueño en unas N3 reales mostró que nuestra comprobación del firmware esperaba el número escrito de otra forma. El arreglo está escrito y comprobado en un PC; el siguiente paso es probarlo en las N3 de un dueño. Esta parte es para el firmware 01.00.0900, que las gafas también escriben como 01.00.09.00. ¿El tuyo es otro? Déjalo y escribe el número en el tema #73 de GitHub. Allí están también los avances y tu informe."
+    pl: "Próba właściciela na prawdziwych N3 pokazała, że nasza kontrola firmware oczekiwała numeru w innym zapisie. Poprawka jest napisana i sprawdzona na komputerze; następny krok to próba na N3 któregoś z właścicieli. Ta część jest dla firmware 01.00.0900, które gogle zapisują też jako 01.00.09.00. Masz inne? Zostaw je i wpisz numer w zgłoszeniu #73 na GitHub. Tam są też postępy i miejsce na Twoją relację."
+    ru: "Запуск у владельца на настоящих N3 показал, что наша проверка прошивки ждала номер в другой записи. Исправление написано и проверено на компьютере; следующий шаг: запуск на N3 у владельца. Эта часть сделана под прошивку 01.00.0900, которую очки пишут и как 01.00.09.00. У вас другая? Оставьте её и напишите номер в задаче #73 на GitHub. Там же ход дела и место для вашего отзыва."
+    uk: "Запуск у власника на справжніх N3 показав, що наша перевірка прошивки чекала номер в іншому записі. Виправлення написане й перевірене на комп'ютері; наступний крок: запуск на N3 у власника. Ця частина зроблена під прошивку 01.00.0900, яку окуляри пишуть і як 01.00.09.00. У вас інша? Залиште її й напишіть номер у задачі #73 на GitHub. Там само хід справи і місце для вашого відгуку."
   basis: official
   source:
     name: "Shramko Analog FPV Link: status log, 2 January 2027"
@@ -183,11 +183,11 @@
     ru: "Goggles 2: проба для тех, кто любит повозиться, со своим root-доступом"
     uk: "Goggles 2: спроба для тих, хто любить майструвати, зі своїм root-доступом"
   text:
-    en: "After every power-on a step of the OpenDJI project brings the radio chip up from a PC over USB. Then try shows the picture and end takes it down again. The receiver showed live colour on the OpenDJI maintainer's own Goggles 2. Reports from your pair are welcome in GitHub issue #75."
-    es: "Tras cada encendido, un paso del proyecto OpenDJI pone en marcha el chip de radio desde un PC por USB. Luego try muestra la imagen y end la retira. El receptor mostró color en directo en las Goggles 2 del propio autor de OpenDJI. Cuenta cómo te fue en el tema #75 de GitHub."
-    pl: "Po każdym włączeniu krok z projektu OpenDJI uruchamia układ radiowy z komputera przez USB. Potem try pokazuje obraz, a end go zdejmuje. Odbiornik pokazał kolorowy obraz na żywo na Goggles 2 samego opiekuna OpenDJI. Napisz, jak poszło u Ciebie: zgłoszenie #75 na GitHub."
-    ru: "После каждого включения шаг из проекта OpenDJI поднимает радиочип с компьютера по USB. Затем try показывает картинку, а end её убирает. Этот приёмник показал живой цвет на Goggles 2 самого автора OpenDJI. Расскажите, как вышло у вас: задача #75 на GitHub."
-    uk: "Після кожного ввімкнення крок із проєкту OpenDJI піднімає радіочип з комп'ютера через USB. Потім try показує картинку, а end її прибирає. Цей приймач показав живий колір на Goggles 2 самого автора OpenDJI. Розкажіть, як вийшло у вас: задача #75 на GitHub."
+    en: "Our part, try and end, is checked on a PC. The receiver in it showed live colour on the OpenDJI maintainer's own Goggles 2. Two things come before it, and you do both yourself, by the instructions of those projects: root access, and after every power-on OpenDJI's step that loads a program into the radio chip. OpenDJI says that a power-off undoes it; we own no Goggles 2 to check that. An agent leaves both to you. Reports are welcome in GitHub issue #75."
+    es: "Nuestra parte, try y end, está comprobada en un PC. Su receptor mostró color en directo en las Goggles 2 de quien mantiene OpenDJI. Antes hacen falta dos cosas, y ambas las haces tú con las instrucciones de esos proyectos: el acceso root y, tras cada encendido, el paso de OpenDJI que carga un programa en el chip de radio. OpenDJI dice que al apagar se deshace; no tenemos unas Goggles 2 para comprobarlo. Un agente te deja ambas a ti. Cuenta cómo te fue en el tema #75 de GitHub."
+    pl: "Nasza część, try i end, jest sprawdzona na komputerze. Jej odbiornik pokazał kolorowy obraz na żywo na Goggles 2 samego opiekuna OpenDJI. Wcześniej potrzebne są dwie rzeczy i obie robisz samodzielnie, według instrukcji tamtych projektów: dostęp root oraz, po każdym włączeniu, krok OpenDJI, który ładuje program do układu radiowego. OpenDJI pisze, że wyłączenie to cofa; nie mamy Goggles 2, żeby to sprawdzić. Agent zostawia obie Tobie. Napisz, jak poszło: zgłoszenie #75 na GitHub."
+    ru: "Наша часть, try и end, проверена на компьютере. Её приёмник показал живой цвет на Goggles 2 того, кто ведёт OpenDJI. До неё нужны две вещи, и обе вы делаете сами, по инструкциям тех проектов: root-доступ и, после каждого включения, шаг OpenDJI, который загружает программу в радиочип. OpenDJI пишет, что выключение это отменяет; у нас нет Goggles 2, чтобы проверить. Агент оставляет и то и другое вам. Расскажите, как вышло: задача #75 на GitHub."
+    uk: "Наша частина, try і end, перевірена на комп'ютері. Її приймач показав живий колір на Goggles 2 того, хто веде OpenDJI. До неї потрібні дві речі, і обидві ви робите самі, за інструкціями тих проєктів: root-доступ і, після кожного ввімкнення, крок OpenDJI, який завантажує програму в радіочип. OpenDJI пише, що вимкнення це скасовує; у нас немає Goggles 2, щоб перевірити. Агент лишає і те, і те вам. Розкажіть, як вийшло: задача #75 на GitHub."
   basis: official
   source:
     name: "Shramko Analog FPV Link: README of v0.6.0, New in v0.6.0"
@@ -205,11 +205,11 @@
     ru: "Программа принимает обычное аналоговое видео 5,8 ГГц: вупы, фристайл-квадры, аналоговые камеры"
     uk: "Програма приймає звичайне аналогове відео 5,8 ГГц: вупи, фристайл-квадри, аналогові камери"
   text:
-    en: "Any drone that sends the usual FM video on 5.8 GHz is at home here. Drones with a digital link, such as a DJI Mini with O2, HDZero or Walksnail, speak another language and stay with their own goggles. Your DJI O4 goes on working in the same Goggles 3 as before."
-    es: "Cualquier dron que envíe el vídeo FM habitual en 5,8 GHz sirve. Los de enlace digital, como un DJI Mini con O2, HDZero o Walksnail, hablan otro idioma y siguen con sus propias gafas. Tu DJI O4 sigue funcionando en las mismas Goggles 3 como antes."
-    pl: "Pasuje każdy dron, który nadaje zwykły obraz FM na 5,8 GHz. Drony z łączem cyfrowym, na przykład DJI Mini z O2, HDZero czy Walksnail, mówią innym językiem i zostają przy swoich goglach. Twoje DJI O4 działa w tych samych Goggles 3 jak dotąd."
-    ru: "Подходит любой дрон с обычным FM-видео на 5,8 ГГц. Дроны с цифровой линией, например DJI Mini с O2, HDZero или Walksnail, говорят на другом языке и остаются со своими очками. Ваш DJI O4 работает в тех же Goggles 3, как и раньше."
-    uk: "Підходить будь-який дрон зі звичайним FM-відео на 5,8 ГГц. Дрони з цифровою лінією, наприклад DJI Mini з O2, HDZero чи Walksnail, говорять іншою мовою і лишаються зі своїми окулярами. Ваш DJI O4 працює в тих самих Goggles 3, як і раніше."
+    en: "Any drone that sends the usual FM video on 5.8 GHz is at home here. Drones with a digital link, such as a DJI Mini with O2, HDZero or Walksnail, speak another language and stay with their own goggles. Your DJI O4 goes on working in the same Goggles 3 as before. Buying goggles for this? We run it on DJI Goggles 3 with firmware 01.00.1600."
+    es: "Cualquier dron que envíe el vídeo FM habitual en 5,8 GHz sirve. Los de enlace digital, como un DJI Mini con O2, HDZero o Walksnail, hablan otro idioma y siguen con sus propias gafas. Tu DJI O4 sigue funcionando en las mismas Goggles 3 como antes. ¿Vas a comprar gafas para esto? Nosotros lo usamos en las DJI Goggles 3 con firmware 01.00.1600."
+    pl: "Pasuje każdy dron, który nadaje zwykły obraz FM na 5,8 GHz. Drony z łączem cyfrowym, na przykład DJI Mini z O2, HDZero czy Walksnail, mówią innym językiem i zostają przy swoich goglach. Twoje DJI O4 działa w tych samych Goggles 3 jak dotąd. Kupujesz do tego gogle? My uruchamiamy to na DJI Goggles 3 z firmware 01.00.1600."
+    ru: "Подходит любой дрон с обычным FM-видео на 5,8 ГГц. Дроны с цифровой линией, например DJI Mini с O2, HDZero или Walksnail, говорят на другом языке и остаются со своими очками. Ваш DJI O4 работает в тех же Goggles 3, как и раньше. Покупаете очки ради этого? Мы запускаем это на DJI Goggles 3 с прошивкой 01.00.1600."
+    uk: "Підходить будь-який дрон зі звичайним FM-відео на 5,8 ГГц. Дрони з цифровою лінією, наприклад DJI Mini з O2, HDZero чи Walksnail, говорять іншою мовою і лишаються зі своїми окулярами. Ваш DJI O4 працює в тих самих Goggles 3, як і раніше. Купуєте окуляри заради цього? Ми запускаємо це на DJI Goggles 3 з прошивкою 01.00.1600."
   basis: official
   source:
     name: "Shramko Analog FPV Link: README, first lines"

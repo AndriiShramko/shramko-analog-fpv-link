@@ -56,11 +56,11 @@
     ru: "Если у камеры есть выбор, ставьте NTSC: на нём всё измерено"
     uk: "Якщо в камери є вибір, ставте NTSC: на ньому все виміряно"
   text:
-    en: "All our runs with a drone were NTSC. The menu version decodes PAL too: it was built on made signals, and pilots report that it works with their PAL cameras. The session for firmware 01.00.1400 is for NTSC. You find the setting in the camera's own menu as TV System, Video Standard or N/P."
-    es: "Todas nuestras pruebas con dron fueron en NTSC. La versión con menú también decodifica PAL: se hizo con señales generadas y hay pilotos que cuentan que funciona con sus cámaras PAL. La sesión para el firmware 01.00.1400 es para NTSC. El ajuste está en el menú de la cámara: TV System, Video Standard o N/P."
-    pl: "Wszystkie nasze próby z dronem były w NTSC. Wersja z menu dekoduje też PAL: powstała na wytworzonych sygnałach, a piloci zgłaszają, że działa z ich kamerami PAL. Sesja dla firmware 01.00.1400 jest dla NTSC. Ustawienie jest w menu kamery: TV System, Video Standard albo N/P."
-    ru: "Все наши пробы с дроном были в NTSC. Версия с меню понимает и PAL: её делали на созданных сигналах, а пилоты пишут, что с их камерами PAL она работает. Сеанс для прошивки 01.00.1400 рассчитан на NTSC. Настройка лежит в меню камеры: TV System, Video Standard или N/P."
-    uk: "Усі наші спроби з дроном були в NTSC. Версія з меню розуміє й PAL: її робили на створених сигналах, а пілоти пишуть, що з їхніми камерами PAL вона працює. Сеанс для прошивки 01.00.1400 розрахований на NTSC. Налаштування лежить у меню камери: TV System, Video Standard або N/P."
+    en: "All our runs with a drone were NTSC. The receiver in v0.6.0 decodes PAL too; it was built and tested on made signals. Of the newer one, which comes with v0.11.0, pilots report that it works with their PAL cameras. The session for firmware 01.00.1400 is for NTSC. You find the setting in the camera's own menu as TV System, Video Standard or N/P."
+    es: "Todas nuestras pruebas con dron fueron en NTSC. El receptor de v0.6.0 también decodifica PAL; se hizo y se probó con señales generadas. Del más nuevo, que llega con v0.11.0, hay pilotos que cuentan que funciona con sus cámaras PAL. La sesión para el firmware 01.00.1400 es para NTSC. El ajuste está en el menú de la cámara: TV System, Video Standard o N/P."
+    pl: "Wszystkie nasze próby z dronem były w NTSC. Odbiornik w v0.6.0 dekoduje też PAL; powstał i był sprawdzany na wytworzonych sygnałach. O nowszym, który będzie w v0.11.0, piloci piszą, że działa z ich kamerami PAL. Sesja dla firmware 01.00.1400 jest dla NTSC. Ustawienie jest w menu kamery: TV System, Video Standard albo N/P."
+    ru: "Все наши пробы с дроном были в NTSC. Приёмник в v0.6.0 понимает и PAL; его делали и проверяли на созданных сигналах. О более новом, который придёт с v0.11.0, пилоты пишут, что с их камерами PAL он работает. Сеанс для прошивки 01.00.1400 рассчитан на NTSC. Настройка находится в меню камеры: TV System, Video Standard или N/P."
+    uk: "Усі наші спроби з дроном були в NTSC. Приймач у v0.6.0 розуміє й PAL; його робили й перевіряли на створених сигналах. Про новіший, який прийде з v0.11.0, пілоти пишуть, що з їхніми камерами PAL він працює. Сеанс для прошивки 01.00.1400 розрахований на NTSC. Це налаштування є в меню камери: TV System, Video Standard або N/P."
   basis: official
   source:
     name: "TinkerGlass: README of the analog receiver v0.11.0, Limits"
@@ -101,10 +101,10 @@
     uk: "На столі: найменша потужність передавача і кілька метрів між дроном та окулярами"
   text:
     en: "Right beside the goggles a transmitter is far louder than in the air, and a loud signal looks noisy too. Low power also keeps the transmitter cool while no wind blows over it. Raise it to your usual value for flying, within the rules where you live."
-    es: "Pegado a las gafas, el transmisor suena mucho más fuerte que en el aire, y una señal demasiado fuerte también se ve con ruido. La potencia baja además lo mantiene fresco cuando no le da el viento. Para volar súbela a tu valor habitual, dentro de las normas de tu país."
-    pl: "Tuż obok gogli nadajnik jest o wiele głośniejszy niż w powietrzu, a zbyt silny sygnał też wygląda jak szum. Mała moc chroni go też przed przegrzaniem, gdy nie owiewa go wiatr. Do lotu podnieś ją do swojej zwykłej wartości, zgodnie z przepisami."
-    ru: "Вплотную к очкам передатчик куда громче, чем в воздухе, а слишком сильный сигнал тоже выглядит как шум. Малая мощность ещё и бережёт передатчик от перегрева, пока его не обдувает ветер. Для полёта верните обычное значение в рамках правил вашей страны."
-    uk: "Впритул до окулярів передавач значно гучніший, ніж у повітрі, а надто сильний сигнал теж виглядає як шум. Мала потужність ще й береже передавач від перегріву, поки його не обдуває вітер. Для польоту поверніть звичне значення в межах правил вашої країни."
+    es: "Pegado a las gafas, la señal del transmisor llega mucho más fuerte que en el aire, y una señal demasiado fuerte también se ve con ruido. La potencia baja además lo mantiene fresco cuando no le da el viento. Para volar súbela a tu valor habitual, dentro de las normas de tu país."
+    pl: "Tuż obok gogli sygnał nadajnika jest o wiele silniejszy niż w powietrzu, a zbyt silny sygnał też wygląda jak szum. Mała moc chroni go też przed przegrzaniem, gdy nie owiewa go wiatr. Do lotu podnieś ją do swojej zwykłej wartości, zgodnie z przepisami."
+    ru: "Вплотную к очкам сигнал передатчика куда сильнее, чем в воздухе, а слишком сильный сигнал тоже выглядит как шум. Малая мощность ещё и бережёт передатчик от перегрева, пока его не обдувает ветер. Для полёта верните обычное значение в рамках правил вашей страны."
+    uk: "Впритул до окулярів сигнал передавача значно сильніший, ніж у повітрі, а надто сильний сигнал теж виглядає як шум. Мала потужність ще й береже передавач від перегріву, поки його не обдуває вітер. Для польоту поверніть звичне значення в межах правил вашої країни."
   basis: official
   source:
     name: "Shramko Analog FPV Link: prepare your drone"
@@ -123,7 +123,7 @@
     uk: "Розкрийте антени: приймач складає чотири з них"
   text:
     en: "Leave the setting antennas at All four, which is the default, and bandwidth at 20 MHz for less grain on a weak link. Both stand in More, tinkerglass, Mods, Analog FPV. With v0.11.0 the left and the right receiver may each take an antenna in the headband in place of the folded-out one."
-    es: "Deja el ajuste antennas en All four, que es el normal, y bandwidth en 20 MHz para tener menos grano con señal débil. Están en More, tinkerglass, Mods, Analog FPV. Con v0.11.0 los receptores izquierdo y derecho podrán usar cada uno una antena de la diadema en lugar de la desplegada."
+    es: "Deja el ajuste antennas en All four, que es el normal, y bandwidth en 20 MHz para tener menos grano con señal débil. Están en More, tinkerglass, Mods, Analog FPV. Con v0.11.0 los receptores izquierdo y derecho podrán usar cada uno una antena de la cinta de las gafas en lugar de la desplegada."
     pl: "Zostaw antennas na All four, tak jest domyślnie, a bandwidth na 20 MHz, żeby przy słabym sygnale było mniej ziarna. Oba są w More, tinkerglass, Mods, Analog FPV. W v0.11.0 lewy i prawy odbiornik będą mogły użyć anteny w pałąku zamiast rozkładanej."
     ru: "Оставьте antennas на All four, так стоит по умолчанию, а bandwidth на 20 MHz: на слабом сигнале меньше зерна. Обе настройки в More, tinkerglass, Mods, Analog FPV. В v0.11.0 левый и правый приёмники смогут взять антенну в оголовье вместо откидной."
     uk: "Лишіть antennas на All four, так стоїть типово, а bandwidth на 20 MHz: на слабкому сигналі менше зерна. Обидва налаштування в More, tinkerglass, Mods, Analog FPV. У v0.11.0 лівий і правий приймачі зможуть узяти антену в оголів'ї замість відкидної."
@@ -138,17 +138,17 @@
 - id: picture.while_o4_is_armed
   kind: rule
   title:
-    en: "Disarm your O4 drone before you switch to analog"
-    es: "Desarma tu dron O4 antes de cambiar a analógico"
-    pl: "Rozbrój drona O4, zanim przełączysz na analog"
-    ru: "Разоружите дрон O4, прежде чем переключаться на аналог"
-    uk: "Роззбройте дрон O4, перш ніж перемикатися на аналог"
+    en: "Land and disarm your O4 drone before you switch to analog"
+    es: "Aterriza y desarma tu dron O4 antes de cambiar a analógico"
+    pl: "Wyląduj i rozbrój drona O4 (disarm), zanim przełączysz na analog"
+    ru: "Посадите дрон O4 и выключите моторы (disarm), прежде чем переключаться на аналог"
+    uk: "Посадіть дрон O4 і вимкніть мотори (disarm), перш ніж перемикатися на аналог"
   text:
     en: "While a connected O4 aircraft is armed, and for 10 seconds after its link is gone, the goggles keep ANALOG, a search and a new channel locked. That way nobody loses the picture of a drone in the air by a wrong press."
     es: "Mientras un dron O4 conectado está armado, y durante 10 segundos tras perder su enlace, las gafas bloquean ANALOG, la búsqueda y el cambio de canal. Así nadie pierde por un toque equivocado la imagen de un dron que está en el aire."
     pl: "Dopóki połączony dron O4 jest uzbrojony, i jeszcze 10 sekund po utracie jego łącza, gogle blokują ANALOG, szukanie i zmianę kanału. Dzięki temu nikt przez przypadkowe naciśnięcie nie straci obrazu z drona w powietrzu."
-    ru: "Пока подключённый дрон O4 вооружён, и ещё 10 секунд после потери его связи, очки держат ANALOG, поиск и новый канал закрытыми. Так никто случайным нажатием не потеряет картинку дрона, который в воздухе."
-    uk: "Поки під'єднаний дрон O4 озброєний, і ще 10 секунд після втрати його зв'язку, окуляри тримають ANALOG, пошук і новий канал закритими. Так ніхто випадковим натисканням не втратить картинку дрона, який у повітрі."
+    ru: "Пока у подключённого дрона O4 включены моторы (armed), и ещё 10 секунд после потери его связи, очки держат ANALOG, поиск и новый канал закрытыми. Так никто случайным нажатием не потеряет картинку дрона, который в воздухе."
+    uk: "Поки в під'єднаного дрона O4 увімкнені мотори (armed), і ще 10 секунд після втрати його зв'язку, окуляри тримають ANALOG, пошук і новий канал закритими. Так ніхто випадковим натисканням не втратить картинку дрона, який у повітрі."
   basis: official
   source:
     name: "tinkerglass: README of the analog mod that v0.6.0 carries"
@@ -189,10 +189,10 @@
     uk: "З підсиленням приймача від DJI близький дрон давав шумну картинку"
   text:
     en: "Our first version left the gain as DJI sets it. Sparkles and torn lines looked like a weak signal, and it was the opposite: the receiver was overloaded. With the gain at its lowest step the noisy lines fell from 26.5 % to 0.8 %, close to the drone."
-    es: "Nuestra primera versión dejaba la ganancia como la pone DJI. Los destellos y las líneas rotas parecían señal débil y era lo contrario: el receptor estaba saturado. Con la ganancia en el paso más bajo, las líneas con ruido bajaron del 26.5 % al 0.8 % cerca del dron."
-    pl: "Nasza pierwsza wersja zostawiała wzmocnienie tak, jak ustawia je DJI. Iskry i porwane linie wyglądały na słaby sygnał, a było odwrotnie: odbiornik był przesterowany. Przy najniższym wzmocnieniu zaszumionych linii było 0.8 % zamiast 26.5 %, blisko drona."
-    ru: "Наша первая версия оставляла усиление таким, как его ставит DJI. Искры и рваные строки были похожи на слабый сигнал, а было наоборот: приёмник перегружался. На самой низкой ступени усиления шумных строк рядом с дроном стало 0.8 % вместо 26.5 %."
-    uk: "Наша перша версія лишала підсилення таким, як його ставить DJI. Іскри й рвані рядки були схожі на слабкий сигнал, а було навпаки: приймач перевантажувався. На найнижчому ступені підсилення шумних рядків поруч із дроном стало 0.8 % замість 26.5 %."
+    es: "Nuestra primera versión dejaba la ganancia como la pone DJI. Los destellos y las líneas rotas parecían señal débil y era lo contrario: el receptor estaba saturado. Con la ganancia en el paso más bajo, las líneas con ruido bajaron del 26,5 % al 0,8 % cerca del dron."
+    pl: "Nasza pierwsza wersja zostawiała wzmocnienie tak, jak ustawia je DJI. Iskry i porwane linie wyglądały na słaby sygnał, a było odwrotnie: odbiornik był przesterowany. Przy najniższym wzmocnieniu zaszumionych linii było 0,8 % zamiast 26,5 %, blisko drona."
+    ru: "Наша первая версия оставляла усиление таким, как его ставит DJI. Искры и рваные строки были похожи на слабый сигнал, а было наоборот: приёмник перегружался. На самой низкой ступени усиления шумных строк рядом с дроном стало 0,8 % вместо 26,5 %."
+    uk: "Наша перша версія лишала підсилення таким, як його ставить DJI. Іскри й рвані рядки були схожі на слабкий сигнал, а було навпаки: приймач перевантажувався. На найнижчому ступені підсилення шумних рядків поруч із дроном стало 0,8 % замість 26,5 %."
   instead:
     en: "On firmware 01.00.1600 the receiver sets the gain itself, many times a second, near and far. On 01.00.1400 with v0.3.1 start with the built-in low gain and raise it with --gain when you go further away than 5 m."
     es: "En el firmware 01.00.1600 el receptor ajusta la ganancia solo, muchas veces por segundo, cerca y lejos. En 01.00.1400 con v0.3.1 empieza con la ganancia baja que trae y súbela con --gain al alejarte más de 5 m."
@@ -224,9 +224,9 @@
   text:
     en: "In a scan of 68 channels with the drone on, O7 (5582 MHz) was the loudest and gave 0 video lines in 3 seconds. R1 (5658 MHz), one step weaker, gave 22436. Going by strength alone picks a ghost of the transmitter."
     es: "En un barrido de 68 canales con el dron encendido, O7 (5582 MHz) era el más fuerte y dio 0 líneas de vídeo en 3 segundos. R1 (5658 MHz), un paso más débil, dio 22436. Guiarse solo por la fuerza elige un eco del transmisor."
-    pl: "Przy skanowaniu 68 kanałów z włączonym dronem najgłośniejszy był O7 (5582 MHz) i dał 0 linii obrazu w 3 sekundy. R1 (5658 MHz), o krok słabszy, dał 22436. Sama siła sygnału prowadzi do ducha nadajnika."
-    ru: "При проходе по 68 каналам с включённым дроном громче всех был O7 (5582 МГц) и дал 0 строк видео за 3 секунды. R1 (5658 МГц), на шаг слабее, дал 22436. Если смотреть только на силу, попадёшь на призрак передатчика."
-    uk: "Під час проходу 68 каналами з увімкненим дроном найгучнішим був O7 (5582 МГц) і дав 0 рядків відео за 3 секунди. R1 (5658 МГц), на крок слабший, дав 22436. Якщо дивитися лише на силу, потрапиш на привид передавача."
+    pl: "Przy skanowaniu 68 kanałów z włączonym dronem najsilniejszy był O7 (5582 MHz) i dał 0 linii obrazu w 3 sekundy. R1 (5658 MHz), o krok słabszy, dał 22436. Sama siła sygnału prowadzi do ducha nadajnika."
+    ru: "При проходе по 68 каналам с включённым дроном сильнее всех был O7 (5582 МГц) и дал 0 строк видео за 3 секунды. R1 (5658 МГц), на шаг слабее, дал 22436. Если смотреть только на силу, попадёшь на призрак передатчика."
+    uk: "Під час проходу 68 каналами з увімкненим дроном найсильнішим був O7 (5582 МГц) і дав 0 рядків відео за 3 секунди. R1 (5658 МГц), на крок слабший, дав 22436. Якщо дивитися лише на силу, потрапиш на привид передавача."
   instead:
     en: "Choose the channel your transmitter is set to. When you do not know it, take the one from the search that shows video and has a green signal."
     es: "Elige el canal en que está puesto tu transmisor. Si no lo sabes, toma de la búsqueda el que muestra vídeo y tiene la señal verde."

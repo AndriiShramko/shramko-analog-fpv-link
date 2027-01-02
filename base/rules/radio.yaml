@@ -90,10 +90,10 @@
     uk: "На справжньому записі бракувало багатьох рядків, і декодер навчили швидше знаходити свій рівень. Він кидався на шум і втрачав 13 % чистих рядків. Друга ідея, їхати за інерцією крізь зниклі імпульси, малювала більше рядків, і нові були шумом."
   instead:
     en: "Ask for a longer pattern before the picture may jump vertically: jumps fell from 5.7 to 0.8 a second and the clean rows stayed."
-    es: "Exige un patrón más largo antes de permitir un salto vertical: los saltos bajaron de 5.7 a 0.8 por segundo y las filas limpias se mantuvieron."
-    pl: "Wymagaj dłuższego wzoru, zanim obraz wolno przesunąć w pionie: skoków było 0.8 zamiast 5.7 na sekundę, a czyste wiersze zostały."
-    ru: "Требуйте более длинный рисунок импульсов, прежде чем кадру можно прыгнуть по вертикали: скачков стало 0.8 вместо 5.7 в секунду, а чистые строки остались."
-    uk: "Вимагайте довшого малюнка імпульсів, перш ніж кадру можна стрибнути по вертикалі: стрибків стало 0.8 замість 5.7 на секунду, а чисті рядки лишилися."
+    es: "Exige un patrón más largo antes de permitir un salto vertical: los saltos bajaron de 5,7 a 0,8 por segundo y las filas limpias se mantuvieron."
+    pl: "Wymagaj dłuższego wzoru, zanim obraz wolno przesunąć w pionie: skoków było 0,8 zamiast 5,7 na sekundę, a czyste wiersze zostały."
+    ru: "Требуйте более длинный рисунок импульсов, прежде чем кадру можно прыгнуть по вертикали: скачков стало 0,8 вместо 5,7 в секунду, а чистые строки остались."
+    uk: "Вимагайте довшого малюнка імпульсів, перш ніж кадру можна стрибнути по вертикалі: стрибків стало 0,8 замість 5,7 на секунду, а чисті рядки лишилися."
   basis: measured
   source:
     name: "Shramko Analog FPV Link: what works and what we tried, Decoder and daemon"
@@ -152,10 +152,10 @@
     uk: "«Приймач додає 28 мс» дав наш власний годинник, і ми зняли це число"
   text:
     en: "The program compared the age of a line with a time model that slowly drifted whenever the writer paused. The median of the drift was the 28 ms. A first film of a blinking band gave 47.5 ms, and 40 blinking plans shifted in time gave nearly the same."
-    es: "El programa comparaba la edad de una línea con un modelo de tiempo que se desviaba en cada pausa del escritor. La mediana de esa desviación eran los 28 ms. Una primera medición con una banda que parpadea dio 47.5 ms, y 40 secuencias desplazadas en el tiempo dieron casi lo mismo."
-    pl: "Program porównywał wiek linii z modelem czasu, który odpływał przy każdej przerwie zapisu. Mediana tego odpływu to właśnie 28 ms. Pierwszy pomiar z migającym paskiem dał 47.5 ms, a 40 planów migania przesuniętych w czasie dało prawie to samo."
-    ru: "Программа сравнивала возраст строки с моделью времени, которая уплывала при каждой паузе записи. Медиана этого ухода и была 28 мс. Первый замер с мигающей полосой дал 47.5 мс, а 40 расписаний миганий со сдвигом во времени дали почти то же."
-    uk: "Програма порівнювала вік рядка з моделлю часу, яка відпливала за кожної паузи запису. Медіана цього відпливу й була 28 мс. Перший замір із миготливою смугою дав 47.5 мс, а 40 розкладів миготіння зі зсувом у часі дали майже те саме."
+    es: "El programa comparaba la edad de una línea con un modelo de tiempo que se desviaba en cada pausa del escritor. La mediana de esa desviación eran los 28 ms. Una primera medición con una banda que parpadea dio 47,5 ms, y 40 secuencias desplazadas en el tiempo dieron casi lo mismo."
+    pl: "Program porównywał wiek linii z modelem czasu, który odpływał przy każdej przerwie zapisu. Mediana tego odpływu to właśnie 28 ms. Pierwszy pomiar z migającym paskiem dał 47,5 ms, a 40 planów migania przesuniętych w czasie dało prawie to samo."
+    ru: "Программа сравнивала возраст строки с моделью времени, которая уплывала при каждой паузе записи. Медиана этого ухода и была 28 мс. Первый замер с мигающей полосой дал 47,5 мс, а 40 расписаний миганий со сдвигом во времени дали почти то же."
+    uk: "Програма порівнювала вік рядка з моделлю часу, яка відпливала за кожної паузи запису. Медіана цього відпливу й була 28 мс. Перший замір із миготливою смугою дав 47,5 мс, а 40 розкладів миготіння зі зсувом у часі дали майже те саме."
   instead:
     en: "Film the light from the camera's lens to the eyepiece, and run the result through docs/latency/tools/rig_analyze.py. It compares with shifted plans first and prints NO RESPONSE when the number is chance."
     es: "Filma la luz desde la lente de la cámara hasta el ocular y pasa el resultado por docs/latency/tools/rig_analyze.py. Primero compara con secuencias desplazadas y escribe NO RESPONSE si el número es casualidad."

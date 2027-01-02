@@ -7,7 +7,7 @@
   title:
     en: "The PC screen and analog live on the same goggles: install each once"
     es: "La pantalla del PC y el analógico conviven en las mismas gafas: instala cada uno una sola vez"
-    pl: "Ekran komputera i analog mieszkają w tych samych goglach: każde instalujesz raz"
+    pl: "Ekran komputera i analog mieszkają w tych samych goglach: każdy z nich instalujesz raz"
     ru: "Экран компьютера и аналог живут в одних очках: каждое ставится один раз"
     uk: "Екран комп'ютера й аналог живуть в одних окулярах: кожне ставиться один раз"
   text:
@@ -56,11 +56,11 @@
     ru: "pause сразу возвращает экран DJI и O4, resume снова включает ANALOG"
     uk: "pause одразу повертає екран DJI та O4, resume знову вмикає ANALOG"
   text:
-    en: "Both belong to the permanent mode, and everything stays installed. In our run pause took 5 seconds and resume 53. A resumed session lives until the USB line to the PC changes; the next power-on starts ANALOG as always. Disarm an O4 drone before resume."
-    es: "Ambas son del modo permanente y todo sigue instalado. En nuestra prueba pause tardó 5 segundos y resume 53. Una sesión reanudada dura hasta que cambia la conexión USB con el PC; el siguiente encendido inicia ANALOG como siempre. Desarma el dron O4 antes de resume."
-    pl: "Oba polecenia należą do trybu stałego i wszystko zostaje zainstalowane. W naszej próbie pause trwało 5 sekund, a resume 53. Wznowiona sesja żyje, póki nie zmieni się połączenie USB z komputerem; następne włączenie startuje ANALOG jak zwykle. Przed resume rozbrój drona O4."
-    ru: "Обе команды относятся к постоянному режиму, и всё остаётся установленным. В нашей пробе pause заняла 5 секунд, resume 53. Продолженный сеанс живёт, пока не сменится связь USB с компьютером; следующее включение запускает ANALOG как всегда. Перед resume разоружите дрон O4."
-    uk: "Обидві команди належать до постійного режиму, і все лишається встановленим. У нашій пробі pause тривала 5 секунд, resume 53. Продовжений сеанс живе, поки не зміниться зв'язок USB з комп'ютером; наступне ввімкнення запускає ANALOG як завжди. Перед resume роззбройте дрон O4."
+    en: "Both belong to the permanent mode, and everything stays installed. In our run pause took 5 seconds and resume 53. A resumed session lives until the USB line to the PC changes; the next power-on starts ANALOG as always. Land and disarm an O4 drone before resume. Does it answer o4_armed? Disarm, then switch the goggles off and on."
+    es: "Ambas son del modo permanente y todo sigue instalado. En nuestra prueba pause tardó 5 segundos y resume 53. Una sesión reanudada dura hasta que cambia la conexión USB con el PC; el siguiente encendido inicia ANALOG como siempre. Aterriza y desarma el dron O4 antes de resume. ¿Responde o4_armed? Desarma y luego apaga y enciende las gafas."
+    pl: "Oba polecenia należą do trybu stałego i wszystko zostaje zainstalowane. W naszej próbie pause trwało 5 sekund, a resume 53. Wznowiona sesja żyje, póki nie zmieni się połączenie USB z komputerem; następne włączenie startuje ANALOG jak zwykle. Przed resume wyląduj i rozbrój drona O4 (disarm). Odpowiada o4_armed? Rozbrój go, potem wyłącz i włącz gogle."
+    ru: "Обе команды относятся к постоянному режиму, и всё остаётся установленным. В нашей пробе pause заняла 5 секунд, resume 53. Продолженный сеанс живёт, пока не сменится связь USB с компьютером; следующее включение запускает ANALOG как всегда. Перед resume посадите дрон O4 и выключите моторы (disarm). Ответ o4_armed? Сделайте disarm, потом выключите и включите очки."
+    uk: "Обидві команди належать до постійного режиму, і все лишається встановленим. У нашій пробі pause тривала 5 секунд, resume 53. Продовжений сеанс живе, поки не зміниться зв'язок USB з комп'ютером; наступне ввімкнення запускає ANALOG як завжди. Перед resume посадіть дрон O4 і вимкніть мотори (disarm). Відповідь o4_armed? Зробіть disarm, потім вимкніть і ввімкніть окуляри."
   basis: measured
   source:
     name: "Shramko Analog FPV Link: status log, v0.5.2-alpha, 13 December 2026"
