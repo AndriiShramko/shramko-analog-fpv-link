@@ -177,5 +177,5 @@ def test_the_contract_and_the_thanks_are_complete():
 def test_the_readme_says_of_the_n3_what_is_known():
     readme = flat(PKG / 'README.md')
     assert "the check now takes what an owner's goggles really say (issue #73)" in readme
-    assert 'No owner has reported a picture from our build yet, and we have no N3.' in readme
+    assert 'We checked it on a PC; the first report of a picture is yours to write, in issue #73.' in readme
     assert 'can start it' not in readme and 'unchanged since v0.7.0, a Try' not in readme
