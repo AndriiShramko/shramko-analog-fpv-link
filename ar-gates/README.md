@@ -80,7 +80,9 @@ How each of these was measured, with the numbers and what failed: [docs/how-it-w
 
 ## A room to begin with: no goggles, no drone
 
-A scan of a real room of ours, a made-up flight through it that looks like the picture of an analog drone, and three gates. Windows, Python 3.13 (64-bit), this folder in a place without spaces in its path. In the folder `ar-gates/`:
+A scan of a real room of ours, a made-up flight through it that looks like the picture of an analog drone, and three gates. Windows, Python 3.13 (64-bit), this folder in a place without spaces in its path.
+
+Get the folder first: download [the ZIP of this repository](https://github.com/AndriiShramko/shramko-analog-fpv-link/archive/refs/heads/main.zip) and unpack it, for example into `C:\fpv`. Python comes from [python.org](https://www.python.org/downloads/windows/); in its installer tick "Add python.exe to PATH". Then open the folder `ar-gates` in the Explorer, type `cmd` into its address line, press Enter, and give these lines one by one:
 
 ```bash
 python -m pip install numpy scipy opencv-python psutil

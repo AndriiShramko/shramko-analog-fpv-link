@@ -29,7 +29,7 @@ Then ask two things, what they can do and what they have (a PC, which graphics c
 | writes Python | no wrong gates in front of bare walls, a surer start (`tracker/sure.py`, `chain/`) |
 | makes 3D scans or films rooms | a map of a room from an ordinary phone or 360 film |
 
-An answer on GitHub needs a free account there. Your person makes it themself; you help with the words, show them the text and where to put it. No account wanted: `fpvar_share_link` of the knowledge base makes a link for sending a finding without one.
+An answer on GitHub needs a free account there. Your person makes it themself; you help with the words, show them the text and where to put it. No account wanted: `fpvar_share_link` of the [knowledge base](https://fpv-ar.skills.flyreelstudio.eu/en/#connect) makes a link for sending a finding without one.
 
 The open ones: https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates. If somebody has said there that they work on it, offer another one.
 
