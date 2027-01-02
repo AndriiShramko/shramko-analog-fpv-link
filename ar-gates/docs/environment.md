@@ -46,10 +46,10 @@ The [whole chain on one PC](try-without-goggles.md) builds the receiver and the 
 On Windows, in Git Bash. It needs the Android NDK r27d (`FPVAR_NDK`) and WhoopGates at commit `d9fd41c` (`FPVAR_WHOOPGATES`; `goggles/whoopgates.sh` looks whether it is that one).
 
 ```bash
-N=21 bash goggles/layer/build.sh goggles
+N=23 bash goggles/layer/build.sh goggles
 ```
 
-`<data>/build/far-layer-21/far-layer`, 273 304 bytes, SHA-256 `dd0688b9916f7819b24db7999351e62226e2a07f2599cd5d7d41398c868503cc`: on 1 January 2027 two builds in different folders gave these bytes, one of them out of this folder. It is the one that stands in `ar.json` under `cleared`. `ar.py setup` says whether yours is the same; `ar.py` sends no other to goggles. After a change of the source it is another program, give it another number: `N=22 bash goggles/layer/build.sh goggles`.
+`<data>/build/far-layer-23/far-layer`, 288 600 bytes, SHA-256 `4d7abeca8bb7ef1c5244dd8bc346dd8043b8ad728ad700c93644853837b7a947`: on 2 January 2027 two builds in different folders gave these bytes, one of them out of this folder. It is the one that stands in `ar.json` under `cleared`. `ar.py setup` says whether yours is the same; `ar.py` sends no other to goggles. After a change of the source it is another program, give it another number: `N=24 bash goggles/layer/build.sh goggles`.
 
 **Building it is harmless, putting it on goggles is not.** Start it on goggles only through `ar.py`: it lets on goggles no other file than the one that a safety review has cleared (its SHA-256 stands in `ar.json`), and it puts everything back at the end. A build of your own is another file and stays off the goggles. Nothing of it is for a person who flies.
 

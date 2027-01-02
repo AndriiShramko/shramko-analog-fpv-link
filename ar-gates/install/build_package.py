@@ -108,7 +108,7 @@ def main():
     parts = a.parts or Path(tempfile.mkdtemp(prefix='parts-', dir=a.out))
     parts.mkdir(parents=True, exist_ok=True)
     pin = lambda p: part(p['name'], p['sha256'], p['bytes'], p['from'] + p['name'], parts)
-    ours = lambda what: part(get.PINS[what][0], get.PINS[what][1], get.PINS[what][2], get.FROM + get.PINS[what][0], parts)
+    ours = lambda what: part(get.PINS[what][0], get.PINS[what][1], get.PINS[what][2], get.ELSEWHERE.get(what, get.FROM) + get.PINS[what][0], parts)
     name = 'Shramko-FPV-AR-%s-win64.zip' % PINS['version']
     new, began = a.out / (name + '.part'), time.time()
     p = Package(new, time.gmtime(int(git('log', '-1', '--format=%ct')))[:6])

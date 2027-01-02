@@ -21,9 +21,10 @@ from pathlib import Path
 
 FROM = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/ar-gates-v0.1.0-alpha/'
 PINS = {'sample': ('fpv-ar-sample-1.zip', 'bbf76c2e2a5014991c7ac1d98b3d9cd71a0c22d6da41ea93ea5366fd61c4b7e4', 107188570),
-        'layer': ('fpv-ar-far-layer-21.zip', '78d0fecdb831c8c4875324ed79052383752cafdb189a3866b84d8c3b8811fbbc', 169604),
+        'layer': ('fpv-ar-far-layer-23.zip', '46d2c4a98c85be121d36b587281f2cb208be48dba32db34fa6a288c124567a6b', 178171),
         'analog': ('analog-v0.11.0-alpha.zip', '899e9a92bea5669ac75e861c0738dd840dc188b14834a2b027ae23c0c558026f', 2172431)}
-ELSEWHERE = {'analog': 'https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.11.0-alpha/'}
+ELSEWHERE = {'analog': 'https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.11.0-alpha/',
+             'layer': 'https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/ar-gates-v0.2.0-alpha/'}
 
 
 class Bad(Exception):

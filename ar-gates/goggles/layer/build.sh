@@ -5,7 +5,7 @@
 #   build.sh stand [FOLDER NAME]   in WSL: /root/gog/stand/ far-stand, the program for the goggles over a stand-in of DJI's display library
 #                      (test/stand.py). FOLDER: another copy of this source, for a red run with old code, NAME: what it is called there
 #   build.sh bench     in Git Bash (NDK r27d): DATA/build/far-bench-5/far-bench, what a round takes on the goggles, without a plane: "round", and "faces", which asks DJI's library for memory
-#   build.sh goggles   in Git Bash (NDK r27d): DATA/build/far-layer-21/far-layer, its SHA-256 and the licence notices that go with it
+#   build.sh goggles   in Git Bash (NDK r27d): DATA/build/far-layer-23/far-layer, its SHA-256 and the licence notices that go with it
 #   Both build beside first. A folder that holds another build is never written to: exit 1, take the next number (N=8 build.sh goggles). The same bytes: exit 0.
 # SPDX-FileCopyrightText: 2026 Andrii Shramko, Shramko FPV AR, https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -130,7 +130,7 @@ goggles)
   seen "$WG"
   NDK=$FPVAR_NDK
   BIN=$NDK/toolchains/llvm/prebuilt/windows-x86_64/bin
-  DIR=$FPVAR_DATA/build/far-layer-${N:-21}; rm -rf "$DIR.new"; mkdir -p "$DIR.new"; OUT=$DIR.new
+  DIR=$FPVAR_DATA/build/far-layer-${N:-23}; rm -rf "$DIR.new"; mkdir -p "$DIR.new"; OUT=$DIR.new
   cd "$HERE"
   # the platform's own flags (tinkerglass, host/cli/src/build.ts); no FAR_TEST: nothing can be switched off in this one
   "$BIN/clang.exe" --target=aarch64-linux-android28 -O2 -g0 $WARN -std=gnu11 -ffp-contract=off -fopenmp-simd -ffunction-sections -fdata-sections -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
@@ -142,7 +142,7 @@ goggles)
   "$BIN/llvm-readelf.exe" -hd "$OUT/far-layer" | grep -E "Machine|NEEDED"
   # nothing in it may be a test's switch
   if "$BIN/llvm-strings.exe" "$OUT/far-layer" | grep -E "TG_ROOT|--break|--props"; then echo "that must not be in it" >&2; exit 1; fi
-  # until far-layer-21 it could not name physical memory at all. --screen reads the picture there (screen.c), so now: named in that file and in WhoopGates' panel.c alone, and opened and mapped for reading only
+  # until far-layer-22 it could not name physical memory at all. --screen reads the picture there (screen.c), so now: named in that file and in WhoopGates' panel.c alone, and opened and mapped for reading only
   if grep -lE "DEV_MEM|/dev/mem" *.c | grep -vx "screen.c\|show_goggles.c" || [ "$("$BIN/llvm-strings.exe" "$OUT/far-layer" | grep -c "/dev/mem")" != 1 ] ||
     [ "$(grep -hcE "open\(.*DEV_MEM\), O_RDONLY \| O_CLOEXEC\)" screen.c "$WG/src/see/picture/panel.c" | tr -d '\n')" != 11 ] || grep -hE "O_RDWR|O_WRONLY|PROT_WRITE" screen.c "$WG/src/see/picture/panel.c"; then
     echo "physical memory is for screen.c alone, and for reading only" >&2; exit 1; fi
