@@ -41,6 +41,8 @@ TILT, TILT_SD, ROLL_SD = 25.0, 7.0, 2.5               # degrees; how far the cam
 ROOM_M, ROOM_SD = 2.6, 0.43                           # floor to ceiling where nobody said anything; 16.6 %, as sizes guessed from doors and rooms err (arXiv 2611.06020)
 GUESS_M, GUESS_SD = 1.3, 0.35                         # height of a drone in a room, from hand or in flight
 ROOM_LEAST, ROOM_MOST = 2.0, 4.5                      # a ceiling outside of this: something was taken for something else
+DEEP_M, DEEP_SD = 1.1, 0.5                               # how deep the points lie before a drone in a room, in the middle; found on three flights in scanned rooms, 1.41, 1.15 and 0.75
+HELD_SD = 14.0                                        # degrees; how far that up was off in the first two seconds of eight maps of four recordings, 21 at most
 SCALE_GOOD, UP_GOOD = 0.20, 2.0                     # 1 sigma, share and degrees; metres/meaning.py says what they cost
 PARALLAX = 6.0                                        # degrees, half of the points were seen from places at least so far apart
 FLOOR_LEAST, SECTORS = 8, 3                           # points on one level, and in how many of eight directions they lie, for it to be a floor or a ceiling. Under a drone at rest on a true floor 5 at most in 19 of 20
@@ -115,13 +117,20 @@ def start_here(a, Rc, c):
     return dataclasses.replace(a, R=R, t=-a.s * R @ c, floor_m=floor, why=why, good=not why)
 
 
-def bigger(a, times):
+def under(a):
+    """The same start with its zero on the floor under the camera: taken in the hand, the gates stand as if the drone had been put down there"""
+    return dataclasses.replace(a, t=a.t - np.array([0, a.floor_m - CAMERA_M, 0]), floor_m=CAMERA_M)
+
+
+def bigger(a, times, about=None):
     """The person pressed "bigger" (times over 1) or "smaller": the whole course, its gates and the ways between them, becomes so many times as large, round the START, not round the camera:
     s and t are divided by times, so the start stays zero, up and heading stay, and every gate moves along its line from the start. Seen from the start itself the picture does not change
-    at all (all grows about the eye), so it is to be judged from a step or two aside. Not in flight: a gate 5 m from the start goes 25 cm at a press"""
+    at all (all grows about the eye), so it is to be judged from a step or two aside. Not in flight: a gate 5 m from the start goes 25 cm at a press of 1.05.
+    about: a place of the room (the middle of the track) that stays where it is instead of the start, so a track in front of the camera grows where it stands"""
     if not (np.isfinite(times) and times > 0): raise ValueError("bigger by what?")
     k = float(np.clip(a.by_hand * times, *BY_HAND)) / a.by_hand; why = [w for w in a.why if not w.startswith(NO_SIZE)]
-    return dataclasses.replace(a, s=a.s / k, t=a.t / k, floor_m=a.floor_m / k, room_m=a.room_m / k, by_hand=a.by_hand * k, how="hand", sigma=dict(a.sigma, scale=STEPS_SD), why=why, good=not why)
+    m = np.zeros(3) if about is None else np.asarray(about, float)
+    return dataclasses.replace(a, s=a.s / k, t=(a.t - m) / k + m, floor_m=(a.floor_m - m[1]) / k + m[1], room_m=a.room_m / k, by_hand=a.by_hand * k, how="hand", sigma=dict(a.sigma, scale=STEPS_SD), why=why, good=not why)
 
 
 def mean_up(rows, u):
@@ -242,6 +251,27 @@ def anchor(t, R, c, X, start=None, stature=None, tilt=TILT, eyes=True, room_m=No
     if ss > SCALE_GOOD: why.append(f"{NO_SIZE} {100 * ss:.0f} % only")
     a = Anchor(float(s), frame(u, around(u)[0]), np.zeros(3), False, why, dict(scale=ss, up_deg=float(np.degrees(su)), heading_deg=float(np.degrees(su) * 0.5 + 0.3)), how, float(zero_m + s * (y[i0] - zero)), float(room), map_)
     a.t = -s * a.R @ c[i0]; return start_here(a, R[i0], c[i0])
+
+
+def deep(M, X):
+    """how deep the points of one picture lie before its camera: the middle one; M: world from camera"""
+    M = np.asarray(M, float); z = (np.asarray(X, float) - M[:, 3]) @ M[:, 2]; z = z[np.isfinite(z) & (z > 0)]; return float(np.median(z)) if len(z) > 9 else float("nan")
+
+
+def guess(t, R, c, X, depths, map_=0):
+    """Gates at once, where nothing is measured yet: the drone was not held at the eyes, or has hardly moved. t, R, c, X: as in anchor(); depths: deep() of pictures of this map, the last one now.
+    metres   the points that the tracker sees lie DEEP_M before the camera in the middle
+    up       as the camera was held, looking up by half of its tilt: on the floor it looks up by all of it, in a walk by none
+    floor    the level points under the camera when they are as far down as a floor can be, else a hand's height, GUESS_M
+    good by itself, for the gates are to be seen: how is "guess", and sigma says how little is known"""
+    t, R, c, X = (np.asarray(v, float) for v in (t, R, c, X)); X = X[np.isfinite(X).all(1)]; d = np.array([v for v in depths if np.isfinite(v)][-9:])
+    none = lambda w: Anchor(1.0, np.eye(3), np.zeros(3), False, [w], dict(scale=float("inf"), up_deg=180.0, heading_deg=180.0), "none", float("nan"), map=map_)
+    if not len(d) or len(X) < 20: return none(f"too little of a map: {len(X)} points")
+    s = DEEP_M / float(np.median(d)); mid = c[-1]; D = np.linalg.norm(X - mid, axis=1); L = float(np.median(D)); X = X[D < 5 * L]; tol = 0.03 * L
+    half, su = np.radians(TILT / 2), np.radians(HELD_SD); u = unit((-R[:, :, 1] * np.cos(half) + R[:, :, 2] * np.sin(half)).mean(0))
+    F = level(X, u, mid, tol, su, 1); high = -s * F[0] if F and F[2] >= SECTORS else 0.0; floor = high if 0.5 < high < 2.2 else GUESS_M
+    a = Anchor(s, frame(u, around(u)[0]), np.zeros(3), False, [], dict(scale=DEEP_SD, up_deg=float(np.degrees(su)), heading_deg=float(np.degrees(su))), "guess", floor, map=map_)
+    a.t = -s * a.R @ mid; return start_here(a, R[-1], mid)
 
 
 def similar(a, b):

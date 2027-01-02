@@ -15,7 +15,7 @@ python -X utf8 app/fpv_ar.py set   --mode around --number 4 --size 1.2     other
 python -X utf8 app/fpv_ar.py state | stop --mode around
 ```
 
-Exit codes: those of `COMMANDS.md`; `set`: 2 the numbers are impossible and the old ones stay, `here`: 4 nothing runs. `bigger`, `smaller`: 5 % each press, only where the size comes from the person's eyes.
+Exit codes: those of `COMMANDS.md`; `set`: 2 the numbers are impossible and the old ones stay, `here`: 4 nothing runs. `bigger`, `smaller`: 10 % each press, about the middle of the track.
 
 The same command with another source:
 
@@ -94,7 +94,7 @@ A start as a whole is tried for 150 s. The place program is started again by its
 
 Protocol 2 of `goggles/layer/far.h`, and two kinds that the layer never sees:
 
-- **100 ASK**, PC to place program: `{"do": "start", "id": N}`, `{"do": "press", "times": 1.05 or 0.95}`;
+- **100 ASK**, PC to place program: `{"do": "start", "id": N}`, `{"do": "press", "times": 1.1 or 1 / 1.1, "about": [x, y, z]}`;
 - **101 SAYS**, back, before the answers it speaks of, at each change and twice a second: `{"map": any name of the map, "state": "begins" | "place" | "lost", "start": the id the answers are for or 0, "good": null | true | false, "why": text}`.
 
 `middle.py` stands between the goggles' port and the bridge. It owns the course, so other numbers need no restart. It hands on an answer with a place only when `good` is true, `start` is the last id asked for, and the answer is at most 100 ms old; else the same field gets "no place" and the layer takes the gates away in 75 ms.

@@ -965,8 +965,6 @@ def fly_free(a, p):
         if play and play.poll() is not None:
             closed.join()
             code = play.returncode
-        if a.track and code == 0:
-            word('place')
         while code == 0 and not (play and play.poll() is not None) and word('state') in (10, 11, 12):
             for _ in range(5):
                 go_on()

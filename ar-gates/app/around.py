@@ -69,8 +69,9 @@ NO_PLACE = {'': 'slam_none', 'the SLAM has no place': 'slam_none', 'a map withou
 NO_METRES = (('has not seen enough', 'little_seen'), ('hardly moved', 'too_little'), ('lies on its side', 'on_side'), ('does not stand on the floor', 'not_down'), ('floor was not found', 'no_floor'), ('not held at your eyes', 'no_eyes'),
              ('size came out wrong', 'no_size'), ('only a guess', 'no_eyes'), ('what is level', 'no_level'), ('straight up or down', 'up_down'), ('place was lost', 'slam_none'), ('not known yet', 'little_seen'), ('No start yet', 'too_little'))
 WANTED_S = 150                             # so long a start is tried in all, from the first picture on, however the states change; then the person has to press again
-FRESH_S = 10                               # metres from the eyes, no gates yet, and the place lost for so long: a new map is quicker than finding back into the old one
-TIMES = {'bigger': 1.05, 'smaller': 0.95}  # one press: lane metres' own steps
+BLINK_S = 1.0                              # a place lost for less than this is not worth a word: the line would change faster than it is read
+FRESH_S = 10                               # without a map of the room, and the place lost for so long: a new map is quicker than finding back into the old one
+TIMES = {'bigger': 1.1, 'smaller': 1 / 1.1}  # one press; about the middle of the track, which stays where it is
 STEPS = ('picture', 'finds', 'anchor', 'stand')
 NUMBERS = {'near': 3.0, 'far': 5.0, 'number': 8, 'size': 1.5}
 # the sentences of the generator and ours for them; what is not here is shown as it comes
@@ -432,19 +433,31 @@ class Around(Engine):
 
     def place_track(self, ask):
         """Here and now: a new start where the drone is, and the track in front of it. The old one goes first"""
-        if not self.middle or not self.choice['track'] or self.phase not in ('a_ready', 'a_stand'):
+        if not self.middle or not self.choice['track'] or self.phase not in ('a_ready', 'a_stand') and not self.lift:
             self.tell(say='a_no_track' if not self.choice['track'] else 'a_not_yet' if self.middle else 'a_here_first', **{'with': {}})
             self.tell(done=4, **{'for': ask.get('id')})
             return
         self.waits['here'].append(ask.get('id'))
+        lost = self.lift and self.phase == 'a_not_found'
         self.wish()
+        self.set_up()
+        lost and self.fresh()
+
+    def set_up(self):
         self.placed = self.put()
         self.lap = tracks.Lap(self.placed.openings)
         self.middle.stand(self.pack(self.lap.shown()))
 
+    def middle_of_it(self):
+        """The middle of what stands, on the floor: the track, or the ring round the start"""
+        at = [o.at for o in self.placed.openings] if self.placed else [(0.0, 0.0, 0.0)]
+        return [sum(p[0] for p in at) / len(at), 0.0, sum(p[2] for p in at) / len(at)]
+
     def unplace(self):
-        """With a track "start here" only looks for the place again; the track waits for "Place the track" """
-        if self.choice['track']:
+        """With a track "start here" only looks for the place again; the track waits for "Place the track". Without a map of the room the track stands at once: nobody shall wait for gates while the place is known"""
+        if self.choice['track'] and self.lift:
+            self.set_up()
+        elif self.choice['track']:
             self.placed = self.lap = None
             self.middle.stand(self.pack([]))
 
@@ -469,7 +482,7 @@ class Around(Engine):
             self.unplace()
             lost and self.fresh()
         elif ask['do'] in TIMES and self.lift and self.middle:
-            self.tell(done=0 if self.middle.press(TIMES[ask['do']]) else 5, **{'for': ask.get('id')})
+            self.tell(done=0 if self.middle.press(TIMES[ask['do']], self.middle_of_it()) else 5, **{'for': ask.get('id')})
         elif ask['do'] in ('here', *TIMES):
             self.tell(say='a_here_first', **{'with': {}})
             self.tell(done=4, **{'for': ask.get('id')})
@@ -480,7 +493,14 @@ class Around(Engine):
     def wish(self):
         """Start here: the gates go, and come back round the place where the drone is now"""
         self.wanted, self.fell, self.wished = True, False, time.monotonic()
-        self.again, self.good_at = self.phase in ('a_stand', 'a_ready', 'a_setting', 'a_lost', 'a_slow'), None
+        self.again, self.good_at, self.stood_here, self.anew = self.phase in ('a_stand', 'a_ready', 'a_setting', 'a_lost', 'a_slow'), None, False, False
+        self.middle.start_here()
+
+    def back(self):
+        """Another map, without a map of the room: what stood comes back in it by itself, before the camera. Nobody can press anything in the air"""
+        self.wanted, self.wished, self.again, self.good_at, self.anew = True, time.monotonic(), False, None, self.anew or self.stood_here
+        if self.placed:
+            self.set_up()
         self.middle.start_here()
 
     # ---- START
@@ -509,6 +529,7 @@ class Around(Engine):
         self.place = Place({'place': {'bridge': filled(a['bridges'][a['bridge']]), 'room': '/none', 'more': [*(['--native'] if a['bridge'] == 'native' else []), '--place', filled([a['programs'][a['program']]])[0], *self.settings()]}, 'layer': {'port': self.middle.port}, 'limits': self.c['limits']}, self.dir)
 
     def work(self):
+        self.stood_here, self.anew, self.sized, self.sized_said, self.gone_at = False, False, (None, False), None, None
         self.wanted, self.seen, self.fell, self.map, self.stood, self.phase, self.since, self.overdue = True, False, False, None, False, None, time.monotonic(), False
         self.step_checks()
         if self.live_source:
@@ -541,14 +562,17 @@ class Around(Engine):
         if f['warm']:
             self.middle.open.set()
         p = phase_of(f)
+        self.gone_at = (self.gone_at or time.monotonic()) if p == 'a_lost' else None
+        if self.lift and p == 'a_lost' and self.phase == 'a_stand' and time.monotonic() - self.gone_at < BLINK_S:
+            p = 'a_stand'
         if p != self.phase:
             self.phase, self.since, self.overdue = p, time.monotonic(), False
             self.enter(p)
-        elif p in ('a_lost', 'a_bad') and self.reason != self.reason_said and not self.overdue:
+        elif p in ('a_lost', 'a_bad') and self.reason != self.reason_said and not self.overdue or p == 'a_stand' and self.sized != self.sized_said:
             self.enter(p)
         if self.lap and p == 'a_stand':
             self.follow()
-        if self.lift and p == 'a_move' and self.map and not self.map.endswith('.0') and time.monotonic() - self.since > self.a.get('limits', {}).get('fresh', FRESH_S):
+        if self.lift and p in ('a_move', 'a_lost') and f['says'].get('state') == 'lost' and time.monotonic() - self.since > self.a.get('limits', {}).get('fresh', FRESH_S):
             return self.fresh()
         most, after = PHASES[p][2:]
         most = self.a.get('limits', {}).get(p, most and most * (2 if self.lift and p == 'a_bad' else 1))         # to lift it, turn round and put it down takes longer than a move to the side
@@ -577,6 +601,8 @@ class Around(Engine):
             self.map = None
             if self.wanted:
                 self.middle.start_here()
+            elif self.lift:
+                self.back()
             else:
                 self.why = 'a_restarted'
                 self.middle.no_start()
@@ -586,7 +612,7 @@ class Around(Engine):
         self.seen = self.seen or f['picture']
         why = says.get('why') or ''
         self.reason = next((k for x, k in NO_METRES if x in why), why or 'too_little') if says.get('state') == 'place' else NO_PLACE.get(why, why)
-        self.late = f['late']
+        self.late, self.sized = f['late'], (says.get('size') if f['good'] else None, bool(says.get('better')))
         if f['good'] and f['known']:
             self.good_at = self.good_at or time.monotonic()
         return dict(f, placed=bool(self.placed or not self.choice['track']), again=self.again, settling=self.again and (not self.good_at or time.monotonic() - self.good_at < SETTLE_S),warm=self.place.ready.is_set() and f['line'], seen=self.seen, fell=self.fell, wanted=self.wanted, why=self.why, refused=says.get('good') is False)
@@ -602,22 +628,29 @@ class Around(Engine):
         self.fell, self.map, self.told_why = True, None, why
         if self.wanted:
             self.middle.start_here()
+        elif self.lift:
+            self.back()
         else:
             self.why = 'a_fell'
             self.middle.no_start()
         self.start_place()
 
     def fresh(self):
-        """The place is lost in a map where no gates stand. The SLAM looks for that map only, however often the drone is lifted: so it starts once more, and makes a new one from here"""
+        """The place is lost. The SLAM looks for the old map only, however often the drone is lifted: so it starts once more, and makes a new one from here"""
         self.place.end()
         self.map, self.starts = None, 0
-        self.middle.start_here()
+        self.back()
         self.start_place()
 
     def enter(self, p, say=None):
         """A new state: the rows before its own are good, those after it wait"""
         name, mark = PHASES[p][:2]
-        if self.lift:
+        if self.lift and p == 'a_stand':
+            say = 'a_stand_better' if self.sized == ('guess', True) else 'a_stand_anew' if self.anew else 'a_stand_guess' if self.sized[0] == 'guess' else say
+            self.sized_said, self.stood_here = self.sized, True
+        elif self.lift and self.anew and p + '_anew' in words.WORDS:
+            say = p + '_anew'
+        elif self.lift:
             say = 'a_put_down' if p == 'a_bad' and self.reason == 'not_down' and not say else next((x for x in ((say or p) + '_lift',) if x in words.WORDS), say)
         if (self.placed or self.choice['track'] and say == 'a_put_down') and (say or p) + '_track' in words.WORDS:
             say = (say or p) + '_track'

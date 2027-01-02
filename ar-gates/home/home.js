@@ -89,13 +89,13 @@ const mean = (yes) => { const s = $('name'); if (!s.value && !s.matches(':focus'
 function job(n, j, going) {
     const what = j?.what, dry = j?.dry, title = !j ? W.elsewhere : (dry && what === 'fly' ? W.dryJob : W.job[what] || what) + (j.room ? ': ' + called(j.room) : ''), t = $('tell');
     put($('job').querySelector('h2'), title); hide($('see'), !(j?.page && (going || what === 'size')) || ['opens', 'record'].includes(j?.at)); hide($('stop'), !(going || !j)); $('stop').disabled = n.stopping;
-    const list = (STEPS[(dry || j?.camera) && what === 'fly' ? 'dry' : (dry || j?.camera) && what === 'scan' ? 'camscan' : what] || []).filter((s) => !(j?.screen && s === 'analog')), alias = { opens: 'record', walk: 'record', camwalk: 'record', metres: 'lift', down: 'lift', ready: what === 'free' ? 'lift' : 'ready', lost: 'stand', gone: 'drone', anew: 'lift', nodrone: 'drone', begin: list[0] }, at = list.indexOf(alias[j?.at] || j?.at), key = JSON.stringify([lang, what, dry, at, going]);
+    const list = (STEPS[(dry || j?.camera) && what === 'fly' ? 'dry' : (dry || j?.camera) && what === 'scan' ? 'camscan' : what] || []).filter((s) => !(j?.screen && s === 'analog')), alias = { opens: 'record', walk: 'record', camwalk: 'record', metres: 'lift', down: 'lift', ready: what === 'free' ? 'lift' : 'ready', lost: 'stand', stand_guess: 'stand', stand_better: 'stand', stand_anew: 'stand', gone: 'drone', anew: 'lift', nodrone: 'drone', begin: list[0] }, at = list.indexOf(alias[j?.at] || j?.at), key = JSON.stringify([lang, what, dry, at, going]);
     if (drawn.steps !== key) { drawn.steps = key; $('steps').replaceChildren(...list.map((s, i) => make('li', W.step[s], { className: i < at || (!going && j.code === 0) ? 'done' : i === at && going ? 'now' : '' }))); }
     let says = !j ? '' : W.at[j.screen && j.at === 'picture' ? 'screen_picture' : j.camera && ['runs', 'ending'].includes(j.at) ? 'cam_' + j.at : j.at === 'ready' && what === 'free' ? 'ready_free' : j.at === 'runs' && j.holds ? 'holds' : j.at] || '', bad = false;
     if (n.stopping) says = W.stopping; else if (j && !going) { bad = j.code !== 0; says = j.at === 'nodrone' ? W.at.nodrone : j.at === 'ready' && what === 'scan' && !bad ? W.at.ready : bad ? plain(j.why) : W.ended; }
     put(t, says); t.className = bad ? 'bad' : j?.holds || j?.at === 'stand' ? 'sure' : '';
     const e = $('enter'); hide(e, !j?.asks || n.stopping); if (j?.asks) { put(e, W.enter[j.asks]); e.dataset.what = j.asks; e.disabled = waits; }
-    hide($('moves'), !(going && what === 'free' && ['lift', 'metres', 'down', 'ready', 'stand', 'lost', 'gone', 'anew'].includes(j.at))); for (const b of $('moves').querySelectorAll('button')) b.disabled = waits || n.stopping;
+    hide($('moves'), !(going && what === 'free' && ['lift', 'metres', 'down', 'ready', 'stand', 'stand_guess', 'stand_better', 'stand_anew', 'lost', 'gone', 'anew'].includes(j.at))); for (const b of $('moves').querySelectorAll('button')) b.disabled = waits || n.stopping;
     hide($('job').querySelector('details'), !j); put($('said'), (j?.said || []).join('\n'));
 }
 

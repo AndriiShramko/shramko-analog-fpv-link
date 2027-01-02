@@ -23,7 +23,7 @@ DOWN = 'The size is known. Put it on the floor,\nits nose to where the track sha
 AGAIN = ' Press "Start is here" on the page,\nlift it to your eyes, turn round once, put it on the floor'
 # the sentences of words.py that the engine says, short and in letters that OpenCV can write
 SHORT = {'a_open': 'Loading, a few seconds', 'a_open_2': 'Loading once more', 'a_picture': 'Waiting for the picture', 'a_move': LIFT, 'a_bad': LIFT, 'a_anchor': 'The place is found, working out the size', 'a_setting': 'The gates are being set',
-         'a_put_down': DOWN, 'a_ready': 'The place is held. Press "Place it" on the page', 'a_stand': 'The gates stand. Look round for them', 'a_lost': 'The place is lost. Go back to where the gates were seen', 'a_gone': 'The picture is gone',
+         'a_put_down': DOWN, 'a_ready': 'The place is held. Press "Place the track" on the page', 'a_stand': 'The gates stand. Look round for them', 'a_lost': 'The place is lost. Go back to where the gates were seen', 'a_gone': 'The picture is gone',
          'a_slow': 'This PC is busy: close what you do not need', 'a_restarted': 'The place was lost for good.' + AGAIN, 'a_fell': 'Loaded once more.' + AGAIN, 'a_not_found': 'The place was not found.' + AGAIN, 'a_refused': 'The size did not come out.' + AGAIN}
 
 

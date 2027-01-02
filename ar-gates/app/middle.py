@@ -74,10 +74,10 @@ class Middle:
     def _ask(self, s):
         return self._send(s, wire.message(wire.ASK, 0, json.dumps({'do': 'start', 'id': self.wish}).encode()))
 
-    def press(self, times):
-        """The person says that the course is too small or too large. -> False: nobody is there to hear it"""
+    def press(self, times, about=(0.0, 0.0, 0.0)):
+        """The person says that the course is too small or too large; about: what stays where it is. -> False: nobody is there to hear it"""
         with self.lock:
-            return self._send(self.place, wire.message(wire.ASK, 0, json.dumps({'do': 'press', 'times': times}).encode()))
+            return self._send(self.place, wire.message(wire.ASK, 0, json.dumps({'do': 'press', 'times': times, 'about': about}).encode()))
 
     def no_start(self):
         """The old start does not hold any more (another map, another place program), and nobody has asked for a new one."""

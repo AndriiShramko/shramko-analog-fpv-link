@@ -48,6 +48,13 @@ def presses():
     assert np.isclose(e.size, b.size) and np.allclose(e.turn[1], a.turn[1], atol=1e-6) and np.linalg.norm(e.size * e.turn @ c[99] + e.shift) < 1e-4
 
 
+def at_once():
+    """no metres: a guess all the same, zero on the floor under the camera; bigger keeps the middle of the track where it is; the next press measures what can be measured, and only then"""
+    d, m = start(0, motion=0.03); told(d, m); assert m.start() and not adapt.anchor_file(PATH); assert m.stand() == "" and m.key in m.rough; a = m.anchors[m.key]; c = d["map"][2][-1]; assert np.isclose(a.points(c)[1], A.CAMERA_M - A.GUESS_M) and np.allclose(a.points(c)[[0, 2]], 0, atol=1e-5), a.points(c)
+    mid = np.array([0.5, 0.0, 3.0]); there = lambda a: (mid - a.t) @ a.R / a.s; assert m.press(1.1, mid) == ""; b = m.anchors[m.key]; assert np.isclose(b.s * 1.1, a.s) and np.allclose(there(a), there(b)); assert m.stand() == "" and np.isclose(m.anchors[m.key].s, b.s) and m.key in m.rough
+    d, m = start(0); told(d, m, upto=60); assert m.stand() == "" and m.key in m.rough; told(d, m); assert m.key in m.rough and m.measured(m.seen()); assert m.stand() == "" and m.key not in m.rough; e = G.Metres(PATH); told(d, e); assert e.start() == "" and np.isclose(e.anchors[e.key].s, m.anchors[m.key].s, rtol=0.05)
+
+
 def new_map():
     """map 2 of the run: no line for it, the old one stays, a new start gives one; with pairs one comes without a start; bad pairs give none"""
     d, m = start(0); told(d, m); assert m.start() == ""; told(d, m, map_=2, upto=60); assert list(adapt.anchor_file(PATH)) == [(RUN, 1)]; X = d["map"][3][:200]; r = np.random.default_rng(5); assert m.pairs(X, X[r.permutation(200)], 1) and (RUN, 2) not in adapt.anchor_file(PATH)
@@ -68,7 +75,7 @@ def broken(n):
 
 if __name__ == "__main__":
     bad = 0
-    for f in (known_points, not_good, presses, new_map):
+    for f in (known_points, not_good, presses, at_once, new_map):
         try: f(); print("ok  ", f.__name__, flush=True)
         except AssertionError as e: bad += 1; print("BAD ", f.__name__, str(e)[:300], flush=True)
     for n in FAULTS:

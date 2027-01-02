@@ -50,16 +50,16 @@ def publish(path, anchors):
 
 
 class Metres:
-    def __init__(self, path, stature=None, tilt=A.TILT, seconds=60.0, every=10): self.path, self.stature, self.tilt, self.seconds, self.every, self.key, self.anchors = path, stature, tilt, seconds, every, None, {}; self.t, self.M, self.X = [], [], []; publish(path, {})
+    def __init__(self, path, stature=None, tilt=A.TILT, seconds=60.0, every=10): self.path, self.stature, self.tilt, self.seconds, self.every, self.key, self.anchors = path, stature, tilt, seconds, every, None, {}; self.t, self.M, self.X, self.deep, self.rough = [], [], [], [], set(); publish(path, {})
 
     def take(self, r):
         if (r.run, r.map) != self.key:
             if self.key and r.run != self.key[0]: self.anchors = {}; publish(self.path, {})
-            self.key = (r.run, r.map); self.t, self.M, self.X = [], [], []
+            self.key = (r.run, r.map); self.t, self.M, self.X, self.deep = [], [], [], []
         if r.state != 1: return
         self.t.append(r.ns * 1e-9); self.M.append(r.M)
-        if len(self.t) % self.every == 1: self.X.append((self.t[-1], r.X))
-        if len(self.t) > 5000 and self.t[0] < self.t[-1] - 2 * self.seconds: k = int(np.searchsorted(self.t, self.t[-1] - self.seconds)); self.t, self.M, self.X = self.t[k:], self.M[k:], [x for x in self.X if x[0] >= self.t[k]]
+        if len(self.t) % self.every == 1: self.X.append((self.t[-1], r.X)); self.deep.append((self.t[-1], A.deep(r.M, r.X)))
+        if len(self.t) > 5000 and self.t[0] < self.t[-1] - 2 * self.seconds: k = int(np.searchsorted(self.t, self.t[-1] - self.seconds)); self.t, self.M, self.X = self.t[k:], self.M[k:], [x for x in self.X if x[0] >= self.t[0]]; self.deep = [x for x in self.deep if x[0] >= self.t[0]]
 
     def points(self):
         """every point once: a record brings those its picture shows, and the SLAM moves them a little from time to time. The newest of each small cell"""
@@ -72,8 +72,26 @@ class Metres:
         else: t = np.array(self.t); k = t > t[-1] - self.seconds; a = A.anchor(t[k], M[k][:, :, :3], M[k][:, :, 3], self.points(), stature=self.stature, tilt=self.tilt, map_=self.key[1])
         return self._put(a)
 
-    def press(self, times):
-        a = self.anchors.get(self.key); return LIFT if a is None or a.how == "none" else self._put(A.bigger(a, times))
+    def press(self, times, about=None):
+        a = self.anchors.get(self.key); return LIFT if a is None or a.how == "none" else self._put(A.bigger(a, times, about))
+
+    def stand(self):
+        """Gates at once, as soon as the place is held, or at a press: with the measured size where the person has lifted the drone to the eyes, else with a first guess (anchor.guess). A guess stays, with its presses of bigger and smaller,
+        until a press finds the size measured; never by itself. Zero is the floor under the camera, so the drone may be in the hand. -> "" or a sentence"""
+        if not self.t or not self.X: return "The place is not known yet. " + LIFT
+        old, rough, M = self.anchors.get(self.key), self.key in self.rough, self.M[-1]; kept = old is not None and old.good
+        a = A.start_here(old, M[:, :3], M[:, 3]) if kept and not rough else A.anchor(*self.seen(), stature=self.stature, tilt=self.tilt, map_=self.key[1])
+        if not a.good and a.why != [A.NO_HEADING]: a = A.start_here(old, M[:, :3], M[:, 3]) if kept and rough else A.guess(*self.seen(), [x for _, x in self.deep], map_=self.key[1]); rough = True
+        else: rough = False
+        if not a.good: return say(a)
+        (self.rough.add if rough else self.rough.discard)(self.key); return self._put(A.under(a))
+
+    def seen(self):
+        t = np.array(self.t); M = np.array(self.M); k = t > t[-1] - self.seconds; return t[k], M[k][:, :, :3], M[k][:, :, 3], self.points()
+
+    def measured(self, seen):
+        """would a press find the size measured? seen: what seen() gave"""
+        return A.anchor(*seen, stature=self.stature, tilt=self.tilt, map_=self.key[1]).good
 
     def pairs(self, new, old, old_map):
         """points that are the same in this map and in an older one of this run -> as start(). To be called when somebody can say so; nobody can today"""
