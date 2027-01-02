@@ -1,0 +1,25 @@
+{
+ "note": "What ar.py uses. cleared: the SHA-256 of layers that were looked at and may go to goggles; any other build is refused. in_wsl: where slam/setup_wsl.sh puts our programs in the distro.",
+ "distro": "fpv-ar",
+ "in_wsl": "/root/run/ar",
+ "analog_needs": "v0.11.0-alpha",
+ "analog_zips": {"899e9a92bea5669ac75e861c0738dd840dc188b14834a2b027ae23c0c558026f": "v0.11.0-alpha"},
+ "layer": {
+  "name": "far-layer-21",
+  "port": 42431,
+  "button": "/dev/input/event3:103",
+  "words": ["--send", "180x120", "--gates", "64", "--glow", "0", "--line-px", "3", "--target-ms", "11.5", "--things", "1", "--direct", "0", "--back", "0", "--fifo", "--alone-min", "5"],
+  "memory_kb": 80000,
+  "floor_kb": 60000
+ },
+ "place_words": ["way=1", "clock=1"],
+ "no_map": {
+  "note": "The live SLAM of fly --no-map, all of it: the program, its settings file, the file with the words, and more words for app/place_slam.py. A better setting goes in here or into that file, no code changes.",
+  "slam": "/root/run/ar/live_stella",
+  "settings": "app/live_slam.yaml",
+  "words": "/root/run/ar/orb_vocab.fbow",
+  "more": ["METRES={app}/../metres/give.py"]
+ },
+ "cleared_note": "far-layer-21 of code 77ec2fe, looked at once by somebody who did not write it, 1 January 2027: the gates are gone at most 6.3 s after the last answer and come back with the next one. For a table, a drone in the hand and sitting, not for flying.",
+ "cleared": ["dd0688b9916f7819b24db7999351e62226e2a07f2599cd5d7d41398c868503cc"]
+}

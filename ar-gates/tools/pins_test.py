@@ -166,7 +166,7 @@ def whoopgates(top):
     for path in glob.glob(ROOT + '/goggles/**/build.sh', recursive=True) + [ROOT + '/goggles/layer/test/emulator.sh', ROOT + '/goggles/layer/test/gate.sh']:
         with open(path, encoding='utf-8') as f:
             text = f.read()
-        want('%s builds with a checkout that nobody looked at' % path[len(ROOT) + 1:].replace('\\', '/'), len(re.findall(r'^\s*WG=', text, re.M)) == len(re.findall(r'whoopgates "\$WG"', text)))
+        want('%s builds with a checkout that nobody looked at' % path[len(ROOT) + 1:].replace('\\', '/'), 1 <= max(1, len(re.findall(r'^\s*WG=', text, re.M))) <= len(re.findall(r'whoopgates "\$WG"', text)))
 
 
 def coop(top):

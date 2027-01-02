@@ -12,7 +12,7 @@ set -eu
 cd "$(dirname "$0")/.."
 WG=${WG:-$FPVAR_WHOOPGATES}
 . ../whoopgates.sh; whoopgates "$WG"
-O=/root/gog/layer
+O=${O:-/root/gog/layer}
 FLY=${FLY:-/root/gog/fly/ntsc}
 # NAME [limits]
 build() {

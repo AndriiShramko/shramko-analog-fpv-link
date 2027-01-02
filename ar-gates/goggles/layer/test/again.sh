@@ -11,7 +11,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 A=/root/gog/again
-S=/root/gog/stand
+R=$A/run-$$
 load=0 stall= times=5 least=20 bins="far-stand"
 while [ $# -gt 0 ]; do
   case $1 in
@@ -27,7 +27,7 @@ done
 mkdir -p "$A"
 cc -O2 -Wall -Wextra -o "$A/hold" "$HERE/hold.c" -lpthread || exit 1
 l=
-end() { [ -z "$l" ] || kill $l 2> /dev/null; }
+end() { [ -z "$l" ] || kill $l 2> /dev/null; rm -rf "$R"; }
 trap end EXIT
 if [ "$load" -gt 0 ]; then "$A/hold" load "$load" 3600 video & l=$!; sleep 1; fi
 if [ -n "$stall" ]; then "$A/hold" stall "${stall%:*}" "${stall#*:}" 3600 & l="$l $!"; fi
@@ -43,7 +43,7 @@ for c in "$@"; do
       bench) logs=; python3 "$HERE/bench_memory.py" > "$out" 2>&1; r=$? ;;
       emulator) logs=; bash "$HERE/emulator.sh" run > "$out" 2>&1; r=$?; grep -A8 '^BAD' "$out" ;;
       rule:*) logs=; /root/gog/layer/layer_test /root/gog/fly/ntsc "${c#rule:}" > "$out" 2>&1; r=$? ;;
-      *) logs="$S/run/$b-$c*/log-*"; rm -rf "$S/run/$b-$c"*; python3 "$HERE/stand.py" --bin "$b" "$c" > "$out" 2>&1; r=$? ;;
+      *) logs="$R/$b-$c*/log-*"; rm -rf "$R"; STAND_RUN="$R" python3 "$HERE/stand.py" --bin "$b" "$c" > "$out" 2>&1; r=$? ;;
       esac
       kill $w; wait $w
       held=$(cat $logs 2> /dev/null | grep -c 'watcher was held')
@@ -51,7 +51,7 @@ for c in "$@"; do
       d=$A/$c-$b-$load${stall:+-$stall}-$n
       rm -rf "$d"
       if [ $r != 0 ] || [ "$held" != 0 ] || grep -Eq '^NUMBER (\w+_wrong|\w+_lit|\w+_bad|\w+_failed) [1-9]|^NUMBER slow_disk_ms (12[5-9]|1[3-9][0-9]|[2-9][0-9][0-9])' "$out"; then
-        mkdir -p "$d"; cp $out "$A/stood" $logs "$d/" 2> /dev/null; for h in "$S/run/$b-$c"*/hal-*; do [ -f "$h" ] && cp "$h" "$d/"; done
+        mkdir -p "$d"; cp $out "$A/stood" $logs "$d/" 2> /dev/null; for h in "$R/$b-$c"*/hal-*; do [ -f "$h" ] && cp "$h" "$d/"; done
       fi
     done
   done

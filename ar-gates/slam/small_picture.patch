@@ -1,0 +1,20 @@
+stella_vslam c85cbec820111bc9bc6cb3d7ddd2f2e4ff8627bf (BSD-2-Clause), one file. It skips a whole cell of 64x64 pixels when one corner of
+the cell lies in the mask. A picture of 180x120 has only 2-6 such cells, so a few letters of the on-screen text, or the edge of a picture laid
+round, blinded most of it. Points inside the mask are dropped a few lines below in any case.
+--- a/src/stella_vslam/feature/orb_extractor.cc
++++ b/src/stella_vslam/feature/orb_extractor.cc
+@@ -165,14 +165,6 @@
+                 unsigned int max_x = min_x + cell_size + overlap;
+                 if (max_border_x < max_x) {
+                     max_x = max_border_x;
+-                }
+-
+-                // Pass FAST computation if one of the corners of a patch is in the mask
+-                if (!mask.empty()) {
+-                    if (is_in_mask(min_y, min_x, scale_factor) || is_in_mask(max_y, min_x, scale_factor)
+-                        || is_in_mask(min_y, max_x, scale_factor) || is_in_mask(max_y, max_x, scale_factor)) {
+-                        continue;
+-                    }
+                 }
+ 
+                 std::vector<cv::KeyPoint> keypts_in_cell;

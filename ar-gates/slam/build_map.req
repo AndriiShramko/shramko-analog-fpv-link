@@ -1,0 +1,3 @@
+# python -m pip install --only-binary :all: --require-hashes --no-deps --target <folder> -r build_map.req, then PYCOLMAP=<folder>
+# from pypi.org, 29 September 2026: Windows x64 for Python 3.13, Linux x64 for Python 3.12
+pycolmap==4.2.1 --hash=sha256:2aa586acd21154ed92c1d674d5da9b1b05e1dd9e2156627caf0ae42278423f02 --hash=sha256:711cef7bd0d30326a5d75967043371c98667f24db305b8cd5cd19339d02a7073

@@ -12,17 +12,17 @@
     ru: "Это первая проба: с ней никто не летал"
     uk: "Це перша спроба: з нею ніхто не літав"
   text:
-    en: "In the goggles gates were drawn over the video of a live drone, but the drone stood on a table before a monitor. No gate has stood in a real room, and nobody has flown through one. Say this first to anybody who asks whether it works."
-    es: "En las gafas se dibujaron puertas sobre el vídeo de un dron real, pero el dron estaba en una mesa ante un monitor. Ninguna puerta ha estado en una habitación real y nadie ha volado por una. Dilo primero a quien pregunte si funciona."
-    pl: "W goglach rysowano bramki na żywym obrazie z drona, ale dron stał na stole przed monitorem. Żadna bramka nie stała w prawdziwym pokoju i nikt przez żadną nie przeleciał. Powiedz to najpierw każdemu, kto pyta, czy to działa."
-    ru: "В очках ворота рисовались поверх видео живого дрона, но дрон стоял на столе перед монитором. В настоящей комнате ворот пока не было, и никто через них не летал. Скажите это первым тому, кто спросит, работает ли это."
-    uk: "В окулярах ворота малювалися поверх відео живого дрона, але дрон стояв на столі перед монітором. У справжній кімнаті воріт поки не було, і ніхто крізь них не літав. Скажіть це першим тому, хто запитає, чи це працює."
+    en: "Gates have stood in a real flat over the live video of a drone that was carried by hand, in DJI Goggles 3. Nobody has flown through one, and how they hold in a fast flight is not known. Say this first to anybody who asks whether it works."
+    es: "Las puertas han estado en un piso real sobre el vídeo en directo de un dron llevado en la mano, en las DJI Goggles 3. Nadie ha volado por una y no se sabe cómo aguantan en un vuelo rápido. Dilo primero a quien pregunte si funciona."
+    pl: "Bramki stały w prawdziwym mieszkaniu na żywym obrazie z drona niesionego w ręce, w DJI Goggles 3. Nikt przez żadną nie przeleciał i nie wiadomo, jak trzymają się w szybkim locie. Powiedz to najpierw każdemu, kto pyta, czy to działa."
+    ru: "Ворота стояли в настоящей квартире поверх живого видео дрона, который несли в руке, в DJI Goggles 3. Через них никто не летал, и как они держатся в быстром полёте, неизвестно. Скажите это первым каждому, кто спросит, работает ли это."
+    uk: "Ворота стояли у справжній квартирі поверх живого відео дрона, який несли в руці, у DJI Goggles 3. Крізь них ніхто не літав, і як вони тримаються у швидкому польоті, невідомо. Скажіть це першим кожному, хто запитає, чи це працює."
   basis: official
   source:
     name: "README of Shramko FPV AR, What it is not yet"
     url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "Nobody has flown with it, and nobody"
-  checked: 2026-12-31
+  checked: 2027-01-02
   status: verified
 
 - id: today.shown_over_a_live_drone
@@ -34,11 +34,11 @@
     ru: "Ворота дважды рисовались поверх видео живого дрона, стоявшего на столе, и они прыгают"
     uk: "Ворота двічі малювалися поверх відео живого дрона, що стояв на столі, і вони стрибають"
   text:
-    en: "Ten minutes each. The drone stood before a monitor with a film of a flight through a scanned room, and a laptop found the place of the camera. Up to 17 gate frames were in sight at once; the receiver lost no field. The gates jump, worst when the picture turns. The program that drew them is newer than the one in this folder."
-    es: "Diez minutos cada vez. El dron estaba ante un monitor con la película de un vuelo por una habitación escaneada, y un portátil halló el lugar de la cámara. Hasta 17 marcos de puertas a la vista; el receptor no perdió ningún campo. Las puertas saltan, sobre todo al girar la imagen. El programa que las dibujó es más nuevo que el de esta carpeta."
-    pl: "Po dziesięć minut. Dron stał przed monitorem z filmem lotu przez zeskanowany pokój, a laptop znajdował położenie kamery. Naraz było widać do 17 ram bramek; odbiornik nie zgubił żadnego pola. Bramki skaczą, najmocniej gdy obraz się obraca. Program, który je rysował, jest nowszy niż ten w tym folderze."
-    ru: "По десять минут. Дрон стоял перед монитором с фильмом о полёте по отсканированной комнате, место камеры находил ноутбук. На виду было до 17 рамок ворот сразу; приёмник не потерял ни одного поля. Ворота прыгают, сильнее всего при повороте картинки. Программа, которая их рисовала, новее той, что лежит в этой папке."
-    uk: "По десять хвилин. Дрон стояв перед монітором із фільмом про політ відсканованою кімнатою, місце камери знаходив ноутбук. На виду було до 17 рамок воріт одразу; приймач не втратив жодного поля. Ворота стрибають, найсильніше під час повороту картинки. Програма, що їх малювала, новіша за ту, що лежить у цій теці."
+    en: "Ten minutes each. The drone stood before a monitor with a film of a flight through a scanned room, and a laptop found the place of the camera. Up to 17 gate frames were in sight at once; the receiver lost no field. The gates jump, worst when the picture turns."
+    es: "Diez minutos cada vez. El dron estaba ante un monitor con la película de un vuelo por una habitación escaneada, y un portátil halló el lugar de la cámara. Hasta 17 marcos de puertas a la vista; el receptor no perdió ningún campo. Las puertas saltan, sobre todo al girar la imagen."
+    pl: "Po dziesięć minut. Dron stał przed monitorem z filmem lotu przez zeskanowany pokój, a laptop znajdował położenie kamery. Naraz było widać do 17 ram bramek; odbiornik nie zgubił żadnego pola. Bramki skaczą, najmocniej gdy obraz się obraca."
+    ru: "По десять минут. Дрон стоял перед монитором с фильмом о полёте по отсканированной комнате, место камеры находил ноутбук. На виду было до 17 рамок ворот сразу; приёмник не потерял ни одного поля. Ворота прыгают, сильнее всего при повороте картинки."
+    uk: "По десять хвилин. Дрон стояв перед монітором із фільмом про політ відсканованою кімнатою, місце камери знаходив ноутбук. На виду було до 17 рамок воріт одразу; приймач не втратив жодного поля. Ворота стрибають, найсильніше під час повороту картинки."
   basis: measured
   how:
     en: "Two shows of ten minutes on one pair of DJI Goggles 3, 31 December 2026"
@@ -49,26 +49,100 @@
   checked: 2026-12-31
   status: verified
 
+- id: today.gates_in_a_real_flat
+  kind: rule
+  title:
+    en: "Seven gates stood in a real flat over the live video of a drone in the hand, with gaps"
+    es: "Siete puertas estuvieron en un piso real sobre el vídeo en directo de un dron en la mano, con huecos"
+    pl: "Siedem bramek stało w prawdziwym mieszkaniu na żywym obrazie z drona w ręce, z przerwami"
+    ru: "Семь ворот стояли в настоящей квартире поверх живого видео дрона в руке, с перерывами"
+    uk: "Сім воріт стояли у справжній квартирі поверх живого відео дрона в руці, з перервами"
+  text:
+    en: "The drone first scanned the flat itself, in one walk of 283 s, then was carried through it again. 9629 of 16306 answers had a place. In the good stretch of 130 s every answer had one; at the beginning and the end there were gaps, and then the gates go away by themselves. A slow walk, not a flight."
+    es: "El dron primero escaneó el piso él mismo, en un paseo de 283 s, y luego se llevó otra vez por él. 9629 de 16306 respuestas tenían un lugar. En el buen tramo de 130 s lo tenían todas; al principio y al final hubo huecos, y entonces las puertas se van solas. Un paseo lento, no un vuelo."
+    pl: "Dron najpierw sam zeskanował mieszkanie, w jednym przejściu 283 s, potem niesiono go przez nie jeszcze raz. 9629 z 16306 odpowiedzi miało położenie. W dobrym odcinku 130 s miała je każda; na początku i na końcu były przerwy, a wtedy bramki same znikają. Wolny spacer, nie lot."
+    ru: "Дрон сначала сам отсканировал квартиру за один проход в 283 с, потом его пронесли по ней ещё раз. Место было у 9629 из 16306 ответов. На хорошем отрезке в 130 с оно было у каждого; в начале и в конце были перерывы, и тогда ворота уходят сами. Это медленный проход, а не полёт."
+    uk: "Дрон спершу сам відсканував квартиру за один прохід у 283 с, потім його пронесли нею ще раз. Місце було у 9629 з 16306 відповідей. На доброму відрізку в 130 с воно було в кожної; на початку й наприкінці були перерви, і тоді ворота зникають самі. Це повільний прохід, а не політ."
+  basis: measured
+  how:
+    en: "One walk on one pair of DJI Goggles 3 with a laptop, counted from the log of the flight, 1 January 2027"
+    es: "Un paseo con un par de DJI Goggles 3 y un portátil, contado en el registro, 1 de enero de 2027"
+    pl: "Jedno przejście na jednej parze DJI Goggles 3 z laptopem, policzone z dziennika, 1 stycznia 2027"
+    ru: "Один проход на одних DJI Goggles 3 с ноутбуком, посчитано по журналу полёта, 1 января 2027"
+    uk: "Один прохід на одних DJI Goggles 3 з ноутбуком, пораховано за журналом польоту, 1 січня 2027"
+  checked: 2027-01-02
+  status: verified
+
+- id: today.sample_room
+  kind: rule
+  title:
+    en: "Without goggles and drone: a real bedroom to put gates into and a recorded flight over it, 107 MB"
+    es: "Sin gafas ni dron: un dormitorio real donde poner puertas y un vuelo grabado por él, 107 MB"
+    pl: "Bez gogli i drona: prawdziwa sypialnia do ustawiania bramek i nagrany lot przez nią, 107 MB"
+    ru: "Без очков и дрона: настоящая спальня, куда ставить ворота, и записанный полёт по ней, 107 МБ"
+    uk: "Без окулярів і дрона: справжня спальня, куди ставити ворота, і записаний політ нею, 107 МБ"
+  text:
+    en: "ar.py get sample fetches it from the release and checks its SHA-256, ar.py open shows it. With WSL set up, ar.py fly --map sample --recording data/ar/recordings/sample.far --view finds the place from the pictures: a gate in 3586 of 3670. The flight is made up from a 3D scan; the program that finds the place is the real one."
+    es: "ar.py get sample la trae de la versión publicada y comprueba su SHA-256, ar.py open la muestra. Con WSL preparado, ar.py fly --map sample --recording data/ar/recordings/sample.far --view halla el lugar por las imágenes: una puerta en 3586 de 3670. El vuelo está creado a partir de un escaneo 3D; el programa que halla el lugar es el real."
+    pl: "ar.py get sample pobiera ją z wydania i sprawdza SHA-256, ar.py open ją pokazuje. Gdy WSL jest gotowy, ar.py fly --map sample --recording data/ar/recordings/sample.far --view znajduje położenie z obrazów: bramka w 3586 z 3670. Lot zrobiono ze skanu 3D; program, który znajduje położenie, jest prawdziwy."
+    ru: "ar.py get sample берёт её из выпуска и сверяет SHA-256, ar.py open показывает. Если WSL готов, ar.py fly --map sample --recording data/ar/recordings/sample.far --view находит место по картинкам: ворота в 3586 из 3670. Полёт сделан из 3D-скана, программа, которая находит место, настоящая."
+    uk: "ar.py get sample бере її з випуску й звіряє SHA-256, ar.py open показує. Якщо WSL готовий, ar.py fly --map sample --recording data/ar/recordings/sample.far --view знаходить місце за картинками: ворота в 3586 із 3670. Політ зроблено з 3D-скану, програма, яка знаходить місце, справжня."
+  basis: measured
+  how:
+    en: "One run from a clean copy of the repository with an empty Python on a laptop, 2 January 2027"
+    es: "Una ejecución desde una copia limpia del repositorio con Python vacío en un portátil, 2 de enero de 2027"
+    pl: "Jedno uruchomienie z czystej kopii repozytorium z pustym Pythonem na laptopie, 2 stycznia 2027"
+    ru: "Один запуск из чистой копии репозитория с пустым Python на ноутбуке, 2 января 2027"
+    uk: "Один запуск із чистої копії репозиторію з порожнім Python на ноутбуці, 2 січня 2027"
+  checked: 2027-01-02
+  status: verified
+
+- id: today.gates_by_mouse
+  kind: rule
+  title:
+    en: "Gates are moved with the mouse or taken from ready race tracks, also while somebody flies"
+    es: "Las puertas se mueven con el ratón o se toman de circuitos listos, también durante un vuelo"
+    pl: "Bramki przesuwa się myszą albo bierze z gotowych torów, także podczas lotu"
+    ru: "Ворота двигают мышью или берут из готовых трасс, и во время полёта тоже"
+    uk: "Ворота рухають мишею або беруть із готових трас, і під час польоту теж"
+  text:
+    en: "In the room on the page: button Gates, arrows and rings on a gate, a list of tracks with ten of RaceGOW. An agent does it with gates_room or gates/room_course.py. All of them change one file, course.txt of the room; a running flight looks at it twice a second and sends the new gates. In the goggles themselves this has not been tried yet."
+    es: "En la habitación de la página: botón Gates, flechas y anillos en la puerta, una lista de circuitos con diez de RaceGOW. Un agente lo hace con gates_room o gates/room_course.py. Todos cambian un archivo, course.txt de la habitación; un vuelo en marcha lo mira dos veces por segundo y envía las puertas nuevas. En las propias gafas aún no se ha probado."
+    pl: "W pokoju na stronie: przycisk Bramki, strzałki i pierścienie na bramce, lista torów z dziesięcioma RaceGOW. Agent robi to przez gates_room albo gates/room_course.py. Wszystko zmienia jeden plik, course.txt pokoju; trwający lot zagląda do niego dwa razy na sekundę i wysyła nowe bramki. W samych goglach jeszcze tego nie próbowano."
+    ru: "В комнате на странице: кнопка «Ворота», стрелки и кольца на воротах, список трасс, среди них десять RaceGOW. Агент делает это через gates_room или gates/room_course.py. Всё меняет один файл, course.txt комнаты; идущий полёт смотрит в него дважды в секунду и отправляет новые ворота. В самих очках это ещё не пробовали."
+    uk: "У кімнаті на сторінці: кнопка «Ворота», стрілки й кільця на воротах, список трас, серед них десять RaceGOW. Агент робить це через gates_room або gates/room_course.py. Усе змінює один файл, course.txt кімнати; політ, що йде, дивиться в нього двічі на секунду й надсилає нові ворота. У самих окулярах цього ще не пробували."
+  basis: measured
+  how:
+    en: "Mouse test in a browser, and gates changed twice during a flight over a recording, a laptop, 2 January 2027"
+    es: "Prueba con ratón en un navegador, y puertas cambiadas dos veces durante un vuelo sobre una grabación, un portátil, 2 de enero de 2027"
+    pl: "Test myszą w przeglądarce i bramki zmienione dwa razy podczas lotu nad nagraniem, laptop, 2 stycznia 2027"
+    ru: "Проба мышью в браузере, и ворота дважды сменили во время полёта по записи, ноутбук, 2 января 2027"
+    uk: "Проба мишею в браузері, і ворота двічі змінили під час польоту за записом, ноутбук, 2 січня 2027"
+  checked: 2027-01-02
+  status: verified
+
 - id: today.nothing_to_install
   kind: rule
   title:
-    en: "There is no ready package: you can read, run the checks on a PC and help, but not install it"
-    es: "No hay paquete listo: puedes leer, ejecutar las pruebas en un PC y ayudar, pero no instalarlo"
-    pl: "Nie ma gotowego pakietu: można czytać, uruchomić testy na komputerze i pomagać, ale nie instalować"
-    ru: "Готового пакета нет: можно читать, запускать проверки на компьютере и помогать, но не установить"
-    uk: "Готового пакета немає: можна читати, запускати перевірки на комп'ютері й допомагати, але не встановити"
+    en: "It is an alpha: a folder and a window on the PC, and a command that says what is missing"
+    es: "Es una versión alfa: una carpeta, una ventana en el PC y una orden que dice qué falta"
+    pl: "To wersja alfa: folder, okno na komputerze i polecenie, które mówi, czego brakuje"
+    ru: "Это альфа-версия: папка, окно на компьютере и команда, которая говорит, чего не хватает"
+    uk: "Це альфа-версія: тека, вікно на комп'ютері й команда, яка каже, чого бракує"
   text:
-    en: "The parts work and have their tests, but nothing puts them together for a user. A build of the analog receiver for the goggles that hands its pictures on is not out either. Do not promise a date."
-    es: "Las partes funcionan y tienen sus pruebas, pero nada las reúne para un usuario. Tampoco ha salido una versión del receptor analógico para las gafas que entregue sus imágenes. No prometas fechas."
-    pl: "Części działają i mają testy, ale nic nie składa ich w całość dla użytkownika. Nie wyszła też wersja odbiornika analogowego na gogle, która przekazuje swoje obrazy dalej. Nie obiecuj daty."
-    ru: "Части работают, у них есть проверки, но для пользователя их пока ничто не соединяет. Сборка аналогового приёмника для очков, которая отдаёт картинку другим программам, тоже не вышла. Не обещайте дату."
-    uk: "Частини працюють і мають перевірки, але для користувача їх поки ніщо не поєднує. Збірка аналогового приймача для окулярів, що віддає картинку іншим програмам, теж не вийшла. Не обіцяйте дату."
-  basis: official
-  source:
-    name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
-    quote: "There is nothing to install. The parts work and have their tests, but there is no ready package."
-  checked: 2026-12-29
+    en: "ar.py open shows everything in one window, ar.py setup looks, ar.py setup --build builds the PC part in WSL. Without goggles it works today. For the goggles a version of the analog receiver that hands its pictures on is needed (v0.11.0-alpha or newer), and it is not out yet; only a cleared layer goes to goggles. Without a map it is a trial. Do not promise a date."
+    es: "ar.py open lo muestra todo en una ventana, ar.py setup mira, ar.py setup --build compila la parte del PC en WSL. Sin gafas funciona hoy. Para las gafas hace falta una versión del receptor analógico que entregue sus imágenes (v0.11.0-alpha o posterior), que aún no ha salido; a las gafas solo va una capa autorizada. Sin mapa es una prueba. No prometas fechas."
+    pl: "ar.py open pokazuje wszystko w jednym oknie, ar.py setup sprawdza, ar.py setup --build buduje część na komputer w WSL. Bez gogli działa już dziś. Do gogli potrzeba wersji odbiornika analogowego, która przekazuje obrazy dalej (v0.11.0-alpha lub nowsza), a ta jeszcze nie wyszła; do gogli trafia tylko dopuszczona warstwa. Bez mapy to próba. Nie obiecuj terminu."
+    ru: "ar.py open показывает всё в одном окне, ar.py setup смотрит, ar.py setup --build собирает часть для компьютера в WSL. Без очков работает уже сегодня. Для очков нужна версия аналогового приёмника, которая отдаёт картинку дальше (v0.11.0-alpha или новее), она ещё не вышла; в очки идёт только допущенный слой. Без карты это проба. Сроков не обещайте."
+    uk: "ar.py open показує все в одному вікні, ar.py setup дивиться, ar.py setup --build збирає частину для комп'ютера у WSL. Без окулярів працює вже сьогодні. Для окулярів потрібна версія аналогового приймача, що віддає картинку далі (v0.11.0-alpha або новіша), вона ще не вийшла; в окуляри йде лише допущений шар. Без карти це спроба. Строків не обіцяйте."
+  basis: measured
+  how:
+    en: "Run on one laptop, from our folder and from a clean copy with an empty Python, 2 January 2027"
+    es: "Ejecutado en un portátil, desde nuestra carpeta y desde una copia limpia con Python vacío, 2 de enero de 2027"
+    pl: "Uruchomione na jednym laptopie, z naszego folderu i z czystej kopii z pustym Pythonem, 2 stycznia 2027"
+    ru: "Запущено на одном ноутбуке, из нашей папки и из чистой копии с пустым Python, 2 января 2027"
+    uk: "Запущено на одному ноутбуці, з нашої теки та з чистої копії з порожнім Python, 2 січня 2027"
+  checked: 2027-01-02
   status: verified
 
 - id: today.video_stays_in_goggles
@@ -96,24 +170,25 @@
 - id: today.what_you_need
   kind: rule
   title:
-    en: "For the whole thing you need DJI Goggles 3, an analog drone, an NVIDIA PC and a scan of the room"
-    es: "Para todo el conjunto hacen falta DJI Goggles 3, un dron analógico, un PC con NVIDIA y un escaneo de la habitación"
-    pl: "Do całości potrzeba DJI Goggles 3, drona analogowego, komputera z NVIDIA i skanu pokoju"
-    ru: "Для всей системы нужны DJI Goggles 3, аналоговый дрон, компьютер с NVIDIA и скан комнаты"
-    uk: "Для всієї системи потрібні DJI Goggles 3, аналоговий дрон, комп'ютер з NVIDIA і скан кімнати"
+    en: "You need DJI Goggles 3, an analog drone and a Windows PC; a scan of the room is one way of three"
+    es: "Necesitas DJI Goggles 3, un dron analógico y un PC con Windows; el escaneo es una de tres vías"
+    pl: "Potrzeba DJI Goggles 3, drona analogowego i komputera z Windows; skan pokoju to jedna z trzech dróg"
+    ru: "Нужны DJI Goggles 3, аналоговый дрон и компьютер с Windows; скан комнаты это один путь из трёх"
+    uk: "Потрібні DJI Goggles 3, аналоговий дрон і комп'ютер з Windows; скан кімнати це один шлях із трьох"
   text:
-    en: "The goggles were tried only with firmware 01.00.1600. The drone's camera is NTSC, and its lens is measured once with a printed board. The PC runs Windows with WSL2; times are from an RTX 4090 and an RTX 4070 with 12 GB, none yet from the laptop where it ran too. The scan is of the kind Gaussian splats, in true metres. Other goggles, such as Integra or Goggles 2, were not tried."
-    es: "Las gafas solo se probaron con el firmware 01.00.1600. La cámara del dron es NTSC y su lente se mide una vez con un tablero impreso. El PC usa Windows con WSL2; los tiempos son de una RTX 4090 y de una RTX 4070 de 12 GB; del portátil donde también funcionó aún no hay. El escaneo es de tipo Gaussian splats, en metros reales. Otras gafas, como Integra o Goggles 2, no se probaron."
-    pl: "Gogle sprawdzono tylko z firmware 01.00.1600. Kamera drona to NTSC, a jej obiektyw mierzy się raz wydrukowaną tablicą. Komputer ma Windows z WSL2; czasy są z RTX 4090 i z RTX 4070 z 12 GB, z laptopa, na którym też działało, jeszcze ich nie ma. Skan to Gaussian splats w prawdziwych metrach. Innych gogli, jak Integra czy Goggles 2, nie próbowano."
-    ru: "Очки проверены только с прошивкой 01.00.1600. Камера дрона NTSC, её объектив один раз измеряют по распечатанной доске. На компьютере Windows с WSL2; времена измерены на RTX 4090 и на RTX 4070 с 12 ГБ, с ноутбука, где это тоже работало, их пока нет. Скан вида Gaussian splats, в настоящих метрах. Другие очки, например Integra или Goggles 2, не пробовали."
-    uk: "Окуляри перевірено лише з прошивкою 01.00.1600. Камера дрона NTSC, її об'єктив один раз вимірюють за роздрукованою дошкою. На комп'ютері Windows з WSL2; часи виміряно на RTX 4090 і на RTX 4070 з 12 ГБ, з ноутбука, де це теж працювало, їх поки немає. Скан типу Gaussian splats, у справжніх метрах. Інших окулярів, наприклад Integra чи Goggles 2, не пробували."
-  basis: official
-  source:
-    name: "README of Shramko FPV AR, What you need"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
-    quote: "Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB."
-  version: "DJI Goggles 3, firmware 01.00.1600"
-  checked: 2026-12-31
+    en: "The three: a 3D scan (Gaussian splats, and an NVIDIA card), a slow pass through the room with the drone itself, or no map before: it is made while the drone moves. The last two need no graphics card. Tried only with goggles firmware 01.00.1600 and an NTSC camera whose lens was measured. Integra and Goggles 2 were not tried."
+    es: "Las tres: un escaneo 3D (Gaussian splats, y una tarjeta NVIDIA), una pasada lenta por la habitación con el propio dron, o sin mapa previo: se hace mientras el dron se mueve. Las dos últimas no necesitan tarjeta gráfica. Probado solo con el firmware 01.00.1600 y una cámara NTSC con la lente medida. Integra y Goggles 2 no se probaron."
+    pl: "Te trzy: skan 3D (Gaussian splats i karta NVIDIA), powolny przelot przez pokój samym dronem albo bez mapy: powstaje, gdy dron się porusza. Dwie ostatnie nie potrzebują karty graficznej. Sprawdzono tylko firmware gogli 01.00.1600 i kamerę NTSC ze zmierzonym obiektywem. Integry i Goggles 2 nie próbowano."
+    ru: "Три пути: 3D-скан (Gaussian splats и карта NVIDIA), медленный проход по комнате самим дроном или без карты заранее: она строится, пока дрон движется. Двум последним видеокарта не нужна. Проверено только с прошивкой очков 01.00.1600 и камерой NTSC с измеренным объективом. Integra и Goggles 2 не пробовали."
+    uk: "Три шляхи: 3D-скан (Gaussian splats і карта NVIDIA), повільний прохід кімнатою самим дроном або без карти наперед: вона будується, поки дрон рухається. Двом останнім відеокарта не потрібна. Перевірено лише з прошивкою окулярів 01.00.1600 і камерою NTSC з виміряним об'єктивом. Integra і Goggles 2 не пробували."
+  basis: measured
+  how:
+    en: "Run on one laptop with recordings of a drone in the hand, without goggles, 1 January 2027"
+    es: "Ejecutado en un portátil con grabaciones de un dron en la mano, sin gafas, 1 de enero de 2027"
+    pl: "Uruchomione na jednym laptopie z nagraniami drona trzymanego w ręce, bez gogli, 1 stycznia 2027"
+    ru: "Запущено на одном ноутбуке с записями дрона в руке, без очков, 1 января 2027"
+    uk: "Запущено на одному ноутбуці із записами дрона в руці, без окулярів, 1 січня 2027"
+  checked: 2027-01-01
   status: verified
 
 - id: today.whole_chain_numbers
@@ -160,4 +235,28 @@
     url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
     quote: "A gate you see may stand wrong. Fly by the room, not by the gate. If the gates jump, land."
   checked: 2026-12-29
+  status: verified
+
+- id: today.your_agent_works_it
+  kind: rule
+  title:
+    en: "Your AI agent can work the program on your PC through a door of its own, and asks before the goggles"
+    es: "Tu agente de IA puede manejar el programa en tu PC por su propia puerta, y pregunta antes de las gafas"
+    pl: "Twój agent AI może obsługiwać program na komputerze osobnymi drzwiami i pyta, zanim ruszy gogle"
+    ru: "ИИ-агент может управлять программой на вашем компьютере через отдельную дверь и спрашивает до очков"
+    uk: "ШІ-агент може керувати програмою на вашому комп'ютері через окремі двері й питає до окулярів"
+  text:
+    en: "ar_mcp.py is a local MCP server beside ar.py, tools gates_...: state, setup check, sample room, gates and tracks of a room, size, work in the background, start, stop. It opens no port, takes names and never paths, and refuses what ar.py refuses. A start with goggles needs your yes after you have heard what happens to them. This base (fpvar_...) is the other door: knowledge only."
+    es: "ar_mcp.py es un servidor MCP local junto a ar.py, herramientas gates_...: estado, revisión, habitación de ejemplo, puertas y circuitos, tamaño, trabajo en segundo plano, inicio, parada. No abre puertos, acepta nombres y nunca rutas, y rechaza lo que ar.py rechaza. Un inicio con gafas necesita tu sí tras oír qué les pasa. Esta base (fpvar_...) es la otra puerta: solo conocimiento."
+    pl: "ar_mcp.py to lokalny serwer MCP obok ar.py, narzędzia gates_...: stan, sprawdzenie, przykładowy pokój, bramki i tory pokoju, rozmiar, praca w tle, start, stop. Nie otwiera portów, przyjmuje nazwy, nigdy ścieżki, i odmawia tego, czego odmawia ar.py. Start z goglami wymaga Twojego tak, gdy już wiesz, co się z nimi stanie. Ta baza (fpvar_...) to drugie drzwi: tylko wiedza."
+    ru: "ar_mcp.py это местный MCP-сервер рядом с ar.py, инструменты gates_...: состояние, проверка, комната-образец, ворота и трассы комнаты, размер, работа в фоне, пуск, стоп. Портов не открывает, берёт имена и никогда пути, отказывает там же, где ar.py. Для пуска с очками нужно ваше «да» после рассказа, что с ними будет. Эта база (fpvar_...) это другая дверь: только знания."
+    uk: "ar_mcp.py це місцевий MCP-сервер поруч з ar.py, інструменти gates_...: стан, перевірка, кімната-зразок, ворота й траси кімнати, розмір, робота у фоні, пуск, стоп. Портів не відкриває, бере імена й ніколи шляхи, відмовляє там само, де ar.py. Для пуску з окулярами потрібне ваше «так» після розповіді, що з ними буде. Ця база (fpvar_...) це інші двері: лише знання."
+  basis: measured
+  how:
+    en: "test_ar_mcp.py on a PC: handshake, list of the 16 tools, every refusal, gates put and read back; no goggles, 2 January 2027"
+    es: "test_ar_mcp.py en un PC: saludo, lista de las 16 herramientas, cada rechazo, puertas guardadas y leídas; sin gafas, 2 de enero de 2027"
+    pl: "test_ar_mcp.py na komputerze: powitanie, lista 16 narzędzi, każda odmowa, bramki zapisane i odczytane; bez gogli, 2 stycznia 2027"
+    ru: "test_ar_mcp.py на компьютере: рукопожатие, список из 16 инструментов, каждый отказ, ворота записаны и прочитаны; без очков, 2 января 2027"
+    uk: "test_ar_mcp.py на комп'ютері: рукостискання, список із 16 інструментів, кожна відмова, ворота записані й прочитані; без окулярів, 2 січня 2027"
+  checked: 2027-01-02
   status: verified

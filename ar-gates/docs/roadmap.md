@@ -1,19 +1,20 @@
 # What comes next, and what was tried and given up
 
-State: 31 December 2026. No dates here on purpose. The code is open although the runs on goggles below are not done: **they are the condition for a package that people can install, not for reading the code and working on it.** What is proven stands in [how-it-was-measured.md](how-it-was-measured.md).
+State: 2 January 2027. No dates for what comes here, on purpose. The code is open although the runs on goggles below are not done: **they are the condition for a package that people can install, not for reading the code and working on it.** What is proven stands in [how-it-was-measured.md](how-it-was-measured.md).
 
 ## Next, in this order
 
-1. **Gates that do not jump.** On 31 December a whole track was drawn over the video of a live drone, and the gates jumped ([STATUS.md](../STATUS.md)). A steadier way is being built.
+1. **Gates that do not tremble.** A whole track was drawn over the video of a live drone; the gates jumped on 31 December and still tremble in quick turns ([STATUS.md](../STATUS.md)).
 2. **On the table, once more:** the kill of the drawing process beside live analog video, with the finer reading. Until this is clean nobody flies with it.
-3. **The layer of 31 December into this folder.** What lies here is `far-layer-9`, which is older and draws three gates at most.
-4. **A gate in a real room:** goggles on the table, a drone in the hand, the place from the real program. Not a flight. So far this was shown before a monitor only, with the drone standing still.
+3. **A surer place in a real room.** On 1 January seven gates stood in a real flat over the video of a drone in the hand, with gaps at the beginning and the end of the walk ([STATUS.md](../STATUS.md)). No gaps, and a number for how far off a gate stands.
+4. **A fast flight,** first as a recording: every walk so far was slow.
 5. **The whole chain over the bridge,** judged on a quiet PC.
-6. **A program somebody else can start:** one window that looks whether everything is there, warms the PC part up and says plainly why no gate is shown. Meant to become a part of Shramko Goggles Link.
+6. **A program somebody else can start:** `ar.py` is the first form of it. One window is there since 2 January (`ar.py open`). Missing: the release of the analog program that hands its pictures on (v0.11.0-alpha), gates that hold without a map, an installer. Meant to become a part of Shramko Goggles Link.
 7. Only then the question of a flight, with an observer beside the pilot.
 
 ## Open, and good for others to take
 
+- **Other cameras:** DJI's own video, a UVC stick, a film. One seam, one page: [one-game-many-cameras.md](one-game-many-cameras.md).
 - The PC part on a card smaller than an RTX 4070, or an older one: how long does an answer take? With an RTX 4070 it is [38.5 ms for half and 51 to 55 ms for 95 of 100](how-it-was-measured.md#2-the-whole-chain-on-one-pc).
 - Wrong gates near bare walls; a surer start.
 - A map from an ordinary phone or 360 film. A map made from the drone's own video was built once, and not judged.

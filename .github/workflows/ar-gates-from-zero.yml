@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What "ar.py setup --build" does in WSL, here in an empty Ubuntu 24.04: every source by its commit, built, the words of the SLAM fetched and compared.
+# It runs code of the pull request, so it gets nothing worth stealing: `pull_request` (never `pull_request_target`), a read-only token, no secrets.
+name: ar-gates-from-zero
+
+on:
+  pull_request:
+    paths: ['ar-gates/slam/**', 'ar-gates/scan/build.sh', 'ar-gates/scan/*.cc', 'ar-gates/tracker/python-lock.txt', '.github/workflows/ar-gates-from-zero.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ar-gates-from-zero-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wsl-part:
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: slam/setup_wsl.sh, as on an empty PC
+        run: HOME=/root bash ar-gates/slam/setup_wsl.sh /root/run/ar
+      - name: All of it is there
+        run: |
+          for f in live_stella place_live orb_vocab.fbow; do test -s /root/run/ar/$f; done
+          ldd /root/run/ar/live_stella /root/run/ar/place_live | grep "not found" && exit 1
+          /root/venv-bridge/bin/python3 -c "import numpy, scipy; print(numpy.__version__, scipy.__version__)"

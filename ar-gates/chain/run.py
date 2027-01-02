@@ -41,6 +41,6 @@ finally:
     K = Path(os.environ.get("CHAIN_ROOT", "/root/chain")) / "starts" / f"{time.strftime('%m%d-%H%M%S')}-{a.name}"; K.mkdir(parents=True)          # every start is kept, the failed ones above all: the place program once died at its start for a reason nobody saw
     for f in O.glob("*.log"): shutil.copy(f, K)
     said = (O / "layer.log").read_text("utf-8", "replace") if (O / "layer.log").exists() else ""; still = [x.split() for x in (O / "stood").read_text().splitlines()] if (O / "stood").exists() else []
-    print(f"LAYER {a.name}: its drawing was ended {said.count('the drawing hangs')} times for a hang, {said.count('ready on')} times ready; the PC stood still over 20 ms {len(still)} times on some core, {max((float(x[1]) for x in still), default=0):.0f} ms at most")
+    print(f"LAYER {a.name}: its drawing was ended {said.count('it is ended')} times by its watcher, {said.count('ready on')} times ready; the PC stood still over 20 ms {len(still)} times on some core, {max((float(x[1]) for x in still), default=0):.0f} ms at most"); [print('  ' + x[:200]) for x in said.splitlines() if 'it is ended' in x]
     up = (O / "line.ready").exists(); last = (O / "place.log").read_text("utf-8", "replace").strip().splitlines()[-3:] if (O / "place.log").exists() else []
     with open(K.parent / "starts.txt", "a") as f: f.write(f"{K.name}: place program {'came up' if up else 'DID NOT COME UP'}, exits {[p.returncode for p in mine]} | " + " | ".join(x[:200] for x in last) + "\n")

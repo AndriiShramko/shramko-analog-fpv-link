@@ -21,7 +21,7 @@ try:
         time.sleep(0.02)
     lay = start("layer", [B / "far-film", "--lens", M + "/lens", "--tap", "--button", "none", "--port", port, "--send", "180x120", "--glow", "1", "--line-px", "1", "--folder", O / "layer", "--trace", O / "trace.csv"], cwd=O / "layer", env=E)
     code = rx.wait(timeout=float(seconds) + 30); time.sleep(0.3); lay.send_signal(signal.SIGTERM); print(f"LIVE-DONE receiver {code}, layer {lay.wait(timeout=20)}, {B / 'far-film'}"); (O / "layer-off").touch()
-    said = (O / "layer.log").read_text("utf-8", "replace"); still = [x.split() for x in (O / "stood").read_text().splitlines()] if (O / "stood").exists() else []; print(f"its drawing was ended {said.count('the drawing hangs')} times for a hang; the PC stood still over 20 ms {len(still)} times on some core, {max((float(x[1]) for x in still), default=0):.0f} ms at most")
+    said = (O / "layer.log").read_text("utf-8", "replace"); still = [x.split() for x in (O / "stood").read_text().splitlines()] if (O / "stood").exists() else []; print(f"its drawing was ended {said.count('it is ended')} times by its watcher; the PC stood still over 20 ms {len(still)} times on some core, {max((float(x[1]) for x in still), default=0):.0f} ms at most")
 finally:
     for p in mine:
         if p.poll() is None: p.kill()
