@@ -61,7 +61,8 @@ flight. What we checked with earlier versions stands under "Checked on real gogg
 - a recording that closes by itself when you leave analog (#NEW-2);
 - the cause of a crash of DJI's media services, seen once in the 13 starts; that start and its `end` went through (#NEW-1);
 - goggles that answer over USB at every power-on after Screen Cast over the cable (#NEW-4, and "Screen Cast" below);
-- a measured delay from the camera to your eye.
+- our own measurement of the delay. TinkerGlass filmed about 27 ms from the camera to the eye with its receiver (NTSC, at 240 pictures a
+  second, before 18 December 2026).
 
 **New in the commands since v0.7.0:**
 - **`end` and `remove` look whether DJI's side is back:** DJI's screen, its radio and its 2.4 GHz service. If one of them does not
