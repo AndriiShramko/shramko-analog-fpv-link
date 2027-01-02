@@ -6,7 +6,7 @@
 html { scroll-padding: 84px 0 16px; background: #0b0e13; color: var(--ink); font: 16px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif } body { margin: 0 }
 header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px max(16px, calc(50vw - 540px)); background: #0b0e13; border-bottom: 1px solid var(--edge) }
 h1 { font-size: 20px; margin: 0; white-space: nowrap } h2 { font-size: 18px; margin: 0 } p { margin: 0 } .gap { flex: 1 } .dim { color: var(--dim); font-size: 14px }
-.tag { border: 1px solid var(--not); color: var(--not); border-radius: 6px; padding: 0 7px; font-size: 13px }
+.tag { border: 1px solid var(--not); color: var(--not); border-radius: 6px; padding: 0 7px; font-size: 13px } .tag.best { border-color: var(--sure); color: var(--sure) } #toHelp { color: var(--dim); font-size: 14px } #toHelp:hover { color: var(--ink) }
 #cable { display: flex; align-items: center; gap: 8px } #cable i { width: 11px; height: 11px; border-radius: 50%; background: var(--dim); flex: none } #cable b { font-weight: 500 } #cable.ok i { background: var(--sure) } #cable.none i { background: var(--not) }
 main { max-width: 1112px; margin: 0 auto; padding: 16px; display: grid; gap: 16px }
 .card { background: var(--card); border: 1px solid var(--edge); border-radius: 14px; padding: 16px 18px; display: grid; gap: 12px; align-content: start; min-width: 0 } .card.on { border-color: rgba(8, 224, 255, .5) } .card.warn { border-color: var(--not) } .card.bad { border-color: var(--bad) }
@@ -16,7 +16,7 @@ main { max-width: 1112px; margin: 0 auto; padding: 16px; display: grid; gap: 16p
 .head, .line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
 button, select, input { font: inherit; color: var(--ink); background: rgba(255, 255, 255, .06); border: 1px solid var(--edge); border-radius: 9px; min-height: 40px; padding: 5px 14px; min-width: 0 } button { cursor: pointer }
 button:hover:not(:disabled) { background: rgba(255, 255, 255, .13) } button:disabled { opacity: .45; cursor: default }
-button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
 .main { background: rgba(8, 224, 255, .18); border-color: rgba(8, 224, 255, .6); font-weight: 600 } .main:hover:not(:disabled) { background: rgba(8, 224, 255, .3) } .big { min-height: 50px; font-size: 17px } .stop { border-color: var(--bad); color: #ffb3b3 }
 label { display: grid; gap: 4px; flex: 1; min-width: 130px } label > span { color: var(--dim); font-size: 14px } select, label input { width: 100% } option { background: #151b23 }
 #steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap } #steps li { border: 1px solid var(--edge); border-radius: 20px; padding: 2px 12px; font-size: 14px; color: var(--dim) } #steps .done { color: var(--sure) } #steps .now { border-color: var(--on); color: var(--ink); font-weight: 600 }
