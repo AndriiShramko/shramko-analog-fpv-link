@@ -61,7 +61,7 @@ def fly(folder, *words):
 
 
 def flown(name, *words, **more):
-    """-> what was printed, the states one after the other, the shown gates"""
+    """-> what was printed, the states one after the other, its folder, the exit code"""
     data = Path(HOME.name) / name
     env = dict(os.environ, FPVAR_DATA=str(data), FPVAR_DOOR='no', FPVAR_WINDOWS='no', FPVAR_PORTS='42730', FPVAR_LINE='42749', ADB_SERVER_SOCKET='tcp:192.0.2.1:5037', **more)
     r = subprocess.run([sys.executable, '-X', 'utf8', __file__, 'fly', HOME.name, *words], capture_output=True, text=True, encoding='utf-8', env=env, timeout=150, stdin=subprocess.DEVNULL)
@@ -70,7 +70,7 @@ def flown(name, *words, **more):
         m = json.loads(line[9:])
         if m.get('state') and m['say'] != (states or [''])[-1]:
             states.append(m['say'])
-    return r.stdout + r.stderr, states, data
+    return r.stdout + r.stderr, states, data, r.returncode
 
 
 def main():
@@ -80,12 +80,13 @@ def main():
     for name, words, more in (('recording', ('--recording', str(Path(HOME.name) / 'walk.far')), {}),
                               ('camera', ('--camera', str(Path(HOME.name) / 'walk.avi')), dict(FPVAR_CAMERA_WORDS='--no-window'))):
         t = time.monotonic()
-        text, states, data = flown(name, *words, **more)
+        text, states, data, code = flown(name, *words, **more)
         seen = [x for x in states if x in wanted]
         check('%s: the gates stand, and the person is led there' % name, seen == wanted, (states, text[-500:]))
         check('%s: no step comes and goes while the metres are worked out' % name, all(states.count(x) == 1 for x in ('a_move_lift', 'a_put_down', 'a_stand')), states)
         check('%s: what lens it is stands in the lines' % name, ('first guess' if name == 'camera' else 'your scan has found') in text, text[:600])
         check('%s: no WSL' % name, states and 'WSL' not in text, text[-300:])
+        check('%s: a flight that had its gates ends well' % name, code == 0, (code, text[-500:]))
         if name == 'recording':
             file = data / 'ar' / 'around' / 'source' / 'seen.jsonl'
             up = [x for x in map(json.loads, file.read_text('utf-8').splitlines()) if x['up']] if file.is_file() else []
