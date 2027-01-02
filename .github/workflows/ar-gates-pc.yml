@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# The PC part of ar-gates/ on an empty Windows: a contributor sees without our computers whether the change holds.
+# The PC part of ar-gates/ on an empty Windows and an empty Ubuntu 24.04: a contributor sees without our computers whether the change holds.
 # It runs code of the pull request, so it gets nothing worth stealing: `pull_request` (never `pull_request_target`), a read-only token, no secrets.
 name: ar-gates-pc
 
@@ -17,7 +17,11 @@ concurrency:
 
 jobs:
   pc:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
       run:
@@ -39,7 +43,7 @@ jobs:
       - name: The checks of the PC part
         run: |
           bad=0
-          for t in test_ar_mcp.py home/test_serve.py home/test_cross.py tools/test_get.py tools/test_work.py gates/test_tracks.py gates/test_room_course.py gates/test_room_size.py tracker/test_line.py scan/test_tape.py "tools/open_check.py --stay" "tools/licence_note.py --check" tools/tap_same.py; do
+          for t in test_ar_mcp.py home/test_serve.py home/test_cross.py tools/test_get.py tools/test_work.py gates/test_tracks.py gates/test_room_course.py gates/test_room_size.py tracker/test_line.py scan/test_tape.py bridge/test_linux.py "tools/open_check.py --stay" "tools/licence_note.py --check" tools/tap_same.py; do
             echo "::group::$t"; python -X utf8 $t || { bad=1; echo "::endgroup::"; echo "::error::$t"; continue; }; echo "::endgroup::"
           done
           for t in flight measure; do node --test live3d/web/$t.test.mjs || { bad=1; echo "::error::$t"; }; done
