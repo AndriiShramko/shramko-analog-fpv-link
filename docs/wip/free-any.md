@@ -60,6 +60,12 @@ The whole program with the real `live_stella.exe` and the mask, about 70 s of ea
 | `home-2` | 10 | 14 | 20 | 22 of 57 s | 1 for good, 28 s without | 9 cm of 0.43 m, the second map 2 cm of 0.85 m | 0.15, then 1.81 |
 | `sample` (a fast flight) | 10 | 14 | 16 | 6 of 49 s | 3 | 1 cm of 0.48 m, 2 cm of 0.55 m | 2.1, then 2.4 |
 | `visit0-2003` (a monitor filmed, so with a wrong lens) | 7 | 11 | 13 | 19 of 69 s | 1, and no new map after it | 74 cm of 4.48 m | no number: wrong lens |
+| `moves.far`, a drawn film without text, the analog first guess of the lens | 12 | 51 | 53 | 22 of 26 s | 0 | 20 cm of 4.01 m | 0.56 |
+| `moves.far`, its true lens | 13 | 26 | 29 | 17 of 51 s | 1, 29 s without | 10 cm of 1.59 m, the second map 9 cm of 2.42 m | 0.32, then 0.39 |
+
+In the film the drone is lifted while the text is looked for, and then turns on the spot for 16 s: a map needs a way to the side, so the place comes late. The line therefore asks for steps to the side, no turning on the spot, until the place is known.
+
+Tried and not taken: to give the SLAM the pictures since the first movement once the text is found, quicker than they came. Gates came after 42, 18, 47, 13, 34 and 53 s instead of 34, 20, 16, 13, 53 and 29 (the rows of the table in their order): two better, three worse. One run each, and the SLAM is not the same twice.
 
 With the mask the maps of `home-1` and `home-2` are real ones: gates come nearer when one walks. The size by eye is off by a factor of about two either way, so Bigger, Smaller and the measured size count.
 
@@ -69,5 +75,6 @@ With the mask the maps of `home-1` and `home-2` are real ones: gates come nearer
 
 ## Cost notes
 
+- Third stage: `app/test_free.py` had fixed ports (42730, 42749, 42433). Two lanes ran it at once and got false reds. It looks for free ones now.
 - Second stage: half of the time went into fitting a size to maps that were no maps. One look at where the SLAM's points lie in the picture, first, would have shown the text at once.
 - Most turns went into reading `around.py`, `camera.py` and `ar.py` a second time after the context was cut. A map of the chain (source, middle, bridge, place, SLAM) in `app/AROUND.md` with the function names would have saved half of them.
