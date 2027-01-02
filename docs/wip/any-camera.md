@@ -6,7 +6,7 @@ Branch `ar-gates-camera`, folder `ar-gates/`. Goal: camera -> PC -> the same map
 - [x] `ar.py fly --map ROOM --camera X`, `ar.py cameras`: the sample room flies out of a film
 - [x] negative control: a wrong lens
 - [x] numbers on a sharp film at 60 pictures a second, nothing else running
-- [ ] `ar.py scan ROOM --camera X`, tried with a film of 30 a second
+- [x] `ar.py scan ROOM --camera X`, tried with a film of 30 a second
 - [x] home window and MCP: choice of the picture
 - [x] tests `record/test_camera.py`
 - [x] docs: one-game-many-cameras.md, README table
@@ -28,7 +28,9 @@ Against the room a gate moves by 0.07 px from picture to picture (half), 1.5 px 
 
 The live way: a stream `udp://` out of ffmpeg, 1280 x 720 at 59.94: 609 pictures in 10 s, steps of 16.0 ms (half), 10.4 to 28.5 ms (90 of 100). An idle virtual camera (DirectShow) opens and its silence is noticed after 5 s.
 
-A scan out of a film of 30 a second goes through (309 s). That film was a 4:3 picture pulled to 16:9 and nobody had said so: the map tore. So `--shape 4:3`; 720 x 576, 720 x 480 and 640 x 480 are taken as 4:3 by themselves.
+A scan out of a film of 30 a second, `ar.py scan film-room --stature 1.75 --camera FILM --shape 4:3`: the first guess of the lens was 10 % off, the map found it to 0.3 % (107.12 and 95.22, true 107.38 and 95.45) and kept it for this camera; 97 % of the pictures are in the map. It was a flight, no walk, so the size of the room is a guess, and the program says so. Then `ar.py fly --map film-room` with the same film: 30.0 a second, a gate in sight is drawn in 93.1 %, beside its true place by 2.4 px (half), 22.1 (95 of 100), 29.6 (half of the worst 5 %); camera to window 14.0 and 18.9 ms, no window.
+
+The same film without `--shape`: it is a 4:3 picture pulled to 16:9, the map cannot find that and tears. 720 x 576, 720 x 480 and 640 x 480 are taken as 4:3 by themselves.
 
 ## Not tried
 
