@@ -116,8 +116,8 @@ function fetches(b, thing, word) { const g = now.gets?.[thing]; put(b, g?.runs ?
 /** the room that grows on the screen during the scan: an extra, fetched once. Without it, without such a card, or with a camera of this PC the scan is the same, only unseen till the map is made */
 function grow(n) {
     const g = n.grow, f = n.gets?.grow, box = $('grow'), c = cam(), on = !!g?.there && !c; put(document.querySelector('#scan > p'), on ? W.scanText : W.scanQuiet); hide(box, !g || g.card === null || g.there || !!c); if (box.hidden) return;
-    const runs = !!f?.runs, some = !runs && (f?.share > 0 || g.begun), tight = !runs && g.free < g.need, n100 = Math.floor(100 * (f?.share || 0)), e = $('growGo');
-    put(box.firstElementChild, !g.card ? W.growNo : runs ? W.growComing(n100) : tight ? `${W.growGives} ${W.growTight(g.need, Math.floor(g.free))}` : W.growGives); hide(box.children[1], !runs); box.children[1].firstElementChild.style.width = n100 + '%';
+    const runs = !!f?.runs || g.waits, some = !runs && (f?.share > 0 || g.begun), tight = !runs && g.free < g.need, n100 = Math.floor(100 * (f?.share || 0)), e = $('growGo');
+    put(box.firstElementChild, !g.card ? W.growNo : g.waits ? W.growWaits(n100) : [3, 5].includes(f?.step) ? W.growSteps : runs ? W.growComing(n100) : tight ? `${W.growGives} ${W.growTight(g.need, Math.floor(g.free))}` : W.growGives); hide(box.children[1], !runs); box.children[1].firstElementChild.style.width = n100 + '%';
     hide($('growLicence'), !g.card || runs); hide(e, !g.card || runs || tight); put(e, some ? W.growOn : W.growGet); e.onclick = () => ask('get', { thing: 'grow' }); hide($('growStop'), !runs); $('growStop').onclick = () => ask('get', { thing: 'grow', do: 'stop' });
     if (f?.why && drawn.growWhy !== f.why) note(W.noFetch, true); drawn.growWhy = runs ? '' : f?.why;
 }

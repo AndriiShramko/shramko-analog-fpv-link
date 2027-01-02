@@ -15,6 +15,7 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\', '/')
+PORT = int(os.environ.get('FPVAR_PORTS') or 42480)       # the first of eight ports of 127.0.0.1: the places, the page beside a flight, their way in, the 3D page, the home page, ..., the tape
 NAMES = ('DATA', 'WHOOPGATES', 'ANALOG', 'NDK', 'FFMPEG', 'SPIRULA')
 
 
@@ -48,7 +49,6 @@ ANALOG = side(_said.get('ANALOG') or (_around if os.path.isfile(_around + '/addo
 NDK = side(_said.get('NDK') or os.environ.get('ANDROID_NDK_HOME') or DATA + '/tools/android-ndk-r27d')
 FFMPEG = side(_said.get('FFMPEG') or os.environ.get('FFMPEG') or 'ffmpeg')
 SPIRULA = side(_said.get('SPIRULA', DATA + '/tools/spirula'))
-PORTS = int(os.environ.get('FPVAR_PORTS') or 42480)  # of this PC only: +0 places, +2 the bridge's copy, +3 the 3D page, +4 the home page, +7 the tape. Another copy of the program beside this one takes others
 
 
 def main():

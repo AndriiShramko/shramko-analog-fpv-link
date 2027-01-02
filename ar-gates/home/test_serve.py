@@ -18,6 +18,7 @@ FAULTS = {                          # name: (text of serve.py, what is there ins
     'a_yes_of_text': ("m.get('yes') is not True", "not m.get('yes')"),
     'first_word': ('at, word = max(', 'at, word = min('),
     'never_stops': ("                q.kill()\n", "                pass\n"),
+    'beside_a_flight': ("        drop('grow')\n", "        pass\n"),
     'small_card': ('LOOK.card >= GROW_CARD_MB', 'LOOK.card >= 0'),
     'two_maps': ("if any(w['runs'] for w in work.every()):", 'if False:'),
 }
@@ -113,6 +114,12 @@ def checks(s):
         ok('how far the network came', till(lambda: s.GETS['grow']['share'] == .25) and s.GETS['grow']['runs'])
         ok('stop ends its programs, and that is no fault', call('/do', dict(what='get', thing='grow', do='stop'))[0] == 200 and till(lambda: not s.GETS['grow']['runs']) and s.GETS['grow'] == dict(runs=False, share=.25, why=None) and till(lambda: not any(alive(int(x)) for x in pids.read_text().split())))
         ok('it goes on from there', call('/do', dict(what='get', thing='grow'))[0] == 200 and s.GETS['grow']['runs'] and s.GETS['grow']['share'] == .25)
+        flying = [True]
+        s.works = lambda: flying[0]
+        ok('a flight puts it aside', call('/do', dict(what='fly', room='my-room', dry=True))[0] == 200 and begun.pop() and till(lambda: not s.GETS['grow']['runs']) and json.loads(call('/now')[1])['grow']['waits'])
+        ok('not beside a flight', call('/do', dict(what='get', thing='grow'))[0] == 200 and not s.GETS['grow']['runs'] and s.WAITS == {'grow'})
+        flying[0] = False
+        ok('after it it goes on', call('/do', dict(what='get', thing='grow'))[0] == 200 and s.GETS['grow']['runs'] and not s.WAITS)
         s.told_to_end()
         ok('the end of the window ends it too', till(lambda: not s.GETS['grow']['runs']))
         every, s.work.every = s.work.every, lambda: [dict(room='other', runs=True, folder='x')]
