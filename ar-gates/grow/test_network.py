@@ -9,9 +9,10 @@ import contextlib
 import hashlib
 import http.server
 import io
-import json
 import re
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -142,6 +143,13 @@ def small(fault, top):
         f.write_text('x')
     m.cards = lambda: []
     see(said(m.main) == (0, 'GROW ready\n'), 'a venv of before is used', said(m.main))
+    # both ways in, by words and by the button. A PC without a card says so, one with a card has it there or not
+    env = dict(os.environ, FPVAR_DATA=str(top / 'old'), PYTHONIOENCODING='utf-8')
+    for words in (['setup', '--grow', '--state'], ['get', 'grow']):
+        (top / 'old' / 'grow').mkdir(exist_ok=True)
+        with (module(top / 'old' / 'grow').alone()):                # held: so nothing is ever fetched here
+            r = subprocess.run([sys.executable, '-X', 'utf8', str(HERE.parent / 'ar.py'), *words], env=env, capture_output=True, encoding='utf-8')
+        see((r.returncode, r.stdout) in ((5, 'GROW runs: it is being fetched already\n'), ) or r.returncode == 2 and r.stdout.startswith('STOP: the growing room needs'), ' '.join(words), r)
     # the two lists are one
     lines = [x for x in (HERE / 'network.req').read_text('utf-8').splitlines() if '==' in x]
     for w in m.NET['wheels']:

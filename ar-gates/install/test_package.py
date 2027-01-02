@@ -111,7 +111,7 @@ def rules(fault=None):
         ok('SHRAMKO_ANALOG', m.receiver(pin, len(zipped)) == down / 'analog (1).zip')
 
         # the ports
-        with socket.socket() as s, socket.socket() as t:
+        with socket.socket() as s, socket.socket():
             s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             s.bind(('127.0.0.1', PORTS + 4))
             s.listen()

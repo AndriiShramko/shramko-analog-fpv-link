@@ -966,7 +966,11 @@ def look(a):
 
 
 def fetched(a):
-    """the sample room, or the layer, out of our release; the receiver out of its own"""
+    """the sample room, or the layer, out of our release; the receiver out of its own; grow: the same as setup --grow --yes, for the button of the window"""
+    if a.thing == 'grow':
+        sys.path.insert(0, str(HERE / 'grow'))
+        import network
+        return network.main()
     try:
         if a.thing == 'sample' and (ROOMS / 'sample' / 'room.map').is_file() and (RECORDINGS / 'sample.far').is_file():
             print('The sample room is there already')
@@ -1181,7 +1185,7 @@ def main(argv=None):
     q.add_argument('room', metavar='ROOM')
     q.add_argument('--view', default='window', choices=('window', 'address'), help='address: open no window, only say where the page is')
     q = s.add_parser('get')
-    q.add_argument('thing', choices=tuple(get.PINS))
+    q.add_argument('thing', choices=(*get.PINS, 'grow'))
     q.add_argument('--file', metavar='ZIP', help='it is here already, fetched by hand from the page of the release')
     q = s.add_parser('open')
     q.add_argument('--no-window', action='store_true', help='only say the address of the page')
