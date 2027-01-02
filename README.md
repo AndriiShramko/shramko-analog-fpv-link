@@ -193,7 +193,9 @@ the cause of a crash of DJI's media services, seen once in the 13 starts, which 
 ([#75](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75)) and Integra
 ([#74](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/74)) grow with owners who test on theirs.
 
-**Less delay.** Next is a measured number from the camera's lens to your eye: the test and its
+**Less delay.** TinkerGlass, whose receiver shows the picture in v0.6.0, filmed
+[about 27 ms from the camera to the eye](https://github.com/tinkerglass-org/tinkerglass/blob/f5042f0e659ed44044d432cf1161fec74ce1bbb6/mods/analog/README.md#limits)
+(NTSC, at 240 pictures a second), about 6 ms more than a Skyzone 04X Pro with the same camera. Next is our own measurement: the test and its
 [analysis](docs/latency/tools/rig_analyze.py) are built, and the probe that reads it is being made surer. The target stays **at most 20 ms,
 ideally under 10 ms, and 5 ms as the dream.** An NTSC camera hands out a new field every 16.7 ms, which alone adds about
 8 ms on average, so our model puts the best average at about 11 to 12 ms
