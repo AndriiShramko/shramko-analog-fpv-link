@@ -40,7 +40,7 @@ SITE = ROOT + 'python/Lib/site-packages/'
 CUT = re.compile(r'(^|/)(tests?|include|_precompute)/|\.(pyi|lib|a|pdb|h|hpp|pxd|pyx|f90)$|^cv2/data/.*\.xml$|\.data/scripts/|/$')
 # of ours: the workshops that were for finding out, the tests, the pictures of the README
 OURS = re.compile(r'^(chain|noise|rooms|rich|stand|sim|checks|goggles|docs/media)/|(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.test\.mjs|test)(/|$)|(^|/)\.git|^install/(build_package\.py|icon\.py|sitecustomize\.py|cv2_paths\.py|start\.cmd|LICENCES\.txt)$|^(STATUS|CONTRIBUTING)\.md$|^tools/(open_check|leak_check|base_check|course_check|licence_note|tap_same|first_look)\b')
-ALSO = ('rooms/roomflight.py', 'stand/geom.py')         # out of the workshops, and the program needs it
+ALSO = ('rooms/roomflight.py', 'stand/geom.py', 'goggles/layer/far.h')         # out of the workshops, and the program needs it
 PTH = 'python313.zip\r\n.\r\nLib/site-packages\r\nimport site\r\n'
 README = '''Shramko FPV AR: gates over the live picture of your FPV drone.
 

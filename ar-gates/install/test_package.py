@@ -196,7 +196,7 @@ def free_flight(python, top, data, env, cwd):
 def real(a):
     """the zip, as on the PC of a person"""
     import psutil
-    ok, home = Say(), Path(tempfile.mkdtemp(prefix='person ', dir=a.in_)) / PERSON
+    ok, home = Say(), Path(tempfile.mkdtemp(prefix='person ', dir=a.in_)).resolve() / PERSON         # resolve: Windows names a program by its true folder, not by a drive of subst
     local = home / 'AppData' / 'Local'
     app, data = local / 'ShramkoFpvAr' / 'app' / '0.2.0-alpha', local / 'ShramkoFpvAr' / 'data'
     down = home / 'Downloads'

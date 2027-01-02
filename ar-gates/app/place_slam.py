@@ -192,6 +192,7 @@ def main():
     about.begin()
     folder = tempfile.mkdtemp(prefix='shramko-around-')
     path = os.environ.setdefault('ANCHORS', os.path.join(folder, 'anchors.txt'))
+    os.environ.setdefault('SLAM_FOLDER', folder)         # g2o writes a debug.txt where it was started, when a sum of its does not go
     if os.environ.get('PLAY') == 'made':
         import made
         os.environ['PLAY'] = os.path.join(folder, 'records.bin')

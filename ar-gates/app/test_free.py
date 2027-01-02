@@ -49,7 +49,7 @@ def fly(folder, *words):
     own = folder / "a person's folder"
     own.mkdir(exist_ok=True)
     os.environ.update(FREE_PYTHON=sys.executable, FREE_SLAM=str(APP / 'stand_in' / 'slam.py'), FREE_WALK=str(folder / 'walk.far.truth.npz'))        # cmd.exe reads its file in an old alphabet, and its variables in every one
-    (own / 'slam.cmd').write_text('@"%FREE_PYTHON%" -X utf8 "%FREE_SLAM%" "%FREE_WALK%" %*\n', 'ascii')
+    (own / 'slam.cmd').write_text('@echo.>debug.txt\n@"%FREE_PYTHON%" -X utf8 "%FREE_SLAM%" "%FREE_WALK%" %*\n', 'ascii')
     (own / 'words.fbow').write_text('x')
     lens = dict(json.loads((APP.parent / 'scan' / 'lens-example.json').read_text('utf-8')), fx=81.28125, fy=72.25, cx=89.5, cy=59.5, k=[0.0] * 4)
     (own / 'lens.json').write_text(json.dumps(lens))
@@ -87,6 +87,7 @@ def main():
         check('%s: what lens it is stands in the lines' % name, ('first guess' if name == 'camera' else 'your scan has found') in text, text[:600])
         check('%s: no WSL' % name, states and 'WSL' not in text, text[-300:])
         check('%s: a flight that had its gates ends well' % name, code == 0, (code, text[-500:]))
+        check('%s: what the SLAM leaves where it is started does not lie in the program' % name, not (left := [x for x in APP.parent.rglob('debug.txt') if 'data' not in x.parts]), left)
         if name == 'recording':
             file = data / 'ar' / 'around' / 'source' / 'seen.jsonl'
             up = [x for x in map(json.loads, file.read_text('utf-8').splitlines()) if x['up']] if file.is_file() else []
