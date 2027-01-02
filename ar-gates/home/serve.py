@@ -309,10 +309,14 @@ def fly(m):
 
 
 def free(m):
+    words, cam = a_track(m)[2:], a_camera(m)
+    if cam:                             # nothing is said to any goggles: no yes is needed
+        aside()
+        return door.begin('fly', ['--no-map', *cam, *words], True)
     yes(m)
-    words = a_track(m)[2:]
+    screen = a_screen(m)
     aside()
-    return door.begin('fly', ['--no-map', '--view', 'window', *words], False)
+    return door.begin('fly', ['--no-map', '--view', 'window', *screen, *words], False)
 
 
 def look(m):

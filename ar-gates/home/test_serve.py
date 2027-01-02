@@ -100,6 +100,9 @@ def checks(s):
         ok('a replay asks for no yes and touches no goggles', call('/do', dict(what='fly', room='my-room', dry=True))[0] == 200 and begun[0][-3] == '--recording' and begun.pop()[-1] is True)
         track = json.loads(call('/tracks')[1])[0]
         ok('no map', call('/do', dict(free, track=track['file']))[0] == 200 and track['file'] in begun[0] and begun.pop()[:2] == ('fly', '--no-map'))
+        ok('no map, over a camera: no yes of the goggles is asked for', call('/do', dict(what='free', track=track['file'], camera=1, name='Another'))[0] == 200 and begun and begun[0][:4] == ('fly', '--no-map', '--camera', '1') and track['file'] in begun[0] and begun.pop()[-1] is True)
+        ok('no map, over whatever the goggles show, needs a yes', call('/do', dict(what='free', screen=True))[0] == 409 and not begun)
+        ok('no map, over whatever the goggles show, with a yes', call('/do', dict(free, screen=True))[0] == 200 and begun and '--video screen' in ' '.join(map(str, begun[0])) and begun.pop()[-1] is False)
         ok('moving without a flight', call('/do', dict(what='move', by='left'))[0] == 409)
         ok('only what we know is fetched', call('/do', dict(what='get', thing='x'))[0] == call('/do', dict(what='get'))[0] == 409 and not s.GETS)
         (TMP / 'ar' / 'get').mkdir(parents=True, exist_ok=True)

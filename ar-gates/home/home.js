@@ -82,7 +82,7 @@ function draw() {
     const over = j && !going ? [j.what, j.room, j.code, (j.said || []).length].join() : ''; $('shut').onclick = () => { shut = over; draw(); }; hide($('shut'), !over);
     hide($('job'), (over && over === shut) || !(flies || (j && !going && !(j.what === 'scan' && j.code === 0 && j.room && !n.rooms.some((r) => r.name === j.room))) || (n.flying && !j) || (n.flying && mapping)));
     hide($('maps'), !works.some((w) => w.runs)); if (!$('job').hidden) job(n, mapping ? null : j, going);
-    const no = !n.can || waits || n.stopping || n.left; sources(n); $('goFree').disabled = no || !!cam() || shown(); $('goFree').title = cam() || shown() ? W.freeCamera : ''; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); layer(); grow(n); mean(works.some((w) => w.runs));
+    const no = !n.can || waits || n.stopping || n.left; sources(n); $('goFree').disabled = no; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); layer(); grow(n); mean(works.some((w) => w.runs));
 }
 const mean = (yes) => { const s = $('name'); if (!s.value && !s.matches(':focus')) { let i = 1; while (now.rooms.some((r) => r.name === 'room-' + i)) i++; s.value = 'room-' + i; } $('maps').lastElementChild.hidden = !yes || !now.can; };
 
@@ -100,8 +100,8 @@ function job(n, j, going) {
 }
 
 function rooms(n, no) {
-    const counting = works.filter((w) => w.runs).map((w) => w.room), key = JSON.stringify([lang, n.rooms, no, counting, waits, $('goFree').title]), own = n.rooms.filter((r) => !r.sample); if (drawn.rooms === key) return; drawn.rooms = key;
-    hide($('mine'), !own.length); let next = own.length ? '' : $('goFree').title ? 'goScan' : 'goFree'; for (const b of ['goFree', 'goScan']) $(b).classList.toggle('main', b === next);      // one button is the next step, all others are calmer. The page speaks of the person's own rooms only: the test room is for agents (ar.py get sample) and is never listed here
+    const counting = works.filter((w) => w.runs).map((w) => w.room), key = JSON.stringify([lang, n.rooms, no, counting, waits]), own = n.rooms.filter((r) => !r.sample); if (drawn.rooms === key) return; drawn.rooms = key;
+    hide($('mine'), !own.length); let next = own.length ? '' : 'goFree'; for (const b of ['goFree', 'goScan']) $(b).classList.toggle('main', b === next);      // one button is the next step, all others are calmer. The page speaks of the person's own rooms only: the test room is for agents (ar.py get sample) and is never listed here
     $('rooms').replaceChildren(...own.map((r) => {
         const row = make('div', '', { className: 'room' }), text = make('div'), button = (w, what, more = {}) => make('button', W[w], { disabled: no || waits, onclick: () => room(what, r), ...more }), doing = counting.includes(r.name); row.dataset.room = r.name;
         text.append(make('b', r.name), make('p', doing ? W.counting : !r.map ? W.noMap : `${W.gates(r.gates)}. ${r.tape ? W.tape : r.doubt ? W.doubt : W.eye}`, { className: r.map && !r.tape ? 'dim warn' : 'dim' }));
@@ -141,7 +141,7 @@ async function copy(text, told) { try { await navigator.clipboard.writeText(text
 $('lang').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; keep('lang', lang); speak(); };
 $('track').onchange = () => { keep('track', $('track').value); trackSize(); };
 $('source').onchange = () => { keep('source', $('source').selectedOptions[0]?.dataset.name ?? ''); tip(); draw(); };
-$('goFree').onclick = async () => { const track = $('track').value; if (ready('fly', null) && await sure(true)) await ask('free', { track, yes: true }); };
+$('goFree').onclick = async () => { const track = $('track').value, c = cam(); if (ready('fly', null) && (c || await sure(true))) await ask('free', { track, ...(c || theirs()) }); };
 $('goScan').onclick = async () => {
     const name = $('name').value.trim(), h = $('stature').value.trim().replace(',', '.'), m = /^[12]\d\d$/.test(h) ? h[0] + '.' + h.slice(1) : h;
     if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) return note(W.badName, true); if (now.rooms.some((r) => r.name === name)) return note(W.taken, true); if (!/^[12]\.\d{1,2}$/.test(m)) { $('stature').focus(); return note(W.badStature, true); }
