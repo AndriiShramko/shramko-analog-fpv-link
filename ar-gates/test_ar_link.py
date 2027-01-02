@@ -159,6 +159,30 @@ w.end.set()
 check('then stop asks the window first and holds the lock while it takes them back', code == 0 and len(w.asks) == 1 and said[-2:] == ['asked', 'gates off, flying True'] and not ar.OURS.exists() and ar.flying() is None, (code, said))
 ar.Goggles.gates_off = real_off
 
+# Open was pressed a second time in Goggles Link: the first window comes to the front as it is, the second start ends with 0
+from live3d import open_page
+shown = []
+was = open_page.there, open_page._to_front
+open_page.there, open_page._to_front = lambda own: True, shown.append
+(Path(HOME.name) / 'our-window.json').write_text('[77, 1]', 'ascii')
+check('a window that stands comes to the front as it is', open_page.front(HOME.name) and shown == [77], shown)
+open_page.there = lambda own: False
+check('none stands: a new one has to be opened', not open_page.front(HOME.name) and shown == [77], shown)
+open_page.there, open_page._to_front = was
+env = dict(os.environ, FPVAR_PORTS='42760', FPVAR_DOOR='no', FPVAR_WINDOWS='no', FPVAR_FROM='goggles-link', ADB_SERVER_SOCKET='tcp:192.0.2.1:5037')
+(Path(HOME.name) / 'ar' / 'pc.json').write_text('{"adb": "nowhere"}')
+serve = [sys.executable, '-X', 'utf8', str(ar.HERE / 'home' / 'serve.py')]
+first = subprocess.Popen([*serve, '--no-window'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True, encoding='utf-8')
+try:
+    begun = first.stdout.readline()
+    try:
+        r = subprocess.run(serve, capture_output=True, text=True, encoding='utf-8', env=env, timeout=25)
+        check('opened a second time: it says so and ends with 0, the first one goes on', r.returncode == 0 and 'It is open already: http://127.0.0.1:42764/' in r.stdout and first.poll() is None, (begun, r.stdout, r.stderr))
+    except subprocess.TimeoutExpired:
+        check('opened a second time: it ends by itself', False, begun)
+finally:
+    first.kill()
+
 r = subprocess.run([sys.executable, '-X', 'utf8', '-c', 'import os, sys; sys.path.insert(0, sys.argv[1]); os.environ["FPVAR_DOOR"] = "no"; import ar; print(ar.ask_goggles_link())', str(ar.HERE)], capture_output=True, text=True)
 check('a test can shut the door: FPVAR_DOOR=no', r.stdout.strip() == 'None' and not (DOOR / 'ask.json').exists(), r.stdout + r.stderr)
 print('NUMBER ar_link_bad', bad)

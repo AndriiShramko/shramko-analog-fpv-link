@@ -84,6 +84,15 @@ def rooms():
     return sorted(out, key=lambda r: -r['at'])
 
 
+def cable(p):
+    """the goggles as adb and Windows see them. closed: on the cable, as after every power-on, and a flight or a scan opens them itself"""
+    if not Path(p['adb']).is_file():
+        return 'noadb'
+    (ar.DATA / 'ar' / 'goggles').mkdir(parents=True, exist_ok=True)
+    found = goggles.Adb([p['adb']], ar.DATA / 'ar' / 'goggles' / 'said-to-goggles.log').find()
+    return 'closed' if found == 'none' and goggles.on_cable() else found if found in ('ok', 'none', 'many') else 'other'
+
+
 class Look(threading.Thread):
     """What takes seconds to find out: the goggles on the cable, what this PC lacks. Only while somebody has the page open, and never during a flight"""
 
@@ -105,12 +114,7 @@ class Look(threading.Thread):
                         self.again.clear()
                         self.rows = [dict(there=bool(r[0]), what=r[1], who=r[2], do=r[3]) for r in ar.rows(p)]
                         self.screen = ar.sees_screen(p)
-                    if not Path(p['adb']).is_file():
-                        self.cable = 'noadb'
-                    else:
-                        (ar.DATA / 'ar' / 'goggles').mkdir(parents=True, exist_ok=True)
-                        found = goggles.Adb([p['adb']], ar.DATA / 'ar' / 'goggles' / 'said-to-goggles.log').find()
-                        self.cable = 'closed' if found == 'none' and goggles.on_cable() else found if found in ('ok', 'none', 'many') else 'other'      # closed: on the cable, and the flight itself opens them for adb
+                    self.cable = cable(p)
                 except Exception as e:      # noqa: BLE001  a PC where half is missing is what this page is for
                     self.rows = self.rows or [dict(there=False, what='ar.py setup', who='fly', do=str(e)[:300])]
             self.again.wait(10)

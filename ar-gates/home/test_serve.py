@@ -21,6 +21,7 @@ FAULTS = {                          # name: (text of serve.py, what is there ins
     'beside_a_flight': ("        drop('grow')\n", "        pass\n"),
     'screen_lost': ("'window', *screen], False)", "'window'], False)"),
     'small_card': ('LOOK.card >= GROW_CARD_MB', 'LOOK.card >= 0'),
+    'closed_is_away': ("'closed' if found == 'none' and goggles.on_cable() else ", ''),
     'two_maps': ("if any(w['runs'] for w in work.every()):", 'if False:'),
 }
 
@@ -149,6 +150,14 @@ def checks(s):
     ok('the gates stand', s.where('fly', flies + '  fields=90 answers=90 gates=50 first_gate=1\n') == ('runs', True))
     ok('it ends', s.where('fly', flies + '\nCtrl+C: taking back\n')[0] == 'ending')
     ok('the walk', s.asks(a.WALK) == 'walk')
+    had, here = (s.goggles.Adb, s.goggles.on_cable), Path(sys.executable).as_posix()
+    for found, usb, wanted in (('ok', True, 'ok'), ('none', True, 'closed'), ('none', False, 'none'), ('many', True, 'many'), ('e1t', True, 'other')):
+        s.goggles.Adb, s.goggles.on_cable = lambda *_, found=found: types.SimpleNamespace(find=lambda: found), lambda usb=usb: usb
+        ok('the cable: %s, in Windows\' list %s' % (found, usb), s.cable(dict(adb=here)) == wanted)
+    s.goggles.Adb, s.goggles.on_cable = had
+    block = re.search(r"if \(!c && !dry && (\[.*?\])\.includes\(now\.cable\)\)", (HERE / 'home.js').read_text('utf-8'))
+    ok('goggles on the cable that adb does not see yet do not stop a flight', block and 'none' in block[1] and 'closed' not in block[1])
+    ok('a sentence of Goggles Link is shown as it is', "text?.startsWith('%s') ? text.slice(%d)" % (a.LINK, len(a.LINK)) in (HERE / 'home.js').read_text('utf-8'))
     source = '\n'.join(p.read_text('utf-8') for p in (HERE.parent / 'ar.py', HERE.parent / 'app' / 'words.py'))
     source = re.sub(r"\\n'\s*\n\s*'", r'\\n', source).replace("\\'", "'")
     page = (HERE / 'words.js').read_text('utf-8').split('\n    en: {')
