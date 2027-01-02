@@ -39,7 +39,7 @@ jobs:
       - name: The checks of the PC part
         run: |
           bad=0
-          for t in test_ar_mcp.py app/test_eyes.py home/test_serve.py home/test_cross.py tools/test_get.py tools/test_work.py gates/test_tracks.py gates/test_room_course.py gates/test_room_size.py tracker/test_line.py scan/test_tape.py "tools/open_check.py --stay" "tools/licence_note.py --check" tools/tap_same.py; do
+          for t in test_ar_mcp.py test_ar_video.py app/test_eyes.py record/test_camera.py record/test_rate.py home/test_serve.py home/test_cross.py tools/test_get.py tools/test_work.py gates/test_tracks.py gates/test_room_course.py gates/test_room_size.py tracker/test_line.py scan/test_tape.py "tools/open_check.py --stay" "tools/licence_note.py --check" tools/tap_same.py; do
             echo "::group::$t"; python -X utf8 $t || { bad=1; echo "::endgroup::"; echo "::error::$t"; continue; }; echo "::endgroup::"
           done
           for t in flight measure; do node --test live3d/web/$t.test.mjs || { bad=1; echo "::error::$t"; }; done
