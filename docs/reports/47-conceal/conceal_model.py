@@ -24,6 +24,7 @@
 # usage: python -X utf8 -I docs/reports/47-conceal/conceal_model.py [--out DIR] [--fields N] [--seed S]
 import argparse
 import os
+import sys
 import time
 
 import numpy as np
@@ -91,19 +92,19 @@ def hole_mask(rng, n_bands):
 
 def fill_interp(true_field, missing):
     """Idea 1: same-field interpolation. Each missing row is the linear blend of the nearest arrived row above and
-    below it. Uses only the current field, so it adds no delay; blurry across a wide band."""
+    below it; a gap at the top or the bottom of the picture has one on one side only, and that row is repeated.
+    Uses only the current field, so it adds no delay; blurry across a wide band."""
     out = true_field.copy()
     rows = np.arange(FIELD_H)
     arrived = ~missing
     idx = np.where(arrived)[0]
-    if len(idx) < 2:
+    if len(idx) == 0:
         return out
-    above = idx[np.searchsorted(idx, rows, side='right') - 1]
-    below = idx[np.searchsorted(idx, rows, side='left')]
-    above = np.clip(above, 0, FIELD_H - 1)
-    below = np.clip(below, 0, FIELD_H - 1)
+    # no arrived row on one side: both ends are the nearest one on the other side, and t stays within 0..1
+    above = idx[np.maximum(np.searchsorted(idx, rows, side='right') - 1, 0)]
+    below = idx[np.minimum(np.searchsorted(idx, rows, side='left'), len(idx) - 1)]
     span = np.maximum(below - above, 1)
-    t = ((rows - above) / span)[..., None]
+    t = np.clip((rows - above) / span, 0.0, 1.0)[..., None]
     interp = true_field[above] * (1 - t) + true_field[below] * t
     out[missing] = interp[missing]
     return out
@@ -165,6 +166,9 @@ def main():
     ap.add_argument('--fields', type=int, default=40)
     ap.add_argument('--seed', type=int, default=7)
     a = ap.parse_args()
+    if a.fields < 1:
+        print('conceal_model: --fields is %d, it must be 1 or more' % a.fields, file=sys.stderr)
+        sys.exit(2)
     out = a.out or os.path.join(os.environ.get('TEMP', '.'), 'conceal_model')
     os.makedirs(out, exist_ok=True)
 
