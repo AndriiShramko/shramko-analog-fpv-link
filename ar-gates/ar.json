@@ -1,5 +1,6 @@
 {
- "note": "What ar.py uses. cleared: the SHA-256 of layers that were looked at and may go to goggles; any other build is refused. in_wsl: where slam/setup_wsl.sh puts our programs in the distro.",
+ "note": "What ar.py uses. cleared: the SHA-256 of layers that were looked at and may go to goggles; any other build is refused. place: the place program for Windows (scan/build_win.py), seen from this folder; when it is there no flight with a map needs WSL. in_wsl: where slam/setup_wsl.sh puts our programs in the distro.",
+ "place": "place/place_live.exe",
  "distro": "fpv-ar",
  "in_wsl": "/root/run/ar",
  "analog_needs": "v0.11.0-alpha",

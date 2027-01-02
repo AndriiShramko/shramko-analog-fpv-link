@@ -255,7 +255,7 @@ def fly(a):
     if lack: raise Stop("missing: " + ", ".join(lack))
     doubt = json.loads(note.read_text("utf-8")).get("doubt"); doubt and print(f"MIND, the size of the room cannot be trusted: {doubt}")
     for x in a.dir.glob("anchors-*.txt"): x.unlink(missing_ok=True)
-    f = lambda n: a.dir / n; ok = live.begin(a.dir, f("room.map"), f("lens.txt"), f("osd.png"), f("course.txt"), "pass", f(f"anchors-{int(time.time())}.txt"), a.port, "20", a.program, ["--check", live.wsl(f("way-check.json").resolve()), *a.more], f("glass.bin"))
+    f = lambda n: a.dir / n; ok = live.begin(a.dir, f("room.map"), f("lens.txt"), f("osd.png"), f("course.txt"), "pass", f(f"anchors-{int(time.time())}.txt"), a.port, "20", a.program, ["--check", live.side(a.program)(f("way-check.json").resolve()), *a.more], f("glass.bin"))
     print("IT RUNS. The layer in the goggles needs this lens.txt:" if ok else "IT DID NOT START", f("lens.txt") if ok else ""); return 0 if ok else 2
 
 
@@ -268,7 +268,7 @@ def folder(name):
 def main(argv):
     rooms = argparse.ArgumentParser(add_help=False); rooms.add_argument("--rooms", type=Path, default=live.ROOT / "data" / "rooms-own")
     if argv and argv[0] in ("fly", "state", "stop"):
-        p = argparse.ArgumentParser(parents=[rooms]); p.add_argument("what"); p.add_argument("name"); p.add_argument("--port", type=int, default=42431); p.add_argument("--program", default="/root/run/ar/place_live"); p.add_argument("more", nargs="*")
+        p = argparse.ArgumentParser(parents=[rooms]); p.add_argument("what"); p.add_argument("name"); p.add_argument("--port", type=int, default=42431); p.add_argument("--program", default=live.PROGRAM); p.add_argument("more", nargs="*")
     else:
         p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, parents=[rooms]); p.add_argument("far", type=Path); p.add_argument("name"); p.set_defaults(what="make"); [p.add_argument(x, type=Path) for x in ("--film", "--found", "--map")]; p.add_argument("--part"); [p.add_argument(x, type=float) for x in ("--stature", "--high", "--metres")]
         p.add_argument("--lens", type=Path, default=live.ROOT / "scan" / "lens-example.json"); p.add_argument("--threads", default="2"); p.add_argument("--every", default="0", help="each so-many-th picture of one half of the lines goes into the map; 0: 4, and more in a walk of more than about 3 minutes"); p.add_argument("--again", choices=STEPS); p.add_argument("--keep", action="store_true", help="leave the straightened pictures on the disk"); p.add_argument("--more", default="", type=str.split, help="for walkmap.py"); p.add_argument("--piece", type=float, default=0, metavar="SHARE", help="a map that is not whole is taken all the same, its largest piece alone, when that has this share of the pictures, 0 to 1"); p.add_argument("--slam", default="", type=str.split, help="for slam/build_map.py: --slam='--most 3000 --views 1000'")
