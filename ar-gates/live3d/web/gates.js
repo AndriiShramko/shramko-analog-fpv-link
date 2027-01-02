@@ -47,7 +47,7 @@ export class Gates {
             try { this.list = await this.ask(); this.tell(''); } catch (e) { this.list = []; this.tell(e.message, true); }
             await this.names();
         } else await this.flush();
-        this.on = on; $('gates').hidden = !on; $('edit').ariaPressed = String(on); this.past = []; this.choose(-1);
+        this.on = on; this.onshow?.(on); $('gates').hidden = !on; $('edit').ariaPressed = String(on); this.past = []; this.choose(-1);
         if (!on) for (const h of this.handles) h.detach();
         this.draw();
     }

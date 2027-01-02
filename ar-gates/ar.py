@@ -45,6 +45,7 @@ import about  # noqa: E402
 import folders  # noqa: E402
 import goggles  # noqa: E402
 import open_page  # noqa: E402
+import work  # noqa: E402
 
 DATA = Path(folders.DATA)
 OURS, MINE, LAST, LOCK, ASK, WHAT = (DATA / 'ar' / x for x in ('ours.json', 'pc.json', 'last-room.txt', 'fly.lock', 'stop-asked', 'fly.json'))
@@ -136,12 +137,15 @@ class Flight:
         except OSError:
             self.f.close()
             raise Stop('a flight is on already: ar.py stop ends it')
+        self.aside = work.aside()
+        self.aside.__enter__()                  # a map that is being made waits for the end of the flight
         ASK.unlink(missing_ok=True)
         WHAT.write_text(json.dumps(dict(self.what, since=time.strftime('%H:%M:%S'))), encoding='utf-8')
 
     def __exit__(self, *_):
         WHAT.unlink(missing_ok=True)
         ASK.unlink(missing_ok=True)
+        self.aside.__exit__(None, None, None)
         self.f.close()
 
 
@@ -185,8 +189,8 @@ def pc(**new):
 def rows(p):
     """-> [(is it there, what, who needs it: fly, scan or goggles, what to do)]"""
     there = lambda f: bool(f) and os.path.isfile(f)
-    lack = [m for m in ('numpy', 'scipy', 'cv2') if not find_spec(m)]
-    out = [(sys.version_info >= (3, 12) and not lack, 'Python 3.13 (3.12 or newer flies, only 3.13 makes maps) with numpy, scipy, opencv-python' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python')]
+    lack = [m for m in ('numpy', 'scipy', 'cv2', 'psutil') if not find_spec(m)]
+    out = [(sys.version_info >= (3, 12) and not lack, 'Python 3.13 (3.12 or newer flies, only 3.13 makes maps) with numpy, scipy, opencv-python, psutil' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python psutil')]
     files = [C['in_wsl'] + '/place_live', C['no_map']['slam'], C['no_map']['words'], '/root/venv-bridge/bin/python3']
     code, text = wsl('for f in %s; do [ -e $f ] || echo "$f"; done; echo said' % ' '.join(files))
     out.append((code == 0 and text.endswith('said'), 'WSL with a distro named "%s"' % C['distro'], 'fly', 'wsl --install Ubuntu-24.04 --name %s' % C['distro']))
@@ -526,7 +530,7 @@ def fly_map(a, p):
     LAST.write_text(str(folder), encoding='utf-8')
     g, play, clean = None, None, True
     if a.view and (folder / 'work' / 'map' / 'walk.npz').is_file():      # the room itself on the page; without it the drone and the gates fly in an empty space
-        subprocess.run([*PY, str(HERE / 'live3d' / 'room_look.py'), str(folder), '--shows', str(DATA / 'live3d' / 'rooms'), '--room', str(folder)])
+        look_of(folder)
     view(a, folder, folder / 'bridge' / 'run')
     try:
         if a.recording:         # a group of its own: Ctrl+C is for us, we end it
@@ -708,6 +712,18 @@ def scan(a):
     return 0 if clean else 1
 
 
+def unit(folder):
+    """metres of one unit of the map, as the room has it now"""
+    import numpy as np
+    with np.load(folder / 'room.map.way.npz') as z:
+        return float(z['metres'])
+
+
+def look_of(folder):
+    """the room for the 3D page"""
+    return subprocess.run([*PY, str(HERE / 'live3d' / 'room_look.py'), str(folder), '--shows', str(DATA / 'live3d' / 'rooms'), '--room', str(folder)], stdin=subprocess.DEVNULL).returncode
+
+
 def size(a):
     """a wall and one thing more, measured with a tape and pointed out on the map -> the room in its true size"""
     folder, p = ROOMS / a.room, pc()
@@ -720,13 +736,20 @@ def size(a):
     if flying() is not None:
         raise Stop('a flight is on: ar.py stop')
     need(p, 'scan')
-    if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), *([] if a.no_window else ['--open'])]).returncode:
-        raise Stop('the page was left without a size, the room stays as it was')
+    if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), *(['--things', a.things] if a.things else [] if a.no_window else ['--open'])]).returncode:
+        raise Stop('no size was given, the room stays as it was')
     found = json.loads((folder / 'tape.json').read_text('utf-8'))
     print('By the tape %s. Putting it into the room, about a minute' % ', '.join('%.2f m (%.2f on the map)' % (t['by_tape'], t['on_the_map']) for t in found['things']), flush=True)
-    words = [x for k in ('stature', 'high') if (v := note['scale'].get(k)) for x in ('--' + k, str(v))]
+    words, own = [x for k in ('stature', 'high') if (v := note['scale'].get(k)) for x in ('--' + k, str(v))], folder / 'course-walk.txt'
+    import room_course
+    mine, was, low = room_course.read((folder / 'course.txt').read_text('ascii')) if own.is_file() else None, unit(folder), room_course.floor(folder)
     if subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], *words, '--metres', repr(found['metres'])]).returncode not in (0, 3):
         raise Stop('the size did not get into the room: the lines above say why')
+    if mine is not None:                # the gates a person has put up stay where they stood in the room; those of the walk are new ones now
+        own.unlink()
+        room_course.write(folder, room_course.resized(mine, unit(folder) / was, low, room_course.floor(folder)))
+    if (DATA / 'live3d' / 'rooms' / folder.name / 'show.json').is_file():       # the page has this room: it gets the new size too
+        look_of(folder)
     print('Now: ar.py fly --map %s' % a.room)
     return 0
 
@@ -853,6 +876,7 @@ def main(argv=None):
     q.add_argument('room', metavar='ROOM')
     q.add_argument('--recording', metavar='FILE', help='of the pass, when it has been moved')
     q.add_argument('--no-window', action='store_true', help='only say the address of the page')
+    q.add_argument('--things', metavar='A:B,...', help='no page: the distance in the room as it is now : the same by the tape, in metres, as 2.31:2.60,0.79:0.90')
     q = s.add_parser('tracks')
     q.add_argument('--show', metavar='NAME')
     q.add_argument('--put', metavar='NAME')

@@ -97,6 +97,11 @@ def back_to_walk(room):
         os.replace(first, Path(room) / 'course.txt')
 
 
+def resized(gates, share, low, new_low):
+    """The same gates in the same room that turned out to be so many times as big: each at its spot of the floor, as high above the floor and as big as it was, for a gate is what the person has in hand"""
+    return [dict(g, at=[round(g['at'][0] * share, 4), round(g['at'][1] + low - new_low, 4), round(g['at'][2] * share, 4)]) for g in gates]
+
+
 def place(track, low, x=0.0, z=0.0, heading=0.0, ahead=tracks.AHEAD_M, middle=False):
     """The gates of a track on the floor of this room, which is so low; its nearest part is ahead of x, z, seen in this heading. middle: x, z is the middle of the whole instead"""
     r, out, t = tracks.rotation(heading), [], tracks.Placed(track, ahead, camera_m=min(3.0, max(0.0, -low)))

@@ -79,7 +79,7 @@ Windows, Python 3.13 (64-bit: the map of a room is made with a library that is p
 
 ```bash
 wsl --install Ubuntu-24.04 --name fpv-ar
-python -m pip install numpy scipy opencv-python
+python -m pip install numpy scipy opencv-python psutil
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
 python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
 python -X utf8 ar.py setup --grow                           # once, if you like: the room grows on your screen while you walk. NVIDIA card with 8 GB, about 8 GB to fetch

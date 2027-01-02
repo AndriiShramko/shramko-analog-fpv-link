@@ -9,13 +9,15 @@ import { Live, flight } from '/flight.js';
 import { WORDS } from '/words.js';
 import { Grown, growing } from '/grow.js';
 import { Gates } from '/gates.js';
+import { Measure } from '/measure.js';
+import { Work } from '/work.js';
 
 const $ = (id) => document.getElementById(id), kept = (k, d) => { try { return localStorage.getItem('live3d.' + k) ?? d; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem('live3d.' + k, v); } catch { /* private window */ } };
 const FPS = 30, FPS_LIGHT = 15, asked = new URLSearchParams(location.search);
 let lang = asked.get('lang') ?? kept('lang', (navigator.language ?? 'ru').startsWith('ru') ? 'ru' : 'en'); if (!WORDS[lang]) lang = 'ru';
 let W = WORDS[lang];
 const S = { view: 'free', light: kept('light', '0') === '1', cut: kept('cut', '1') === '1', length: Number(kept('tail', '5')) || 0, play: null, at: 0, going: false, rate: 1, top: 2, frames: 0, gate: null };
-let room, viewer, things, shell, live, camera, app, gates, note = null;
+let room, viewer, things, shell, live, camera, app, gates, measure, note = null;
 
 const say = (key, extra = '') => { note = key ? [key, extra] : null; $('word').hidden = !key; $('word').textContent = key ? W[key] + (extra ? ': ' + extra : '') : ''; };
 
@@ -72,7 +74,7 @@ function standing() {                                               // the gates
 }
 function picture(now) {
     standing();
-    if (gates?.on) gates.lit(); const d = drone(), tail = pieces(), top = TOPS.find((v) => v >= S.fastest * 0.98) ?? 40; if (top !== S.top) { S.top = top; words(); }
+    if (gates?.on) gates.lit(); measure?.lit(); const d = drone(), tail = pieces(), top = TOPS.find((v) => v >= S.fastest * 0.98) ?? 40; if (top !== S.top) { S.top = top; words(); }
     for (const g of things.gates) if (g.since !== undefined) { g.lit = Math.max(0, 1 - (now - g.since) / 1600); if (!g.lit) g.since = undefined; else dirty = true; }
     const canvas = app.graphicsDevice; things.draw({ camera, high: canvas.height, sharp: canvas.width / Math.max(1, canvas.canvas.clientWidth), now: d, tail, top: S.top, inside: S.view === 'inside' });
     if (shell) { shell.on = S.cut && S.view !== 'inside'; shell.look(eye.seen); }
@@ -104,7 +106,7 @@ function words() {
     W = WORDS[lang]; document.documentElement.lang = lang; document.title = `${W.title} — Shramko FPV AR`; for (const b of $('views').children) b.textContent = W[b.dataset.view]; put('filmWord', room?.film ? W.filmWord : W.eyeWord); put('roomWord', room?.grow ? W.growWord : W.roomWord);
     put('cut', W.cut); put('light', W.light); put('lang', lang === 'ru' ? 'EN' : 'RU'); $('cut').title = W.cutTip; $('light').title = W.lightTip; $('full').title = W.full; $('full').ariaLabel = W.full; $('go').title = S.going ? W.pause : W.play; $('go').ariaLabel = $('go').title; $('scene').title = '';
     $('rate').title = W.speed; put('rate', `${num(S.rate, S.rate < 1 ? 1 : 0)}×`); put('tailWord', W.tail); put('tailLong', S.length ? `${S.length} ${W.s}` : '0'); $('length').ariaLabel = W.tail; $('seek').ariaLabel = W.time; put('top_', `${S.top} ${W.ms}`); $('which').ariaLabel = W.flights;
-    if ($('which').options[0]) $('which').options[0].textContent = W.live; gates?.text(); if (note) say(...note); status();
+    if ($('which').options[0]) $('which').options[0].textContent = W.live; gates?.text(); measure?.text(); if (note) say(...note); status();
 }
 function buttons() {
     for (const b of $('views').children) b.ariaPressed = String(b.dataset.view === S.view); $('light').ariaPressed = String(S.light); $('cut').ariaPressed = String(S.cut); $('bar').hidden = !S.play; $('goShape').setAttribute('d', S.going ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5l11 7-11 7z');
@@ -155,7 +157,7 @@ function goOrStop() {
 
 // ---- start -------------------------------------------------------------------------------------------------------------------------------------------------------
 async function gatesNow() {                                         // a new flight may have other gates
-    try { const r = await fetch('/room.json'); if (!r.ok) return; const j = await r.json(); if (j.name !== room.name) { location.reload(); return; } room.gates = j.gates; if (gates?.on) gates.heard(); else if (!S.play) things.course(room.gates); dirty = true; } catch { /* the old ones stay */ }
+    try { const r = await fetch('/room.json'); if (!r.ok) return; const j = await r.json(); if (j.name !== room.name || j.made !== room.made) { location.reload(); return; } room.gates = j.gates; if (gates?.on) gates.heard(); else if (!S.play) things.course(room.gates); dirty = true; } catch { /* the old ones stay */ }
 }
 
 async function getRoom() {
@@ -239,7 +241,7 @@ async function start() {
     });
     const { events, state } = viewer, fire = events.fire;
     events.fire = function (name, ...a) {                              // while the gates are changed a click chooses a gate, the viewer stays where it is
-        if (gates?.on && !mine && (name === 'pick' || name === 'navigateTo')) return this;
+        if ((gates?.on || measure?.on) && !mine && (name === 'pick' || name === 'navigateTo')) return this;
                                     // a click into the scene: the viewer goes there with its own camera, so it is told the place as its camera has it
         if ((name === 'pick' || name === 'navigateTo') && a[0]) { if (S.view === 'inside') return this; if (!mine && S.view === 'follow') { S.view = 'free'; buttons(); } a[0] = back(a[0]); }
         if (name === 'inputEvent' && (a[0] === 'reset' || a[0] === 'frame')) { S.view = 'free'; eye.p0.copy(eye.seen); eye.q0.copy(eye.turn); eye.f0 = eye.fov; eye.blend = 0; eye.from.set(0, 0, 0); eye.at.set(0, 0, 0); eye.size = 1; buttons(); }
@@ -251,6 +253,10 @@ async function start() {
     if (room.splat_full && !able && !S.light) { say('weak'); setTimeout(() => note?.[0] === 'weak' && say(null), 12000); }
 
     if (room.edit) { gates = new Gates({ app, camera, things, $, room: () => room, words: () => W, num, drone, again: () => { dirty = true; } }); hide($('edit'), false); gates.text(); }
+    if (room.edit && room.splat) {                                     // one hand, one tool
+        measure = new Measure({ app, camera, splat: () => splat, $, room: () => room, words: () => W, num, again: () => { dirty = true; }, onshow: (on) => on && gates.show(false) }); gates.onshow = (on) => on && measure.show(false); hide($('measure'), false); measure.text();
+    }
+    if (!room.show && !room.grow) new Work($('work'), () => W);
     events.on('cameraMode:changed', (m) => { if (m !== 'orbit' && S.view !== 'free') look('free'); });
     let tick = performance.now(); app.on('update', (dt) => { const now = performance.now(); go(Math.min((now - tick) / 1000, 1)); tick = now; move(dt); });      // the flight by the clock: the engine's dt never says more than 0.1 s
     const p1 = new pc.Vec3(), q1 = new pc.Quat();
@@ -264,7 +270,7 @@ async function start() {
     });
     if (room.show) choose(room.show); else live = new Live('/pose', { ...(room.grow ? { Source: class { close() {} } } : {}), on: (what, x) => { if (what === 'gate' && !x.old && !S.play) flash(x.id); if (what === 'flight') S.fastest = 0; if (what === 'flight' || what === 'room') gatesNow(); if (what === 'line' && !room.eye) flights(); if (!S.play) dirty = true; } });
     let was = ''; setInterval(() => { if (live && live.state !== was) { was = live.state; dirty = true; } status(); }, 100); if (room.grow) { startGrowing(aim); if (room.hand) startHand(); } else if (!room.show && !room.eye) { flights(); setInterval(() => document.hidden || S.play || flights(), 15000); } if (room.eye && !room.grow) eyes(); words();
-    Object.assign(window.live3d, { ready: true, file, gates, viewer, things, live, S, eye, look, choose, camera, shell, screen: (p) => { const s = camera.camera.worldToScreen(things.world(new pc.Vec3(...p)), new pc.Vec3()); return [s.x, s.y]; }, splats: () => app.stats.frame.gsplats, again: () => { dirty = true; }, state: () => ($('state').className.slice(4)), fps: { usual: FPS, light: FPS_LIGHT }, renderer: app.graphicsDevice.deviceType });
+    Object.assign(window.live3d, { ready: true, file, gates, measure, viewer, things, live, S, eye, look, choose, camera, shell, screen: (p) => { const s = camera.camera.worldToScreen(things.world(new pc.Vec3(...p)), new pc.Vec3()); return [s.x, s.y]; }, splats: () => app.stats.frame.gsplats, again: () => { dirty = true; }, state: () => ($('state').className.slice(4)), fps: { usual: FPS, light: FPS_LIGHT }, renderer: app.graphicsDevice.deviceType });
 }
 const EMPTY = 'data:application/octet-stream;base64,' + btoa('ply\nformat binary_little_endian 1.0\nelement vertex 1\n' + ['x', 'y', 'z', 'f_dc_0', 'f_dc_1', 'f_dc_2', 'opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3'].map((n) => `property float ${n}\n`).join('') + 'end_header\n'
     + String.fromCharCode(...new Uint8Array(new Float32Array([0, 0, 0, 0, 0, 0, -20, -9, -9, -9, 1, 0, 0, 0]).buffer)));
@@ -284,7 +290,7 @@ $('seek').oninput = (e) => { if (S.going) { pulled = true; if (S.film) film.paus
 $('rate').onclick = () => { S.rate = { 1: 2, 2: 0.5, 0.5: 1 }[S.rate]; film.playbackRate = S.rate; words(); };
 addEventListener('resize', marks);
 addEventListener('keydown', (e) => {                                  // before the viewer's own keys
-    if (/^(SELECT|INPUT)$/.test(e.target.tagName) && e.target.type !== 'range') { e.stopImmediatePropagation(); return; } if (gates?.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; } if (e.ctrlKey || e.altKey || e.metaKey) return; const k = { Digit1: () => look('free'), Digit2: () => look('top'), Digit3: () => look('inside'), Digit4: () => look('follow'), Space: () => (hand ? { ready: () => press('begin'), live: () => press('pause'), pause: () => press('go') }[hand.state]?.() : S.play && goOrStop()), KeyL: () => $('light').click(), KeyF: () => $('full').click() }[e.code];
+    if (/^(SELECT|INPUT)$/.test(e.target.tagName) && e.target.type !== 'range') { e.stopImmediatePropagation(); return; } if (gates?.key(e) || measure?.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; } if (e.ctrlKey || e.altKey || e.metaKey) return; const k = { Digit1: () => look('free'), Digit2: () => look('top'), Digit3: () => look('inside'), Digit4: () => look('follow'), Space: () => (hand ? { ready: () => press('begin'), live: () => press('pause'), pause: () => press('go') }[hand.state]?.() : S.play && goOrStop()), KeyL: () => $('light').click(), KeyF: () => $('full').click() }[e.code];
     if (!k || !things) return; e.preventDefault(); e.stopImmediatePropagation(); k();
 }, true);
 

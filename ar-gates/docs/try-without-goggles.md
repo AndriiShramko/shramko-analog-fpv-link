@@ -41,7 +41,7 @@ python3 goggles/layer/test/stand.py crash    # kill the drawing: how long until 
 
 ## 3. Tests in Python: no root, no card
 
-They need `numpy`, `scipy` and `opencv-python`.
+They need `numpy`, `scipy`, `opencv-python` and `psutil`.
 
 ```bash
 python -X utf8 tracker/test_sure.py          # may a gate stand on this answer?

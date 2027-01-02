@@ -19,6 +19,7 @@ import tracks
 FAULTS = {       # name: (text of room_course.py, what is there instead)
     "walk_lost": ("course-walk.txt", "course-wa1k.txt"),
     "floor_of_start_only": ("min(", "max("),
+    "height_scaled": ("g['at'][1] + low - new_low", "g['at'][1] * share"),
 }
 WALK = "0 0 0.0 3.141593 0.0 0.5 -1.1 0.7 0.45 0.45\n0 3 0.0 1.570796 0.0 -1.0 -1.1 2.0 0.45 0.45\n"
 
@@ -54,6 +55,7 @@ def checks(rc, doors=True):
         try: rc.write(R, w); ok(f"refused: {what}", False)
         except ValueError: pass
     ok("what is refused changes nothing", (R / "course.txt").read_text() == WALK)
+    two = rc.resized([dict(g[0], at=[1, -low - 1.2, 2])], 1.5, low, low * 1.5); ok("a room of another size: same spot of the floor, same height over it, same frame", np.allclose(two[0]["at"], [1.5, -low * 1.5 - 1.2, 3], atol=1e-3) and two[0]["w"] == g[0]["w"])
     if doors: through_the_page(ok, tmp, R, low)
     return bad
 
@@ -86,7 +88,7 @@ def through_the_page(ok, tmp, R, low):
     ok("nothing of it is in the room", (R / "course.txt").read_text() == WALK)
     hub_room["at"] = None; ok("a room that is not one's own", ask("/gates")[0] == 409 and ask("/room.json")[1]["edit"] is False); s.shutdown(); f.shutdown()
     ok("the feed knows an own room", feed.own_room(str(R)) == R.resolve() and feed.own_room(str(tmp)) is None and feed.own_room("") is None)
-    h = object.__new__(feed.Hub); said = []; h.home, h.was, h.up, h.heard, h.gates, h.say = R, None, [0, -1, 0], 0.0, [], lambda m, keep: said.append(m["event"]); h.standing(); ok("the feed shows the gates before a flight", len(h.gates) == 2 and said == ["room"])
+    h = object.__new__(feed.Hub); said = []; h.folder, h.made, h.home, h.was, h.up, h.heard, h.gates, h.say = None, None, R, None, [0, -1, 0], 0.0, [], lambda m, keep: said.append(m["event"]); h.standing(); ok("the feed shows the gates before a flight", len(h.gates) == 2 and said == ["room"])
     h.standing(); ok("and says it once", said == ["room"]); (R / "course.txt").write_text(WALK.splitlines()[0][:20]); os.utime(R / "course.txt", ns=(1, 1)); h.standing(); ok("half a file is no reason to lose them", len(h.gates) == 2)
     (R / "course.txt").write_text(WALK.splitlines()[0] + "\n"); os.utime(R / "course.txt", ns=(2, 2)); h.standing(); ok("a change is seen", len(h.gates) == 1 and len(said) == 2)
     import time; h.heard = time.monotonic(); (R / "course.txt").write_text(WALK); os.utime(R / "course.txt", ns=(3, 3)); h.standing(); ok("in a flight they come from the flight", len(h.gates) == 1)

@@ -47,11 +47,11 @@ class Hub:
     def __init__(self, a, runs):
         self.a, self.runs, self.version = a, runs, version(); self.pages, self.lock = [], threading.Lock(); self.tail = collections.deque(maxlen=4000); self.phase, self.run, self.name, self.shown = "waits", None, None, None       # shown: the flight whose places a new page gets first
         self.gates, self.up, self.judge, self.heard, self.busy, self.last_t, self.known = [], [0, 1, 0], None, 0.0, time.monotonic(), None, {}; self.count = dict(places=0, sure=0, gates=0, bad=0); self.books = queue.Queue(20000); self.disk = None
-        self.home, self.was = own_room(a.room), None; self.folder, self.show = show_of(a.room); self.up = self.show.get("up", self.up); threading.Thread(target=self.write, daemon=True).start()
+        self.home, self.was, self.made = own_room(a.room), None, None; self.folder, self.show = show_of(a.room); self.up = self.show.get("up", self.up); threading.Thread(target=self.write, daemon=True).start()
 
     def room(self):
         s, has = self.show, lambda k: f"/room/{self.show[k]}" if self.folder and self.show.get(k) and (self.folder / self.show[k]).is_file() else None
-        return dict(name=s["name"], splat=has("splat"), splat_full=has("splat_full"), up=self.up, map_to_splat=s["map_to_splat"], gates=self.gates, **({"floor": s["floor"]} if isinstance(s.get("floor"), (int, float)) else {}), at=str(self.home) if self.home and self.up == [0, -1, 0] else None)
+        return dict(name=s["name"], splat=has("splat"), splat_full=has("splat_full"), up=self.up, map_to_splat=s["map_to_splat"], gates=self.gates, made=self.look(), **({"floor": s["floor"]} if isinstance(s.get("floor"), (int, float)) else {}), at=str(self.home) if self.home and self.up == [0, -1, 0] else None)
 
     def say(self, m, keep=True):                      # to every page; one that does not read loses its line, not we our time
         b, now = flight.text(m), time.monotonic()
@@ -93,9 +93,18 @@ class Hub:
     def finish(self, why):
         if self.name: self.note(("end", (why, self.last_t))); self.say(dict(event="end", why=why, t=self.last_t)); self.name = None
 
+    def look(self):
+        """which making of the room's picture this is: another one means that the room has got another size, the page then loads it anew"""
+        try: return str((self.folder / "show.json").stat().st_mtime_ns)
+        except (OSError, TypeError): return ""
+
     def standing(self):
         """nobody flies: the gates are those in the room's own file, also when a hand or an agent changes it now. In a flight they come with the beat"""
         if not self.home or self.up != [0, -1, 0] or time.monotonic() - self.heard < 2: return
+        made = self.look()
+        if made and self.made and made != self.made:
+            self.folder, self.show = show_of(str(self.home)); self.say(dict(event="room"), False)
+        self.made = made or self.made
         try:
             f = self.home / "course.txt"; now = f.stat().st_mtime_ns
             if now == self.was: return

@@ -15,8 +15,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); from get_viewer import folders, get, home
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gates")); import room_course, tracks
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools")); import work
 
-HERE = Path(__file__).resolve().parent; PAGE = {"/": "index.html"} | {"/" + n: n for n in ("page.js", "draw.js", "flight.js", "words.js", "grow.js", "gates.js", "page.css")}
+HERE = Path(__file__).resolve().parent; PAGE = {"/": "index.html"} | {"/" + n: n for n in ("page.js", "draw.js", "flight.js", "words.js", "grow.js", "gates.js", "measure.js", "work.js", "page.css")}
 TRACKS = {"mine": Path(folders.DATA) / "ar/tracks", "racegow": HERE.parents[1] / "gates/racegow", "examples": HERE.parents[1] / "gates/made_up"}        # as in ar.py
 KIND = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".wasm": "application/wasm", ".mp4": "video/mp4"}
 
@@ -58,6 +59,8 @@ class H(BaseHTTPRequestHandler):
             if path == "/room.json": return self.room()
             if path == "/tracks": return self.say(200, json.dumps([dict(r, set=s) for s, f in TRACKS.items() for r in tracks.listing(str(f))]).encode(), KIND[".json"])
             if path == "/gates": return self.gates()
+            if path == "/size": return self.size()
+            if path == "/work": return self.work()
             if o.show_dir:
                 if path == "/film.mp4": return self.film(o.show_dir / "film.mp4")
                 if path == "/flights/flight.jsonl": return self.file(o.show_dir / "flight.jsonl")
@@ -110,6 +113,31 @@ class H(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError, AttributeError) as e: self.say(400, json.dumps(dict(why=str(e))).encode(), KIND[".json"])
         except OSError as e: self.say(502, json.dumps(dict(why=f"the gates cannot be read or written: {e}")).encode(), KIND[".json"])
 
+    def size(self, m=None):
+        """POST /size: the true size of the room from things measured with a tape, [[metres in the room as it is, metres by the tape], ...]. ar.py size does it beside us, about a minute. GET /size: how far that is"""
+        try:
+            name, at = self.where(); o = self.o
+            if not at or at.parent != work.ROOMS or m is not None and m.get("room") != name: return self.say(409, b'{"why": "the room is another one now, or its size cannot be changed"}', KIND[".json"])
+            if m is not None:
+                if o.sizing and o.sizing[0].poll() is None: return self.say(409, b'{"why": "it is being done already"}', KIND[".json"])
+                t = [(float(a), float(b)) for a, b in m["things"]]
+                if not 0 < len(t) <= 20 or not all(1e-3 < a < 1e3 and .1 <= b <= 100 for a, b in t): raise ValueError("1 to 20 things, each 0.1 to 100 metres")
+                log = Path(folders.DATA) / "live3d/size.log"
+                with open(log, "wb") as f: o.sizing = (subprocess.Popen([sys.executable, "-X", "utf8", str(HERE.parents[1] / "ar.py"), "size", at.name, "--things", ",".join(f"{a:.4f}:{b:.4f}" for a, b in t)], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)), log, name)
+            q = o.sizing if o.sizing and o.sizing[2] == name else None; code = q[0].poll() if q else None
+            say = [s for s in q[1].read_text("utf-8", "replace").splitlines() if s.strip()][-1:] if q else []
+            self.say(200, json.dumps(dict(room=name, runs=bool(q) and code is None, code=code, say=say[0][:300] if say else "")).encode(), KIND[".json"])
+        except (ValueError, KeyError, TypeError, AttributeError) as e: self.say(400, json.dumps(dict(why=str(e))).encode(), KIND[".json"])
+        except OSError as e: self.say(502, json.dumps(dict(why=f"the size cannot be worked out: {e}")).encode(), KIND[".json"])
+
+    def work(self, m=None):
+        """GET /work: the maps that are being made on this PC or were made last. POST /work {room, do: hold, go or stop}"""
+        if m is not None:
+            s = next((s for s in work.every() if s["room"] == m.get("room")), None)
+            if not s or m.get("do") not in ("hold", "go", "stop"): return self.say(400, b'{"why": "hold, go or stop, and a room that is being worked at"}', KIND[".json"])
+            getattr(work, m["do"])(s["folder"])
+        self.say(200, json.dumps([{k: v for k, v in s.items() if k != "folder"} for s in work.every()[:5]]).encode(), KIND[".json"])
+
     def hand(self):
         """a button of the page: only our own page on this PC may press it"""
         o = self.o; what = self.own(20) if o.hand else None
@@ -121,12 +149,12 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/hand": return self.hand()
-        if self.path == "/gates":
+        if door := {"/gates": self.gates, "/size": self.size, "/work": self.work}.get(self.path):
             b = self.own(1 << 17)
             if b is None: self.close_connection = True; return self.say(403, b"not here", "text/plain")
             try: m = json.loads(b)
             except ValueError: m = None
-            return self.gates(m) if isinstance(m, dict) else self.say(400, b'{"why": "a JSON object is wanted"}', KIND[".json"])
+            return door(m) if isinstance(m, dict) else self.say(400, b'{"why": "a JSON object is wanted"}', KIND[".json"])
         g = self.o.growth; n = int(self.headers.get("Content-Length") or 0) if (self.headers.get("Content-Length") or "0").isdigit() else 0
         if self.headers.get("Host", "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost") or self.headers.get("Origin") or not g or self.path not in ("/grow", "/grow/begin") or not 0 < n <= 64 << 20: self.close_connection = True; return self.say(403, b"not here", "text/plain")     # a page of a browser always says its Origin
         b = self.rfile.read(n)
@@ -207,7 +235,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("--port", type=int, default=42481); a.add_argument("--feed", default="http://127.0.0.1:42480"); a.add_argument("--play", type=Path)
     a.add_argument("--room", type=Path, default=Path(folders.DATA + "/live3d/feed/room.json")); a.add_argument("--rooms", type=Path, default=Path(os.environ.get("FEED_ROOMS", folders.DATA + "/live3d/rooms"))); a.add_argument("--gap", type=span); a.add_argument("--cut", type=span); a.add_argument("--open", action="store_true")
     a.add_argument("--grow", action="store_true", help="a room that grows, point by point: POST /grow"); a.add_argument("--hand", type=Path, help="with --grow: the folder of the buttons Record, Pause, Stop (record/record.py, Hand)"); a = a.parse_args()
-    a.tail = a.show_dir = None                               # a finished show, a show that runs: not in this folder yet
+    a.sizing = None; a.tail = a.show_dir = None                               # a finished show, a show that runs: not in this folder yet
     from growth import Growth; a.growth = Growth() if a.grow else None
     if not re.fullmatch(r"http://(127\.0\.0\.1|localhost):\d+", a.feed): sys.exit("serve: --feed has to be on this PC, http://127.0.0.1:PORT")
     try: lib = get(home() / "vendor")
