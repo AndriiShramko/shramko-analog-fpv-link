@@ -98,7 +98,7 @@ ANALOG = 'Shramko Analog FPV Link'
 RISK_SCREEN = ('An alpha. The layer reads the picture that the goggles show out of their memory, for reading only, and draws the gates over it. DJI\'s AR service is off for that time. What you do to your goggles is at your own risk.\n'
                'The gates do not know your walls, lamps and people. Propellers off and the drone in your hand: that is how it was tested, and how to begin.')
 GUESS = 'A first guess'                  # so the note of a lens begins that no scan has found
-LENS_GUESS = 'The lens of this picture is a first guess: the gates stand, and may swim a little when you turn. Scan the room once with the same picture: the scan finds your lens, and from then on they stand more exactly here too.'
+LENS_GUESS = 'The lens of this picture is a first guess: the gates stand, but may swim a little when you turn and come out somewhat too small or too large. Scan the room once with the same picture: the scan finds your lens, and from then on they stand more exactly here too.'
 LENS_FOUND = 'The lens of this picture is the one that your scan has found.'
 SHOWN_THERE = 'Switch the drone on and put it on the floor. Is its picture in the goggles, live and not a film of the album? Enter:'
 CAMERA_WALK = ('Now the walk, propellers off, as long as you like. It begins and ends on the floor. The window shows what the camera sees.\n'
