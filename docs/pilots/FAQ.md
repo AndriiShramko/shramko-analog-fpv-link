@@ -1,5 +1,7 @@
 # FAQ for pilots: analog FPV on DJI Goggles 3
 
+**Something does not work, or your question is not here?** [Connect your own AI agent](../../README.md#with-your-ai-agent): it sees your log and your message, so it is usually quicker than a report.
+
 Plain answers for people who fly FPV but do not write software. Every answer links to the page it comes from. This
 page follows the README, the release pages and the signed list of versions as they stand on 26 December 2026. When
 something is true for one version only, the answer says which version and which goggles firmware. Nothing here is a

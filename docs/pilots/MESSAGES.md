@@ -1,5 +1,7 @@
 # What every message means, and what to do
 
+**Do not want to search here yourself?** [Connect your own AI agent](../../README.md#with-your-ai-agent): it reads this page and your log, and tells you what to do.
+
 A plain-language guide to the lines the project's packages print, for pilots who are not reading the code. Find the
 package you ran:
 

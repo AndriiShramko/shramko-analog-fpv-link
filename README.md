@@ -9,6 +9,8 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
+**Something does not work, or you want it different?** [Connect your own AI agent](#with-your-ai-agent): it finds the fault, mends your copy, and can send the mend to everybody.
+
 **In the folder [ar-gates/](ar-gates/README.md), a separate program beside this one: Shramko FPV AR,** virtual race gates in your own room, drawn over the analog picture. An alpha is out, for a table and a drone in the hand, not for flight; a sample room with gates opens on a Windows PC without goggles or drone. You can help **without writing code**: [say what you would like to fly through](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375), [try the sample room and say where you got stuck](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422), [build a race track with the mouse](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/423). All its tasks: the label [`ar-gates`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates).
 
 > **Use at your own risk.** Unofficial, not made or supported by DJI, no warranty. Read
@@ -62,6 +64,27 @@ isn't supported yet — see [#29](https://github.com/AndriiShramko/shramko-analo
 
 More detail, including what the one-click package actually does: [Try it and test it](#try-it-and-test-it) below.
 
+## With your AI agent
+
+Does something not work, or do you want it different? Connect your own AI agent (Claude Code, Codex, Cursor, Gemini CLI
+or another one). It sees your files, your log and the message on your screen; I see only what you write to me. So it is
+usually quicker than a report. Copy this box into your agent:
+
+```text
+Read https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/base/skills/analog-fpv-link/SKILL.md and help me with Shramko Analog FPV Link: analog drone video inside DJI goggles.
+Speak my language. Ask me first which goggles and firmware I have, which program and version I use, and what exactly stands on my screen. Then read the log of that run on my PC and tell me the cause in plain words.
+Lead me one step at a time. Do nothing to my goggles, install nothing and publish nothing before I have said yes to that very step.
+```
+
+**Your fix works?** Tell your agent "send it". It shows you everything that becomes public, waits for your yes and opens
+a pull request here. When I take it in, you are a contributor of this project, under your name. You do not have to send
+anything. Your goggles go on with the official versions: a fix gets into them with a new one.
+
+**No agent? Tell me.** [Goggles 3](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57),
+[Goggles N3](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/73),
+[Goggles 2](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75), or
+[Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions) for everything else.
+
 ## Start here, even if you can't code
 
 **[Watch it: 46 seconds](https://youtube.com/shorts/_gJpaeRv9Hs).** An ordinary analog drone, seen inside DJI
@@ -109,25 +132,26 @@ That's all. And if you'd rather:
 
 ## Where it is now
 
-> **Status, 2026-12-14: [v0.5.4-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.5.4-alpha) puts ANALOG into the goggles' own
-> Select Aircraft menu on firmware 01.00.1600: an analog drone in colour, received by the goggles' own radio.** Try it
-> (gone after power-off) or keep it (stays after power-off), from Shramko Goggles Link 1.7.1 or the command line. The
-> channel search shows the drones on air, and since v0.5.4 the list works while it searches. Checked with a drone on
-> 14 December. On firmware 01.00.1400 the colour session from a Windows PC
-> ([v0.4.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.4.1-alpha)) stays.
+> **Status, 2 January 2027**
+>
+> - **DJI Goggles 3, firmware 01.00.1600:** the version you get is
+>   [v0.6.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.6.0-alpha) of 18 December.
+>   It puts ANALOG into the goggles' own Select Aircraft menu: an analog drone in colour, received by the goggles' own
+>   radio. Try it (gone after power-off) or keep it (stays after power-off), from Shramko Goggles Link or the command
+>   line. v0.6.1-alpha (Screen Cast) is held back.
+> - **Next for Goggles 3:** v0.11.0-alpha. It is being checked with a live drone now.
+> - **DJI Goggles N3:** [v0.7.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha)
+>   of 23 December is an experiment, and **analog on the N3 does not start at the moment.** I know the cause, and the
+>   fault is ours, not yours. The fix comes with the next versions of both programs, this one and Shramko Goggles Link.
+>   You do not have to try again.
+> - **DJI Goggles 3, firmware 01.00.1400:** the colour session from a Windows PC
+>   ([v0.4.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.4.1-alpha)) stays. The
+>   one-click package still runs [v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha),
+>   our own black-and-white decoder.
+>
 > **[Try it and test it](#try-it-and-test-it)** · What works and what does not:
-> **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** · The running log: [docs/STATUS.md](docs/STATUS.md).
->
-> **2026-12-11:** [v0.3.1-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.3.1-alpha), our own black-and-white decoder; it is what the one-click package still runs.
->
-> **2026-12-10 (night):** mute-lock works with our dump (radio listens all the time we record, no 0.5 s cycle; stock floor 62 %), live coverage about 90 % (90.4-90.8 %). Journal: [docs/journal/2026-12-10-goggles3-night.md](docs/journal/2026-12-10-goggles3-night.md).
->
-> **2026-12-09 (evening):** first live analog picture through the whole chain on Goggles 3; radio core reaches 1012 records/s in the bench, live time coverage 86.7-90.5 % (65 % before, 929 of 1000 records/s). The earlier "88 %" counted events, not time. We found the stock radio's idle-scan cycle (about 0.5 s) in our stream; a mute-lock trial is planned.
->
-> **2026-12-09:** first picture through our whole streaming chain on the Goggles 3 screen (from a recording: decoder
-> to screen memory p99 under 0.5 ms). All four parts of the path ran on the goggles (bench, no drone). The radio core
-> is the remaining blocker for live video: 337 of the 1000 records per second we need. The herringbone cause is found. Day log with the
-> problems and fixes: [docs/journal/2026-12-09](docs/journal/2026-12-09-goggles3-hardware-day.md).
+> **[docs/KNOWLEDGE.md](docs/KNOWLEDGE.md)** · What happened day by day, December included:
+> [docs/STATUS.md](docs/STATUS.md).
 
 ![A drone camera's colour analog picture with the flight controller's readouts, as shown in DJI Goggles 3](docs/journal/img/2026-12-13-v04-colour-in-goggles.png)
 
@@ -175,6 +199,7 @@ Full steps, options and limits: [release/v0.3.1/README.md](release/v0.3.1/README
 brick your goggles, and what I cannot promise: [SAFETY.md](SAFETY.md).
 
 **Tell me what you saw, good or bad:** [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57).
+Did something go wrong? [Your own AI agent](#with-your-ai-agent) is usually quicker than a report.
 
 ## Where we are (on our own Goggles 3)
 
@@ -254,7 +279,8 @@ contributor. New work goes to `main`, by pull request ([how we work together](do
   [`demod/cvbs_snap`](demod/cvbs_snap/README.md) builds and runs on a PC against them. The streaming decoder's
   interface is specified in [`demod/stream`](demod/stream/README.md) (headers only so far).
 - **You have DJI Goggles 3 on 01.00.1400 and an analog camera:** [try v0.4](#try-it-and-test-it) and tell me what
-  you saw in [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57). On other firmware: send your version and the read-only output of
+  you saw in [Tester reports](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57). It does not work?
+  [Your own AI agent](#with-your-ai-agent) first. On other firmware: send your version and the read-only output of
   [`tools/recon/goggles_recon.py`](tools/recon/) in
   [Discussions](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions). Run device programs only from
   a source you trust: our release zip lists the SHA-256 of every file and carries the full source to rebuild them.
