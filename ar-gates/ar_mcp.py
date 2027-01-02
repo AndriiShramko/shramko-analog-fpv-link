@@ -41,11 +41,11 @@ TOOLS = {
     'gates_fly': ('Starts the gates: with a map (map) or without one (no_map). With a recording nothing is said to any goggles. Without a recording it works on the goggles of your person: call it first without confirm, read them the answer, and call it again with confirm true only after THEY have said yes to it.',
                   {'map': text('The room whose map is used.' + NAME), 'no_map': yes('No map before: it is made while the drone moves. A trial: the gates do not hold yet.'), 'track': text('With no_map: a track in place of the gates round the start.' + NAME),
                    'view': yes('A 3D page of this PC beside it, ' + ar.PAGE + ', with the gates and a drone at the places of the real one. Give your person the address.'),
-                   'recording': text('A recording in place of the goggles.' + NAME), 'confirm': yes('Your person has read what happens to the goggles and has said yes, now, to this start.')}, (), False),
+                   'recording': text('A recording in place of the goggles.' + NAME), 'camera': text('With map: a camera of this PC in place of the goggles, its number or a part of its name (gates_state lists them). Its picture with the gates fills the screen of the PC, Esc ends it. For a drone with any other video than analog in Goggles 3.'), 'confirm': yes('Your person has read what happens to the goggles, or that the camera goes on, and has said yes, now, to this start.')}, (), False),
     'gates_picture_is_there': ('The second step of a start with goggles: your person has picked ANALOG (Status > Switch > ANALOG) and says that the picture of the drone is there. Then the layer goes onto the goggles.', {'confirm': yes('They have said so.')}, ('confirm',), False),
     'gates_scan': ('Makes the map of a room: your person carries the drone through it, propellers off, as long as he likes, then this PC works for 5 to 15 minutes. With the goggles: call it first without confirm, read them the answer, and again with confirm true after THEIR yes; then gates_picture_is_there, then gates_walk. With a recording nothing is said to any goggles.',
                    {'room': text('A new name for the room: letters, figures, - and _, 40 at most.'), 'stature': text('The height of your person in metres, such as 1.75: the drone is held at their eyes, so the room gets its true size.'),
-                    'recording': text('A recording in place of the goggles.' + NAME), 'view': yes('With a recording: the room grows on the page ' + ar.PAGE + ' first. With the goggles it does so by itself once ar.py setup --grow was done.'), 'confirm': yes('Your person has read what happens to the goggles and has said yes, now, to this start.')}, ('room', 'stature'), False),
+                    'recording': text('A recording in place of the goggles.' + NAME), 'camera': text('A camera of this PC in place of the goggles, its number or a part of its name (gates_state lists them). A window shows its picture, your person begins and ends the walk there with Enter.'), 'view': yes('With a recording: the room grows on the page ' + ar.PAGE + ' first. With the goggles it does so by itself once ar.py setup --grow was done.'), 'confirm': yes('Your person has read what happens to the goggles and has said yes, now, to this start.')}, ('room', 'stature'), False),
     'gates_walk': ('The third step of gates_scan with goggles: your person has read how to walk (gates_state shows it) and is ready. The recording begins at once.', {'confirm': yes('They have said so.')}, ('confirm',), False),
     'gates_size': ('The true size of a room that gates_scan has made, when the map says that its size is a guess. Your person measures two long things with a tape measure, such as two walls. This opens a page of this PC, http://127.0.0.1:42487/, where THEY click both ends of each thing in the pictures of their drone and type the length. Tell them so. Then the map is made anew, about a minute; gates_state says how it goes. With things no page opens.',
                    {'room': text('The name of the room.'), 'things': text('No page, the numbers instead: for each thing the distance in the room as it is now, a colon, the same by the tape in metres, as 2.31:2.60,0.79:0.90.')}, ('room',), False),
@@ -134,9 +134,31 @@ def fly(a):
     trial = ar.TRIAL + '\n\n' if a.get('no_map') else ''
     if a.get('recording'):
         words += ['--recording', named(a, 'recording', lambda n: ar.RECORDINGS / (n + '.far'))]
-    elif not a.get('confirm'):
+    elif a.get('camera'):
+        if a.get('no_map'):
+            raise No('camera goes with map: make the map first, gates_scan with the same camera')
+        words += ['--camera', a_camera(a)]
+    if a.get('camera') and not a.get('confirm'):
+        return CAMERA_YES % ('fly', words[-1], 'fly')
+    elif not a.get('recording') and not a.get('confirm'):
         return 'NOTHING HAS BEGUN. Read this to your person in their language and ask for a yes:\n\n%s%s\n\nAfter their yes: gates_fly once more with the same words and confirm true.' % (trial, GOGGLES)
-    return begin('fly', words, bool(a.get('recording')), trial)
+    return begin('fly', words, bool(a.get('recording') or a.get('camera')), trial)
+
+
+CAMERA_YES = ('NOTHING HAS BEGUN (%s). Tell your person in their language and ask for a yes: camera %s of this PC is switched on, and a window with its picture takes the whole screen; Esc ends it. '
+              'Propellers off: the gates do not know your walls, lamps and people.\n\nAfter their yes: gates_%s once more with the same words and confirm true.')
+
+
+def a_camera(a):
+    """its number: no file and no address through this door"""
+    if a.get('recording'):
+        raise No('either recording or camera')
+    if not isinstance(a['camera'], str) or not re.fullmatch(r'[\w .,()+#&-]{1,80}', a['camera']) or os.path.exists(a['camera']):
+        raise No('camera: a number or a part of a name out of the cameras in gates_state')
+    try:
+        return str(ar.camera.which(a['camera'])[0])
+    except ar.camera.Bad as e:
+        raise No(str(e)) from None
 
 
 def begin(what, words, recording, trial=''):
@@ -171,9 +193,13 @@ def scan(a):
     words = [a['room'], '--stature', a['stature']]
     if a.get('recording'):
         words += ['--recording', named(a, 'recording', lambda n: ar.RECORDINGS / (n + '.far'))] + (['--view'] if a.get('view') else [])
+    elif a.get('camera'):
+        words += ['--camera', a_camera(a)]
+        if not a.get('confirm'):
+            return CAMERA_YES % ('scan', words[-1], 'scan')
     elif not a.get('confirm'):
         return 'NOTHING HAS BEGUN. Read this to your person in their language and ask for a yes:\n\n%s\n\nAfter their yes: gates_scan once more with the same words and confirm true.' % ar.RISK
-    return begin('scan', words, bool(a.get('recording')))
+    return begin('scan', words, bool(a.get('recording') or a.get('camera')))
 
 
 def size(a):

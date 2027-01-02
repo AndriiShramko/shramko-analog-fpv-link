@@ -14,7 +14,7 @@ State: 2 January 2027. No dates for what comes here, on purpose. The code is ope
 
 ## Open, and good for others to take
 
-- **Other cameras:** DJI's own video, a UVC stick, a film. One seam, one page: [one-game-many-cameras.md](one-game-many-cameras.md).
+- **Other cameras:** a film or any camera on the PC works on the PC's screen (`--camera`); a real capture stick and DJI's own video are to come. One seam, one page: [one-game-many-cameras.md](one-game-many-cameras.md).
 - The PC part on a card smaller than an RTX 4070, or an older one: how long does an answer take? With an RTX 4070 it is [38.5 ms for half and 51 to 55 ms for 95 of 100](how-it-was-measured.md#2-the-whole-chain-on-one-pc).
 - Wrong gates near bare walls; a surer start.
 - A map from an ordinary phone or 360 film. A map made from the drone's own video was built once, and not judged.

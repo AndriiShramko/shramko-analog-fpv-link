@@ -232,7 +232,7 @@ def quit_(folder):
 def main():
     about.begin()
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="what", required=True); q = sub.add_parser("start"); q.add_argument("--room", default=os.environ.get("BRIDGE_ROOM", "/root/chain/room")); q.add_argument("--place");q.add_argument("--course"); q.add_argument("--port", type=int, default=42431)
-    q.add_argument("--gone", type=float, default=20); q.add_argument("--first", type=float, default=600); q.add_argument("--within", type=float, default=180); q.add_argument("--keep", action="store_true"); q.add_argument("--tap", type=int, default=42482, help="the port on this PC that gets a copy of each place, for the 3D page; 0: none"); q.add_argument("--echo", action="store_true", help=argparse.SUPPRESS); q.add_argument("env", nargs="*")
+    q.add_argument("--gone", type=float, default=20); q.add_argument("--first", type=float, default=600); q.add_argument("--within", type=float, default=180); q.add_argument("--keep", action="store_true"); q.add_argument("--tap", type=int, default=int(os.environ.get("BRIDGE_TAP", 42482)), help="the port on this PC that gets a copy of each place, for the 3D page; 0: none"); q.add_argument("--echo", action="store_true", help=argparse.SUPPRESS); q.add_argument("env", nargs="*")
     sub.add_parser("state"); sub.add_parser("stop"); r = sub.add_parser("_run"); r.add_argument("folder"); a = p.parse_args()
     if a.what == "start": return start(a)
     if a.what == "_run": Relay(RUN / a.folder).run(); return 0

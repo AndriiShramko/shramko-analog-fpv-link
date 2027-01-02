@@ -14,6 +14,9 @@
   python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
   python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
   python -X utf8 ar.py fly ... --recording FILE.far  a recording in place of the goggles: nothing is said to any goggles
+  python -X utf8 ar.py cameras                       the cameras of this PC: number, name
+  python -X utf8 ar.py fly --map ROOM --camera X     any camera on this PC in place of the goggles: its number, a part of its name, a film or rtsp://... Its picture with the gates takes the whole screen, Esc ends it (record/camera.py). Nothing is said to any goggles
+  python -X utf8 ar.py scan ROOM --stature 1.75 --camera X      the map of a room with that camera
   python -X utf8 ar.py fly ... --view                a 3D page beside it, http://127.0.0.1:42483/: the gates and a drone at the places that the real one is at. A window on a second monitor; one monitor, or --view address: the address only
   python -X utf8 ar.py scan ... | fly --map ... --video screen     whatever the goggles show in place of the analog receiver: an ordinary DJI drone's own video too. Nothing of the analog package is asked or needed. Not yet tried on goggles. The camera's lens: ar.py setup --lens FILE, scan/lens-dji-o4-guess.json to begin with
   python -X utf8 ar.py look ROOM                     the room on the 3D page without a flight: put up the gates out of a track of the list or with the mouse, measure it, all by clicks
@@ -31,6 +34,7 @@ import argparse
 import ctypes
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -44,12 +48,14 @@ from importlib.util import find_spec
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE / 'app'), str(HERE / 'tools'), str(HERE / 'gates'), str(HERE / 'live3d'), str(HERE)]
+sys.path[:0] = [str(HERE / 'app'), str(HERE / 'tools'), str(HERE / 'gates'), str(HERE / 'live3d'), str(HERE / 'record'), str(HERE)]
 import about  # noqa: E402
+import camera  # noqa: E402
 import folders  # noqa: E402
 import get  # noqa: E402
 import goggles  # noqa: E402
 import open_page  # noqa: E402
+import rec  # noqa: E402
 import work  # noqa: E402
 
 DATA = Path(folders.DATA)
@@ -59,6 +65,7 @@ NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}')
 C = json.loads((HERE / 'ar.json').read_text('utf-8'))
 PY = [sys.executable, '-X', 'utf8']
 PAGE = 'http://127.0.0.1:42483/'
+LINE = int(os.environ.get('FPVAR_LINE', 42447))          # the port of a recording or a camera in place of the goggles; the tests take another
 HELP = 'Help: connect your own AI agent, it can find and mend this with you: https://fpv-ar.skills.flyreelstudio.eu/en/#connect'
 RISK = ('Experimental. Starting analog video lifts a protection of the goggles\' system (SELinux) until they are switched off. What you do to your goggles is at your own risk.\n'
         'When the receiver begins and when it ends, about a minute each, it writes into the system memory of the goggles: charge them before, and do not switch them off or pull the cable then.\n'
@@ -86,6 +93,13 @@ ANALOG = 'Shramko Analog FPV Link'
 RISK_SCREEN = ('Experimental, and not yet tried on goggles. The layer reads the picture that the goggles show out of their memory, for reading only, and draws the gates over it. DJI\'s AR service is off for that time. What you do to your goggles is at your own risk.\n'
                'The gates do not know your walls, lamps and people. Propellers off: this is for a table and a drone in the hand, nobody has flown with it.')
 SHOWN_THERE = 'Switch the drone on and put it on the floor. Is its picture in the goggles, live and not a film of the album? Enter:'
+CAMERA_WALK = ('Now the walk, propellers off, as long as you like. It begins and ends on the floor. The window shows what the camera sees.\n'
+               '  1. Put the camera on the floor in the middle of the room, looking ahead. Enter in the window begins the recording.\n'
+               '  2. Lift it slowly, straight up, to the height of your eyes. Move it half a metre to the side and back.\n'
+               '  3. Turn round once, slowly: a whole turn in about 20 seconds. Two steps to another place, once more. So through the whole room, the floor too.\n'
+               '  4. Put it down on the floor where it stood, looking the same way, take your hand off and wait two seconds. Enter in the window ends the recording, Esc throws it away.\n'
+               'Look at walls with things on them, not at a bare one, a window or a mirror. Later fly with the same camera in the same setting: each has its own lens.\n'
+               'The window of the camera is open:')
 PICK = 'Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Is its picture there? Enter:'
 
 
@@ -559,9 +573,62 @@ def said(r):
     return '\n'.join(x for x in ((r.stdout or '') + (r.stderr or '')).splitlines() if x.strip() and x != about.line())
 
 
+def camera_program(what, a, *words):
+    """record/camera.py -> the program, its first line. A group of its own: Ctrl+C is for us, we end it"""
+    play = subprocess.Popen([*PY, str(HERE / 'record' / 'camera.py'), what, a.camera, *(str(x) for x in words), '--size', a.camera_size, '--screen', str(a.screen), *(['--shape', str(a.shape)] if a.shape else []), *os.environ.get('FPVAR_CAMERA_WORDS', '').split()], stdout=subprocess.PIPE, text=True, encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
+    first = play.stdout.readline().strip()
+    if not first.startswith('CAMERA '):
+        play.kill()
+        raise Stop(first.removeprefix('STOP: ') or 'the camera program did not start')
+    print(first, flush=True)
+    return play, first
+
+
+def camera_ends(play):
+    """-> its last words"""
+    if play.poll() is None:
+        try:
+            play.send_signal(getattr(signal, 'CTRL_BREAK_EVENT', signal.SIGTERM))
+            play.wait(4)
+        except (OSError, subprocess.TimeoutExpired):
+            play.kill()
+    return play.stdout.read().strip()
+
+
+def camera_lens(name, w, h, wide, angle=None):
+    """a camera on the PC has a lens of its own in each of its settings: found in an earlier walk, else a first guess. The walk puts its length right, not its shape: wide, width to height of what the camera saw -> the file"""
+    file = DATA / 'ar' / ('lens-%s-%dx%d.json' % (re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')[:40] or 'camera', w, h))
+    had = json.loads(file.read_text('utf-8')) if file.is_file() else None
+    if not had or angle or abs(had['fy'] / 120 / (had['fx'] / 180) / wide - 1) > .1:
+        sees = math.radians(angle or (106 if wide < 1.4 else 95))      # 4:3: as our drone; else between a webcam and a drone with a digital camera
+        fx, fy = 180 / sees, 120 / sees * wide
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(json.dumps(dict(json.loads((HERE / 'scan' / 'lens-example.json').read_text('utf-8')), note='A first guess for %s, ar.py scan finds the right one' % name, fx=fx, fy=fy, cx=89.5, cy=59.5, cy0=59.625, cy1=59.375, k=[0.0] * 4), indent=1), encoding='utf-8')
+    return file
+
+
+def camera_of(folder):
+    """the camera on the PC that scanned the room, or the drone"""
+    return json.loads((folder / 'camera.json').read_text('utf-8')) if (folder / 'camera.json').is_file() else dict(camera='', full=[4, 3])
+
+
+def other_camera(folder, first):
+    """a word when the room was scanned with another lens. first: the first line of the camera's program"""
+    by = camera_of(folder)
+    w, h = (int(x) for x in re.match(r'CAMERA (\d+) x (\d+)', first).groups())
+    if by['camera'] not in first or abs(w * by['full'][1] / h / by['full'][0] - 1) > .03:
+        print('ANOTHER CAMERA, or another setting of it, than the one that scanned this room (%s). Another lens puts the gates beside their places: scan the room with this camera' % (by['camera'] or 'a drone, 4:3'), flush=True)
+
+
+def recorded_by(far):
+    """-> (name of the camera on the PC, width, height, its shape, its angle) when such a one made the recording, else None"""
+    m = rec.Rec(str(far)).meta
+    return (m['camera'], *m['full'], m['shape'], m.get('angle')) if m.get('camera') and m.get('full') else None
+
+
 def fly_map(a, p):
     """the layer, or a recording in its place; the place program with the map; both looked at until Ctrl+C"""
-    folder, port = (ROOMS / a.map if NAME.fullmatch(a.map) and not os.path.exists(a.map) else Path(a.map)).resolve(), C['layer']['port'] if not a.recording else 42447
+    folder, port = (ROOMS / a.map if NAME.fullmatch(a.map) and not os.path.exists(a.map) else Path(a.map)).resolve(), C['layer']['port'] if not a.recording and not a.camera else LINE
     folder = folder if folder.is_dir() else folder.parent
     if not (folder / 'room.map').is_file() or not (folder / 'room.json').is_file():
         raise Stop('no map: %s. It is the room.map in the folder that scan/my_room.py has made' % a.map)
@@ -579,6 +646,10 @@ def fly_map(a, p):
             play = subprocess.Popen([*PY, str(HERE / 'record' / 'play.py'), a.recording, '--port', str(port), '--wait', '240', '--answers', str(DATA / 'ar' / 'answers.npz')],
                                     stdout=subprocess.PIPE, text=True, encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
             print(play.stdout.readline().strip(), flush=True)
+        elif a.camera:
+            a.shape = a.shape or camera_of(folder).get('shape')
+            play, first = camera_program('show', a, '--port', port, '--lens', folder / 'lens.txt')
+            other_camera(folder, first)
         else:
             agreed(a.video)
             g = Goggles(p, a.video)
@@ -592,7 +663,7 @@ def fly_map(a, p):
         if r.returncode:
             raise Stop('the place program did not start:\n' + said(r))
         print('THE PLACE PROGRAM RUNS. Ctrl+C ends it', flush=True)
-        if a.view == 'window' and not open_page.second():           # one monitor: the room takes all of it now, when nothing has to be read or pressed here any more
+        if a.view == 'window' and not a.camera and not open_page.second():           # one monitor: the room takes all of it now, when nothing has to be read or pressed here any more
             open_page.whole(PAGE, DATA / 'live3d' / 'chrome')
         while not play or play.poll() is None:
             go_on()
@@ -612,7 +683,9 @@ def fly_map(a, p):
             r = subprocess.run(room('stop', folder), capture_output=True, text=True, encoding='utf-8')
             print('the place program: ' + (said(r).splitlines() or ['it said nothing'])[-1][:220])
             view(a, None)
-            if play:
+            if play and a.camera:
+                print(camera_ends(play))
+            elif play:
                 play.kill()
                 print(play.stdout.read().strip())
     return 0 if clean else 1
@@ -682,8 +755,22 @@ def scan(a):
     note = noted(folder)
     if (folder / 'room.map').is_file() and note.get('ready', True) or not a.recording and 'slam' in note.get('done', []):
         raise Stop('there is a room "%s" already: take another name' % a.room)
-    need(p, 'fly', 'scan', *([] if a.recording else ['goggles']), video=a.video)
+    need(p, 'fly', 'scan', *([] if a.recording or a.camera else ['goggles']), video=a.video)
     grow = None
+    if a.camera:
+        far.parent.mkdir(parents=True, exist_ok=True)
+        with Flight(map=None, scan=a.room, camera=a.camera):
+            walk, _ = camera_program('record', a, far, '--seconds', a.seconds, *(['--angle', a.angle] if a.angle else []))
+            print(CAMERA_WALK, flush=True)
+            try:
+                while walk.poll() is None:
+                    go_on()
+                    time.sleep(.3)
+            finally:
+                print(camera_ends(walk), flush=True)
+        if walk.returncode:
+            raise Stop('there is no recording: the walk was thrown away, or the camera gave no picture')
+        a.recording = str(far)
     if a.recording and a.view:
         grow = Growing(p, far, a.room, True)
         try:
@@ -739,14 +826,21 @@ def scan(a):
     if grow:
         grow.say('map')
     print('The map is being made, 5 to 15 minutes. The goggles and the drone may be switched off', flush=True)
-    code = subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], '--stature', str(a.stature), '--threads', str(max(2, (os.cpu_count() or 4) - 2))], stdin=subprocess.DEVNULL).returncode        # a thread still reads our input: a child with the same pipe would stand until somebody presses Enter
+    by = recorded_by(far)
+    lens = camera_lens(*by) if by else Path(p['lens'])
+    code = subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', str(lens), '--stature', str(a.stature), '--threads', str(max(2, (os.cpu_count() or 4) - 2))], stdin=subprocess.DEVNULL).returncode        # a thread still reads our input: a child with the same pipe would stand until somebody presses Enter
     if grow:
         grow.end('done' if code in (0, 3) else 'failed')
     if code not in (0, 3):
         if (work.state(folder) or {}).get('stopped'):
             raise Stop('the map was stopped by hand. What is done is kept: ar.py scan %s --stature %s --recording "%s" goes on from there' % (a.room, a.stature, far))
         raise Stop('no map: the lines above say why. The recording stays: %s' % far)
-    if (folder / 'lens.json').is_file():        # the map has found another lens than the one of this PC: that one from now on
+    if by:
+        (folder / 'camera.json').write_text(json.dumps(dict(camera=by[0], full=by[1:3], shape=by[3])), encoding='utf-8')
+        if (folder / 'lens.json').is_file():
+            shutil.copyfile(folder / 'lens.json', lens)
+            print('The lens of this camera was found in this pass. It is kept for its next rooms: %s' % lens)
+    elif (folder / 'lens.json').is_file():      # the map has found another lens than the one of this PC: that one from now on
         mine = DATA / 'ar' / 'own-lens.json'
         mine.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / 'lens.json', mine)
@@ -754,7 +848,7 @@ def scan(a):
         print('The lens of your drone was found in this pass. It is kept for the next times: %s' % mine)
     if json.loads((folder / 'room.json').read_text('utf-8')).get('doubt'):
         print('The size of this room is a guess. With a tape measure it gets right: ar.py size %s' % a.room)
-    print('Now: ar.py fly --map %s' % a.room)
+    print('Now: ar.py fly --map %s%s' % (a.room, ' --camera "%s"' % by[0] if by else ''))
     return 0 if clean else 1
 
 
@@ -912,10 +1006,10 @@ def fly(a):
     p = pc()
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
-    need(p, 'fly', *([] if a.recording else ['goggles']), video=a.video)
+    need(p, 'fly', *([] if a.recording or a.camera else ['goggles']), video=a.video)
     if os.name == 'nt':                 # a window that another program has opened may hand on "no Ctrl+C"; here it has to work
         ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
-    with Flight(map=None if a.no_map else a.map, track=a.track, recording=a.recording):
+    with Flight(map=None if a.no_map else a.map, track=a.track, recording=a.recording, camera=a.camera):
         if a.view:                      # the page of ar.py look goes, this flight has its own
             view(a, None)
         return (fly_free if a.no_map else fly_map)(a, p)
@@ -974,6 +1068,7 @@ def state(a):
         s['goggles'] = {'ok': 'DJI Goggles 3 on the cable', 'none': 'not on the cable', 'many': 'more than one device on adb'}.get(x := goggles.Adb([p['adb']], DATA / 'ar' / 'goggles' / 'said-to-goggles.log').find(), 'another device: %s' % x)
     if now and now.get('map') and LAST.exists():
         s['place_program'] = said(subprocess.run(room('state', Path(LAST.read_text('utf-8'))), capture_output=True, text=True, encoding='utf-8'))[-400:]
+    s['cameras'] = camera.cameras()
     s['maps'] = sorted(d.parent.name for d in ROOMS.glob('*/room.map'))
     s['recordings'] = sorted(x.stem for x in RECORDINGS.glob('*.far'))
     print(json.dumps(s, indent=1, ensure_ascii=False))
@@ -1007,6 +1102,15 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--version', action='version', version=about.line())
     s = p.add_subparsers(dest='what', required=True)
+
+    def picture(q, **words):
+        """what the picture comes from, when it is not the goggles"""
+        m = q.add_mutually_exclusive_group()
+        m.add_argument('--recording', **words)
+        m.add_argument('--camera', metavar='X', help='any camera on this PC: its number or a part of its name (ar.py cameras), a film, rtsp://...')
+        q.add_argument('--camera-size', default='1280x720', help='what the camera is asked for; it gives what it has')
+        q.add_argument('--shape', metavar='4:3', help='--camera: what it saw, when the capture stick has pulled the picture to another shape')
+        q.add_argument('--screen', type=int, default=0, help='--camera: the monitor its window fills, 0 is the main one')
     q = s.add_parser('setup')
     [q.add_argument('--' + x) for x in ('adb', 'analog', 'lens', 'layer')]
     q.add_argument('--build', action='store_true')
@@ -1015,7 +1119,7 @@ def main(argv=None):
     m = q.add_mutually_exclusive_group(required=True)
     m.add_argument('--map', metavar='ROOM')
     m.add_argument('--no-map', action='store_true')
-    q.add_argument('--recording', metavar='FILE')
+    picture(q, metavar='FILE')
     q.add_argument('--track', metavar='NAME', help='--no-map: a track of the list (ar.py tracks)')
     q.add_argument('--view', nargs='?', const='window', choices=('window', 'address'), help='a 3D page beside it')
     q.add_argument('--from', dest='near', type=float, default=3, help='--no-map: metres to the nearest gate')
@@ -1026,7 +1130,8 @@ def main(argv=None):
     q.add_argument('--stature', type=float, required=True, help='your height in metres: the drone is held at your eyes')
     q.add_argument('--small', action='store_true', help='180 x 120 pictures, as a flight uses them, in place of the whole 640 x 240 ones: for a cable that loses pictures, or a full disk')
     q.add_argument('--seconds', type=float, default=0, help='the walk ends after so many at the latest; 0: when you like')
-    q.add_argument('--recording', metavar='FILE', help='the map out of a recording that is there')
+    picture(q, metavar='FILE', help='the map out of a recording that is there')
+    q.add_argument('--angle', type=float, help='--camera: how wide it sees, in degrees, as its box says: a better beginning, the map finds the lens itself')
     q.add_argument('--view', action='store_true', help='--recording: the room grows on the page first, at the speed of life')
     for q in (s.choices['fly'], s.choices['scan']):
         q.add_argument('--video', choices=('analog', 'screen'), default='analog', help='where the pictures come from: the analog receiver, or screen: whatever the goggles show, a DJI drone\'s own video too')
@@ -1047,16 +1152,20 @@ def main(argv=None):
     q.add_argument('--file', metavar='ZIP', help='it is here already, fetched by hand from the page of the release')
     q = s.add_parser('open')
     q.add_argument('--no-window', action='store_true', help='only say the address of the page')
-    [s.add_parser(x) for x in ('here', 'state', 'stop')]
+    [s.add_parser(x) for x in ('here', 'state', 'stop', 'cameras')]
     argv = list(sys.argv[1:] if argv is None else argv)
     a = p.parse_args(argv[:argv.index('#')] if '#' in argv else argv)         # cmd.exe hands over the comment of a copied line, PowerShell does not
     if a.what == 'fly' and a.track and not a.no_map:
         p.error('--track goes with --no-map: into a room with a map a track is put before, on the page of ar.py look ROOM, button Gates')
     if a.what == 'fly' and a.video == 'screen' and a.no_map:
         p.error('--video screen goes with --map so far: fly --no-map still calls the analog receiver (app/engine.py)')
+    if a.what == 'fly' and a.camera and a.no_map:
+        p.error('--camera goes with --map ROOM: make the map first, ar.py scan ROOM --stature 1.75 --camera X')
+    if a.what in ('fly', 'scan') and a.camera and a.video == 'screen':
+        p.error('--camera is a camera of this PC, --video screen is the picture of the goggles: one of the two')
     sys.stdout.reconfigure(encoding='utf-8')
     try:
-        return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list, 'look': look, 'open': home, 'get': fetched}[a.what](a)
+        return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list, 'look': look, 'open': home, 'get': fetched, 'cameras': lambda _: camera.main(['list'])}[a.what](a)
     except Stop as e:
         print('STOP: %s\n%s' % (e, HELP))
         return 2 if str(e).startswith('missing') else 1

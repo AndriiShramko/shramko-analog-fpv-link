@@ -76,6 +76,11 @@ def checks(s):
         ok('a path for a room', call('/do', dict(what='fly', room='../my-room', yes=True))[0] == 409 and call('/do', dict(what='fly', room=['a'], yes=True))[0] == 409 and not begun)
         ok('a path for a track', call('/do', dict(free, track='../../x'))[0] == call('/do', dict(free, track=['x']))[0] == 409 and not begun)
         ok('a flight', call('/do', dict(what='fly', room='my-room', yes=True))[0] == 200 and begun.pop() == ('fly', '--map', 'my-room', '--view', 'window', False))
+        s.ar.camera.cameras = lambda: ['Made-up Camera', 'Another']
+        cam = dict(room='my-room', camera=1, name='Another')
+        ok('a camera asks for no yes of the goggles', call('/do', dict(what='fly', **cam))[0] == 200 and begun and begun.pop() == ('fly', '--map', 'my-room', '--camera', '1', True))
+        ok('a camera that was pulled out is refused, not another one taken', call('/do', dict(what='fly', **dict(cam, name='Made-up Camera')))[0] == 409 and call('/do', dict(what='fly', **dict(cam, camera=7)))[0] == 409 and call('/do', dict(what='fly', **dict(cam, camera='x; reboot')))[0] == 409 and not begun)
+        ok('a walk with a camera', call('/do', dict(what='scan', room='new-room', stature='1.80', camera=0, name='Made-up Camera'))[0] == 200 and begun and begun.pop() == ('scan', 'new-room', '--stature', '1.80', '--camera', '0', True))
         ok('a replay asks for no yes and touches no goggles', call('/do', dict(what='fly', room='my-room', dry=True))[0] == 200 and begun[0][-3] == '--recording' and begun.pop()[-1] is True)
         track = json.loads(call('/tracks')[1])[0]
         ok('no map', call('/do', dict(free, track=track['file']))[0] == 200 and track['file'] in begun[0] and begun.pop()[:2] == ('fly', '--no-map'))
