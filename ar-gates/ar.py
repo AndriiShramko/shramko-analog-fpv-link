@@ -102,7 +102,11 @@ CAMERA_WALK = ('Now the walk, propellers off, as long as you like. It begins and
                '  4. Put it down on the floor where it stood, looking the same way, take your hand off and wait two seconds. Enter in the window ends the recording, Esc throws it away.\n'
                'Look at walls with things on them, not at a bare one, a window or a mirror. Later fly with the same camera in the same setting: each has its own lens.\n'
                'The window of the camera is open:')
+SCREEN_LENSES = (DATA / 'ar' / 'own-lens-screen.json', HERE / 'scan' / 'lens-dji-o4-guess.json')     # --video screen: the lens its last scan has found, else a first guess. Never that of the analog drone
 PICK = 'Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Is its picture there? Enter:'
+
+
+os.environ['BRIDGE_TAP'] = os.environ.get('BRIDGE_TAP') or str(folders.PORT + 2)        # the bridge tells the places there, live3d/feed/feed.py hears them
 
 
 class Stop(Exception):
@@ -405,9 +409,14 @@ class Growing:
                 j.terminate()
 
 
+def sees_screen(p):
+    """does the layer that lies here know --video screen"""
+    return os.path.isfile(p['layer']) and b'--screen' in Path(p['layer']).read_bytes()
+
+
 def need(p, *who, video='analog'):
     lack = ['%s\n    -> %s' % (what, do) for ok, what, whose, do in rows(p) + (linux_rows() if 'no map' in who and place_program()[1] else []) if not ok and whose in who and not (video == 'screen' and what.startswith(ANALOG))]
-    if video == 'screen' and 'goggles' in who and os.path.isfile(p['layer']) and b'--screen' not in Path(p['layer']).read_bytes():
+    if video == 'screen' and 'goggles' in who and os.path.isfile(p['layer']) and not sees_screen(p):
         lack.append('a layer that reads what the goggles show; %s does not know --screen yet\n    -> build it: goggles/layer/build.sh goggles, in Git Bash' % p['layer'])
     if lack:
         raise Stop('missing:\n  ' + '\n  '.join(lack))
@@ -675,6 +684,11 @@ def recorded_by(far):
     return (m['camera'], *m['full'], m['shape'], m.get('angle')) if m.get('camera') and m.get('full') else None
 
 
+def by_screen(far):
+    """was it --video screen that made the recording: its first lens says so"""
+    return Path(str(rec.Rec(str(far)).meta.get('lens') or '')).name in [x.name for x in SCREEN_LENSES]
+
+
 def fly_map(a, p):
     """the layer, or a recording in its place; the place program with the map; both looked at until Ctrl+C"""
     folder, port = (ROOMS / a.map if NAME.fullmatch(a.map) and not os.path.exists(a.map) else Path(a.map)).resolve(), C['layer']['port'] if not a.recording and not a.camera else LINE
@@ -799,6 +813,10 @@ def scan(a):
         raise Stop('the name of the room: Latin letters, digits, - and _ only')
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
+    if a.recording and by_screen(a.recording):
+        a.video = 'screen'                  # a map that goes on: its pass says which picture it was
+    if a.video == 'screen':
+        p['lens'] = str(next((x for x in SCREEN_LENSES if x.is_file()), SCREEN_LENSES[1]))
     folder, far, clean = ROOMS / a.room, Path(a.recording or RECORDINGS / (a.room + time.strftime('-%Y%m%d-%H%M%S.far'))).resolve(), True
     mended(folder)
     note = noted(folder)
@@ -890,10 +908,10 @@ def scan(a):
             shutil.copyfile(folder / 'lens.json', lens)
             print('The lens of this camera was found in this pass. It is kept for its next rooms: %s' % lens)
     elif (folder / 'lens.json').is_file():      # the map has found another lens than the one of this PC: that one from now on
-        mine = DATA / 'ar' / 'own-lens.json'
+        mine = SCREEN_LENSES[0] if a.video == 'screen' else DATA / 'ar' / 'own-lens.json'
         mine.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / 'lens.json', mine)
-        pc(lens=mine)
+        a.video == 'screen' or pc(lens=mine)
         print('The lens of your drone was found in this pass. It is kept for the next times: %s' % mine)
     if json.loads((folder / 'room.json').read_text('utf-8')).get('doubt'):
         print('The size of this room is a guess. With a tape measure it gets right: ar.py size %s' % a.room)
@@ -1037,7 +1055,6 @@ def size(a):
         raise Stop('the recording of that room is not where it was, name it: --recording FILE (%s)' % far.name)
     if flying() is not None:
         raise Stop('a flight is on: ar.py stop')
-    need(p, 'scan')
     if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), '--port', str(folders.PORT + 7), *(['--things', a.things] if a.things else [] if a.no_window else ['--open'])]).returncode:
         raise Stop('no size was given, the room stays as it was')
     found = json.loads((folder / 'tape.json').read_text('utf-8'))

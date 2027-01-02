@@ -36,7 +36,7 @@ export class Gates {
 
     // ---- with the server ------------------------------------------------------------------------------------------------------------------------------------------
     async ask(body) {
-        const r = await fetch('/gates', body ? { method: 'POST', body: JSON.stringify({ room: this.room().name, ...body }) } : {}), j = await r.json().catch(() => ({}));
+        const r = await fetch('/gates', body ? { method: 'POST', keepalive: true, body: JSON.stringify({ room: this.room().name, ...body }) } : {}), j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.why ?? r.status);
         this.floor = j.floor; this.changed = j.changed; return j.gates;
     }
@@ -59,7 +59,7 @@ export class Gates {
         for (const [set, title] of [['mine', W.ownTracks], ['racegow', W.raceTracks], ['examples', W.someTracks]]) {
             const L = this.tracks.filter((t) => t.set === set); if (!L.length) continue;
             const g = document.createElement('optgroup'); g.label = title;
-            for (const t of L) { const e = new Option(t.may ? `${t.name} · ${this.num(t.wide)} × ${this.num(t.long)} ${W.m}` : `${t.name} · ${W.noSizes}`, `${set}/${t.file}`); e.disabled = !t.may; g.append(e); }
+            for (const t of L) { const e = new Option(`${W.names[t.name] ?? t.name} · ${t.may ? `${this.num(t.wide)} × ${this.num(t.long)} ${W.m}` : W.noSizes}`, `${set}/${t.file}`); e.disabled = !t.may; g.append(e); }
             s.append(g);
         }
         if ([...s.options].some((x) => x.value === was)) s.value = was; else { const a = [...s.options].find((x) => !x.disabled); if (a) s.value = a.value; }
@@ -86,7 +86,7 @@ export class Gates {
     // ---- what the hand does ---------------------------------------------------------------------------------------------------------------------------------------
     before() { this.past.push(JSON.stringify(this.list)); if (this.past.length > 100) this.past.shift(); }
     undo() { const p = this.past.pop(); if (!p) return; this.list = JSON.parse(p); this.choose(this.whole ? 'all' : this.chosen < this.list.length ? this.chosen : -1); this.draw(); this.keep(); }
-    change(more) { const g = this.list[this.chosen]; if (!g) return; this.before(); Object.assign(g, more); if (g.kind === 1 && (more.w || more.h)) g.w = g.h = more.w ?? more.h; this.put(); this.draw(); this.panel(); this.keep(); }
+    change(more) { const g = this.list[this.chosen]; if (!g) return; this.before(); Object.assign(g, more); if (g.kind === 1 && (more.w || more.h || more.kind !== undefined)) g.w = g.h = more.w ?? more.h ?? g.w; this.put(); this.draw(); this.panel(); this.keep(); }
     remove() { if (this.chosen < 0) return; this.before(); this.list.splice(this.chosen, 1); this.choose(-1); this.draw(); this.keep(); }
 
     /** where a new one is put: before the drone if its place is known, else before the middle of what is seen. -> {x, z, heading, middle} */
@@ -159,7 +159,7 @@ export class Gates {
     }
     let(h) { this.held = null; if (JSON.stringify(this.list) === JSON.stringify(this.first)) this.past.pop(); else this.keep(); this.put(); h._hover?.(); this.panel(); }
 
-    draw() { this.things.course(this.list.map(seen)); this.lit(); this.again(); }
+    draw() { this.things.course(this.away ? [] : this.list.map(seen)); this.lit(); this.again(); }
     lit() { for (const [i, g] of this.things.gates.entries()) { g.since = undefined; g.lit = this.on && (this.whole || i === this.chosen) ? (this.whole ? 0.35 : 0.8) : 0; } }
 
     // ---- mouse and keys --------------------------------------------------------------------------------------------------------------------------------------------
@@ -174,6 +174,7 @@ export class Gates {
         $('edit').onclick = () => this.show(!this.on); $('shut').onclick = () => this.show(false); $('place').onclick = () => this.track(); $('all_').onclick = () => this.choose(this.whole ? -1 : 'all'); $('plus').onclick = () => this.more(); $('minus').onclick = () => this.remove(); $('undo').onclick = () => this.undo();
         $('walk').onclick = () => this.take({ walk: true }); $('shape').onchange = (e) => this.change({ kind: Number(e.target.value) }); for (const [id, f] of [['wide', (v) => ({ w: fit(v, LEAST_M, WIDEST_M) })], ['tall', (v) => ({ h: fit(v, LEAST_M, WIDEST_M) })], ['tilt', (v) => ({ pitch: fit(v, -90, 90) })], ['lift', (v) => ({ at: [this.list[this.chosen].at[0], round(-this.floor - fit(v, 0, 50)), this.list[this.chosen].at[2]] })]]) $(id).onchange = (e) => { const v = e.target.valueAsNumber; if (Number.isFinite(v)) this.change(f(v)); else this.panel(); };
         RGB.forEach((c, i) => { const b = document.createElement('button'); b.style.setProperty('--c', c); b.ariaLabel = `${i + 1}`; b.onclick = () => this.change({ colour: i }); $('colours').append(b); });
+        addEventListener('pagehide', () => { if (this.owed) this.flush(); });           // the window is shut right after a change
         $('keepIt').onclick = async () => { const n = $('keepName').value.trim(); if (!n) { $('keepName').focus(); return; } await this.flush(); try { await this.ask({ keep: n }); $('keepName').value = ''; await this.names(); this.tell(this.words().kept); } catch (e) { this.tell(e.message, true); } };
     }
 

@@ -14,9 +14,13 @@ import subprocess
 import sys
 import urllib.request
 import uuid
-import winreg
 from ctypes import wintypes
 from pathlib import Path
+
+try:
+    import winreg
+except ImportError:                     # not on this system
+    winreg = None
 
 NAME, KEY = 'Shramko FPV AR', r'Software\Microsoft\Windows\CurrentVersion\Uninstall\ShramkoFpvAr'
 DESKTOP, MENU, DOWNLOADS = '{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}', '{A77F5D77-2E2B-44C3-A6A2-ABA601054A51}', '{374DE290-123F-4565-9164-39C4925E467B}'

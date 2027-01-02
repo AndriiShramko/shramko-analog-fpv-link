@@ -14,7 +14,7 @@
   <section id="left" class="card warn" hidden><p data-t="left"></p><button id="clean" class="main" data-t="clean"></button></section>
 
   <section id="job" class="card on" hidden>
-    <div class="head"><h2></h2><span class="gap"></span><button id="see" data-t="see"></button><button id="stop" class="stop" data-t="stop"></button></div>
+    <div class="head"><h2></h2><span class="gap"></span><button id="see" data-t="see"></button><button id="stop" class="stop" data-t="stop"></button><button id="shut" data-t="shut" hidden></button></div>
     <ol id="steps"></ol>
     <p id="tell" role="status"></p>
     <button id="enter" class="main big" hidden></button>
@@ -27,25 +27,32 @@
 
   <section id="maps" class="card on" hidden><div class="head"><h2 data-t="behind"></h2></div><div id="work"></div><p class="dim" data-t="meanwhile"></p></section>
 
-  <section class="card" id="from"><div class="line"><label><span data-t="from"></span><select id="source"></select></label></div><p id="fromTip" class="dim"></p></section>
+  <section class="card" id="mine" hidden><h2 data-t="roomsTitle"></h2><div id="rooms"></div></section>
+
+  <section class="card on" id="first">
+    <div><p class="what" data-t="what"></p><h2 data-t="sampleTitle"></h2><p data-t="sampleText"></p>
+      <div class="line"><button id="getSample" class="big"></button><button id="showSample" class="big" data-t="show" hidden></button></div></div>
+    <svg viewBox="0 0 220 150" aria-hidden="true"><path class="g3" d="M92 48h40v40H92z"/><path class="g2" d="M62 34l60-4v68l-60-4z"/><path class="g1" d="M100 18l96-12v132l-96-12z"/><path class="way" d="M6 140C60 128 70 76 112 68"/></svg>
+  </section>
+
+  <div class="line" id="from"><label><span data-t="from"></span><select id="source"></select></label><p id="fromTip" class="dim"></p></div>
 
   <div class="two">
-    <section class="card" id="free"><h2 data-t="freeTitle"></h2><p data-t="freeText"></p>
-      <label><span data-t="track"></span><select id="track"></select></label><p id="trackSize" class="dim"></p>
-      <button id="goFree" class="main big" data-t="goFree"></button></section>
     <section class="card" id="scan"><h2 data-t="scanTitle"></h2><p data-t="scanText"></p>
       <div class="line"><label><span data-t="name"></span><input id="name" maxlength="40" autocomplete="off" spellcheck="false"></label><label><span data-t="stature"></span><input id="stature" inputmode="decimal" maxlength="5" autocomplete="off"></label></div>
-      <button id="goScan" class="main big" data-t="goScan"></button></section>
+      <button id="goScan" class="big" data-t="goScan"></button>
+      <div id="grow" hidden><p></p><div class="bar" hidden><i></i></div><p class="dim" id="growLicence" data-t="growLicence"></p><div class="line"><button id="growGo"></button><button id="growStop" data-t="stop" hidden></button></div></div></section>
+    <section class="card" id="free"><h2 data-t="freeTitle"></h2><p data-t="freeText"></p>
+      <label><span data-t="track"></span><select id="track"></select></label><p id="trackSize" class="dim"></p>
+      <button id="goFree" class="big" data-t="goFree"></button></section>
   </div>
 
-  <section class="card"><h2 data-t="roomsTitle"></h2><p id="noRooms" class="dim" data-t="noRooms" hidden></p><div id="rooms"></div><div id="sample" class="room" hidden><div><b data-t="sampleTitle"></b><p class="dim" data-t="sampleText"></p></div><button id="getSample"></button></div></section>
-
-  <section id="setup" class="card" hidden><h2 data-t="setupTitle"></h2><p class="dim" data-t="setupText"></p><div id="lacks"></div><button id="again" data-t="again"></button></section>
-
   <section class="card" id="help"><h2 data-t="helpTitle"></h2><p data-t="helpText"></p>
-    <div class="line"><button id="ask" class="main" data-t="ask"></button><button data-to="agent" data-t="connect"></button><button id="door" data-t="door"></button></div>
+    <div class="line"><button id="ask" data-t="ask"></button><button data-to="agent" data-t="connect"></button><button id="door" data-t="door"></button></div>
     <p data-t="share"></p><div class="line"><button data-to="code" data-t="code"></button><button data-to="bug" data-t="bug"></button></div>
     <p class="dim" data-t="mark"></p></section>
+
+  <details id="setup" class="card" hidden><summary data-t="setupTitle"></summary><p class="dim" data-t="setupText"></p><div id="lacks"></div><button id="again" data-t="again"></button></details>
 </main>
 <dialog id="sure"><h2></h2><div id="sureText"></div><div class="line"><button id="yes" class="main" data-t="yes"></button><button id="no" data-t="no"></button></div></dialog>
 <div id="note" role="status" hidden></div>

@@ -101,5 +101,16 @@ ar.rows = real
 check('the analog row of the real list is the one that is left out', any(r[1].startswith(ar.ANALOG) for r in ar.rows(ar.pc())))
 lens = ar.lens_row({'lens': str(Path(ar.__file__).parent / 'scan' / 'lens-dji-o4-guess.json')}).read_text('ascii').split()
 check('the lens for an O4 is read', len(lens) == 8 and lens[:2] == ['180', '120'], lens)
+
+made, far = [], Path(HOME.name) / 'walk.far'
+far.write_bytes(b'x')
+was = ar.rec.Rec, ar.subprocess.run, ar.need
+ar.need, ar.subprocess.run = lambda *a, **k: None, lambda cmd, **k: made.append([str(x) for x in cmd]) or type('R', (), dict(returncode=2))
+for lens, wanted in (('scan/lens-example.json', ar.pc()['lens']), (str(ar.SCREEN_LENSES[1]), str(ar.SCREEN_LENSES[1]))):
+    ar.rec.Rec = lambda f, lens=lens: type('R', (), dict(meta=dict(lens=lens)))
+    stops(lambda: ar.main(['scan', 'a-room', '--stature', '1.80', '--recording', str(far)]))
+    got = made.pop() if made else []
+    check('a recording begins with the lens of its own picture: ' + Path(wanted).name, '--lens' in got and Path(got[got.index('--lens') + 1]) == Path(wanted), got)
+ar.rec.Rec, ar.subprocess.run, ar.need = was
 print('NUMBER ar_video_bad %d' % bad)
 sys.exit(1 if bad else 0)

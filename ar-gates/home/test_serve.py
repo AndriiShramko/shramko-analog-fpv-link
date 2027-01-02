@@ -17,6 +17,10 @@ FAULTS = {                          # name: (text of serve.py, what is there ins
     'no_yes': ("if m.get('yes') is not True:", 'if False:'),
     'a_yes_of_text': ("m.get('yes') is not True", "not m.get('yes')"),
     'first_word': ('at, word = max(', 'at, word = min('),
+    'never_stops': ("                q.kill()\n", "                pass\n"),
+    'beside_a_flight': ("        drop('grow')\n", "        pass\n"),
+    'screen_lost': ("'window', *screen], False)", "'window'], False)"),
+    'small_card': ('LOOK.card >= GROW_CARD_MB', 'LOOK.card >= 0'),
     'two_maps': ("if any(w['runs'] for w in work.every()):", 'if False:'),
 }
 
@@ -26,6 +30,11 @@ def module(text):
     m.__file__ = str(HERE / 'serve.py')
     exec(compile(text, m.__file__, 'exec'), m.__dict__)
     return m
+
+
+def alive(pid):
+    import psutil
+    return psutil.pid_exists(pid)
 
 
 def checks(s):
@@ -80,6 +89,12 @@ def checks(s):
         cam = dict(room='my-room', camera=1, name='Another')
         ok('a camera asks for no yes of the goggles', call('/do', dict(what='fly', **cam))[0] == 200 and begun and begun.pop() == ('fly', '--map', 'my-room', '--camera', '1', True))
         ok('a camera that was pulled out is refused, not another one taken', call('/do', dict(what='fly', **dict(cam, name='Made-up Camera')))[0] == 409 and call('/do', dict(what='fly', **dict(cam, camera=7)))[0] == 409 and call('/do', dict(what='fly', **dict(cam, camera='x; reboot')))[0] == 409 and not begun)
+        ok('a layer without it: no picture of the goggles', call('/do', dict(what='fly', room='my-room', yes=True, screen=True))[0] == 409 and not begun)
+        s.LOOK.screen = True
+        ok('the picture of the goggles needs a yes', call('/do', dict(what='fly', room='my-room', screen=True))[0] == 409 and not begun)
+        ok('a flight with the picture of the goggles', call('/do', dict(what='fly', room='my-room', yes=True, screen=True))[0] == 200 and begun and begun.pop() == ('fly', '--map', 'my-room', '--view', 'window', '--video', 'screen', False))
+        ok('a scan with the picture of the goggles', call('/do', dict(what='scan', room='new-room', stature='1.80', yes=True, screen=True))[0] == 200 and begun and begun.pop() == ('scan', 'new-room', '--stature', '1.80', '--video', 'screen', False))
+        ok('its question', s.asks('x ' + s.ar.SHOWN_THERE) == 'picture' and s.where('fly', '\n' + s.ar.SHOWN_THERE)[0] == 'picture')
         ok('a walk with a camera', call('/do', dict(what='scan', room='new-room', stature='1.80', camera=0, name='Made-up Camera'))[0] == 200 and begun and begun.pop() == ('scan', 'new-room', '--stature', '1.80', '--camera', '0', True))
         ok('a replay asks for no yes and touches no goggles', call('/do', dict(what='fly', room='my-room', dry=True))[0] == 200 and begun[0][-3] == '--recording' and begun.pop()[-1] is True)
         track = json.loads(call('/tracks')[1])[0]
@@ -94,6 +109,26 @@ def checks(s):
                 break
             time.sleep(.1)
         ok('how far it came and why it did not', json.loads(call('/now')[1])['gets']['sample'] == dict(runs=False, share=.5, why='the line broke off'))
+        s.LOOK.card = 0
+        grow = lambda: {k: v for k, v in json.loads(call('/now')[1])['grow'].items() if k in ('there', 'card')}
+        ok('no card: that is told', grow() == dict(there=False, card=False))
+        s.LOOK.card = 8192
+        ok('an 8 GB card is one', grow() == dict(there=False, card=True))
+        pids = TMP / 'pids'
+        s.GROW[:] = [sys.executable, '-c', 'import os, subprocess, sys, time; c = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]); open(sys.argv[1], "w").write("%d %d" % (os.getpid(), c.pid)); print("fetched 2.0 of 8.0 MB", flush=True); time.sleep(60)', str(pids)]
+        ok('the network is asked for', call('/do', dict(what='get', thing='grow'))[0] == 200)
+        till = lambda yes: any(yes() or time.sleep(.1) for _ in range(80))
+        ok('how far the network came', till(lambda: s.GETS['grow']['share'] == .25) and s.GETS['grow']['runs'])
+        ok('stop ends its programs, and that is no fault', call('/do', dict(what='get', thing='grow', do='stop'))[0] == 200 and till(lambda: not s.GETS['grow']['runs']) and s.GETS['grow'] == dict(runs=False, share=.25, why=None) and till(lambda: not any(alive(int(x)) for x in pids.read_text().split())))
+        ok('it goes on from there', call('/do', dict(what='get', thing='grow'))[0] == 200 and s.GETS['grow']['runs'] and s.GETS['grow']['share'] == .25)
+        flying = [True]
+        s.works = lambda: flying[0]
+        ok('a flight puts it aside', call('/do', dict(what='fly', room='my-room', dry=True))[0] == 200 and begun.pop() and till(lambda: not s.GETS['grow']['runs']) and json.loads(call('/now')[1])['grow']['waits'])
+        ok('not beside a flight', call('/do', dict(what='get', thing='grow'))[0] == 200 and not s.GETS['grow']['runs'] and s.WAITS == {'grow'})
+        flying[0] = False
+        ok('after it it goes on', call('/do', dict(what='get', thing='grow'))[0] == 200 and s.GETS['grow']['runs'] and not s.WAITS)
+        s.told_to_end()
+        ok('the end of the window ends it too', till(lambda: not s.GETS['grow']['runs']))
         every, s.work.every = s.work.every, lambda: [dict(room='other', runs=True, folder='x')]
         ok('one map at a time', call('/do', dict(what='scan', room='new', stature='1.8', yes=True))[0] == 409 and not begun)
         s.work.every = every

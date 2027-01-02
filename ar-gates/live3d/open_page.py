@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.request
 from ctypes import wintypes
 from pathlib import Path
 
@@ -16,6 +17,7 @@ PROGRAMS = [Path(os.environ.get(k) or d) for k, d in (('ProgramFiles', 'C:/Progr
 CHROME = next((f for f in [*(p / 'Google/Chrome/Application/chrome.exe' for p in PROGRAMS), *(p / 'Microsoft/Edge/Application/msedge.exe' for p in PROGRAMS)] if f.is_file()), PROGRAMS[0] / 'Google/Chrome/Application/chrome.exe')
 
 NONE = os.environ.get('FPVAR_WINDOWS') == 'no'           # for tests
+UNSEEN = os.environ.get('FPVAR_CHROME_WORDS', '').split()      # a check of the pages: --headless=new --remote-debugging-port=0 --window-size=1536,864. Nobody's screen is taken, tools find the port in the profile's DevToolsActivePort
 STRONG = '--force_high_performance_gpu'      # a laptop with two graphics cards: without it Chrome draws the room on the weak one
 
 
@@ -73,11 +75,36 @@ def shut(own):
         ctypes.WinDLL('user32').PostMessageW(wintypes.HWND(json.loads((Path(own) / 'our-window.json').read_text('ascii'))[0]), 0x0010, 0, 0)
 
 
+def _to_front(h):
+    user, h = ctypes.WinDLL('user32'), wintypes.HWND(h)
+    me, top = ctypes.WinDLL('kernel32').GetCurrentThreadId(), user.GetWindowThreadProcessId(wintypes.HWND(user.GetForegroundWindow()), None)
+    user.AttachThreadInput(me, top, 1)
+    if user.IsIconic(h):
+        user.ShowWindow(h, 9)           # it lay in the task bar
+    user.BringWindowToTop(h)
+    user.SetForegroundWindow(h)
+    user.AttachThreadInput(me, top, 0)
+
+
+def front(own):
+    """the window of that profile comes to the front as it is -> is there one"""
+    if NONE or not there(own):
+        return False
+    _to_front(json.loads((Path(own) / 'our-window.json').read_text('ascii'))[0])
+    return True
+
+
 def _begin(words, own):
     """Chrome begins and its window comes to the front: without that Windows leaves a window of a program in the background behind the others, and the press of a button looks like nothing.
     An older window of the same profile goes first: a Chrome that runs already would not take the words for the screen and the graphics card"""
-    if sys.platform != 'win32':
-        return subprocess.Popen([str(CHROME), *words])
+    if UNSEEN and own:
+        try:                            # without a screen Chrome goes on after its last window, and opens no other one by itself
+            port = (Path(own) / 'DevToolsActivePort').read_text('ascii').split()[0]
+            return urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:%s/json/new?%s' % (port, words[-1].removeprefix('--app=')), method='PUT'), timeout=5).close()
+        except (OSError, IndexError):
+            pass
+    if sys.platform != 'win32' or UNSEEN:
+        return subprocess.Popen([str(CHROME), *UNSEEN, *words], creationflags=0x00000008 if sys.platform == 'win32' else 0)
     user, note, there = ctypes.WinDLL('user32'), own and Path(own) / 'our-window.json', _windows()
     try:
         old, pid = json.loads(note.read_text('ascii')) if note else (0, 0)
@@ -97,11 +124,7 @@ def _begin(words, own):
             break
     else:
         return
-    h, me, front = wintypes.HWND(new[0][0]), ctypes.WinDLL('kernel32').GetCurrentThreadId(), user.GetWindowThreadProcessId(wintypes.HWND(user.GetForegroundWindow()), None)
-    user.AttachThreadInput(me, front, 1)
-    user.BringWindowToTop(h)
-    user.SetForegroundWindow(h)
-    user.AttachThreadInput(me, front, 0)
+    _to_front(new[0][0])
     if note:
         note.write_text(json.dumps(new[0]), 'ascii')
 

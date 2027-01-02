@@ -13,6 +13,7 @@ import ctypes
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -34,6 +35,12 @@ import open_page  # noqa: E402
 import words  # noqa: E402
 import work  # noqa: E402
 
+sys.path.append(str(HERE.parent / 'grow'))
+try:
+    import network  # noqa: E402
+except ImportError:                     # not on this system
+    network = None
+
 PORT, NO = folders.PORT + 4, door.No
 WEB = HERE.parent / 'live3d' / 'web'
 FILES = {'/': HERE / 'index.html', '/home.js': HERE / 'home.js', '/words.js': HERE / 'words.js', '/home.css': HERE / 'home.css', '/work.js': WEB / 'work.js', '/words3d.js': WEB / 'words.js'}
@@ -43,11 +50,11 @@ LINKS = {'agent': 'https://fpv-ar.skills.flyreelstudio.eu/en/#connect', 'bug': '
 
 # What the programs say -> where the person is. The one that was said last counts
 SAYS = {
-    'fly': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('layer', 'The layer runs in the goggles'), ('runs', 'THE PLACE PROGRAM RUNS'), ('ending', '\nCtrl+C')),
+    'fly': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('runs', 'THE PLACE PROGRAM RUNS'), ('ending', '\nCtrl+C')),
     'free': (('analog', 'turning analog on'), ('pick', 'put the goggles on and pick ANALOG'), ('layer', 'sending it to the goggles'), ('load', 'The place program is loading'), ('ending', '\nCtrl+C'),
              *((word, words.WORDS[key][1].split('{')[0]) for word, keys in dict(drone=['a_picture'], nodrone=['a_no_picture'], lift=['a_move', 'a_move_lift'], metres=['a_anchor'], down=['a_put_down', 'a_put_down_track'], ready=['a_ready'],
                                                                                stand=['a_stand', 'a_stand_track'], lost=['a_lost', 'a_lost_long'], gone=['a_gone'], anew=['a_not_found_lift', 'a_refused_lift', 'a_bad_lift']).items() for key in keys)),
-    'scan': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('layer', 'The layer runs in the goggles'), ('opens', 'THE ROOM GROWS HERE'), ('walk', ar.WALK.splitlines()[-1]), ('record', ar.BUTTONS.splitlines()[-1]),
+    'scan': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('opens', 'THE ROOM GROWS HERE'), ('walk', ar.WALK.splitlines()[-1]), ('record', ar.BUTTONS.splitlines()[-1]),
              ('camwalk', ar.CAMERA_WALK.splitlines()[-1]), ('map', 'The map is being made'), ('ready', 'Now: ar.py fly'), ('ending', '\nCtrl+C')),
 }
 
@@ -61,7 +68,7 @@ def where(what, text):
 
 def asks(text):
     """the question that stands open"""
-    return 'picture' if text.endswith(ar.PICK) else 'walk' if text.endswith(ar.WALK.splitlines()[-1]) else None
+    return 'picture' if text.endswith((ar.PICK, ar.SHOWN_THERE)) else 'walk' if text.endswith(ar.WALK.splitlines()[-1]) else None
 
 
 def rooms():
@@ -82,17 +89,22 @@ class Look(threading.Thread):
 
     def __init__(self):
         super().__init__(daemon=True)
-        self.cable, self.rows, self.asked, self.again, self.cameras = None, None, 0, threading.Event(), []
+        self.cable, self.rows, self.asked, self.again, self.cameras, self.card, self.has, self.screen = None, None, 0, threading.Event(), [], None, 0, False
 
     def run(self):
         while True:
             if time.time() - self.asked < 30 and ar.flying() is None:
                 try:
                     self.cameras = ar.camera.cameras()
+                    self.card = card() if self.card is None else self.card
+                    self.has = network.has(ar.DATA / 'grow') if network and not GETS.get('grow', {}).get('runs') and not network.ready() else self.has
+                    if 'grow' in WAITS and not works():
+                        get(dict(thing='grow'))
                     p = ar.pc()
                     if self.again.is_set() or self.rows is None:
                         self.again.clear()
                         self.rows = [dict(there=bool(r[0]), what=r[1], who=r[2], do=r[3]) for r in ar.rows(p)]
+                        self.screen = ar.sees_screen(p)
                     if not Path(p['adb']).is_file():
                         self.cable = 'noadb'
                     else:
@@ -105,33 +117,94 @@ class Look(threading.Thread):
 
 
 LOOK, BUSY, STOPPING = Look(), threading.Lock(), threading.Event()
-GETS = {}                               # what is on its way from our release: {sample: {runs, share, why}}
+GETS = {}                               # what is on its way: {sample: {runs, share, why}}
+FETCHING, STOPPED = {}, set()           # the programs that bring it, and what a person has stopped
+GROW = [*ar.PY, str(ar.HERE / 'ar.py'), 'get', 'grow']      # the network that shows the room growing while it is scanned; what was fetched stays when it is stopped, and it goes on from there
+GROW_CARD_MB, GROW_DISK_GB = 7900, 12   # an "8 GB" card says 8192; what the network and its programs take on the disk at the worst moment
+WAITS = set()                           # what was stopped for a flight or a scan and goes on by itself after it
+
+
+def card():
+    """MB of the NVIDIA card, 0 when there is none"""
+    try:
+        r = subprocess.run(['nvidia-smi', '--query-gpu=memory.total', '--format=csv,noheader,nounits'], stdin=subprocess.DEVNULL, capture_output=True, timeout=20, creationflags=door.QUIET)
+        return max((int(x) for x in r.stdout.decode('ascii', 'replace').split() if x.isdigit()), default=0)
+    except (OSError, subprocess.SubprocessError):
+        return 0
+
+
+def grows():
+    """can the room be seen growing here -> there, card (None: not looked yet), room on the disk"""
+    home = ar.DATA / 'grow'
+    at = next(p for p in (home, *home.parents) if p.is_dir())
+    return dict(there=bool(network and network.ready()) and not GETS.get('grow', {}).get('runs'), card=None if LOOK.card is None else LOOK.card >= GROW_CARD_MB, begun=LOOK.has > 0, waits='grow' in WAITS,
+                need=max(1, round(GROW_DISK_GB - LOOK.has / 1e9)), free=round(shutil.disk_usage(at).free / 1e9, 1))
+
+
+def aside():
+    """a flight or a scan begins: the graphics card and the line are its own till it ends"""
+    if GETS.get('grow', {}).get('runs'):
+        drop('grow')
+        WAITS.add('grow')
+
+
+def works():
+    """a flight, a scan or a map goes on"""
+    return bool(ar.flying() is not None or door.child and door.child.poll() is None or any(w['runs'] for w in work.every()))
 
 
 def get(m):
     """the sample room, or the layer: ar.py get, beside everything else"""
     thing = m.get('thing')
-    if thing not in ar.get.PINS:
+    if thing not in ar.get.PINS and thing != 'grow':
         raise NO('thing')
+    if m.get('do') == 'stop':
+        WAITS.discard(thing)
+        return drop(thing)
+    if thing == 'grow' and works():
+        WAITS.add(thing)
+        return ''
+    WAITS.discard(thing)
     if GETS.get(thing, {}).get('runs'):
         return ''
-    g = GETS[thing] = dict(runs=True, share=0, why=None)
+    try:
+        p = FETCHING[thing] = subprocess.Popen(GROW if thing == 'grow' else [*ar.PY, str(ar.HERE / 'ar.py'), 'get', thing], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=door.QUIET)
+    except OSError as e:
+        raise NO(str(e)) from None
+    g = GETS[thing] = dict(runs=True, share=GETS.get(thing, {}).get('share', 0) if thing == 'grow' else 0, why=None)
+    STOPPED.discard(thing)
 
     def go():
         last = ''
-        try:
-            with subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), 'get', thing], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=door.QUIET) as p:
-                for line in p.stdout:
-                    last = line.decode('utf-8', 'replace').strip() or last
-                    if done := re.search(r'fetched ([\d.]+) of ([\d.]+) MB', last):
-                        g['share'] = round(float(done[1]) / max(float(done[2]), .1), 3)
-            g['why'] = last.removeprefix('STOP: ') if p.returncode else None
-        except OSError as e:
-            g['why'] = str(e)
-        finally:
-            g['runs'] = False
-            LOOK.again.set()
+        with p:
+            for line in p.stdout:
+                last = line.decode('utf-8', 'replace').strip() or last
+                if done := re.search(r'fetched ([\d.]+) of ([\d.]+) MB', last):
+                    g['share'] = round(float(done[1]) / max(float(done[2]), .1), 3)
+                if step := re.match(r'GROW step (\d)', last):
+                    g['step'] = int(step[1])
+        g['why'] = last.removeprefix('STOP: ') if p.returncode and thing not in STOPPED else None
+        g.pop('step', None)
+        g['runs'] = False
+        LOOK.again.set()
     threading.Thread(target=go, daemon=True).start()
+    return ''
+
+
+def drop(thing):
+    """the person wants it later, or the window closes: that program and what it has begun, by their numbers"""
+    import psutil
+    if not GETS.get(thing, {}).get('runs') or not (p := FETCHING.get(thing)):
+        return ''
+    STOPPED.add(thing)
+    try:
+        for q in [*psutil.Process(p.pid).children(recursive=True), psutil.Process(p.pid)]:
+            try:
+                q.kill()
+            except psutil.Error:
+                pass
+    except psutil.Error:
+        pass                            # it is through already
     return ''
 
 
@@ -144,9 +217,9 @@ def now():
         what = 'free' if what == 'fly' and '--no-map' in door.begun else what
         code = door.child.poll()
         word, holds = where(what, '\n' + text) if what in SAYS else ('begin', None)
-        job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun, camera='--camera' in door.begun,
+        job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun, camera='--camera' in door.begun, screen='--video' in door.begun,
                    page='THE 3D PAGE: ' in text or word in ('opens', 'record'), said=text.splitlines()[-14:], why=next((x[6:] for x in reversed(text.splitlines()) if x.startswith('STOP: ')), None))
-    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL)
+    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, grow=grows(), cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL, screen=LOOK.screen, risk_screen=ar.RISK_SCREEN)
 
 
 def track_rows():
@@ -176,6 +249,15 @@ def a_camera(m):
     return ['--camera', str(n)]
 
 
+def a_screen(m):
+    """whatever the goggles show in place of the analog receiver: any drone they fly -> words for ar.py"""
+    if m.get('screen') is not True:
+        return []
+    if not LOOK.screen:
+        raise NO('the layer that is here does not know this way yet')
+    return ['--video', 'screen']
+
+
 def a_track(m):
     name = m.get('track')
     if not name:
@@ -186,35 +268,47 @@ def a_track(m):
 
 
 def scan(m):
-    cam = a_camera(m)
+    cam, screen = a_camera(m), a_screen(m)
     cam or yes(m)
     if any(w['runs'] for w in work.every()):
         raise NO('a map is being made: this PC can do one at a time')
     if not isinstance(m.get('room'), str) or not isinstance(m.get('stature'), str):
         raise NO('room, stature')
+    if screen and (not ar.NAME.fullmatch(m['room']) or not re.fullmatch(r'[12]\.\d{1,2}', m['stature'])):
+        raise NO('room, stature')
+    aside()
+    if screen:
+        return door.begin('scan', [m['room'], '--stature', m['stature'], *screen], False)
     return door.scan(dict(room=m['room'], stature=m['stature'], confirm=True, **({'camera': cam[1]} if cam else {})))
 
 
 def go_on(m):
     """a map that was stopped or broke off: the steps that are done are kept"""
     room, note = a_room(m)
+    aside()
     return door.begin('scan', [room, '--stature', str(note['scale'].get('stature') or 1.75), '--recording', note['far']], True)
 
 
 def fly(m):
     room, note = a_room(m)
     if m.get('dry') is True:
+        aside()
         return door.begin('fly', ['--map', room, '--view', 'window', '--recording', note['far']], True)
     cam = a_camera(m)
     if cam:                             # nothing is said to any goggles: no yes is needed
+        aside()
         return door.begin('fly', ['--map', room, *cam], True)
     yes(m)
-    return door.begin('fly', ['--map', room, '--view', 'window'], False)
+    screen = a_screen(m)
+    aside()
+    return door.begin('fly', ['--map', room, '--view', 'window', *screen], False)
 
 
 def free(m):
     yes(m)
-    return door.begin('fly', ['--no-map', '--view', 'window', *a_track(m)[2:]], False)
+    words = a_track(m)[2:]
+    aside()
+    return door.begin('fly', ['--no-map', '--view', 'window', *words], False)
 
 
 def look(m):
@@ -285,7 +379,7 @@ SERVER = []
 
 def busy():
     """something goes on that must not be cut off: a flight, a scan, a map that is being made, a file on its way"""
-    return bool(ar.flying() is not None or door.child and door.child.poll() is None or any(w['runs'] for w in work.every()) or any(g['runs'] for g in GETS.values()))
+    return works() or any(g['runs'] for g in list(GETS.values()))
 
 
 def end(m=None):
@@ -418,7 +512,9 @@ class Server(ThreadingHTTPServer):
 
 
 def told_to_end():
-    """nobody is left who could press Stop: the flight or the scan that was begun here ends the regular way"""
+    """nobody is left who could press Stop: the flight or the scan that was begun here ends the regular way, and nothing is fetched any more"""
+    for thing in list(FETCHING):
+        drop(thing)
     if door.child and door.child.poll() is None and not door.only_map():
         ar.ASK.touch()
         door.let_go()
@@ -453,10 +549,10 @@ def main():
             other = None
         if other == str(ar.HERE):
             print('It is open already: ' + url, flush=True)
-            show()
-            while os.environ.get('FPVAR_FROM') and first_start.whose(a.port) == str(ar.HERE):      # Goggles Link has lent us the goggles until this program ends: the one that is open, not this one
-                time.sleep(2)
+            open_page.front(ar.DATA / 'live3d' / 'chrome-home') or show()        # its window as it is, with all that stands in it
             return 0
+        if a.port == PORT and ar.folders.PORT < 42580:         # another copy of this program, or a stranger: this one has all its ports a little further on
+            return subprocess.run([*ar.PY, str(HERE / 'serve.py'), *(['--no-window'] if a.no_window else [])], env=dict(os.environ, FPVAR_PORTS=str(ar.folders.PORT + 20), FPVAR_LINE=str(ar.LINE - 20), BRIDGE_TAP='')).returncode
         print('STOP: the port %d is taken%s' % (a.port, ' by another copy of this program: ' + other if other else ''))
         return 1
     signal.signal(signal.SIGINT, close)
