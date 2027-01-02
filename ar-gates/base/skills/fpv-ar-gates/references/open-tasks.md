@@ -5,7 +5,7 @@
 ## Without code
 
 - **Say what you would like to fly through:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375, two minutes, any language.
-- **Try the sample room and say where you got stuck:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422, ten minutes, a Windows PC.
+- **Fly in your own room and say where you got stuck:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422, ten minutes, a Windows PC and a drone.
 - **Build a race track with the mouse and send it:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/423.
 
 An answer there needs a free GitHub account, which your person makes themself. Without one: `fpvar_share_link`.

@@ -37,11 +37,11 @@ h1:
   ru: "Летайте через ворота, которые видите только вы"
   uk: "Літайте крізь ворота, які бачите лише ви"
 lead:
-  en: "An open project: a PC works out where the drone's camera is in your scanned room, and the goggles draw the gates at their places over the live video. Seven gates have stood so in a real flat. Your AI gets the state of the day, the numbers with how they were measured, and the open tasks."
-  es: "Un proyecto abierto: un PC calcula dónde está la cámara del dron en tu habitación escaneada y las gafas dibujan las puertas en su sitio sobre el vídeo en directo. Siete puertas ya estuvieron así en un piso real. Tu IA recibe el estado actual, los números medidos y las tareas abiertas."
-  pl: "Otwarty projekt: komputer oblicza, gdzie w Twoim zeskanowanym pokoju jest kamera drona, a gogle rysują bramki na ich miejscach na żywym obrazie. Siedem bramek stało tak już w prawdziwym mieszkaniu. Twoje AI dostaje stan na dziś, liczby wraz ze sposobem pomiaru i otwarte zadania."
-  ru: "Открытый проект: компьютер находит, где в вашей отсканированной комнате камера дрона, а очки рисуют ворота на своих местах поверх живого видео. Семь ворот уже стояли так в настоящей квартире. Ваш ИИ получает состояние на сегодня, числа и то, как их измерили, и открытые задачи."
-  uk: "Відкритий проєкт: комп'ютер знаходить, де у вашій відсканованій кімнаті камера дрона, а окуляри малюють ворота на своїх місцях поверх живого відео. Сім воріт уже стояли так у справжній квартирі. Ваш ШІ отримує стан на сьогодні, числа й те, як їх виміряли, та відкриті задачі."
+  en: "Race gates in your own room, over your drone's live video: pick a track, turn around once with the drone, put it on the floor, no scan. Scan the room with the same drone and they stand most exactly: so seven gates stood in a real flat. Your AI gets today's state and the open tasks."
+  es: "Puertas de carrera en tu habitación, sobre el vídeo en directo de tu dron: elige un circuito, gira una vez con el dron y déjalo en el suelo, sin escaneo. Si la escaneas con él, quedan más exactas: así hubo siete en un piso real. Tu IA recibe el estado actual y las tareas abiertas."
+  pl: "Bramki wyścigowe w Twoim pokoju, na żywym obrazie z drona: wybierz tor, obróć się raz z dronem i postaw go na podłodze, bez skanu. Po skanie tym samym dronem stoją najdokładniej: tak stało siedem bramek w prawdziwym mieszkaniu. Twoje AI dostaje stan na dziś i otwarte zadania."
+  ru: "Гоночные ворота в вашей комнате, поверх живого видео дрона: выберите трассу, один раз повернитесь с дроном и поставьте на пол, без съёмки. Снимете комнату тем же дроном, и они стоят точнее всего: так семь ворот стояли в настоящей квартире. Ваш ИИ получает состояние на сегодня и задачи."
+  uk: "Гоночні ворота у вашій кімнаті, поверх живого відео дрона: оберіть трасу, один раз оберніться з дроном і поставте на підлогу, без зйомки. Знімете кімнату тим самим дроном, і вони стоять найточніше: так сім воріт стояли у справжній квартирі. Ваш ШІ отримує стан на сьогодні й задачі."
 asks:
   en:
     - "Can I get virtual gates over the analog video of my tiny drone in DJI Goggles 3, and what works today?"
@@ -89,11 +89,11 @@ topics:
   - id: place
     name: {en: "Where the camera is", es: "Dónde está la cámara", pl: "Gdzie jest kamera", ru: "Где находится камера", uk: "Де перебуває камера"}
     about:
-      en: "The program on the PC that finds the drone's camera in a scanned room: rules, errors, bare walls, noise."
-      es: "El programa del PC que encuentra la cámara del dron en una habitación escaneada: reglas, errores, paredes vacías, ruido."
-      pl: "Program na komputerze, który znajduje kamerę drona w zeskanowanym pokoju: zasady, błędy, gołe ściany, szum."
-      ru: "Программа на компьютере, которая находит камеру дрона в отсканированной комнате: правила, ошибки, голые стены, шум."
-      uk: "Програма на комп'ютері, що знаходить камеру дрона у відсканованій кімнаті: правила, помилки, голі стіни, шум."
+      en: "How the PC finds the drone's camera: without a scan, by a walk with the drone, in a 3D scan; errors."
+      es: "Cómo halla el PC la cámara del dron: sin escaneo, en un paseo con el dron o en un escaneo 3D; errores, ruido."
+      pl: "Jak komputer znajduje kamerę drona: bez skanu, z przejścia z dronem albo w skanie 3D; błędy, ściany, szum."
+      ru: "Как компьютер находит камеру дрона: без съёмки, по проходу с дроном или в 3D-скане; ошибки, голые стены, шум."
+      uk: "Як комп'ютер знаходить камеру дрона: без зйомки, за проходом з дроном чи в 3D-скані; помилки, шум."
   - id: gates
     name: {en: "Gates in the picture", es: "Las puertas en la imagen", pl: "Bramki na obrazie", ru: "Ворота на картинке", uk: "Ворота на картинці"}
     about:
