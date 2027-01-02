@@ -56,6 +56,7 @@ TOOLS = {
                     'at': text('With track: X,Z,HEADING, where the pilot stands and looks to, as 0.5,1.2,90. Without it: where the walk ended, 1.5 m ahead.'), 'walk': yes('Back to the gates that the walk of the scan gave.'),
                     'keep': text('Keep the gates also as a track of this name, for any other room.')}, ('room',), False),
     'gates_look': ('Shows a scanned room with its gates in a window of this PC, no flight. There your person moves gates with the mouse, picks a track, measures between two points. Not while a flight is on.', {'room': text('The name of the room.')}, ('room',), False),
+    'gates_sample': ('Brings the sample room out of the release of this project, 107 MB: a real bedroom with its map, its gates and the recording "sample" of a flight through it. Then gates_look, gates_room and gates_fly (map sample, recording sample) work without goggles and without a drone. Still on its way after 50 seconds: call it once more.', {}, (), False),
     'gates_map_work': ('A map that is being made: hold lets this PC rest, go lets it go on, stop ends it; the steps that are finished stay. gates_state shows the step and the time that is left.',
                        {'room': text('The name of the room.'), 'do': text('hold, go or stop')}, ('room', 'do'), False),
     'gates_start_here': ('While a flight without a map goes on: the start is where the drone stands now, and the gates, or the track, go there.', {}, (), False),
@@ -81,6 +82,7 @@ class Wrong(Exception):
 
 child = None            # the program that was begun here last: a flight, a scan, a size
 begun = ()              # its words
+coming = None           # the sample room on its way
 behind = []             # scans whose walk is over: they work out their map and ask nobody
 
 
@@ -231,6 +233,23 @@ def look(a):
     return 'The room is on the page %s, in a window of its own.\n%s' % (ar.PAGE, out)
 
 
+def sample(a):
+    """ar.py get sample in the background: a slow line must not hold up the agent"""
+    global coming
+    file = ar.DATA / 'ar' / 'get-sample.log'
+    if not coming or coming.poll() is not None:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with open(file, 'wb') as out:
+            coming = subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), 'get', 'sample'], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=QUIET)
+    t = time.time()
+    while coming.poll() is None and time.time() - t < 50:
+        time.sleep(.2)
+    said = (file.read_bytes().decode('utf-8', 'replace').strip().splitlines() or ['nothing yet'])[-1]
+    if coming.returncode:
+        raise No(said)
+    return 'STILL ON ITS WAY:%s. Call gates_sample once more.' % said if coming.returncode is None else 'The sample room is there. gates_look with room sample shows it; gates_fly with map sample, recording sample and view true flies through it.'
+
+
 def map_work(a):
     if a['do'] not in ('hold', 'go', 'stop'):
         raise No('do: hold, go or stop')
@@ -308,7 +327,7 @@ def track_put(a):
     return one_track('--put', a['name'], *(['--replace'] if a.get('replace') else []), given=a['toml'].encode('utf-8'))
 
 
-DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_scan': scan, 'gates_walk': walk, 'gates_size': size, 'gates_room': room_gates, 'gates_look': look, 'gates_map_work': map_work,
+DO = {'gates_state': state, 'gates_setup_check': plain('setup'), 'gates_fly': fly, 'gates_picture_is_there': picture, 'gates_scan': scan, 'gates_walk': walk, 'gates_size': size, 'gates_room': room_gates, 'gates_look': look, 'gates_sample': sample, 'gates_map_work': map_work,
       'gates_start_here': plain('here'), 'gates_stop': stop,
       'gates_tracks': plain('tracks'), 'gates_track_read': track_read, 'gates_track_put': track_put}
 

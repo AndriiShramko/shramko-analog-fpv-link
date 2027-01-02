@@ -55,7 +55,7 @@ def main():
         check('a version it does not know gets the newest it does', t.ask('initialize', protocolVersion='1999-01-01')['result']['protocolVersion'] == '2025-06-18')
         t.p.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         tools = {x['name']: x for x in t.ask('tools/list')['result']['tools']}
-        check('fifteen tools, all gates_, none takes an unknown word', len(tools) == 15 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
+        check('sixteen tools, all gates_, none takes an unknown word', len(tools) == 16 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
 
         for what, data, code in (('not JSON', b'{', -32700), ('nested too deep', b'[' * 100000, -32700), ('a list of requests', b'[]', -32600), ('another JSON-RPC', b'{"id":1,"method":"ping"}', -32600), ('no such method', b'{"jsonrpc":"2.0","id":1,"method":"resources/list"}', -32601),
                                  ('a line of 300 kB', b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"' + b'a' * 300000 + b'"}}', -32600)):

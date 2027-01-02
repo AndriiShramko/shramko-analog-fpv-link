@@ -59,7 +59,7 @@ function draw() {
     hide($('broken'), true); const c = $('cable'); c.className = n.cable === 'ok' ? 'ok' : n.cable ? 'none' : ''; put(c.lastElementChild, W.cable[n.cable]); hide($('left'), !n.left); $('clean').disabled = n.stopping;
     hide($('job'), !(flies || (j && !going && !(j.what === 'scan' && j.code === 0 && j.room && !n.rooms.some((r) => r.name === j.room))) || (n.flying && !j) || (n.flying && mapping)));
     hide($('maps'), !works.some((w) => w.runs)); if (!$('job').hidden) job(n, mapping ? null : j, going);
-    const no = !n.can || waits || n.stopping || n.left; $('goFree').disabled = no; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); mean(works.some((w) => w.runs));
+    const no = !n.can || waits || n.stopping || n.left; $('goFree').disabled = no; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); sample(n); mean(works.some((w) => w.runs));
 }
 const mean = (yes) => { const s = $('name'); if (!s.value && !s.matches(':focus')) { let i = 1; while (now.rooms.some((r) => r.name === 'room-' + i)) i++; s.value = 'room-' + i; } $('maps').lastElementChild.hidden = !yes || !now.can; };
 
@@ -80,8 +80,8 @@ function rooms(n, no) {
     const counting = works.filter((w) => w.runs).map((w) => w.room), key = JSON.stringify([lang, n.rooms, no, counting, waits]); hide($('noRooms'), n.rooms.length > 0); if (drawn.rooms === key) return; drawn.rooms = key;
     $('rooms').replaceChildren(...n.rooms.map((r) => {
         const row = make('div', '', { className: 'room' }), text = make('div'), button = (w, what, more = {}) => make('button', W[w], { disabled: no || waits, onclick: () => room(what, r), ...more }), doing = counting.includes(r.name); row.dataset.room = r.name;
-        text.append(make('b', r.name), make('p', doing ? W.counting : !r.map ? W.noMap : `${W.gates(r.gates)}. ${r.tape ? W.tape : r.doubt ? W.doubt : W.eye}`, { className: r.map && !r.tape ? 'dim warn' : 'dim' }));
-        row.append(text, ...(r.map ? [button('fly', 'fly', { className: 'main' }), button('look', 'look'), ...(r.replay ? [button('dry', 'dry', { title: W.dryTip })] : [])] : r.replay && !doing ? [button('goOn', 'go_on', { className: 'main', disabled: no || waits || counting.length > 0 })] : [])); return row;
+        text.append(make('b', r.name), make('p', doing ? W.counting : !r.map ? W.noMap : `${W.gates(r.gates)}. ${r.sample ? W.sampleRoom : r.tape ? W.tape : r.doubt ? W.doubt : W.eye}`, { className: r.map && !r.tape && !r.sample ? 'dim warn' : 'dim' }));
+        row.append(text, ...(r.map ? [...(r.sample ? [] : [button('fly', 'fly', { className: 'main' })]), button('look', 'look'), ...(r.replay ? [button('dry', 'dry', { title: W.dryTip })] : [])] : r.replay && !doing ? [button('goOn', 'go_on', { className: 'main', disabled: no || waits || counting.length > 0 })] : [])); return row;
     }));
 }
 async function room(what, r) {
@@ -89,9 +89,13 @@ async function room(what, r) {
     else if (what === 'look') { note(W.opening, false, 60000); if (await ask('look', { room: r.name })) note(W.opened); } else await ask(what, { room: r.name });
 }
 
+// what comes out of our release: the button itself says how far it is, and why it did not work
+function fetches(b, thing, word) { const g = now.gets?.[thing]; put(b, g?.runs ? W.coming(Math.round(100 * g.share)) : word); b.disabled = !!g?.runs; b.title = g?.why || ''; b.onclick = () => ask('get', { thing }); if (g?.why && drawn['why-' + thing] !== g.why) note(g.why, true); drawn['why-' + thing] = g?.runs ? '' : g?.why; }
+function sample(n) { hide($('sample'), n.rooms.some((r) => r.sample)); fetches($('getSample'), 'sample', W.getSample); const b = $('getLayer'); if (b) fetches(b, 'layer', W.getLayer); }
+
 function lacks(n) {
     const rows = (n.rows || []).filter((r) => !r.there), key = JSON.stringify([lang, rows]); hide($('setup'), !rows.length); if (drawn.lacks === key) return; drawn.lacks = key;
-    $('lacks').replaceChildren(...rows.map((r) => { const d = make('div', '', { className: 'lack' }); d.append(make('b', `${r.what} (${W.who[r.who] || r.who})`), make('code', r.do || '')); return d; }));
+    $('lacks').replaceChildren(...rows.map((r) => { const d = make('div', '', { className: 'lack' }); d.append(make('b', `${r.what} (${W.who[r.who] || r.who})`), make('code', r.do || '')); if (/^ar\.py get layer/.test(r.do)) d.append(make('button', W.getLayer, { id: 'getLayer' })); return d; }));
 }
 
 async function look() {

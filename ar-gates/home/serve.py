@@ -12,6 +12,7 @@ import argparse
 import json
 import re
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -66,7 +67,7 @@ def rooms():
             note = json.loads(f.read_text('utf-8'))
             scale, far, there, course = note.get('scale') or {}, Path(note.get('far') or '-'), (f.parent / 'room.map').is_file(), f.parent / 'course.txt'
             out.append(dict(name=f.parent.name, map=there, at=round((f.parent / 'room.map' if there else f).stat().st_mtime), gates=sum(1 for x in course.read_text('ascii').splitlines() if x.strip()) if course.is_file() else 0,
-                            tape=bool(scale.get('metres')), stature=scale.get('stature'), replay=far.is_file(), doubt=bool(note.get('doubt'))))
+                            tape=bool(scale.get('metres')), stature=scale.get('stature'), replay=far.is_file(), doubt=bool(note.get('doubt')), sample=bool(note.get('sample'))))
         except (OSError, ValueError, AttributeError):
             continue                    # it is being written
     return sorted(out, key=lambda r: -r['at'])
@@ -99,6 +100,34 @@ class Look(threading.Thread):
 
 
 LOOK, BUSY, STOPPING = Look(), threading.Lock(), threading.Event()
+GETS = {}                               # what is on its way from our release: {sample: {runs, share, why}}
+
+
+def get(m):
+    """the sample room, or the layer: ar.py get, beside everything else"""
+    thing = m.get('thing')
+    if thing not in ar.get.PINS:
+        raise NO('thing')
+    if GETS.get(thing, {}).get('runs'):
+        return ''
+    g = GETS[thing] = dict(runs=True, share=0, why=None)
+
+    def go():
+        last = ''
+        try:
+            with subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), 'get', thing], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=door.QUIET) as p:
+                for line in p.stdout:
+                    last = line.decode('utf-8', 'replace').strip() or last
+                    if done := re.search(r'fetched ([\d.]+) of ([\d.]+) MB', last):
+                        g['share'] = round(float(done[1]) / max(float(done[2]), .1), 3)
+            g['why'] = last.removeprefix('STOP: ') if p.returncode else None
+        except OSError as e:
+            g['why'] = str(e)
+        finally:
+            g['runs'] = False
+            LOOK.again.set()
+    threading.Thread(target=go, daemon=True).start()
+    return ''
 
 
 def now():
@@ -112,7 +141,7 @@ def now():
         word, holds = where(what, '\n' + text) if what in SAYS else ('begin', None)
         job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun,
                    page='THE 3D PAGE: ' in text or word in ('opens', 'record'), said=text.splitlines()[-14:], why=next((x[6:] for x in reversed(text.splitlines()) if x.startswith('STOP: ')), None))
-    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL)
+    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL)
 
 
 def track_rows():
@@ -232,8 +261,8 @@ def again(m):
     return ''
 
 
-DO = dict(scan=scan, go_on=go_on, fly=fly, free=free, look=look, move=move, stop=stop, page=page, web=web, again=again, picture=lambda m: door.picture({'confirm': True}), walk=lambda m: door.walk({'confirm': True}))
-AT_ONCE = ('stop', 'page', 'web', 'again')      # never wait for another one
+DO = dict(get=get, scan=scan, go_on=go_on, fly=fly, free=free, look=look, move=move, stop=stop, page=page, web=web, again=again, picture=lambda m: door.picture({'confirm': True}), walk=lambda m: door.walk({'confirm': True}))
+AT_ONCE = ('stop', 'page', 'web', 'again', 'get')      # never wait for another one
 
 
 class Home(BaseHTTPRequestHandler):

@@ -6,6 +6,7 @@
 
   python -X utf8 ar.py open                          everything in one window, for a person: scan, fly, gates, size, how far the map is, stop. The file "Shramko FPV AR.cmd" does the same by a double click
   python -X utf8 ar.py setup [--adb FILE] [--analog ZIP] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
+  python -X utf8 ar.py get sample                    a scanned room of ours with its gates and the recording of a flight through it: all of this without goggles and a drone. get layer: the program for the goggles, built (tools/get.py)
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: you walk through it with the drone in your hand, propellers off, as long as you like, and see the room grow on the screen; then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
@@ -45,6 +46,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE / 'app'), str(HERE / 'tools'), str(HERE / 'gates'), str(HERE / 'live3d'), str(HERE)]
 import about  # noqa: E402
 import folders  # noqa: E402
+import get  # noqa: E402
 import goggles  # noqa: E402
 import open_page  # noqa: E402
 import work  # noqa: E402
@@ -203,7 +205,7 @@ def rows(p):
     out += [(there(p['lens']), 'the lens of your drone: ' + p['lens'] + example, 'fly', 'ar.py setup --lens FILE'),
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
             (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), 'Shramko Analog FPV Link: ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
-            (there(p['layer']), 'the layer: ' + p['layer'], 'goggles', 'N=%s goggles/layer/build.sh goggles, in Git Bash (Android NDK r27d, WhoopGates: tools/folders.py)' % C['layer']['name'].split('-')[-1])]
+            (there(p['layer']), 'the layer: ' + p['layer'], 'goggles', 'ar.py get layer   (or build it: N=%s goggles/layer/build.sh goggles, in Git Bash, Android NDK r27d, WhoopGates: tools/folders.py)' % C['layer']['name'].split('-')[-1])]
     out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir(), 'pycolmap, it makes the map of a room (Python 3.13 only)', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
     if out[-1][0]:
         out.append((sha(p['layer']) in C['cleared'], 'its SHA-256 %s... is cleared for goggles (ar.json)' % sha(p['layer'])[:12], 'goggles', 'nobody has looked at this very build yet: it is not sent to goggles'))
@@ -751,6 +753,26 @@ def look(a):
     return 0
 
 
+def fetched(a):
+    """the sample room, or the layer, out of our release"""
+    try:
+        if a.thing == 'sample' and (ROOMS / 'sample' / 'room.map').is_file() and (RECORDINGS / 'sample.far').is_file():
+            print('The sample room is there already')
+        else:
+            file = get.known(a.thing, a.file) if a.file else get.fetch(a.thing, DATA / 'ar' / 'get', lambda t: print(t, flush=True))
+            if a.thing == 'sample':
+                get.sample(file, ROOMS, RECORDINGS)
+            else:
+                print('The layer: %s' % get.layer(file, '%s/build/%s' % (folders.DATA, C['layer']['name'])))
+            if not a.file:
+                file.unlink()
+    except get.Bad as e:
+        raise Stop(str(e)) from e
+    if a.thing == 'sample':
+        print('THE SAMPLE ROOM IS THERE. Now: ar.py look sample, and a flight without goggles: ar.py fly --map sample --recording "%s" --view' % (RECORDINGS / 'sample.far'))
+    return 0
+
+
 def home(a):
     """the one window for all of it: home/serve.py, as long as this window is open"""
     return subprocess.run([*PY, str(HERE / 'home' / 'serve.py'), *(['--no-window'] if a.no_window else [])]).returncode
@@ -918,6 +940,9 @@ def main(argv=None):
     q = s.add_parser('look')
     q.add_argument('room', metavar='ROOM')
     q.add_argument('--view', default='window', choices=('window', 'address'), help='address: open no window, only say where the page is')
+    q = s.add_parser('get')
+    q.add_argument('thing', choices=tuple(get.PINS))
+    q.add_argument('--file', metavar='ZIP', help='it is here already, fetched by hand from the page of the release')
     q = s.add_parser('open')
     q.add_argument('--no-window', action='store_true', help='only say the address of the page')
     [s.add_parser(x) for x in ('here', 'state', 'stop')]
@@ -926,7 +951,7 @@ def main(argv=None):
         p.error('--track goes with --no-map: into a room with a map a track is put before, on the page of ar.py look ROOM, button Gates')
     sys.stdout.reconfigure(encoding='utf-8')
     try:
-        return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list, 'look': look, 'open': home}[a.what](a)
+        return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list, 'look': look, 'open': home, 'get': fetched}[a.what](a)
     except Stop as e:
         print('STOP: %s' % e)
         return 2 if str(e).startswith('missing') else 1

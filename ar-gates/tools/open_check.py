@@ -75,7 +75,7 @@ def shell(text):
     """lines of a shell script that fetch something not nailed down"""
     lines, whole, start = [], '', 0
     for n, line in enumerate(text.splitlines(), 1):
-        line = '' if re.match(r'\s*#', line) else re.sub(r'\s#\s.*$', '', line)
+        line = '' if re.match(r'\s*(?:#|rem\s)', line, re.I) else re.sub(r'\s#\s.*$', '', line)
         start = start or n
         if line.endswith('\\'):
             whole += line[:-1] + ' '
@@ -90,7 +90,7 @@ def shell(text):
         after = ' '.join(s for _, s in lines[i + 1:i + 3])
         for part in re.split(r'&&|\|\||;', line):
             bare = re.sub(r'^\s*(?:(?:do|then|else|if|local|export|readonly|\{|\()\s*)*[A-Za-z_]\w*=\S*\s*$', '', part)           # an address put into a variable is none yet
-            if re.match(r'\s*(?:echo|printf|say)\b', bare):
+            if re.match(r'\s*\(?\s*(?:echo|printf|say)\b', bare):
                 continue
             if re.search(r'\b(?:pip3?|uv)\b.*\binstall\b', bare):
                 ok = '--require-hashes' in line or '--no-index' in line
@@ -125,6 +125,8 @@ def python(text):
     strings = [s.value for s in ast.walk(tree) if isinstance(s, ast.Constant) and isinstance(s.value, str) and id(s) not in notes]
     known = any(SHA.fullmatch(s) for s in strings) and 'sha256' in text
     far = any(FAR.search(s) for s in strings)
+    said_by = lambda node: [s.value for s in ast.walk(node) if isinstance(s, ast.Constant) and isinstance(s.value, str)]
+    near = {t.id for a in ast.walk(tree) if isinstance(a, ast.Assign) and any(re.match(r'http://127\.0\.0\.1[:/]', s) for s in said_by(a.value)) and not any(FAR.search(s) for s in said_by(a.value)) for t in a.targets if isinstance(t, ast.Name)}     # names of addresses on this PC
     for call in ast.walk(tree):
         if not isinstance(call, ast.Call):
             continue
@@ -134,7 +136,7 @@ def python(text):
         elif re.search(r'(?:load_state_dict_from_url|hf_hub_download|snapshot_download|from_pretrained)$', name):
             ok = known
         elif re.search(r'(?:urlopen|urlretrieve|requests\.get)$', name):
-            ok = known or not far
+            ok = known or not far or any(isinstance(n, ast.Name) and n.id in near for n in ast.walk(call)) and not any(FAR.search(s) for s in said_by(call))
         elif call.args and isinstance(call.args[0], (ast.List, ast.Tuple)):
             said = [s.value for s in call.args[0].elts if isinstance(s, ast.Constant)]
             ok = not ('clone' in said and 'git' in said or 'install' in said and '--require-hashes' not in said)
