@@ -100,6 +100,8 @@ def shell(text):
                 ok = 'rev-parse HEAD' in after or 'rev-parse HEAD' in line
             elif re.search(r'\b(?:npm|pnpm|yarn|bun)\b\s+(?:i|install|add)\b|\bnpx\b|\b(?:winget|choco|scoop|cargo|go)\s+install\b', bare):
                 ok = False
+            elif re.match(r'\s*(?:sudo\s+)?(?:apt|apt-get)\s.*\binstall\b', bare):
+                continue                                                                                                        # a name in the list of Ubuntu's packages is no fetching: Ubuntu signs them
             elif re.search(r'\b(?:curl|wget|aria2c|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|Start-BitsTransfer)\b', bare):
                 if re.search(r'https?://(?:127\.0\.0\.1|localhost)', bare):
                     continue

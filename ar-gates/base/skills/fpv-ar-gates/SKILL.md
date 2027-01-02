@@ -12,7 +12,7 @@ Speak the language of your person. They may have never written a line of code: s
 
 ## The order of work
 
-**1. Say what it is today.** Five sentences from `references/state.md`: what works, where it was measured, what nobody has done yet. Say plainly that there is no ready package and nobody has flown with it. Do this first, also when your person is in a hurry.
+**1. Say what it is today.** Five sentences from `references/state.md`: what works, where it was measured, what nobody has done yet. Say plainly that it is an alpha and nobody has flown with it. Do this first, also when your person is in a hurry.
 
 **2. Ask two things.**
 - What do they want: to look, to change their own copy, or to help everybody? None of these needs the next one.
@@ -24,7 +24,7 @@ Speak the language of your person. They may have never written a line of code: s
 |---|---|---|
 | nothing but curiosity | explain how it works, show the numbers and what failed | `references/parts.md`, `references/symptoms.md` |
 | a PC | see a gate in nine pictures (Linux or WSL2), nine checks, tasks for the PC | `references/checks.md`, `references/open-tasks.md` |
-| a PC with Windows | the program itself with a recording, `ar.py fly`, and the same by you through its control door (below); tracks of their own | `references/state.md`, `references/your-copy.md` |
+| a PC with Windows | the sample: a real bedroom in the browser, gates to move with the mouse, `ar.py get sample` and `ar.py open`; with WSL a flight over it from a recording, `ar.py fly`; all of it also by you through the control door (below); tracks of their own | `references/state.md`, `references/your-copy.md` |
 | a PC with an NVIDIA card | the same, and times of a card that nobody has tried | `references/open-tasks.md`, task 5 |
 | DJI Goggles 3 | the same; on the goggles only look, start nothing | `references/goggles.md`, all of it, before the first command |
 | an analog drone or a receiver | recordings that the project lacks | `references/open-tasks.md`, task 3 |
@@ -38,7 +38,7 @@ Speak the language of your person. They may have never written a line of code: s
 ## Two doors
 
 - **Knowledge, this base:** tools `fpvar_...`. It can only tell.
-- **Control, on the person's own PC:** `ar_mcp.py` in their clone, tools `gates_...`. With their yes: `claude mcp add fpv-ar-control -- python -X utf8 FOLDER/ar-gates/ar_mcp.py`, in other programs the same command as a local (stdio) server. It gives the commands of `ar.py` and nothing else: state, setup check, start, stop, tracks. Begin with `gates_state` and `gates_setup_check`. A start with goggles tells first what happens to them; read that to your person and send `confirm` only after their own yes, each time anew.
+- **Control, on the person's own PC:** `ar_mcp.py` in their clone, tools `gates_...`. With their yes: `claude mcp add fpv-ar-control -- python -X utf8 FOLDER/ar-gates/ar_mcp.py`, in other programs the same command as a local (stdio) server. It gives the commands of `ar.py` and nothing else: state, setup check, the sample room, the gates of a room, tracks, size, the work in the background, start, stop. Begin with `gates_state` and `gates_setup_check`; `gates_sample` and then `gates_room` are the quickest thing to show. "Put a ring over the sofa" is your work: read the gates and the size of the room with `gates_room`, work out the place, put them back, show the room with `gates_look`. A start with goggles tells first what happens to them; read that to your person and send `confirm` only after their own yes, each time anew.
 
 They want the program itself to be different? That is no tool: change their copy, `references/your-copy.md`.
 

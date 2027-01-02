@@ -11,10 +11,10 @@ The `AGENTS.md` at the root of the repository is for work on the analog program.
 
 ## First: which of the four ways?
 
-Say in a few sentences what this is and how far it is (README.md, "What works today"). Say plainly: **experimental, for a table and a drone in the hand, nobody has flown with it, no ready package.** Then ask what your person wants, unless they have said it already:
+Say in a few sentences what this is and how far it is (README.md, "What works today"). Say plainly: **an alpha, for a table and a drone in the hand, nobody has flown with it.** Then ask what your person wants, unless they have said it already:
 
 1. **Look.** Read with them: README.md, then [docs/how-it-was-measured.md](docs/how-it-was-measured.md) for what is proven. Nothing is downloaded or run.
-2. **Try.** `bash tools/first_look.sh` in Linux or WSL2 shows gates over a made-up flight in a few minutes, without goggles, drone, graphics card or root. More: [docs/try-without-goggles.md](docs/try-without-goggles.md).
+2. **Try.** On Windows: `python -X utf8 ar.py get sample` (107 MB out of our release, checked by its SHA-256) and `ar.py open`: a real bedroom in the browser, gates to move with the mouse, no goggles, no drone; with WSL set up (`ar.py setup --build`) also a flight over it. In Linux or WSL2 `bash tools/first_look.sh` in Linux or WSL2 shows gates over a made-up flight in a few minutes, without goggles, drone, graphics card or root. More: [docs/try-without-goggles.md](docs/try-without-goggles.md).
 3. **Mend or change it for themselves.** [docs/your-own-copy.md](docs/your-own-copy.md): their own copy on their own PC. No fork, no pull request, no GitHub account.
 4. **Send a change.** [Help with a first change](#help-with-a-first-change) below, and [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -22,6 +22,7 @@ Then ask two things, what they can do and what they have (a PC, which graphics c
 
 | Your person | Offer |
 |---|---|
+| has something that does not work | find it with them and mend it on their PC, then offer to send the change |
 | does not write code | what they would like to fly through, with which drone, camera and goggles: the issue form "Virtual gates", or any issue whose title begins with `ar-gates:` |
 | has an NVIDIA card smaller than an RTX 4070, or an older one | run the PC part and write down how it goes |
 | writes C | gates that do not tremble in quick turns (`goggles/layer/`); ask in the issue first |
@@ -60,8 +61,11 @@ What this project is, how it works, what is open and what is known to fail: star
 
 | Path | What |
 |---|---|
-| `ar.py`, `ar.json` | the one command for the PC: `setup`, `fly`, `here`, `stop`, `state`, `tracks`. It calls the programs below and writes none of them anew. What may go to goggles stands in `ar.json`, `cleared`: only the maintainers add to it |
+| `ar.py`, `ar.json` | the one command for the PC: `open` (the window), `get`, `setup`, `scan`, `size`, `look`, `tracks`, `fly`, `here`, `stop`, `state`. It calls the programs below and writes none of them anew. What may go to goggles stands in `ar.json`, `cleared`: only the maintainers add to it |
 | `ar_mcp.py`, `test_ar_mcp.py` | the control door for your own hands: a local MCP server with the commands of `ar.py` (`claude mcp add fpv-ar-control -- python -X utf8 <folder>/ar_mcp.py`), and its test. Knowledge is another door: `base/` |
+| `home/` | the window that `ar.py open` shows: `serve.py` (127.0.0.1 only), the page, its words in Russian and English |
+| `gates/room_course.py`, `gates/tracks.py` | the gates of a room from the command line, and the ready tracks. Who replaces `course.txt` of a room during a flight changes the gates in the goggles |
+| `tools/work.py`, `tools/get.py` | the work in the background: state, pause, go on, stop; what comes out of our release, by its SHA-256 |
 | `live3d/` | the 3D page beside the flight (`ar.py fly --view`): `feed/feed.py` gets a copy of each place from the bridge, `web/serve.py` shows it, on 127.0.0.1 only |
 | `app/engine.py`, `app/goggles.py` | the flight without a map, and every word that is said to goggles |
 | `scan/my_room.py`, `slam/`, `video/place.py` | a map out of the drone's own pass, and the place in it |

@@ -22,7 +22,7 @@ at() { # at FOLDER ADDRESS COMMIT: that commit and nothing else. On some PCs the
 }
 if [ ! -e $LIB ]; then
   step "Ubuntu's packages"; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq
-  apt-get install -y -qq --no-install-recommends g++ make cmake ninja-build git patch ca-certificates python3-venv libeigen3-dev libsuitesparse-dev libyaml-cpp-dev libsqlite3-dev libspdlog-dev zlib1g-dev > /dev/null
+  apt-get install -y -qq --no-install-recommends g++ make cmake ninja-build git patch ca-certificates curl python3-venv libeigen3-dev libsuitesparse-dev libyaml-cpp-dev libsqlite3-dev libspdlog-dev zlib1g-dev > /dev/null
 fi
 if [ ! -e $LIB ] || [ ! -e "$O/live_stella" ]; then
   step "the sources of stella_vslam"; at $S/stella_vslam https://github.com/stella-cv/stella_vslam $sha_stella

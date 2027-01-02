@@ -58,6 +58,7 @@ NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}')
 C = json.loads((HERE / 'ar.json').read_text('utf-8'))
 PY = [sys.executable, '-X', 'utf8']
 PAGE = 'http://127.0.0.1:42483/'
+HELP = 'Help: connect your own AI agent, it can find and mend this with you: https://fpv-ar.skills.flyreelstudio.eu/en/#connect'
 RISK = ('Experimental. Starting analog video lifts a protection of the goggles\' system (SELinux) until they are switched off. What you do to your goggles is at your own risk.\n'
         'When the receiver begins and when it ends, about a minute each, it writes into the system memory of the goggles: charge them before, and do not switch them off or pull the cable then.\n'
         'The gates do not know your walls, lamps and people. Propellers off: this is for a table and a drone in the hand, nobody has flown with it.')
@@ -953,7 +954,7 @@ def main(argv=None):
     try:
         return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list, 'look': look, 'open': home, 'get': fetched}[a.what](a)
     except Stop as e:
-        print('STOP: %s' % e)
+        print('STOP: %s\n%s' % (e, HELP))
         return 2 if str(e).startswith('missing') else 1
     except KeyboardInterrupt:
         print('\nCtrl+C')
@@ -961,6 +962,9 @@ def main(argv=None):
     except goggles.Cable:
         print('STOP: the cable is out. The gates go by themselves. Cable in, then ar.py stop')
         return 1
+    except Exception:
+        print('This is a fault of the program, not yours. %s' % HELP, flush=True)
+        raise
 
 
 if __name__ == '__main__':

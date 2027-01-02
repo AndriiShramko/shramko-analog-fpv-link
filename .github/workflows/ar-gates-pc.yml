@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The PC part of ar-gates/ on an empty Windows: a contributor sees without our computers whether the change holds.
+# It runs code of the pull request, so it gets nothing worth stealing: `pull_request` (never `pull_request_target`), a read-only token, no secrets.
+name: ar-gates-pc
+
+on:
+  pull_request:
+    paths: ['ar-gates/**', '.github/workflows/ar-gates-pc.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ar-gates-pc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: ar-gates
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: What README.md tells a new person to install
+        run: python -m pip install -q numpy scipy opencv-python psutil
+      - name: ar.py starts, and says what is missing
+        run: |
+          code=0; python -X utf8 ar.py setup || code=$?
+          [ "$code" = 2 ]          # 2: something is missing. Here it is WSL and the goggles
+      - name: The checks of the PC part
+        run: |
+          bad=0
+          for t in test_ar_mcp.py home/test_serve.py tools/test_get.py tools/test_work.py gates/test_tracks.py gates/test_room_course.py tracker/test_line.py scan/test_tape.py "tools/open_check.py --stay" "tools/licence_note.py --check" tools/tap_same.py; do
+            echo "::group::$t"; python -X utf8 $t || { bad=1; echo "::endgroup::"; echo "::error::$t"; continue; }; echo "::endgroup::"
+          done
+          for t in flight measure; do node --test live3d/web/$t.test.mjs || { bad=1; echo "::error::$t"; }; done
+          exit $bad
+      - name: The sample room and the layer come out of the release, whole
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python -X utf8 ar.py get sample
+          python -X utf8 ar.py get layer
+          python -X utf8 gates/room_course.py data/rooms-own/sample

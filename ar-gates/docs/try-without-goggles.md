@@ -1,8 +1,28 @@
 # Try it without goggles
 
-From easy to large. State: 29 December 2026. Stop wherever you like; everything lands in `data/` in this folder (or where your `folders.env` says), so to undo it, delete that folder.
+From easy to large. State: 2 January 2027. Stop wherever you like; everything lands in `data/` in this folder (or where your `folders.env` says), so to undo it, delete that folder.
 
 `python3 tools/folders.py` says at any time what is there and what is missing for which part.
+
+## 0. A real room in your browser: Windows, Python, five minutes
+
+```bash
+git clone https://github.com/AndriiShramko/shramko-analog-fpv-link
+cd shramko-analog-fpv-link/ar-gates
+python -m pip install numpy scipy opencv-python psutil
+python -X utf8 ar.py get sample      # 107 MB out of our release, checked by its SHA-256
+python -X utf8 ar.py open            # the window: look at the room, move the gates with the mouse, take a ready track
+```
+
+With WSL set up (`ar.py setup` says what is missing and how to get it, `ar.py setup --build` builds the Linux part) a flight over it, the place found from the pictures alone:
+
+```bash
+python -X utf8 ar.py fly --map sample --recording data/ar/recordings/sample.far --view
+```
+
+You see the room, a drone that moves through it, the gates, and what its camera sees. The pictures are made up from a 3D scan of a real bedroom, with the noise of analog video; the program that finds the place is the real one. Your agent can do all of it for you through `ar_mcp.py`.
+
+*Tried on a clean copy with an empty Python on 2.1.2027: 3670 fields, 3663 answers, a gate in 3586 of them.*
 
 ## 1. Gates over a made-up flight: five minutes, nothing special
 
@@ -37,7 +57,7 @@ python3 goggles/layer/test/stand.py crash    # kill the drawing: how long until 
 
 *Tried on a clean copy on 29. and 30.12.2026, every one with exit 0: the first three took 263 s together on a PC that others used to 59 %, the last two half a minute; the gates were gone 17.8 ms after the drawing was killed.*
 
-`checks/list.jsonl` holds 249 checks, 184 of them quick ones for a PC. One of them: `python3 -X utf8 checks/run.py --only layer_crash_ms`. On Windows they go to a WSL distro called `fpv-ar` by themselves.
+`checks/list.jsonl` holds some 260 checks, most of them quick ones for a PC. One of them: `python3 -X utf8 checks/run.py --only layer_crash_ms`. On Windows they go to a WSL distro called `fpv-ar` by themselves.
 
 ## 3. Tests in Python: no root, no card
 

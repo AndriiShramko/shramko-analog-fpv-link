@@ -8,6 +8,7 @@ This page is for the folder `ar-gates/`. For the analog program around it there 
 
 ## Ways to help
 
+- **Something does not work, or you want it otherwise? Connect your own AI agent first:** [two minutes](https://fpv-ar.skills.flyreelstudio.eu/en/#connect). It gets our knowledge of this project, sees your files and your error, and mends it on your PC. When it works, ask it to send the change here: that makes you a contributor, by name.
 - **No code:** an [issue whose title begins with `ar-gates:`](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?title=ar-gates%3A%20) with what you would like to fly through, your room, your drone, camera and goggles. Or a fault, with what you did and what you saw.
 - **A test on your PC:** run a part of it and write down what came out, also when it failed. Card, driver, Windows or Linux, the command, its last lines.
 - **Your camera:** analog, DJI or any other, it is one game with one place where a picture comes in. What a new one has to deliver, and how to test it without goggles: [docs/one-game-many-cameras.md](docs/one-game-many-cameras.md).
