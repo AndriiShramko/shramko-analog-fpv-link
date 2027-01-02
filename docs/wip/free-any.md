@@ -75,6 +75,6 @@ With the mask the maps of `home-1` and `home-2` are real ones: gates come nearer
 
 ## Cost notes
 
-- Third stage: `app/test_free.py` has fixed ports (42730, 42749, 42433). Two lanes ran it at once and got false reds: one run goes at a time, or from a copy with other ports.
+- Third stage: `app/test_free.py` had fixed ports (42730, 42749, 42433). Two lanes ran it at once and got false reds. It looks for free ones now.
 - Second stage: half of the time went into fitting a size to maps that were no maps. One look at where the SLAM's points lie in the picture, first, would have shown the text at once.
 - Most turns went into reading `around.py`, `camera.py` and `ar.py` a second time after the context was cut. A map of the chain (source, middle, bridge, place, SLAM) in `app/AROUND.md` with the function names would have saved half of them.

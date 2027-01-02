@@ -20,7 +20,7 @@ from camera import cv2
 LENS_S, LOOK_S = 60, 0.2
 LIFT = 'Go on moving it slowly, a step to the side and back.\nThe gates stand as soon as the place is known'
 DOWN = 'The size is known. Put it on the floor,\nits nose to where the track shall be'
-AGAIN = ' Press "Start is here" on the page,\nlift it to your eyes, turn round once, put it on the floor'
+AGAIN = ' Press "Start is here" on the page,\nmove it slowly, a step to the side and back'
 # the sentences of words.py that the engine says, short and in letters that OpenCV can write
 SHORT = {'a_open': 'Loading, a few seconds', 'a_open_2': 'Loading once more', 'a_picture': 'Waiting for the picture', 'a_move_look': 'Move the drone slowly from side to side', 'a_move': LIFT, 'a_bad': LIFT, 'a_anchor': 'The place is found, working out the size', 'a_setting': 'The gates are being set',
          'a_put_down': DOWN, 'a_ready': 'The place is held. Press "Place the track" on the page', 'a_stand': 'The gates stand. Look round for them', 'a_lost': 'The place is lost. Go back to where the gates were seen', 'a_gone': 'The picture is gone',

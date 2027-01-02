@@ -6,6 +6,7 @@ stand_in/moving.py, for that one does not look at it: what counts there is that 
   python -X utf8 app/test_free.py          last line NUMBER ar_free_bad 0"""
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,19 @@ import psutil
 APP = Path(__file__).resolve().parent
 HOME = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 bad = 0
+
+
+def free():
+    """the first of 40 ports that nobody has: two of these tests at once, in two copies of the project, would else speak with each other's programs"""
+    for first in range(43000 + os.getpid() % 50 * 40, 47000, 40):
+        try:
+            for port in range(first, first + 40):
+                with socket.socket() as s:
+                    s.bind(('127.0.0.1', port))
+            return first
+        except OSError:
+            continue
+    sys.exit('no free ports')
 
 
 def check(what, good, seen=''):
@@ -62,16 +76,17 @@ def fly(folder, *words):
     pc, ar.view, ar.avx2 = ar.pc(), lambda *_: None, lambda: True
     ar.pc = lambda **_: dict(pc, adb='nowhere', lens=str(own / 'lens.json'))
     ar.wsl = lambda *a, **k: sys.exit('WSL was called: %s' % (a,))
-    if 'FREE_LIMITS' in os.environ:
-        free_words = ar.free_words
+    free_words = ar.free_words
 
-        def shorter(*a, **k):
-            word, file = free_words(*a, **k), ar.DATA / 'ar' / 'parts.json'
-            parts = json.loads(file.read_text('utf-8'))
+    def our_words(*a, **k):
+        word, file = free_words(*a, **k), ar.DATA / 'ar' / 'parts.json'
+        parts = json.loads(file.read_text('utf-8'))
+        parts['around']['ports'] = [ar.LINE + 1, ar.LINE + 2]
+        if 'FREE_LIMITS' in os.environ:
             parts['around']['limits'] = json.loads(os.environ['FREE_LIMITS'])
-            file.write_text(json.dumps(parts), 'utf-8')
-            return word
-        ar.free_words = shorter
+        file.write_text(json.dumps(parts), 'utf-8')
+        return word
+    ar.free_words = our_words
     if 'FREE_PRESS' in os.environ:
         threading.Thread(target=press, args=(ar,), daemon=True).start()
     return ar.main(['fly', '--no-map', *words])
@@ -98,7 +113,8 @@ def gates(data):
 def flown(name, *words, **more):
     """-> what was printed, the states one after the other, its folder, the exit code"""
     data = Path(HOME.name) / name
-    env = dict(os.environ, FPVAR_DATA=str(data), FPVAR_DOOR='no', FPVAR_WINDOWS='no', FPVAR_PORTS='42730', FPVAR_LINE='42749', ADB_SERVER_SOCKET='tcp:192.0.2.1:5037', **more)
+    port = free()
+    env = dict(os.environ, FPVAR_DATA=str(data), FPVAR_DOOR='no', FPVAR_WINDOWS='no', FPVAR_PORTS=str(port), FPVAR_LINE=str(port + 20), ADB_SERVER_SOCKET='tcp:192.0.2.1:5037', **more)
     data.mkdir()
     with open(data / 'said.txt', 'wb') as f:
         p = subprocess.Popen([sys.executable, '-X', 'utf8', __file__, 'fly', HOME.name, *words], stdout=f, stderr=f, env=env, stdin=subprocess.DEVNULL)
