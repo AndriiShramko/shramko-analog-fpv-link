@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 HOME = tempfile.TemporaryDirectory()
-os.environ['FPVAR_DATA'] = HOME.name
+os.environ.update(FPVAR_DATA=HOME.name, FPVAR_DOOR='no')         # no window of Goggles Link on this PC is asked
 import ar
 
 bad = 0
@@ -44,7 +44,7 @@ class Adb:
 
 class Analog:
     def __init__(self):
-        self.called = []
+        self.called, self.part = [], {}
 
     def run(self, verb, *_):
         self.called.append(verb)
@@ -95,7 +95,7 @@ p = {'layer': str(layer)}
 check('screen: a PC without the analog package will do', not stops(lambda: ar.need(p, 'fly', 'goggles', video='screen')))
 check('analog: it will not do', ar.ANALOG in stops(lambda: ar.need(p, 'fly', 'goggles')))
 layer.write_bytes(b'\x7fELF --tap')
-check('screen: a layer that does not know --screen is refused before anything', 'does not know --screen' in stops(lambda: ar.need(p, 'fly', 'goggles', video='screen')))
+check('screen: a layer that does not know --screen is refused before anything', 'is older than --screen' in stops(lambda: ar.need(p, 'fly', 'goggles', video='screen')))
 check('screen: a recording asks for no layer', not stops(lambda: ar.need(p, 'fly', video='screen')))
 ar.rows = real
 check('the analog row of the real list is the one that is left out', any(r[1].startswith(ar.ANALOG) for r in ar.rows(ar.pc())))

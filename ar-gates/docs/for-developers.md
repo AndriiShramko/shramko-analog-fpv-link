@@ -16,11 +16,10 @@ python -X utf8 ar.py open
 
 `get sample` fetches 107 MB out of our release and checks its SHA-256. `open` shows everything in one window; next time a double click on `Shramko FPV AR.cmd` does the same.
 
-To let the recorded flight run through the gates (**Replay**), the program that finds the place of the camera is built once, in WSL2, every source by its fixed commit:
+To let the recorded flight run through the gates (**Replay**), the program that finds the place of the camera has to lie in `place/`. It is a program for Windows, one file, no WSL. Take the folder `ShramkoFpvAr/ar-gates/place/` out of the [zip of the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases), or build it, about 6 minutes with the C++ tools of Visual Studio 2019 or newer:
 
 ```bash
-wsl --install Ubuntu-24.04 --name fpv-ar
-python -X utf8 ar.py setup --build
+python -X utf8 scan/build_win.py
 ```
 
 Everything in the window also goes by words: `ar.py look sample`, `ar.py fly --map sample --recording FILE.far --view`, or through your AI agent: `claude mcp add fpv-ar-control -- python -X utf8 "$PWD/ar_mcp.py"`.
@@ -28,11 +27,10 @@ Everything in the window also goes by words: `ar.py look sample`, `ar.py fly --m
 ## One command for the PC
 
 ```bash
-wsl --install Ubuntu-24.04 --name fpv-ar
 python -m pip install numpy scipy opencv-python psutil
 python -X utf8 ar.py open                                   # everything below in one window
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
-python -X utf8 ar.py setup --build                          # builds our programs in WSL, every source by its fixed commit
+python -X utf8 scan/build_win.py                            # once: the place program for Windows, for every flight and replay with a map
 python -X utf8 ar.py setup --grow                           # once, if you like: the room grows on your screen while you walk. NVIDIA card with 8 GB, about 8 GB to fetch
 python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: a walk with the drone in your hand, as long as you like, then 5 to 15 minutes of work for the PC
 python -X utf8 ar.py look ROOM                              # that room in 3D: gates with the mouse, tracks, the true size by two clicks
@@ -43,11 +41,18 @@ python -X utf8 ar.py fly --map ROOM --recording FILE.far    # with a map of the 
 python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page beside it: the gates, and a drone at the places of the real one
 ```
 
+Only the trial without a map (`fly --no-map`) runs its programs in WSL2. For that one, once:
+
+```bash
+wsl --install Ubuntu-24.04 --name fpv-ar
+python -X utf8 ar.py setup --build                          # every source by its fixed commit
+```
+
 **The room that grows on the screen** (`grow/`) shows what the drone has seen of the room and what not yet, while it is carried through it. It is for the eyes only: the gates stand on the map that is made after the walk. The network behind it is [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2), not ours and **not for commercial use** (CC BY-NC 4.0); `setup --grow` says so, asks, and fetches it from its authors. Without it the scan works the same, only unseen.
 
 Without `--recording` it is for goggles: it starts the analog program by its own command, puts the layer beside it, starts the place program on the PC, and Ctrl+C takes all of it back, the gates first. `ar.py stop` does the same from another window, and after a crash.
 **It opens with the next version of the analog program:** [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases) v0.11.0-alpha is the first that hands its pictures on. Its zip goes in with `ar.py setup --analog FILE.zip`. The layer comes with `ar.py get layer`, or you build it: both are the cleared one, byte for byte.
-Nothing has to be taken off for it: the analog program, Goggles Link and the gates live side by side. Only one of them uses the goggles at a time, `ar.py` looks whether they are free and says so when they are not, and afterwards they are as before. After the goggles have been switched on, the PC reaches them only once a [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) that the analog program knows has opened the door: leave its installer in your Downloads folder, the rest goes by itself. The lens of your own camera needs no measuring: `ar.py scan` finds it in your pass through the room and keeps it. Until then `scan/lens-example.json` stands in, the lens of our drone.
+Nothing has to be taken off for it: the analog program, Goggles Link and the gates live side by side. Only one of them uses the goggles at a time, `ar.py` looks whether they are free and says so when they are not, and afterwards they are as before. After the goggles have been switched on, the PC reaches them only once a [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) that the analog program knows has opened the door. Its window may stay open: from 1.10.5 on `ar.py` asks it, and it opens the goggles and keeps its hands off until the flight is over. Without an open window leave its installer in your Downloads folder, the rest goes by itself. The lens of your own camera needs no measuring: `ar.py scan` finds it in your pass through the room and keeps it. Until then `scan/lens-example.json` stands in, the lens of our drone.
 
 `--view` opens <http://127.0.0.1:42483/>, for this PC only, in a window of its own that takes the strong graphics card of a laptop. In a browser you opened yourself the room may come in a lighter form; the page says so. The first time it fetches the viewer of PlayCanvas (MIT), each file checked by its SHA-256. Without a map the page shows the drone and its way, not the gates.
 

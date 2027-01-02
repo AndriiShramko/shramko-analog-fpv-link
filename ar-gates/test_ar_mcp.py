@@ -43,7 +43,7 @@ class Door:
 
 def main():
     with tempfile.TemporaryDirectory() as d:
-        env = dict(os.environ, FPVAR_DATA=d.replace('\\', '/'), ADB_SERVER_SOCKET='tcp:192.0.2.1:5037', PATH=os.path.dirname(sys.executable))
+        env = dict(os.environ, FPVAR_DATA=d.replace('\\', '/'), ADB_SERVER_SOCKET='tcp:192.0.2.1:5037', FPVAR_DOOR='no', PATH=os.path.dirname(sys.executable))
         ours = Path(d) / 'ar'
         ours.mkdir()
         (ours / 'pc.json').write_text('{"adb": "nowhere"}')

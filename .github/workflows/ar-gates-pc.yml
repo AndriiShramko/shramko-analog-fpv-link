@@ -35,11 +35,11 @@ jobs:
       - name: ar.py starts, and says what is missing
         run: |
           python -X utf8 ar.py setup | tee setup.txt          # ends with 0 also when something is missing: it only says so
-          grep -q "^there .*Python 3.13" setup.txt && grep -q "^MISSING [0-9]" setup.txt && rm setup.txt
+          grep -q "^there .*Python 3.13" setup.txt && grep -q "^[0-9]* TO DO" setup.txt && rm setup.txt
       - name: The checks of the PC part
         run: |
           bad=0
-          for t in test_ar_mcp.py test_ar_video.py app/test_eyes.py record/test_camera.py record/test_rate.py home/test_serve.py home/test_cross.py tools/test_get.py tools/test_work.py gates/test_tracks.py gates/test_room_course.py gates/test_room_size.py tracker/test_line.py scan/test_tape.py install/test_package.py grow/test_network.py "tools/open_check.py --stay" "tools/licence_note.py --check" tools/tap_same.py; do
+          for t in test_ar_mcp.py test_ar_video.py test_ar_place.py test_ar_link.py app/test_eyes.py record/test_camera.py record/test_rate.py home/test_serve.py home/test_cross.py tools/test_get.py tools/test_work.py gates/test_tracks.py gates/test_room_course.py gates/test_room_size.py tracker/test_line.py scan/test_tape.py install/test_package.py grow/test_network.py "tools/open_check.py --stay" "tools/licence_note.py --check" tools/tap_same.py; do
             echo "::group::$t"; python -X utf8 $t || { bad=1; echo "::endgroup::"; echo "::error::$t"; continue; }; echo "::endgroup::"
           done
           for t in flight measure; do node --test live3d/web/$t.test.mjs || { bad=1; echo "::error::$t"; }; done

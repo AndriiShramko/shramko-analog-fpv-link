@@ -31,7 +31,7 @@ async function ask(what, more = {}) {
 }
 
 /** what a program said when it stopped, in words of a person: what it is and what to do next */
-const plain = (text, or = W.again1) => (W.stops.find(([k]) => k.split('|').some((x) => (text || '').includes(x))) || [0, or])[1];
+const plain = (text, or = W.again1) => text?.startsWith('Goggles Link: ') ? text.slice(14) : (W.stops.find(([k]) => k.split('|').some((x) => (text || '').includes(x))) || [0, or])[1];
 const part = (r) => (W.parts.find(([k]) => r.what.includes(k)) || [0, r.what])[1];
 /** the step that comes before this one: the goggles on the cable, or what has to be put on this PC once. Said, and false, before anybody reads about risks */
 function ready(what, c, dry = false) {

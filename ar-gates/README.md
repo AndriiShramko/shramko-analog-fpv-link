@@ -139,7 +139,7 @@ flowchart LR
 | `gates/`, `screen/` | where gates stand, tracks (`gates/racegow/`: those of the RaceGOW home races); films of what the goggles would show |
 | `record/` | records the small pictures of the goggles, and plays a recording as if it were the goggles |
 | `tracker/` | the place in a 3D scan, with an NVIDIA card. Built on [ghostline](https://github.com/Saqoosha/ghostline) |
-| `bridge/` | from the goggles' port on Windows to the place program in WSL |
+| `bridge/` | from the goggles' port on Windows to the place program |
 | `chain/` | everything together on one PC, with a judge |
 | `sim/`, `noise/`, `rooms/` | made-up flights, analog noise, real rooms as test places |
 | `rich/`, `stand/` | how richer graphics could look; a real camera in front of a monitor as a test |

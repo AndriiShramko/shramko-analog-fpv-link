@@ -50,11 +50,11 @@ LINKS = {'agent': 'https://fpv-ar.skills.flyreelstudio.eu/en/#connect', 'bug': '
 
 # What the programs say -> where the person is. The one that was said last counts
 SAYS = {
-    'fly': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('runs', 'THE PLACE PROGRAM RUNS'), ('ending', '\nCtrl+C')),
-    'free': (('analog', 'turning analog on'), ('pick', 'put the goggles on and pick ANALOG'), ('layer', 'sending it to the goggles'), ('load', 'The place program is loading'), ('ending', '\nCtrl+C'),
+    'fly': (('link', ar.LINK), ('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('runs', 'THE PLACE PROGRAM RUNS'), ('ending', '\nCtrl+C')),
+    'free': (('link', ar.LINK), ('analog', 'turning analog on'), ('pick', 'put the goggles on and pick ANALOG'), ('layer', 'sending it to the goggles'), ('load', 'The place program is loading'), ('ending', '\nCtrl+C'),
              *((word, words.WORDS[key][1].split('{')[0]) for word, keys in dict(drone=['a_picture'], nodrone=['a_no_picture'], lift=['a_move', 'a_move_lift'], metres=['a_anchor'], down=['a_put_down', 'a_put_down_track'], ready=['a_ready'],
                                                                                stand=['a_stand', 'a_stand_track'], lost=['a_lost', 'a_lost_long'], gone=['a_gone'], anew=['a_not_found_lift', 'a_refused_lift', 'a_bad_lift']).items() for key in keys)),
-    'scan': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('opens', 'THE ROOM GROWS HERE'), ('walk', ar.WALK.splitlines()[-1]), ('record', ar.BUTTONS.splitlines()[-1]),
+    'scan': (('link', ar.LINK), ('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('opens', 'THE ROOM GROWS HERE'), ('walk', ar.WALK.splitlines()[-1]), ('record', ar.BUTTONS.splitlines()[-1]),
              ('camwalk', ar.CAMERA_WALK.splitlines()[-1]), ('map', 'The map is being made'), ('ready', 'Now: ar.py fly'), ('ending', '\nCtrl+C')),
 }
 
@@ -110,7 +110,7 @@ class Look(threading.Thread):
                     else:
                         (ar.DATA / 'ar' / 'goggles').mkdir(parents=True, exist_ok=True)
                         found = goggles.Adb([p['adb']], ar.DATA / 'ar' / 'goggles' / 'said-to-goggles.log').find()
-                        self.cable = found if found in ('ok', 'none', 'many') else 'other'
+                        self.cable = 'closed' if found == 'none' and goggles.on_cable() else found if found in ('ok', 'none', 'many') else 'other'      # closed: on the cable, and the flight itself opens them for adb
                 except Exception as e:      # noqa: BLE001  a PC where half is missing is what this page is for
                     self.rows = self.rows or [dict(there=False, what='ar.py setup', who='fly', do=str(e)[:300])]
             self.again.wait(10)
@@ -219,7 +219,7 @@ def now():
         word, holds = where(what, '\n' + text) if what in SAYS else ('begin', None)
         job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun, camera='--camera' in door.begun, screen='--video' in door.begun,
                    page='THE 3D PAGE: ' in text or word in ('opens', 'record'), said=text.splitlines()[-14:], why=next((x[6:] for x in reversed(text.splitlines()) if x.startswith('STOP: ')), None))
-    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, grow=grows(), cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL, screen=LOOK.screen, risk_screen=ar.RISK_SCREEN)
+    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.left() and not (job and job['runs']), rooms=rooms(), gets=GETS, grow=grows(), cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL, screen=LOOK.screen, risk_screen=ar.RISK_SCREEN)
 
 
 def track_rows():

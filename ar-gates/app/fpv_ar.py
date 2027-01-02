@@ -270,7 +270,7 @@ def main():
     p.add_argument('--gate-only', action='store_true', help='stop: only the gate and the layer, analog stays')
     p.add_argument('--follow', action='store_true', help='state: goes on telling, until the process of --with has ended')
     p.add_argument('--with', dest='with_', type=int, default=0, metavar='PID', help='start: when this process ends, however it ends, the flight is over')
-    p.add_argument('--from-goggles-link', action='store_true', help='Goggles Link calls and has let go of the goggles')
+    p.add_argument('--from-goggles-link', action='store_true', default=os.environ.get('FPVAR_FROM') == 'goggles-link', help='Goggles Link calls and has let go of the goggles')
     p.add_argument('--json', action='store_true')
     p.add_argument('--lang', choices=('ru', 'en'), default='ru')
     p.add_argument('--parts', default=str(HERE / 'parts.json'))
