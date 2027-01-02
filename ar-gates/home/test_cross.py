@@ -27,7 +27,7 @@ def window(out, red):
     import serve
     serve.LOOK.start = lambda: None
     (out / 'ar').mkdir(parents=True, exist_ok=True)
-    serve.door.child = subprocess.Popen([sys.executable, '-c', FLIGHT, str(serve.ar.ASK), str(out / 'told')], stdin=subprocess.PIPE, creationflags=serve.door.QUIET)
+    serve.door.child = subprocess.Popen([sys.executable, '-c', FLIGHT, str(serve.ar.ASK), str(out / 'told')], stdin=subprocess.PIPE, **serve.door.QUIET)
     serve.door.begun = ('fly', '--map', 'x')
     if red:
         serve.crossed = lambda kind: 0
