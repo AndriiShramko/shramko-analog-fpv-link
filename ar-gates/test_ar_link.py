@@ -142,7 +142,7 @@ ar.free_words = lambda p, lent=False: lambda *w: ran.append((w[0], lent, ar.OURS
 ar.agreed, ar.view = lambda *_: None, lambda *_: None
 w = Window()
 with ar.Flight(map=None):
-    ar.fly_free(argparse.Namespace(near=1, far=2, number=4, track=None, recording=None), dict(adb='nowhere', analog='x'))
+    ar.fly_free(argparse.Namespace(near=1, far=2, number=4, track=None, recording=None, camera=None, video='analog'), dict(adb='nowhere', analog='x', lens='scan/lens-example.json'))
 w.end.set()
 check('without a map: asked once, the engine is told so, ours.json stands from before its start till after its end', len(w.asks) == 1 and ran == [('start', True, True, True), ('state', True, True, True), ('stop', True, True, True)] and not ar.OURS.exists(), (w.asks, ran))
 

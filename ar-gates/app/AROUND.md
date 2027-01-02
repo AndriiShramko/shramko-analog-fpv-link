@@ -24,7 +24,7 @@ python -X utf8 app/window.py --mode around --go --recording FLIGHT.far     a rec
 python -X utf8 app/window.py --mode around --source live                   the goggles; shut until approved_layers has the SHA-256 of the layer
 ```
 
-What a source needs besides is in `parts.json` "around" "with": both take the bridge in WSL and the program `slam` (live SLAM and `metres/give.py`).
+What a source needs besides is in `parts.json` "around" "with": all of them take `bridge/bridge.py` and the program `slam` (live SLAM and `metres/give.py`). `ar.py` puts the bridge in by what is there: `native` with the SLAM for Windows, no WSL, else `wsl`.
 
 ## A track out of the list
 
@@ -57,11 +57,11 @@ How much error a track bears: `gates/track_error.py`.
 
 | Key | Now | Later |
 |---|---|---|
-| `source` | `imitation` (`stand_in/goggles.py`) | `recording`, a program with `--port --folder` that plays a field stream; `live` |
-| `bridge` | `stand-in` (Windows only) | `wsl`: `bridge/bridge.py`, Python of `wsl_python` |
+| `source` | `imitation` (`stand_in/goggles.py`) | `recording`, a program with `--port --folder` that plays a field stream; `camera`, a camera of this PC: `camera_free.py` shows its window and runs already, `line` is its port; `live`, with `layer.reads` `tap` (the analog receiver) or `screen` (what the goggles show) |
+| `bridge` | `stand-in` (Windows only) | `native`: `bridge/bridge.py --native`, the place program on Windows; `wsl`: the same bridge, Python of `wsl_python` |
 | `program` | `stand-in` (`stand_in/place.py`) | `adapter`: `place_slam.py`, which runs `video/place.py` as it is |
 | `settings.adapter` | `PLAY=made`, `METRES=known`: made records and known metres | |
-| `settings.slam` | `SLAM=<program, lens file, words>` in WSL, `METRES=<.../metres/give.py>` | |
+| `settings.slam` | `SLAM=<program, lens file, words>`, each of them quoted as for a shell, for Windows or in WSL as `bridge` says, `METRES=<.../metres/give.py>` | |
 | `lens` | empty: `live` is refused without it | the lens as the layer has it |
 | `approved_layers` | empty: the goggles are shut | the exact SHA-256 of a layer both safety reviewers have cleared for this mode |
 

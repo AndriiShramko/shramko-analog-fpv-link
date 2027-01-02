@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -188,8 +189,8 @@ def why_not(e):
 
 def rows_of(parts):
     """What a window has to show: (what is there, the steps)"""
-    live = parts['around']['source'] == 'live'
-    return (('approved', 'goggles', 'analog', 'layer_file') if live else ('source',)) + ('program', 'course'), (('receiver', 'layer') if live else ()) + STEPS
+    live, screen = parts['around']['source'] == 'live', parts['layer'].get('reads') == 'screen'
+    return (('approved', 'goggles', *(() if screen else ('analog',)), 'layer_file') if live else ('source',)) + ('program', 'course'), (('layer',) if live and screen else ('receiver', 'layer') if live else ()) + STEPS
 
 
 class Around(Engine):
@@ -199,11 +200,12 @@ class Around(Engine):
     def __init__(self, parts, folder, pid=0, link=False):
         self.a = chosen(parts)['around']
         self.live_source = self.a['source'] == 'live'
+        self.real = self.a['source'] in ('live', 'camera')          # somebody flies by it just now
         self.lift = not any(x == 'METRES=known' for x in self.settings()) and self.a['program'] != 'stand-in'       # the metres of the real part come from another move: to the eyes, round once, down again
         self.first, self.steps = rows_of(parts)
         super().__init__(parts, folder, pid, link)
         os.environ.setdefault('BRIDGE_RUN', str(self.dir / 'bridge'))
-        if self.a.get('wsl_python'):
+        if self.a.get('wsl_python') and self.a['bridge'] == 'wsl':
             os.environ.setdefault('BRIDGE_PYTHON', self.a['wsl_python'])
         self.again, self.good_at, self.reason, self.reason_said = False, None, 'too_little', None
         self.middle = self.source = self.phase = None
@@ -247,6 +249,8 @@ class Around(Engine):
         return (True, 'a_approved', {'name': layer['name']}) if sha in approved else (False, 'a_other_layer', {'name': layer['name']})
 
     def look_source(self):
+        if self.a['source'] == 'camera':    # its program runs already, ar.py has started it
+            return True, 'a_source_camera', {}
         words = filled(self.a['sources'].get(self.a['source']) or [])
         missing = [w for w in words if w.endswith('.py') and not Path(w).is_file()]
         if missing or not words:
@@ -268,13 +272,17 @@ class Around(Engine):
         if missing:
             return False, 'a_program_missing', {'what': missing}
         made = [x for x in self.settings() if x.startswith('PLAY=') or x == 'METRES=known']
-        if self.live_source and ('stand_in/' in file or 'stand_in/' in by or made):       # it would answer real pictures with a place that it made up
+        if self.real and ('stand_in/' in file or 'stand_in/' in by or made):       # it would answer real pictures with a place that it made up
             return False, 'a_program_not_live', {'what': made or [w.rsplit('/', 1)[-1] for w in (file, by) if 'stand_in/' in w]}
-        if self.live_source and not Path(self.a.get('lens') or '/none').is_file():           # another lens and the gates float
+        if self.real and not Path(self.a.get('lens') or '/none').is_file():           # another lens and the gates float
             return False, 'a_lens_missing', {'path': self.a.get('lens') or '-'}
-        inside = [w for x in self.settings() if x.startswith('SLAM=') for w in x[5:].split() if w.startswith('/')]
+        inside = [w for x in self.settings() if x.startswith('SLAM=') for w in shlex.split(x[5:]) if os.path.isabs(w) or w.startswith('/')]
+        if bridge == 'native':
+            missing = [Path(w).name for w in inside if not Path(w).is_file()]
+            if missing:
+                return False, 'a_program_missing', {'what': missing}
         if bridge == 'wsl' and inside:
-            out = command([*self.c['place']['wsl'], 'sh', '-c', 'for f in %s; do [ -s "$f" ] || echo "missing $f"; done; echo looked' % ' '.join(inside)], 60)
+            out = command([*self.c['place']['wsl'], 'sh', '-c', 'for f in %s; do [ -s "$f" ] || echo "missing $f"; done; echo looked' % ' '.join(map(shlex.quote, inside))], 60)
             if not out or 'looked' not in out:
                 return False, 'room_no_linux', {}
             missing = [x[8:] for x in out.splitlines() if x.startswith('missing ')]
@@ -286,7 +294,7 @@ class Around(Engine):
         """What the place program is told: its own words, and the lens that the layer gets too"""
         words = filled(self.a.get('settings', {}).get(self.a['program'], []))
         if self.a.get('lens') and self.a['program'] != 'stand-in':      # the SLAM, the place program and the layer: one file for all three
-            words = [f'{w} --lens {self.a["lens"]}' if w.startswith('SLAM=') and '--lens' not in w else w for w in words] + ['LENS=' + self.a['lens'], 'COURSE=']     # the gates come from here (middle.py), the place program has no file of them
+            words = [f'{w} --lens {shlex.quote(self.a["lens"])}' if w.startswith('SLAM=') and '--lens' not in w else w for w in words] + ['LENS=' + self.a['lens'], 'COURSE=']     # the gates come from here (middle.py), the place program has no file of them
         return [re.sub(r'\b([A-Za-z]):/', lambda m: '/mnt/%s/' % m[1].lower(), w.replace('\\', '/')) for w in words] if self.a.get('bridge') == 'wsl' else words
 
     def look_course(self):
@@ -495,21 +503,23 @@ class Around(Engine):
     def start_place(self):
         self.starts += 1
         a = self.a
-        self.place = Place({'place': {'bridge': filled(a['bridges'][a['bridge']]), 'room': '/none', 'more': ['--place', filled([a['programs'][a['program']]])[0], *self.settings()]}, 'layer': {'port': self.middle.port}, 'limits': self.c['limits']}, self.dir)
+        self.place = Place({'place': {'bridge': filled(a['bridges'][a['bridge']]), 'room': '/none', 'more': [*(['--native'] if a['bridge'] == 'native' else []), '--place', filled([a['programs'][a['program']]])[0], *self.settings()]}, 'layer': {'port': self.middle.port}, 'limits': self.c['limits']}, self.dir)
 
     def work(self):
         self.wanted, self.seen, self.fell, self.map, self.stood, self.phase, self.since, self.overdue = True, False, False, None, False, None, time.monotonic(), False
         self.step_checks()
         if self.live_source:
-            self.step_receiver()
+            self.screen or self.step_receiver()
             self.step_layer()
             port = self.c['layer']['port']
+        elif self.a['source'] == 'camera':
+            port = self.a['line']
         else:
             fly = ['--flight', 'made'] if self.a['source'] == 'imitation' and 'PLAY=made' in self.settings() else []        # the drone flies what the records tell of
             fly += ['--file', self.a['recording'], *(['--lens', self.a['lens']] if self.a.get('lens') else [])] if self.a['source'] == 'recording' else []
             self.source = Source([*filled(self.a['sources'][self.a['source']]), *fly], self.a['ports'][0], self.dir / 'source', self.a.get('scene') if self.a['source'] == 'imitation' else None)
             port = self.source.port
-        self.middle = Middle(port, self.a['ports'][1], hold=self.a['source'] == 'recording')        # a recording begins when somebody listens, and its first seconds are the ones the place is made of
+        self.middle = Middle(port, self.a['ports'][1], hold=self.a['source'] in ('recording', 'camera'))        # a recording, and a film in place of a camera, begins when somebody listens, and its first seconds are the ones the place is made of
         self.wish()
         self.unplace() if self.choice['track'] else self.middle.stand(self.gates)
         self.start_place()
@@ -520,7 +530,7 @@ class Around(Engine):
     def round(self):
         if self.live_source:
             self.watch()
-        elif self.source.p.poll() is not None:
+        elif self.source and self.source.p.poll() is not None:
             raise Failed('picture', 'a_recording_over' if self.a['source'] == 'recording' and self.source.p.returncode == 0 else 'a_source_ended')
         if self.place.dead:
             self.fall()
