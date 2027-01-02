@@ -15,11 +15,11 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scan'))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1] / d) for d in ('scan', 'gates')]
+from room_course import floor  # noqa: E402
 from tape import walkmap  # noqa: E402  its rays() is the lens of the map
 
 MOST = 300000           # points for a PC without a graphics card: measured on the graphics inside of an Intel processor, see thin()
-CAMERA_M = 0.04          # as gates/tracks.py has it
 FIELDS = 'x y z f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3'.split()
 
 
@@ -29,12 +29,6 @@ def to_flight(folder):
     c, s = np.cos(np.radians(heading)), np.sin(np.radians(heading))
     A = np.array([[-c, 0, s], [0, -1, 0], [s, 0, c]])
     return A, -A @ np.array([x, y, z])
-
-
-def floor(folder):
-    """how high the floor lies in that world: the drone stood on it where the pass began or where it ended, with its camera CAMERA_M above it"""
-    p = np.load(folder / 'room.map.way.npz')['p']
-    return round(float(min(p[0][1], p[-1][1]) - float((folder / 'start.txt').read_text('ascii').split(',')[1]) - CAMERA_M), 3)
 
 
 def points(folder, least=2):

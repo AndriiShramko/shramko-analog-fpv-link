@@ -43,7 +43,16 @@ input[type=range] { accent-color: var(--on); margin: 0; cursor: pointer; height:
 #here, #long { min-width: 2.9em; text-align: right } #long { color: var(--dim) }
 #word { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); max-width: min(440px, calc(100% - 32px)); padding: 14px 18px; text-align: center; pointer-events: none }
 
+/* the gates: a list of tracks and the numbers of the chosen gate, at the right edge */
+#gates { position: absolute; right: 12px; top: 68px; width: 292px; max-height: calc(100% - 150px); overflow-y: auto; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 12px 10px }
+#gates button, #gates select, #gates input { border-color: var(--edge) } #gates button:disabled { opacity: .4; cursor: default } #gates .row { display: flex; align-items: center; gap: 6px; justify-content: space-between } #gates .row > button { flex: 1; padding: 4px 6px } #gates .row > .icon { flex: none; border: 0 } #gates .four { display: grid; grid-template-columns: 1fr 1fr; gap: 6px } #gates .four > button { padding: 4px 6px } #gates .row > * { min-width: 0 }
+#gates .col { display: flex; flex-direction: column; gap: 4px } #gates select { max-width: none; width: 100% } #gates span, #which_, #gatesSay { color: var(--dim); font-size: 13px } #gates .main { background: rgba(8, 224, 255, .17); border-color: rgba(8, 224, 255, .55); font-weight: 600; white-space: normal }
+#one { display: flex; flex-direction: column; gap: 6px } #one label { display: flex; align-items: center; justify-content: space-between; gap: 10px } #one select, #one input { width: 120px }
+#gates input { font: inherit; color: var(--ink); background: rgba(255, 255, 255, .06); border: 1px solid var(--edge); border-radius: 8px; min-height: 34px; padding: 3px 8px; min-width: 0; user-select: text; -webkit-user-select: text } #keepName { flex: 1.2 }
+#colours { display: flex; gap: 6px } #colours button { flex: 1; min-height: 26px; padding: 0; background: var(--c) } #colours button[aria-pressed=true] { outline: 2px solid #fff; outline-offset: 2px } #gatesSay:empty { display: none } #gatesSay.bad { color: var(--bad) }
+
 @media (max-width: 760px) {
+  #gates { left: 8px; right: 8px; width: auto; top: auto; bottom: 120px; max-height: 46% }
   body { font-size: 14px }
   #top { left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); flex-direction: column; align-items: stretch }
   #tools { justify-content: space-between } #tools button { flex: 1 } #tools .icon { flex: none }

@@ -125,6 +125,7 @@ export class Live {
         const was = this.track.last;
         if (m.event === 'flight') { if (m.name !== this.flight) { this.flight = m.name; this.restart(); } return; }
         if (m.event === 'state') { this.why = m.live === false ? (m.why ?? '') : null; this.on('line'); return; }
+        if (m.event === 'room') { this.on('room'); return; }
         if (m.event === 'course') { this.course = m.gates; this.on('course'); return; }
         if (m.event === 'gate') {
             if (Number.isFinite(m.t) && !this.gates.some((g) => g.id === m.id && g.t === m.t)) { this.gates.push({ id: m.id, t: m.t }); if (this.gates.length > 2000) this.gates.shift(); this.on('gate', { id: m.id, t: m.t, old: !!m.old }); }
