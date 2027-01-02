@@ -74,7 +74,7 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 - What the live video does when our program breaks off beside it is not tested to the end: in one reading the counter of the video stood behind by up to 1.07 s. That is one reason not to fly.
 - Close to a bare wall a wrong gate can flash up for a moment.
 - How long the whole way takes, from the drone's camera to your eye, has not been measured. So we give no number.
-- One PC, one laptop, one pair of goggles: ours. The part on the PC also ran on the PC of one tester. Every change is also built from nothing on GitHub's empty computers (`.github/workflows/ar-gates-from-zero.yml`).
+- One PC, one laptop, one pair of goggles: ours. The part on the PC also ran on the PC of one tester. On GitHub's empty computers every change is tested on Windows ([ar-gates-pc](../.github/workflows/ar-gates-pc.yml)), and the Linux part is built from nothing whenever its sources change ([ar-gates-from-zero](../.github/workflows/ar-gates-from-zero.yml)).
 
 How each of these was measured, with the numbers and what failed: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). What comes next: [docs/roadmap.md](docs/roadmap.md).
 
