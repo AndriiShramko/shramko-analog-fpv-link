@@ -69,6 +69,7 @@ NO_PLACE = {'': 'slam_none', 'the SLAM has no place': 'slam_none', 'a map withou
 NO_METRES = (('has not seen enough', 'little_seen'), ('hardly moved', 'too_little'), ('lies on its side', 'on_side'), ('does not stand on the floor', 'not_down'), ('floor was not found', 'no_floor'), ('not held at your eyes', 'no_eyes'),
              ('size came out wrong', 'no_size'), ('only a guess', 'no_eyes'), ('what is level', 'no_level'), ('straight up or down', 'up_down'), ('place was lost', 'slam_none'), ('not known yet', 'little_seen'), ('No start yet', 'too_little'))
 WANTED_S = 150                             # so long a start is tried in all, from the first picture on, however the states change; then the person has to press again
+FRESH_S = 10                               # metres from the eyes, no gates yet, and the place lost for so long: a new map is quicker than finding back into the old one
 TIMES = {'bigger': 1.05, 'smaller': 0.95}  # one press: lane metres' own steps
 STEPS = ('picture', 'finds', 'anchor', 'stand')
 NUMBERS = {'near': 3.0, 'far': 5.0, 'number': 8, 'size': 1.5}
@@ -463,8 +464,10 @@ class Around(Engine):
             self.place_track(ask)
         elif ask['do'] == 'here' and self.middle:
             self.waits['here'].append(ask.get('id'))
+            lost = self.lift and self.phase == 'a_not_found'
             self.wish()
             self.unplace()
+            lost and self.fresh()
         elif ask['do'] in TIMES and self.lift and self.middle:
             self.tell(done=0 if self.middle.press(TIMES[ask['do']]) else 5, **{'for': ask.get('id')})
         elif ask['do'] in ('here', *TIMES):
@@ -545,6 +548,8 @@ class Around(Engine):
             self.enter(p)
         if self.lap and p == 'a_stand':
             self.follow()
+        if self.lift and p == 'a_move' and self.map and not self.map.endswith('.0') and time.monotonic() - self.since > self.a.get('limits', {}).get('fresh', FRESH_S):
+            return self.fresh()
         most, after = PHASES[p][2:]
         most = self.a.get('limits', {}).get(p, most and most * (2 if self.lift and p == 'a_bad' else 1))         # to lift it, turn round and put it down takes longer than a move to the side
         if most and not self.overdue and time.monotonic() - self.since > most:
@@ -600,6 +605,13 @@ class Around(Engine):
         else:
             self.why = 'a_fell'
             self.middle.no_start()
+        self.start_place()
+
+    def fresh(self):
+        """The place is lost in a map where no gates stand. The SLAM looks for that map only, however often the drone is lifted: so it starts once more, and makes a new one from here"""
+        self.place.end()
+        self.map, self.starts = None, 0
+        self.middle.start_here()
         self.start_place()
 
     def enter(self, p, say=None):

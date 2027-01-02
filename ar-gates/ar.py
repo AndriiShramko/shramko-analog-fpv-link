@@ -918,7 +918,7 @@ def free_words(p, lent=False):
 
 def fly_free(a, p):
     """the mode "around" of app/: its engine does all of it, we give it the places of this PC. A camera of this PC shows its picture with the gates in a window of its own (app/camera_free.py), as in a flight with a map"""
-    g, play, word, code, end, video, by = None, None, None, 1, 0, a.video, None
+    g, play, word, code, end, video, by, over = None, None, None, 1, 0, a.video, None, threading.Event()
     where = ['--from', str(a.near), '--to', str(a.far), '--number', str(a.number)]
     if a.track:
         where = ['--set', set_of(a.track), '--track', a.track]
@@ -945,7 +945,17 @@ def fly_free(a, p):
         print(LENS_FOUND if found else LENS_GUESS, flush=True)
         view(a, DATA / 'ar' / 'around' / 'without-a-map', DATA / 'ar' / 'around' / 'bridge')
         print('Walk slowly through the room for 45 seconds, the drone at the height of your eyes, and let it see the floor. Then put it on the floor: the gates stand round that place. %s ends it' % ('Esc in the window of the camera' if play else 'Ctrl+C'), flush=True)
+        if play:                        # Esc in its window ends the flight at every step, also while the place is still looked for
+            closed = threading.Thread(target=lambda: (play.wait(), over.is_set() or word('stop')), daemon=True)
+            closed.start()
         code = word('start', *where, *(['--recording', str(Path(a.recording).resolve())] if a.recording else [] if play else ['--source', 'live', '--accept-risk']))
+        while code == 1 and word('state') in (10, 11):      # no gates in the time of one try: the picture stays, and the next try begins by itself
+            go_on()
+            code = word('here')
+        over.set()
+        if play and play.poll() is not None:
+            closed.join()
+            code = play.returncode
         if a.track and code == 0:
             word('place')
         while code == 0 and not (play and play.poll() is not None) and word('state') in (10, 11, 12):
@@ -958,6 +968,7 @@ def fly_free(a, p):
         print('\nCtrl+C')
         code = 0
     finally:
+        over.set()
         if word:
             end = word('stop', *(['--landed'] if g else []))
         if play:

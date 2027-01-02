@@ -11,7 +11,9 @@ Branch `ar-free`, folder `ar-gates/`. Goal: `ar.py fly --no-map [--track NAME]` 
 - [x] Tests (53a679e, 6647585, 3bfa4dc), each red on ddddb72: `app/test_free.py` (whole flights, only the SLAM is a stand-in), `test_ar_place.py`, `test_ar_video.py`.
 - [x] The package's own Python, in a folder with a space and Cyrillic letters: `app/test_free.py` 0 bad. `app/stand_in/recording.py` needs no Pillow any more, the package has none.
 - [x] The real exe (a build of `stella` of 2 January 2027, 16:24, before its delivery) in the unpacked package: table below.
-- [ ] The same over `visit0-2003` (a calm walk) and the whole `home-2`: both wait for their turn in `heavy.sh`.
+- [x] The same over `visit0-2003` (a calm walk) and `home-2`. Both showed that a live flight would have ended by itself after a minute without gates, while the line said to press "Start here".
+- [x] So a flight without gates goes on, this commit: `ar.py` begins the next try by itself; a SLAM that has lost its place for 10 s in a map without metres starts once more and makes a new map (`FRESH_S`, `fresh()` in `app/around.py`); the camera's window closed before there were gates ends the flight. Each has its case in `app/test_free.py`.
+- [ ] That last change with the real exe: tried with the stand-in only. `home-2` and `visit0-2003` are the recordings for it.
 - [ ] Real goggles, a real camera: nobody has tried either with `--no-map`.
 
 ## Which lens
@@ -34,15 +36,16 @@ What a wrong guess costs, one run, drawn room, guess 20 % off the true lens, rea
 | drawn room, guessed lens, as a camera | 1129 of 2213 | 1079 | 16 s after the first picture, to the end |
 | `home-1`, whole | 4304 of 4929 | 1206, lost after about 29 s | never: the drone hardly moved before it was lost |
 | `home-1`, whole, through WSL | 4721 of 4929 | 1481, lost after about 30 s | never, the same |
+| `visit0-2003`, 75 s of it, before the last change | 3853 | 3287 | never: a walk, "the drone has hardly moved"; given up after 60 s |
+| `home-2`, 69 s of it, before the last change | 3883 | 315, lost after 9 s and never found again | never; given up after 60 s |
 | `sample`, whole | 2665 of 3670 | 394 | never: a flight, the drone is not lifted to the eyes in it |
 
 A recording that ends before its gates stood ends with exit code 1, as before.
 
 ## Left for others
 
-- `home/`: lines in the report to the lead.
+- The real exe over `home-2` and `visit0-2003` with the last change: how soon a place is there again after a loss, and that the flight goes on to the end of the recording.
 - `ar_mcp.py`, `gates_fly`: it still refuses a camera with `no_map`.
-- `install/` (branch `ar-stella`): `slam/live_stella.exe` and `slam/orb_vocab.fbow` into the package. Its `free_flight()` over `sample.far` wants exit code 0; no gates stand in that recording, so it is 1.
 
 ## Cost notes
 
