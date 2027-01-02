@@ -10,9 +10,9 @@
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit): only where place/place_live.exe (scan/build_win.py), or slam/live_stella.exe for fly --no-map, is not there
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: you walk through it with the drone in your hand, propellers off, as long as you like, and see the room grow on the screen; then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
-  python -X utf8 ar.py fly --no-map                  fly in your room at once, no scan before: move calmly, the map is made while the drone moves, and the gates stand round the place where the drone was put down
-  python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
   python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
+  python -X utf8 ar.py fly --no-map                  a quick try without a scan: lift the drone to your eyes and walk slowly with it, the map is made on the way and the gates stand around you. With a scan they stand better
+  python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
   python -X utf8 ar.py fly ... --recording FILE.far  a recording in place of the goggles: nothing is said to any goggles
   python -X utf8 ar.py cameras                       the cameras of this PC: number, name
   python -X utf8 ar.py fly --map ROOM --camera X     any camera on this PC in place of the goggles: its number, a part of its name, a film or rtsp://... Its picture with the gates takes the whole screen, Esc ends it (record/camera.py). Nothing is said to any goggles. fly --no-map takes the same words
@@ -76,8 +76,8 @@ RISK = ('An alpha. Starting analog video lifts a protection of the goggles\' sys
         'When the receiver begins and when it ends, about a minute each, it writes into the system memory of the goggles: charge them before, and do not switch them off or pull the cable then.\n'
         'The gates do not know your walls, lamps and people. Propellers off and the drone in your hand: that is how it was tested, and how to begin.')
 
-TRIAL = ('No scan before: move calmly. Lift the drone to your eyes, turn around once with it and put it on the floor: the gates stand around that place. '
-         'On 1 January 2027, in a calm walk with our drone, the PC knew its place 98 % of the time, after 40 seconds within 1.4 degrees and 4 cm. To fly faster, scan the room: with its map (fly --map) the gates hold best.')
+TRIAL = ('No scan before: lift the drone to your eyes and walk slowly with it. After about half a minute the gates stand around you. Their size is a guess by eye: mend it with Bigger and Smaller, '
+         'or lift the drone from the floor to your eyes and press Place the track again for the true one. We are still working on this way: scan the room with the drone (ar.py scan), and in its map (fly --map) the gates stand more exactly and more firmly.')
 WALK = ('Now the walk, propellers off, as long as you like. It begins and ends on the floor: that tells the program where the floor is.\n'
         '  1. Put the drone on the floor in the middle of the room, switched on. Press Enter. Take your time.\n'
         '  2. Lift it slowly, straight up, its camera at the height of your eyes. Move it half a metre to the side and back.\n'
@@ -341,7 +341,7 @@ def in_short(p):
     there = rows(p)
     lacks = [r for r in there if not r[0] and not r[1].startswith(ANALOG)]
     for ok, what in ((not lacks, 'the program and all it needs: nothing to install'),
-                     (not lacks, 'your own room: fly in it at once, or scan it with the drone first'),
+                     (not lacks, 'your own room: scan it with the drone and fly in it, or try it at once without a scan'),
                      (has_analog(p), 'the analog receiver for the goggles' if has_analog(p) else next(r[3] for r in there if r[1].startswith(ANALOG)))):
         print('%-6s %s' % ('ready' if ok else '->', what))
     for _, what, _, do in lacks:
@@ -876,6 +876,11 @@ def free_lens(p, video='analog', by=None):
     return Path(p['lens']), not p['lens'].endswith('lens-example.json')
 
 
+def writing(lens):
+    """the text of the drone in the picture as a scan has found it, beside the lens of that scan"""
+    return Path(lens).with_name(Path(lens).stem + '-osd.png')
+
+
 def lens_row(p):
     """the lens of this PC as the layer reads it -> the file"""
     c, lens = json.loads(Path(p['lens']).read_text('utf-8')), DATA / 'ar' / 'lens.txt'
@@ -909,6 +914,7 @@ def free_words(p, lent=False):
     parts['around'].update(approved_layers=C['cleared'], lens=str(lens).replace('\\', '/'), tracks={k: str(v).replace('\\', '/') for k, v in TRACKS.items()}, tracks_first='',
                            source='live' if engine_left() else 'recording' if now.get('recording') else 'camera' if now.get('camera') else 'live', recording=now.get('recording') or '', line=LINE)
     w, (slam, words_, windows) = C['no_map'], free_program()
+    parts['around']['osd'] = writing(p['lens']).as_posix() if writing(p['lens']).is_file() else ''
     parts['around'].update(program='slam', bridge='native' if windows else 'wsl')
     parts['around']['settings']['slam'] = ['SLAM=' + ' '.join(map(shlex.quote, (slam, (HERE / w['settings']).as_posix(), words_))), *w['more']]         # quoted: a person's folder may have a space in its name
     file = DATA / 'ar' / 'parts.json'
@@ -944,7 +950,7 @@ def fly_free(a, p):
         print(TRIAL, flush=True)
         print(LENS_FOUND if found else LENS_GUESS, flush=True)
         view(a, DATA / 'ar' / 'around' / 'without-a-map', DATA / 'ar' / 'around' / 'bridge')
-        print('Walk slowly through the room for 45 seconds, the drone at the height of your eyes, and let it see the floor. Then put it on the floor: the gates stand round that place. %s ends it' % ('Esc in the window of the camera' if play else 'Ctrl+C'), flush=True)
+        print('Move the drone slowly from side to side first, then walk slowly through the room with it at the height of your eyes: the gates stand before the camera as soon as the place is known. %s ends it' % ('Esc in the window of the camera' if play else 'Ctrl+C'), flush=True)
         if play:                        # Esc in its window ends the flight at every step, also while the place is still looked for
             closed = threading.Thread(target=lambda: (play.wait(), over.is_set() or word('stop')), daemon=True)
             closed.start()
@@ -1084,17 +1090,24 @@ def scan(a):
         (folder / 'camera.json').write_text(json.dumps(dict(camera=by[0], full=by[1:3], shape=by[3])), encoding='utf-8')
         if (folder / 'lens.json').is_file():
             shutil.copyfile(folder / 'lens.json', lens)
+            keep_writing(folder, lens)
             print('The lens of this camera was found in this pass. It is kept for its next rooms: %s' % lens)
     elif (folder / 'lens.json').is_file():      # the map has found another lens than the one of this PC: that one from now on
         mine = SCREEN_LENSES[0] if a.video == 'screen' else DATA / 'ar' / 'own-lens.json'
         mine.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / 'lens.json', mine)
+        keep_writing(folder, mine)
         a.video == 'screen' or pc(lens=mine)
         print('The lens of your drone was found in this pass. It is kept for the next times: %s' % mine)
     if json.loads((folder / 'room.json').read_text('utf-8')).get('doubt'):
         print('The size of this room is a guess. With a tape measure it gets right: ar.py size %s' % a.room)
     print('Now: ar.py fly --map %s%s' % (a.room, ' --camera "%s"' % by[0] if by else ''))
     return 0 if clean else 1
+
+
+def keep_writing(folder, lens):
+    found = next((f for f in (folder / 'work' / 'osd-raw.png', folder / 'osd-raw.png') if f.is_file()), None)
+    shutil.copyfile(found, writing(lens)) if found else writing(lens).unlink(missing_ok=True)
 
 
 def unit(folder):

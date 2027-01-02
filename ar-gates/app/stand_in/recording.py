@@ -154,8 +154,8 @@ def room(a):
     floor = walls.box[0, 4]
     p, R = w['c'] @ turned + (0, floor, 0), turned @ w['R']
     end, fps = w['t'][-1], scene.FPS
-    t = np.arange(int((end + a.stand + a.fly) * fps)) / fps
-    on = np.minimum(t, end)
+    t = np.arange(int((a.wait + end + a.stand + a.fly) * fps)) / fps - a.wait
+    on = np.clip(t, 0, end)
     C, M = CubicSpline(w['t'], p)(on), Slerp(w['t'], Rotation.from_matrix(R))(on).as_matrix()
     hand = np.clip((floor - C[:, 1] - 0.04) / 0.3, 0, 1)[:, None]      # nothing shakes a drone that stands
     wave = lambda f, much, h: much * np.sin(2 * np.pi * f * t + h)
@@ -168,10 +168,10 @@ def room(a):
     out = rec.Writer(a.out, dict(note='app/stand_in/recording.py room: a drawn room, no camera has seen it'))
     out.event('line opened')
     for n, g in enumerate(grey):
-        ns = 4_000_000_000 + round(t[n] * 1e9)
+        ns = 4_000_000_000 + round((t[n] + a.wait) * 1e9)
         out.field(n + 1, ns, ns, g.shape[1], g.shape[0], n % 2, 1, 240, g.tobytes())
     out.close()
-    np.savez(a.out + '.truth.npz', p=C, R=M, t=t, down=end, stand=a.stand, zero=CubicSpline(w['t'], p)(end), floor=floor)
+    np.savez(a.out + '.truth.npz', p=C, R=M, t=t + a.wait, down=end + a.wait, stand=a.stand, zero=CubicSpline(w['t'], p)(end), floor=floor)
     print(f'MADE {a.out}: {t[-1]:.0f} s, {out.n} fields, eyes at {floor - p[:, 1].min():.2f} m, down again at {end:.0f} s, flies from {end + a.stand:.0f} s', flush=True)
 
 
@@ -180,6 +180,7 @@ def main():
         p = argparse.ArgumentParser()
         p.add_argument('out')
         p.add_argument('--seed', type=int, default=1)
+        p.add_argument('--wait', type=float, default=0, help='seconds on the floor before it is lifted')
         p.add_argument('--stand', type=float, default=8)
         p.add_argument('--fly', type=float, default=20)
         p.add_argument('--wide', type=float, default=0, help='a room of so many metres each way, 0: that of scene.py, 6 x 6.5')

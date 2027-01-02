@@ -1,6 +1,6 @@
 # Shramko FPV AR: virtual race gates in your own room, in DJI Goggles 3
 
-In your goggles you see race gates that are not there, and they stand still in your own room: over the sofa, in the doorway, round the lamp. One button opens the program: pick a track, lift your drone to your eyes, turn around once with it, put it on the floor, and the gates stand around you. You need no scan for it; scan the room with the same drone, and the gates stand most exactly and stay there.
+In your goggles you see race gates that are not there, and they stand still in your own room: over the sofa, in the doorway, round the lamp. One button opens the program: scan your room with the drone in a few minutes, pick a track, and fly in it. In a hurry? Try it at once, without a scan.
 
 That is **AR FPV**, augmented reality drone racing over live FPV video, built here in the open. The place of the drone's camera comes from its video alone: no markers, no GPS, no sensor on the drone.
 
@@ -8,7 +8,7 @@ That is **AR FPV**, augmented reality drone racing over live FPV video, built he
 Trouble with the video, the channels or the reception goes to the [issues of the analog program](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues); trouble with the gates goes into an [issue whose title begins with `ar-gates:`](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/new?title=ar-gates%3A%20), and all of those carry the label [`ar-gates`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates).
 
 > **Alpha 0.2.0, January 2027.** Seven gates have stood in a real flat in real DJI Goggles 3, over the live video of a drone carried through it, for more than two minutes in a row without a break.
-> **Begin today, in your own room:** [start in one minute](#start-in-one-minute), one button, one window, ten race tracks to choose from, no scan needed.
+> **Begin today, in your own room:** [start in one minute](#start-in-one-minute), one button, one window, ten race tracks to choose from, and your drone scans the room itself.
 > **Any drone:** analog, DJI, HDZero, Walksnail. It is [one game for many cameras](docs/one-game-many-cameras.md). **Analog in DJI Goggles 3** goes with the analog program v0.11.0-alpha, which is in its last checks on our Goggles 3.
 > **You want it different, or you are stuck?** [Connect your own AI agent](#with-your-ai-agent): it finds the cause, changes your copy, and can send the change to everybody.
 
@@ -24,12 +24,13 @@ A Windows PC, 64-bit, with a processor of 2015 or newer, and your drone. All the
 **1. Open it.** In [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) open the card **An AR race game in your own room** and press **Install and open**. It fetches the program, checks it, and the window opens. Next time the button says **Open**.
 Or by hand: fetch `Shramko-FPV-AR-0.2.0-alpha-win64.zip` from [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha), unpack it into a folder of its own, double click `start.cmd`.
 
-**2. Fly in your room now.** Pick a track, ten [RaceGOW](https://racegow.com/) race tracks are among them. Press **Fly now**, lift the drone to your eyes, turn around once with it, slowly, and put it on the floor. The gates stand around you, and you can move them. No scan.
-
-**3. Scan your room with the drone and fly in it.** Carry the drone slowly through the room, as long as you like; then the PC works for 5 to 15 minutes, and your room stands there in 3D. Here the gates stand most exactly, and they stay in this room.
+**2. Scan your room with the drone and fly in it.** This is the best way. Give the room a name, type your height, press **Scan the room** and carry the drone slowly through it, take all the time you need; then the PC works for 5 to 15 minutes, and your room stands there in 3D. You place any track there, ten [RaceGOW](https://racegow.com/) race tracks are among them, and press **Fly**. This way the gates stand most exactly and most firmly, and the room stays yours.
 
 - **Gates and size:** take a gate with the mouse, move it, turn it, make it bigger, add one, or put a whole race track in. Two walls measured with a tape give the true size. A flight that runs takes the new gates at once.
 - **Replay** lets the recording of your scan run through your gates, as often as you like, with the goggles and the drone put away.
+
+**3. In a hurry? Try it at once, without a scan.** Pick a track, press **Try it**, lift the drone to your eyes and walk slowly with it. After about half a minute the gates stand around you. Their size is a guess by eye: mend it with **Bigger** and **Smaller**. We are still working on this way; with a scan the gates stand better.
+Do you know how to hold the gates without a scan more firmly? It is [an open task](STATUS.md#4-a-way-without-a-scan): [connect your AI agent](#with-your-ai-agent).
 
 Begin with the propellers off and the drone in your hand: that is how it was tested. Free flight is the next step.
 
@@ -55,7 +56,7 @@ Speak my language. First tell me in five sentences what it can do today, how it 
 Lead me one step at a time. Do nothing to my goggles, install nothing and publish nothing before I have said yes to that very step.
 ```
 
-**2. Control:** the agent works the program on your PC: what is there, what is missing, the flight without a scan, the scan, the true size, every gate of a room one by one, tracks, start, stop. Tell your agent the folder of the program, it does the rest: `%LOCALAPPDATA%\ShramkoFpvAr\app\0.2.0-alpha` when Goggles Link has installed it, or the folder you unpacked.
+**2. Control:** the agent works the program on your PC: what is there, what is missing, the scan, the flight with a scan or without one, the true size, every gate of a room one by one, tracks, start, stop. Tell your agent the folder of the program, it does the rest: `%LOCALAPPDATA%\ShramkoFpvAr\app\0.2.0-alpha` when Goggles Link has installed it, or the folder you unpacked.
 
 ```text
 claude mcp add fpv-ar-control -- FOLDER\python\python.exe -X utf8 FOLDER\ar-gates\ar_mcp.py
@@ -83,7 +84,7 @@ The newest state and what comes next: [STATUS.md](STATUS.md). Whoever finishes a
 | | Seen on | Day |
 |---|---|---|
 | **Gates in a real room.** The drone was carried by hand through a flat, over the map that the program had made out of an earlier walk with the same drone. For more than two minutes in a row every answer of the PC had a place, and the gates stood | real DJI Goggles 3, one pair, and a laptop | 1.1.2027 |
-| **Gates without a scan.** In a calm walk the program knew its place 98 % of the time, after 40 s within 1.4 degrees and 4 cm | the recording of a walk with our drone, a laptop | 1.1.2027 |
+| **Gates without a scan.** Over a film of a walk through a scanned room the gates came 36 s after the film began, once the walk began, and they stood. Their size is a first guess: in three recordings it was between 0.66 and 1.7 of the true one, and a press of Bigger or Smaller changes it by 10 % | real DJI Goggles 3 | 2.1.2027 |
 | The whole road in one window on the PC: scan, 3D page, gates moved with the mouse, tracks out of a list, the true size by two clicks, a recorded flight. Gates moved in the middle of a flight are on their way to the goggles within a second | one laptop, and a flight over real DJI Goggles 3 | 2.1.2027 |
 | **A camera of any kind.** A film at 60 pictures a second took the place of the camera; the PC drew the gates over it and [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) brought the picture into the goggles: the gates stood there at 55 pictures a second | real DJI Goggles 3 and a laptop | 2.1.2027 |
 | **The picture the goggles show, whatever drone it comes from,** read by our layer beside Goggles Link: 300 of 300 pictures clear, 53.5 a second | real DJI Goggles 3 | 2.1.2027 |
@@ -97,7 +98,7 @@ All of it was tested with the drone in the hand, at a walking pace. **Next:**
 
 - **Free flight, then race speed.** Gates that stand still in the quickest turn too: what makes them tremble there has been measured, and the cure is the work of the day ([#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377)).
 - **DJI digital drones, HDZero, Walksnail:** the first flights over their video.
-- **Flying without a scan, in the goggles and faster:** the map is made while the drone moves. It is measured on the recording of a calm walk; next come the goggles, then quicker turns.
+- **Flying without a scan, more firmly:** the true size from the start, and quicker turns. That is [an open task](STATUS.md#4-a-way-without-a-scan), for you and your AI agent too.
 - **Glowing 3D things between the gates:** arrows, rings, crystals. The layer draws them already; the editor gets them next.
 - **The whole way from the camera to your eye** as one measured number.
 - **More hands:** the part on the PC is tested with every change on GitHub's empty computers ([ar-gates-pc](../.github/workflows/ar-gates-pc.yml)), and the Linux part is built from nothing whenever its sources change ([ar-gates-from-zero](../.github/workflows/ar-gates-from-zero.yml)). Yours is welcome: [say how it went](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422).
@@ -124,7 +125,7 @@ flowchart LR
   layer -->|gates only| eye
 ```
 
-1. There is a map of the room: made on the way while the drone moves, out of a slow walk with the drone itself, or out of a 3D scan (Gaussian splats, in true metres).
+1. There is a map of the room: out of a slow walk with the drone itself, out of a 3D scan (Gaussian splats, in true metres), or made on the way while the drone moves.
 2. The goggles take in the drone's video with their own radio and pass small grey copies of it to a PC over the USB cable.
 3. The PC compares them with the map (visual relocalization) and answers with the place of the camera, or says that it is not sure.
 4. The layer on the goggles follows points in the video between two answers and draws the gates where they belong.
@@ -171,8 +172,8 @@ Open tasks: [the label `ar-gates`](https://github.com/AndriiShramko/shramko-anal
 - For an analog drone: [Shramko Analog FPV Link](../README.md) in a version that hands its pictures on to other programs: v0.11.0-alpha or newer.
   The format of these pictures (`goggles/layer/tap.h`, the same bytes as `addon/src/far_tap.h` of the analog program) changes only together with the analog program; `tools/tap_same.py` compares the two.
 - A small drone. Analog (NTSC) is tested; for DJI, HDZero, Walksnail and any other camera see [one game, many cameras](docs/one-game-many-cameras.md). The lens comes out of the pass through the room (`ar.py scan`). A lens measured off a flat screen close by is wrong for a room: ours was 1.65 times off that way.
-- A Windows PC, 64-bit. Flying without a scan, or in a room that your drone has scanned, needs no graphics card; the place in a 3D scan (`tracker/`) wants an NVIDIA card and WSL2. Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB. Our live walks ran on a laptop.
-- A scan of the room, when you like: your drone makes it. A 3D scan as Gaussian splats, with true sizes, works too: [how to make one](https://gigasplat.flyreelstudio.eu). How a scan becomes a map: [docs/environment.md](docs/environment.md).
+- A Windows PC, 64-bit. Flying in a room that your drone has scanned, or without a scan, needs no graphics card; the place in a 3D scan (`tracker/`) wants an NVIDIA card and WSL2. Most times were measured on one RTX 4090, the others on an RTX 4070 with 12 GB. Our live walks ran on a laptop.
+- A scan of the room: your drone makes it. A 3D scan as Gaussian splats, with true sizes, works too: [how to make one](https://gigasplat.flyreelstudio.eu). How a scan becomes a map: [docs/environment.md](docs/environment.md).
 
 For code, checks and ideas you need none of it.
 
@@ -194,9 +195,9 @@ Checked on real DJI Goggles 3, firmware 01.00.1600.
 
 ## Questions
 
-**How do I get virtual FPV gates at home?** Today, on a Windows PC: [open the program with one button](#start-in-one-minute), pick a track, lift your drone to your eyes, turn around once with it and put it on the floor. The gates stand around you. An analog drone in DJI Goggles 3 goes with v0.11.0-alpha of the analog program.
+**How do I get virtual FPV gates at home?** Today, on a Windows PC: [open the program with one button](#start-in-one-minute), scan your room with the drone in a few minutes, pick a track and fly in it. In a hurry, try it at once, without a scan. An analog drone in DJI Goggles 3 goes with v0.11.0-alpha of the analog program.
 
-**Do I have to scan my room?** No, you can fly in it at once. Scan it with the same drone when you want the gates to stand most exactly, to stay in that room, and to fly faster. Gaussian splats and a graphics card are not needed for either.
+**Do I have to scan my room?** We recommend it: in a room that your drone has scanned the gates stand most exactly and most firmly, and you can fly faster. You can also try it at once, without a scan; that way is still being worked on. Gaussian splats and a graphics card are not needed for either.
 
 **Which goggles?** DJI Goggles 3, tested with firmware 01.00.1600. With any camera on the PC the picture with the gates goes into whatever goggles [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) serves.
 

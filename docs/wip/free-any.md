@@ -14,7 +14,7 @@ Branch `ar-free`, folder `ar-gates/`. Goal: `ar.py fly --no-map [--track NAME]` 
 - [x] The same over `visit0-2003` (a calm walk) and `home-2`. Both showed that a live flight would have ended by itself after a minute without gates, while the line said to press "Start here".
 - [x] So a flight without gates goes on, this commit: `ar.py` begins the next try by itself; a SLAM that has lost its place for 10 s in a map without metres starts once more and makes a new map (`FRESH_S`, `fresh()` in `app/around.py`); the camera's window closed before there were gates ends the flight. Each has its case in `app/test_free.py`.
 - [x] Gates at once (2c4c52c): two seconds after the place is known the track stands on a first guess (`anchor.guess`, `Metres.stand`), and the measured size takes its place only at a press of "Place the track". Bigger and Smaller, 10 % a press, about the middle of the track, in the app and on the page. After 10 s without a place a new map begins and the track comes back in it by itself (`back()` in `app/around.py`).
-- [ ] **The text in the picture (OSD) is taken for the room.** In `visit0-2003` all points of the SLAM lie in the text: they went 0.2 pixels in a second while the drone turned by 24 degrees. So its 3287 pictures "with a place" are no place, and gates on it would stick to the screen. A scan finds the text from the whole recording (`text()` in `scan/my_room.py`) and gives it to `live_stella --mask`; a flight without a scan gives no mask. Next step: the mask of an earlier scan where there is one, else one found in the first seconds, and no map before the picture has moved.
+- [x] The text in the picture (OSD) is masked (`app/osd.py`). Without it the SLAM took the text for the room: in `visit0-2003` all its points lay there and went 0.2 pixels in a second of 24 degrees. Now the SLAM begins only when the picture has moved and the text is found, 24 pictures of it, 5.7 to 8 s after the first movement; 98 to 100 % of the text of the whole recording is in it. The file is kept for the flight (`OSD=`), and the text that a scan has found lies beside its lens (`own-lens-osd.png`, `OSD_BEFORE=`), taken only when it stands in this picture too. The line meanwhile: move the drone slowly from side to side.
 - [ ] That last change with the real exe: tried with the stand-in only. `home-2` and `visit0-2003` are the recordings for it.
 - [ ] Real goggles, a real camera: nobody has tried either with `--no-map`.
 
@@ -52,7 +52,16 @@ A recording that ends before its gates stood ends with exit code 1, as before.
 - Against the SLAM's own way the size can be judged in `sample` only (1.01, 0.76 and 0.84 of the true one). In `home-1` and `home-2` the map itself is bent: after the best fit 11 and 24 cm are left over a way of 0.9 and 1.6 m.
 - What is called measured is wrong where nobody held the drone at the eyes: in `sample`, a flight, 1.33 to 1.85 of the true size.
 
-Gates in the whole program, the SLAM's own records of the first 75 s played back (`sample`: 61 s): `home-1` from 2 s after the first place, 42 of 79 s; `home-2` 2 s, 63 of 69 s; `sample` 2 s, 15 of 62 s.
+The whole program with the real `live_stella.exe` and the mask, about 70 s of each recording (17:42 to 17:46 on 2 January), seconds from the first picture:
+
+| recording | text found | first place | gates | with gates after the first place | losses of standing gates | the map against the exact one | the guess of the size |
+|---|---|---|---|---|---|---|---|
+| `home-1` (lies still for 24 s) | 32 | 32 | 34 | 44 of 48 s | 0 | 4 cm left of 1.14 m | 0.49 of the true |
+| `home-2` | 10 | 14 | 20 | 22 of 57 s | 1 for good, 28 s without | 9 cm of 0.43 m, the second map 2 cm of 0.85 m | 0.15, then 1.81 |
+| `sample` (a fast flight) | 10 | 14 | 16 | 6 of 49 s | 3 | 1 cm of 0.48 m, 2 cm of 0.55 m | 2.1, then 2.4 |
+| `visit0-2003` (a monitor filmed, so with a wrong lens) | 7 | 11 | 13 | 19 of 69 s | 1, and no new map after it | 74 cm of 4.48 m | no number: wrong lens |
+
+With the mask the maps of `home-1` and `home-2` are real ones: gates come nearer when one walks. The size by eye is off by a factor of about two either way, so Bigger, Smaller and the measured size count.
 
 ## Left for others
 

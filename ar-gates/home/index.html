@@ -36,13 +36,14 @@
   <section class="card" id="mine" hidden><h2 data-t="roomsTitle"></h2><div id="rooms"></div></section>
 
   <div class="two">
-    <section class="card" id="free"><h2 data-t="freeTitle"></h2><p data-t="freeText"></p>
-      <div><label><span data-t="track"></span><select id="track"></select></label><p id="trackSize" class="dim"></p></div>
-      <button id="goFree" class="big" data-t="goFree"></button></section>
-    <section class="card" id="scan"><h2 data-t="scanTitle"></h2><p data-t="scanText"></p>
+    <section class="card" id="scan"><div class="head"><h2 data-t="scanTitle"></h2><span class="tag best" data-t="best"></span></div><p data-t="scanText"></p>
       <div class="line"><label><span data-t="name"></span><input id="name" maxlength="40" autocomplete="off" spellcheck="false"></label><label><span data-t="stature"></span><input id="stature" inputmode="decimal" maxlength="5" autocomplete="off"></label></div>
       <button id="goScan" class="big" data-t="goScan"></button>
       <div id="grow" hidden><p></p><div class="bar" hidden><i></i></div><p class="dim" id="growLicence" data-t="growLicence"></p><div class="line"><button id="growGo"></button><button id="growStop" data-t="stop" hidden></button></div></div></section>
+    <section class="card" id="free"><h2 data-t="freeTitle"></h2><p data-t="freeText"></p>
+      <div><label><span data-t="track"></span><select id="track"></select></label><p id="trackSize" class="dim"></p></div>
+      <button id="goFree" class="big" data-t="goFree"></button>
+      <a id="toHelp" href="#help" data-t="holdIt"></a></section>
   </div>
 
   <section class="card" id="help"><h2 data-t="helpTitle"></h2><p data-t="helpText"></p>

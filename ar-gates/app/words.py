@@ -157,6 +157,7 @@ WORDS = {
     'a_anchor': ('Место найдено. Считаю метры, верх и курс', 'Place found. Working out metres, up and heading'),
     'a_move_lift': ('Поднимите дрон точно к глазам, не к груди, и медленно повернитесь с ним один раз. Ворота встанут, как только программа узнает место', 'Lift the drone right up to your eyes, not your chest, and turn round with it once, slowly. The gates stand as soon as the place is known'),
     'a_open_anew': ('Место потерялось, начинаю новую карту. Ворота вернутся сами', 'The place was lost, a new map begins. The gates come back by themselves'),
+    'a_move_look': ('Медленно водите дроном из стороны в сторону, 5-10 секунд: программа отличает надписи на картинке от комнаты', 'Move the drone slowly from side to side, 5 to 10 seconds: the program tells the writing in the picture from the room'),
     'a_move_anew': ('Ищу место заново. Двигайтесь медленно, ворота встанут сами перед камерой', 'Looking for the place anew. Move slowly, the gates come back by themselves in front of the camera'),
     'a_lost_lift': ('Место потеряно: {why}. Двигайтесь медленно, ворота вернутся сами', 'Place lost for the moment: {why}. Move slowly, the gates come back by themselves'),
     'a_put_down': ('Метры есть. Поставьте дрон на пол там, где нужна середина: ворота встанут сами', 'The metres are there. Put the drone on the floor where the middle shall be: the gates come by themselves'),

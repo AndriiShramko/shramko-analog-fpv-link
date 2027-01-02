@@ -32,7 +32,6 @@ python -X utf8 ar.py open                                   # everything below i
 python -X utf8 ar.py setup                                  # what is there, what is missing, what to do about it
 python -X utf8 slam/build_win.py                            # once: the program for a flight without a scan
 python -X utf8 scan/build_win.py                            # once: the place program for every flight and replay in a scanned room
-python -X utf8 ar.py fly --no-map --track NAME              # fly in your room now, no scan: the map is made on the way, the gates stand round the place where you put the drone down
 python -X utf8 ar.py setup --grow                           # once, if you like: the room grows on your screen while you walk. NVIDIA card with 8 GB, about 8 GB to fetch
 python -X utf8 ar.py scan ROOM --stature 1.75               # the map of your room: a walk with the drone in your hand, as long as you like, then 5 to 15 minutes of work for the PC
 python -X utf8 ar.py look ROOM                              # that room in 3D: gates with the mouse, tracks, the true size by two clicks
@@ -42,6 +41,7 @@ python -X utf8 ar.py tracks                                 # the tracks: ten of
 python -X utf8 ar.py fly --no-map --recording FILE.far      # a recording in place of the goggles
 python -X utf8 ar.py fly --map ROOM --recording FILE.far    # the same in a scanned room
 python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page beside it: the gates, and a drone at the places of the real one
+python -X utf8 ar.py fly --no-map --track NAME              # a quick try without a scan: walk slowly, the map is made on the way, the gates stand around you; with a scan they stand better
 ```
 
 Without `slam/live_stella.exe` and its words the flight without a scan takes WSL2. For that, once:
