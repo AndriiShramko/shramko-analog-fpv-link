@@ -10,7 +10,7 @@
   python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit): for fly --no-map, or where place/place_live.exe is not there (scan/build_win.py)
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: you walk through it with the drone in your hand, propellers off, as long as you like, and see the room grow on the screen; then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
-  python -X utf8 ar.py fly --no-map                  (a trial, slow flight only) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
+  python -X utf8 ar.py fly --no-map                  fly in your room at once, no scan before: move calmly, the map is made while the drone moves, and the gates stand round the place where the drone was put down
   python -X utf8 ar.py fly --no-map --track NAME     the same with a track out of the list in place of the gates round the start
   python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
   python -X utf8 ar.py fly ... --recording FILE.far  a recording in place of the goggles: nothing is said to any goggles
@@ -75,8 +75,8 @@ RISK = ('An alpha. Starting analog video lifts a protection of the goggles\' sys
         'When the receiver begins and when it ends, about a minute each, it writes into the system memory of the goggles: charge them before, and do not switch them off or pull the cable then.\n'
         'The gates do not know your walls, lamps and people. Propellers off and the drone in your hand: that is how it was tested, and how to begin.')
 
-TRIAL = ('Without a map: a trial, move slowly. On 1 January 2027, in a calm walk with our drone, the PC knew the place 98 % of the time, '
-         'after 40 seconds within 1.4 degrees and 4 cm; a quick walk lost it after 10 seconds. The gates come when the drone has seen the floor and then stands on it. With a map (fly --map) the gates hold best.')
+TRIAL = ('No scan before: move calmly. Lift the drone to your eyes, turn around once with it and put it on the floor: the gates stand around that place. '
+         'On 1 January 2027, in a calm walk with our drone, the PC knew its place 98 % of the time, after 40 seconds within 1.4 degrees and 4 cm. To fly faster, scan the room: with its map (fly --map) the gates hold best.')
 WALK = ('Now the walk, propellers off, as long as you like. It begins and ends on the floor: that tells the program where the floor is.\n'
         '  1. Put the drone on the floor in the middle of the room, switched on. Press Enter. Take your time.\n'
         '  2. Lift it slowly, straight up, its camera at the height of your eyes. Move it half a metre to the side and back.\n'
@@ -321,16 +321,16 @@ def setup(a):
     for ok, what, who, do in rows(p):
         print('%-8s %s   (%s)%s' % ('there' if ok else 'TO DO', what, who, '' if ok else '\n           -> ' + do))
         bad += not ok
-    print('%d TO DO. For the sample room and for recordings you can leave out what is marked "goggles".' % bad if bad else 'ALL OF IT IS THERE')
+    print('%d TO DO. With a camera of this PC, or a recording, you can leave out what is marked "goggles".' % bad if bad else 'ALL OF IT IS THERE')
     return 0
 
 
 def in_short(p):
     """the package brings nearly all along: in plain words what is ready, and what a person still puts in"""
-    there, sample = rows(p), (ROOMS / 'sample' / 'room.map').is_file()
+    there = rows(p)
     lacks = [r for r in there if not r[0] and not r[1].startswith(ANALOG)]
     for ok, what in ((not lacks, 'the program and all it needs: nothing to install'),
-                     (sample, 'the sample room: look round in it and fly through it, without goggles and without a drone' if sample else 'the sample room comes with the first start of the window'),
+                     (not lacks, 'your own room: fly in it at once, or scan it with the drone first'),
                      (has_analog(p), 'the analog receiver for the goggles' if has_analog(p) else next(r[3] for r in there if r[1].startswith(ANALOG)))):
         print('%-6s %s' % ('ready' if ok else '->', what))
     for _, what, _, do in lacks:
