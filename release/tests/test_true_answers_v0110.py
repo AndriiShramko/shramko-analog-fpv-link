@@ -37,7 +37,8 @@ def test_a_cut_end_does_not_allow_switching_off_at_once(whole, mounted):      # 
     assert rc == 1 and 'NOT SURE' in err and 'always ends the Temporary mode' not in answer['text']
     first = cli.STILL_OPEN if mounted == 'rw' else cli.WAIT_FIRST
     assert answer['text'].startswith(first) and first.startswith('Do not switch the goggles off now')
-    assert 'eave them on and connected for a minute' in first and answer['text'].endswith(cli.OFF_AFTER) == (mounted != 'rw')
+    told = answer['text'].removesuffix(' ' + cli.HELP)
+    assert 'eave them on and connected for a minute' in first and told.endswith(cli.OFF_AFTER) == (mounted != 'rw')
 
 
 def test_a_refused_end_with_vendor_open_does_not_allow_it_either(whole):      # noqa: F811

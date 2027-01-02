@@ -75,7 +75,7 @@ REPORT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57
 # Where a person connects an AI agent of their own. What stands there can change without a new version of this package. The same
 # address is in tools.json (analog_menu.ps1) and in the modules for the N3 and Goggles 2.
 AGENT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link#with-your-ai-agent'
-# The last words of an answer about a fault nobody foresaw. Last on purpose: the window of Goggles Link shows 600 characters, and
+# The last words of an answer about a fault, unless it asks for one clear thing (asks_one_thing). Last on purpose: the window of Goggles Link shows 600 characters, and
 # what to do with the goggles has to be among them.
 HELP = 'Your own AI agent can find out why: %s (or report it: %s)' % (AGENT_URL, REPORT_URL)
 GGL_PAGE = 'https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/'
@@ -716,6 +716,17 @@ def next_step(verb, state=None, why=''):
     return []
 
 
+def asks_one_thing(verb, text, step, why):
+    """True when the answer to a failure asks for one clear thing: then it does not send the person to an agent as well. `step`:
+    what next_step gave, `why`: the words of analog_menu.py, `text`: all of it. The longer ways back (wait a minute, switch
+    off and on, then End) do not count: they clear up after a fault, and say nothing about why it came."""
+    if step and (step != [LEFT] or why.startswith(('push ', 'pull '))):     # LEFT alone is no answer to another fault
+        return True
+    if verb == 'install' and 'run boot-o' in why or 'Remove it first' in why or 'Remove clears' in why:
+        return True
+    return 'off and on' in text and not any(w in text for w in ('for a minute', 'press Check', 'run boot-off, '))
+
+
 def vendor_is_open(st):
     """From a status result: True while /vendor can be written to, False when it cannot, None when nobody knows."""
     st = st if isinstance(st, dict) else {}
@@ -1068,7 +1079,10 @@ def main(argv=None):
                         result['text'] = then(result['text'], [] if power else warnings_of(st2))
                 except Exception as e:  # noqa: BLE001 - the failure above is what this run reports
                     run.say('status after the failure failed too: %s' % e)
-            result['text'] = then(result['text'], next_step(verb, now, err))
+            step = next_step(verb, now, err)
+            result['text'] = then(result['text'], step)
+            if not power and not asks_one_thing(verb, result['text'], step, err):
+                run.notes.append(HELP)
             if power:
                 result.update(needs_power_cycle=True, stock_now=False)
             off_ends = off_ends and not power       # analog is gone then: there is no Temporary mode to end

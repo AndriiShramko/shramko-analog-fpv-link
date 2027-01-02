@@ -43,7 +43,7 @@ is about earlier versions and a draft.
 - **Recording works.** Starting it by pushing Back twice did not work when a program pressed the keys. A real finger has not been
   tried.
 - **Stop the recording before you leave analog.** A recording that was still running when analog ended could not be opened
-  afterwards without a repair.
+  afterwards without a repair. Seen twice: on noise on 1 January, and with a live drone on 2 January.
 
 **Not proven yet on goggles:** Permanent with this version; that it leaves DJI's menu as it was; the other points of the
 two lists above; the delay from camera to eye; that the goggles answer over USB at every power-on after Screen Cast was used over
