@@ -96,9 +96,9 @@ function marker(d) {                                                // a ring of
 // ---- the lines of words ------------------------------------------------------------------------------------------------------------------------------------------
 const num = (v, n = 1) => { const s = v.toFixed(n); return lang === 'ru' ? s.replace('.', ',') : s; }, put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 function status() {
-    const now = drone(), heard = S.play ? (now?.ok ? 'sure' : 'unsure') : live?.state ?? 'wait', still = grown && heard === 'broken', state = still ? 'wait' : heard, from = S.play ? S.play.from : 0; if ($('state').className !== 'box ' + state) $('state').className = 'box ' + state;
-    const flew = !!(S.play || grown || live?.track.last || room?.eye), idle = state === 'wait' && !grown && !!room?.name; for (const id of ['tail', 'key']) hide($(id), !flew); hide($('views').lastElementChild, !flew); if (things && !room.film && !room.eye && !grown) hide($('which'), $('which').options.length < 2);
-    put('said', still ? W.still : idle ? `${W.room} ${room.name}` : W[state]); if (idle && !$('roomWord').hidden) put('roomWord', document.pointerLockElement ? W.hintFly : gates?.on && gates.chosen >= 0 ? W.hintGate : W.hint); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
+    const now = drone(), heard = S.play ? (now?.ok ? 'sure' : 'unsure') : live?.state ?? 'wait', gone = (quiet = heard === 'broken' ? quiet || performance.now() : 0) && performance.now() - quiet > 4000, still = grown && heard === 'broken', over = gone && !still && !S.play && !!live?.track.last, state = still || over ? 'wait' : heard, from = S.play ? S.play.from : 0; if ($('state').className !== 'box ' + state) $('state').className = 'box ' + state;
+    const flew = !!(S.play || grown || live?.track.last || room?.eye), idle = state === 'wait' && !over && !grown && !!room?.name; for (const id of ['tail', 'key']) hide($(id), !flew); hide($('views').lastElementChild, !flew); if (things && !room.film && !room.eye && !grown) hide($('which'), $('which').options.length < 2);
+    put('said', still ? W.still : over ? W.over : idle ? `${W.room} ${room.name}` : W[state]); if (idle && !$('roomWord').hidden) put('roomWord', document.pointerLockElement ? W.hintFly : gates?.on && gates.chosen >= 0 ? W.hintGate : W.hint); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
     const P = track()?.tail(t, 0.6), c = P?.[P.length - 1], v = now?.ok && c ? c[c.length - 1].v : null; put('fast', v === null ? '' : `${num(v)} ${W.ms}`);
     const n = S.play ? S.play.gates.filter((g) => g.t <= t).length : live?.gates.length ?? 0; put('through', grown ? `${W.dots}: ${grown.n.toLocaleString(lang)}` : S.play?.gates.length || live?.gates.length ? `${W.gates}: ${n}` : ''); $('through').classList.toggle('now', !!things?.gates.some((g) => g.lit > 0.05));
     if (S.play) { put('here', num(S.at - S.play.from)); put('long', num(S.play.to - S.play.from)); if (document.activeElement !== $('seek') || S.going) $('seek').value = S.at; }
@@ -183,7 +183,7 @@ function first(room, aim, up) {                                    // the first 
 }
 
 // ---- a room that grows --------------------------------------------------------------------------------------------------------------------------------------------
-let grown = null, framed = null;
+let grown = null, framed = null, quiet = 0;
 function around() {                                                // the two fixed looks follow the size of what is there, until somebody takes the mouse
     const e = drone()?.p, b = grown?.box(e && [e.x, e.y, e.z]); if (!b) return; const [x, y, z] = b.h, m = b.c, long = x > z, r = Math.hypot(x, z) + y * 0.3, set = (i, p) => Object.assign(viewer.annotations[i].camera.initial, { position: p, target: m }), box = $('scene'), wide = Math.max(1, 1.15 * box.clientHeight / Math.max(1, box.clientWidth));
     viewer.annotations[0].position = viewer.annotations[1].position = m; const d = r * 2.5 * wide / 1.35; set(0, long ? [m[0] + 0.25 * d, m[1] + 0.8 * d, m[2] + d] : [m[0] + d, m[1] + 0.8 * d, m[2] + 0.25 * d]); set(1, [m[0], m[1] + y + Math.max(x, z) * 2.6 * wide, m[2] + 0.02]);
