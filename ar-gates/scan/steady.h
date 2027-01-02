@@ -72,11 +72,11 @@
     typedef Matrix<double, 12, 12> M12; typedef Matrix<double, 6, 6> D6; typedef Matrix<double, 6, 1> E6; M12 Way = M12::Identity(); M6 Room; bool ways = false;      // turn, place, turning, speed
 
     double times = 1, lapse = 0; E6 swing = E6::Zero();      // how much harder than at the calm pace; seconds since the last picture that taught something; how the turning (and the speed) changes, for each second
-    __attribute__((noinline)) void harder(double t) {        // the rest of the room that foresee() has not given yet. Functions of their own: the lines of the calm pace stay as they are, to the last bit
+    APART void harder(double t) {        // the rest of the room that foresee() has not given yet. Functions of their own: the lines of the calm pace stay as they are, to the last bit
         times = std::max(1., times * std::exp(-t / K["quiet"])); lapse += t; if (times <= 1) return; const double w = K["aw"] * M_PI / 180, a = K["ax"], more = (times * times - 1) * K["tau"] * t;
         for (int i = 0; i < 6; i++) { const double n = (i < 3 ? w * w : a * a) * more; Way(i + 6, i + 6) += n; Way(i, i) += n * t * t / 3; Way(i, i + 6) += n * t / 2; Way(i + 6, i) += n * t / 2; }
     }
-    __attribute__((noinline)) void signs(const E6& u, bool sure) {      // u: what this picture taught of turning and speed
+    APART void signs(const E6& u, bool sure) {      // u: what this picture taught of turning and speed
         if (sure && lapse > 0) { const double g = 180 / M_PI; swing += (u / lapse - swing) / 5; times = std::min((double)K["most"], std::max({times, std::pow(om.norm() * g / K["quick"], 2.), swing.head<3>().norm() * g / K["sharp"]})); }
         lapse = 0;
     }

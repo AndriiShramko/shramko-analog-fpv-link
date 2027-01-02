@@ -39,7 +39,7 @@ struct Room {
             else if (s == "--lens") { std::ifstream l(v[i]); for (double x; given.size() < 8 && l >> x;) given.push_back(x); if (given.size() < 8 || !(given[0] > 0 && given[1] > 0 && given[2] > 0 && given[3] > 0)) throw live::Setup(std::string("not w h fx fy cx cy k1 k2: ") + v[i]); }
             else throw live::Setup(usage);
         }
-        if (given.empty()) throw live::Setup("--lens is needed"); if (access(v[1], R_OK)) throw live::Setup(std::string("cannot be read: ") + v[1]);
+        if (given.empty()) throw live::Setup("--lens is needed"); if (!live::readable(v[1])) throw live::Setup(std::string("cannot be read: ") + v[1]);
         cv::setNumThreads(1); load(v[1]); if (!check.empty()) weak(check.c_str()), K["pass"] = 1; if (pass_end) { K["pass"] = 1; if (Pass.empty()) throw live::Setup("--start pass: this map has no pass"); const Pose& q = Pass.back(); spot = {q.c[0], q.c[1], q.c[2], std::atan2(q.R(0, 2), q.R(2, 2)) * 180 / M_PI}; } setmask(text); if (!glass.empty()) pane(); if (K["self"] < 0) K["self"] = glass.empty() ? 0 : 1; lens(); home();
         fprintf(stderr, "live: the room has %d places and %d points\n", M.np, M.n);
     }
@@ -90,8 +90,8 @@ struct Room {
         Vector3d c = t.cur.c.cast<double>(), z(t.cur.R(0, 2), 0, t.cur.R(2, 2)); if (!spot.empty()) c = Vector3d(spot[0], spot[1], spot[2]), z = Vector3d(std::sin(spot[3] * M_PI / 180), 0, std::cos(spot[3] * M_PI / 180));
         if (z.norm() < .2) return;                                 // it looks straight up or down: no heading yet
         const Vector3d y(0, -1, 0); Matrix3d T; z.normalize(); T << y.cross(z).transpose(), y.transpose(), z.transpose(); const AngleAxisd a(T); const Vector3d w = a.axis() * a.angle(), s = -T * c; const std::string tmp = anchors + ".new";
-        FILE* o = fopen(tmp.c_str(), "w"); if (!o) { fprintf(stderr, "live: cannot write %s\n", tmp.c_str()); written = true; return; }
-        for (int m = 1; m <= 50; m++) fprintf(o, "%s %d 1 %.9g %.9g %.9g %.9g %.9g %.9g end\n", run, m, w[0], w[1], w[2], s[0], s[1], s[2]); fclose(o); if (rename(tmp.c_str(), anchors.c_str())) fprintf(stderr, "live: cannot write %s\n", anchors.c_str());
+        FILE* o = fopen(tmp.c_str(), "wb"); if (!o) { fprintf(stderr, "live: cannot write %s\n", tmp.c_str()); written = true; return; }
+        for (int m = 1; m <= 50; m++) fprintf(o, "%s %d 1 %.9g %.9g %.9g %.9g %.9g %.9g end\n", run, m, w[0], w[1], w[2], s[0], s[1], s[2]); fclose(o); if (!live::replace(tmp.c_str(), anchors.c_str())) fprintf(stderr, "live: cannot write %s\n", anchors.c_str());
         written = true; fprintf(stderr, "live: START at %.3f %.3f %.3f of the scan, looking along %.3f %.3f\n", c[0], c[1], c[2], z[0], z[2]);
     }
 
@@ -101,7 +101,7 @@ struct Room {
 
 int main(int n, char** v) {
     if (n < 2 || strcmp(v[1], "--inner")) {            // live.h takes the second in which the outer one begins as the number of the run: begin well inside of a second and hand it on
-        timespec t; clock_gettime(CLOCK_REALTIME, &t); if (t.tv_nsec > 800000000) usleep(210000); setenv("PLACE_RUN", std::to_string((uint32_t)time(nullptr)).c_str(), 1);
+        using namespace std::chrono; if (duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count() % 1000 > 800) std::this_thread::sleep_for(milliseconds(210)); live::environment("PLACE_RUN", std::to_string((uint32_t)time(nullptr)).c_str());
     }
     return live::program<Room>(n, v);
 }

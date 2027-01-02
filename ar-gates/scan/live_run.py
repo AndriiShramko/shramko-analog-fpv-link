@@ -11,7 +11,7 @@ the answers come back as they would to the layer. Each answer is judged by its a
      [name=value for place.cc ...]
 Writes lens.txt (the layer's lens for this stand), course.txt (the gates of over.py, in the start frame), answers-N.npz, judge-N.json. No gate counts as standing when the last field with a place is older than HOLD_MS, as in the layer.
 Exit 0: all ran and was judged; 2 STOP"""
-import argparse, json, math, os, re, subprocess, sys, threading, time
+import argparse, json, math, os, re, shlex, subprocess, sys, threading, time
 from pathlib import Path
 import cv2, numpy as np
 from scipy.optimize import least_squares
@@ -21,6 +21,8 @@ import play                                           # record/play.py: before t
 import adapt, find, over
 CM, DEG, HOLD_MS, OLD_MS = 10.0, 2.0, 100.0, 100.0; NO_WINDOW = 0x08000000
 wsl = lambda p: re.sub(r"^([A-Za-z]):/", lambda m: f"/mnt/{m[1].lower()}/", str(p).replace("\\", "/"))
+native = lambda program: str(program).lower().endswith(".exe")          # place_live.exe: no WSL (scan/build_win.py)
+side = lambda program: (lambda p: Path(p).as_posix()) if native(program) else wsl          # a file as that place program sees it
 now = time.perf_counter
 
 
@@ -51,7 +53,8 @@ def write_lens(path, v): path.write_text(" ".join(f"{x:.6g}" for x in (180, 120,
 
 def begin(out, room, lens, osd, gates, spot, anchors, port, gone, program, more, glass=None):      # the bridge with place_live behind it -> its folder when the room is loaded, else None
     mine = [w for w in more if w.startswith("corners=")]; more = [w for w in more if w not in mine]          # corners=1 is no word for place_live: place.py chooses the points that go out (CORNERS=)
-    run = out / "bridge" / "run"; code, w = bridge(run, "start", "--place", str(ROOT / "video" / "place.py"), "--port", str(port), "--course", str(gates), "--gone", gone, f"SLAM={program} {wsl(room.resolve())} - --lens {wsl(lens.resolve())} --anchors {wsl(anchors)} --mask {wsl(osd.resolve())}{" --glass " + wsl(glass.resolve()) if glass else ""} --start {spot} {' '.join(more)}".strip(), f"ANCHORS={wsl(anchors)}", f"LENS={wsl(lens.resolve())}", *(f"CORNERS={w[8:]}" for w in mine[-1:])); print(w, flush=True)
+    at = side(program); q = lambda p: shlex.quote(at(p.resolve())); w = [shlex.quote(at(program)), q(room), "-", "--lens", q(lens), "--anchors", q(anchors), "--mask", q(osd), *(["--glass", q(glass)] if glass else []), "--start", spot, *map(shlex.quote, more)]          # quoted: a person's folder may have a space in its name
+    run = out / "bridge" / "run"; code, w = bridge(run, "start", "--place", str(ROOT / "video" / "place.py"), *(["--native"] if native(program) else []), "--port", str(port), "--course", str(gates), "--gone", gone, "SLAM=" + " ".join(w), f"ANCHORS={at(anchors.resolve())}", f"LENS={at(lens.resolve())}", *(f"CORNERS={w[8:]}" for w in mine[-1:])); print(w, flush=True)
     if code: print("STOP: the bridge did not start"); return None
     folder = run / (run / "current").read_text("utf-8"); end = now() + 90
     while "live: the room has" not in log(folder) and now() < end: time.sleep(.1)

@@ -7,7 +7,7 @@
   python -X utf8 ar.py open                          everything in one window, for a person: scan, fly, gates, size, how far the map is, stop. The file "Shramko FPV AR.cmd" does the same by a double click
   python -X utf8 ar.py setup [--adb FILE] [--analog ZIP] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
   python -X utf8 ar.py get sample                    a scanned room of ours with its gates and the recording of a flight through it: all of this without goggles and a drone. get layer: the program for the goggles, built (tools/get.py)
-  python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
+  python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit): for fly --no-map, or where place/place_live.exe is not there (scan/build_win.py)
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: you walk through it with the drone in your hand, propellers off, as long as you like, and see the room grow on the screen; then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
   python -X utf8 ar.py fly --no-map                  (a trial, slow flight only) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
@@ -192,6 +192,12 @@ def wsl(line, most=60):
         return -1, str(e)
 
 
+def place_program():
+    """-> (the place program of a flight with a map, is it one for Windows). With that one no WSL is asked for or started"""
+    file = HERE / C['place']
+    return (file.as_posix(), True) if os.name == 'nt' and file.is_file() else (C['in_wsl'] + '/place_live', False)
+
+
 def sha(file):
     return hashlib.sha256(Path(file).read_bytes()).hexdigest()
 
@@ -210,17 +216,29 @@ def pc(**new):
     return p
 
 
+def linux_rows():
+    """what WSL has to have: for fly --no-map, and for every flight where there is no place program for Windows. rows() as below"""
+    files = [C['in_wsl'] + '/place_live', C['no_map']['slam'], C['no_map']['words'], '/root/venv-bridge/bin/python3']
+    code, text = wsl('for f in %s; do [ -e $f ] || echo "$f"; done; echo said' % ' '.join(files))
+    out = [(code == 0 and text.endswith('said'), 'WSL with a distro named "%s"' % C['distro'], 'fly', 'wsl --install Ubuntu-24.04 --name %s' % C['distro'])]
+    if out[-1][0]:
+        lacks = [os.path.basename(x) for x in text.splitlines()[:-1]]
+        out.append((not lacks, 'our programs in it' + (': missing ' + ', '.join(lacks) if lacks else ''), 'fly', 'ar.py setup --build   (long the first time: it builds OpenCV, g2o and stella_vslam)'))
+    return out
+
+
+def avx2():
+    """PF_AVX2_INSTRUCTIONS_AVAILABLE: place_live.exe is built with it. Intel has it since 2013, AMD since 2015"""
+    return bool(ctypes.windll.kernel32.IsProcessorFeaturePresent(40))
+
+
 def rows(p):
     """-> [(is it there, what, who needs it: fly, scan or goggles, what to do)]"""
     there = lambda f: bool(f) and os.path.isfile(f)
     lack = [m for m in ('numpy', 'scipy', 'cv2', 'psutil') if not find_spec(m)]
     out = [(sys.version_info >= (3, 12) and not lack, 'Python 3.13 (3.12 or newer flies, only 3.13 makes maps) with numpy, scipy, opencv-python, psutil' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python psutil')]
-    files = [C['in_wsl'] + '/place_live', C['no_map']['slam'], C['no_map']['words'], '/root/venv-bridge/bin/python3']
-    code, text = wsl('for f in %s; do [ -e $f ] || echo "$f"; done; echo said' % ' '.join(files))
-    out.append((code == 0 and text.endswith('said'), 'WSL with a distro named "%s"' % C['distro'], 'fly', 'wsl --install Ubuntu-24.04 --name %s' % C['distro']))
-    if out[-1][0]:
-        lacks = [os.path.basename(x) for x in text.splitlines()[:-1]]
-        out.append((not lacks, 'our programs in it' + (': missing ' + ', '.join(lacks) if lacks else ''), 'fly', 'ar.py setup --build   (long the first time: it builds OpenCV, g2o and stella_vslam)'))
+    program, windows = place_program()
+    out += [(avx2(), 'the place program: %s, and a processor with AVX2 for it' % program, 'fly', 'a PC with a processor of 2015 or newer')] if windows else linux_rows()
     example = '   (THE EXAMPLE, the lens of our drone: ar.py scan finds yours in the pass)' if p['lens'].endswith('lens-example.json') else ''
     out += [(there(p['lens']), 'the lens of your drone: ' + p['lens'] + example, 'fly', 'ar.py setup --lens FILE'),
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
@@ -364,7 +382,7 @@ class Growing:
 
 
 def need(p, *who, video='analog'):
-    lack = ['%s\n    -> %s' % (what, do) for ok, what, whose, do in rows(p) if not ok and whose in who and not (video == 'screen' and what.startswith(ANALOG))]
+    lack = ['%s\n    -> %s' % (what, do) for ok, what, whose, do in rows(p) + (linux_rows() if 'no map' in who and place_program()[1] else []) if not ok and whose in who and not (video == 'screen' and what.startswith(ANALOG))]
     if video == 'screen' and 'goggles' in who and os.path.isfile(p['layer']) and b'--screen' not in Path(p['layer']).read_bytes():
         lack.append('a layer that reads what the goggles show; %s does not know --screen yet\n    -> build it: goggles/layer/build.sh goggles, in Git Bash' % p['layer'])
     if lack:
@@ -659,7 +677,7 @@ def fly_map(a, p):
             g.begin()
             go_on()
             g.layer(folder / 'lens.txt')
-        r = subprocess.run(room('fly', folder, *C['place_words'], port=port, program=C['in_wsl'] + '/place_live'), capture_output=True, text=True, encoding='utf-8')
+        r = subprocess.run(room('fly', folder, *C['place_words'], port=port, program=place_program()[0]), capture_output=True, text=True, encoding='utf-8')
         if r.returncode:
             raise Stop('the place program did not start:\n' + said(r))
         print('THE PLACE PROGRAM RUNS. Ctrl+C ends it', flush=True)
@@ -1006,7 +1024,7 @@ def fly(a):
     p = pc()
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
-    need(p, 'fly', *([] if a.recording or a.camera else ['goggles']), video=a.video)
+    need(p, 'fly', *(['no map'] if a.no_map else []), *([] if a.recording or a.camera else ['goggles']), video=a.video)
     if os.name == 'nt':                 # a window that another program has opened may hand on "no Ctrl+C"; here it has to work
         ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
     with Flight(map=None if a.no_map else a.map, track=a.track, recording=a.recording, camera=a.camera):

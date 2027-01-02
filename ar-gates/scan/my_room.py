@@ -255,7 +255,7 @@ def fly(a):
     if lack: raise Stop("missing: " + ", ".join(lack))
     doubt = json.loads(note.read_text("utf-8")).get("doubt"); doubt and print(f"MIND, the size of the room cannot be trusted: {doubt}")
     for x in a.dir.glob("anchors-*.txt"): x.unlink(missing_ok=True)
-    f = lambda n: a.dir / n; ok = live.begin(a.dir, f("room.map"), f("lens.txt"), f("osd.png"), f("course.txt"), "pass", f(f"anchors-{int(time.time())}.txt"), a.port, "20", a.program, ["--check", live.wsl(f("way-check.json").resolve()), *a.more], f("glass.bin"))
+    f = lambda n: a.dir / n; ok = live.begin(a.dir, f("room.map"), f("lens.txt"), f("osd.png"), f("course.txt"), "pass", f(f"anchors-{int(time.time())}.txt"), a.port, "20", a.program, ["--check", live.side(a.program)(f("way-check.json").resolve()), *a.more], f("glass.bin"))
     print("IT RUNS. The layer in the goggles needs this lens.txt:" if ok else "IT DID NOT START", f("lens.txt") if ok else ""); return 0 if ok else 2
 
 

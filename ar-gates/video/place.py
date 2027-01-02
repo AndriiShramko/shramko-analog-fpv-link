@@ -53,7 +53,7 @@ class Slam:
     def __init__(self, args, place):
         word = [a for a in args if a.startswith("clock=")]; args = [a for a in args if a not in word]; self.theirs = bool(word) and float(word[-1][6:]) != 0
         if self.theirs: print("clock=1: each field keeps the receiver's own time", flush=True)
-        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0); self.place, self.new, self.at, self.c, self.over, self.free, self.told = place, None, None, threading.Condition(), False, True, []
+        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)); self.place, self.new, self.at, self.c, self.over, self.free, self.told = place, None, None, threading.Condition(), False, True, []
         for f in (self.feed, self.hear): threading.Thread(target=f, daemon=True).start()
 
     def give(self, n, grey, t, tw, lower):
@@ -110,7 +110,7 @@ def play(path, place):
 if __name__ == "__main__":
     about.begin()
     if ("SLAM" in os.environ) == ("PLAY" in os.environ): sys.exit("one of SLAM= and PLAY= is needed")
-    signal.signal(signal.SIGTERM, signal.default_int_handler); line = Line(sys.argv[1]); place = Place(line); slam = Slam(shlex.split(os.environ["SLAM"]), place) if "SLAM" in os.environ else None; give = slam.give if slam else play(os.environ["PLAY"], place); print("listening", flush=True)
+    [signal.signal(s, signal.default_int_handler) for s in (signal.SIGTERM, getattr(signal, "SIGBREAK", signal.SIGTERM))]; line = Line(sys.argv[1]); place = Place(line); slam = Slam(shlex.split(os.environ["SLAM"]), place) if "SLAM" in os.environ else None; give = slam.give if slam else play(os.environ["PLAY"], place); print("listening", flush=True)
     try: line.run(give)
     except KeyboardInterrupt: pass
     finally:

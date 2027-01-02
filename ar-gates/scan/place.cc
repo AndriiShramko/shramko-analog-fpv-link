@@ -27,6 +27,11 @@
 #include <regex>
 #include <string>
 #include <vector>
+#ifdef _MSC_VER
+#define APART __declspec(noinline)
+#else
+#define APART __attribute__((noinline))
+#endif
 using namespace Eigen; using std::vector; typedef Matrix<float, 6, 6> M6; typedef Matrix<float, 6, 1> V6; typedef Matrix<float, Dynamic, Dynamic, RowMajor> MR;
 static const int W = 180, H = 120; static const double FPS = 60000.0 / 1001;
 static std::map<std::string, float> K = {{"keep", .45f}, {"new", .6f}, {"confirm", 4}, {"sp", .04f}, {"sr", 3}, {"kappa", .3f}, {"hold", 15}, {"top", 16}, {"cap0", 1500}, {"cap1", 900}, {"cap2", 500}, {"it0", 5}, {"it1", 6}, {"it2", 8}, {"damp", .9f}, {"cut", 2.5f}, {"shake", 1e9f}, {"spin", 1}, {"self", 1}, {"learn", .002f}, {"rows", 10}, {"near", 1}, {"behind", 1.25f}, {"debug", 0}, {"first", 0}, {"last", 1e9f}, {"forget", 0}, {"home", -1}, {"pass", 0}, {"end", -1}, {"beside", 100}, {"turned", 45}, {"weak", 30}, {"sway", 6}, {"back", .1f}, {"hx", 0}, {"hy", 0}, {"hz", 0}, {"hyaw", 0}, {"slice", 24}, {"fx", 0}, {"fy", 0}, {"cx", 0}, {"cy0", 0}, {"cy1", 0}, {"k", 0},
