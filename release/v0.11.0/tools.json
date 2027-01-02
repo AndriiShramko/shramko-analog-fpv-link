@@ -12,5 +12,6 @@
     "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
     "bytes": 11133606
   },
-  "report_issue": "https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57"
+  "agent_help": "https://github.com/AndriiShramko/shramko-analog-fpv-link#with-your-ai-agent",
+  "report_issue":"https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57"
 }

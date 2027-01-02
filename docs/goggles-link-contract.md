@@ -228,7 +228,9 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
 ### While the goggles must stay on (v0.11.0 and later)
 
 `try`, `end`, `install` and `remove` write to `/vendor`, where DJI's own start files are too. Goggles that lose power just then
-may never start again, and nobody knows a way to repair them. So the pilot has to know when not to switch them off.
+may never start again. If the goggles still start, DJI Assistant 2 can write their firmware again. If they do not start any more,
+nobody has shown a way to repair Goggles 3. They keep a second copy of the firmware and may change to it by themselves after a few
+failed starts; that was seen once on Goggles 2, not on Goggles 3. So the pilot has to know when not to switch them off.
 
 - **Before the command:** the answer `needs_risk` of these four verbs says in `text` that the goggles must not be switched off
   or unplugged while the program says `KEEP THE GOGGLES ON`, and that a nearly empty battery can switch them off in the middle of a

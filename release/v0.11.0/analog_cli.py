@@ -72,6 +72,12 @@ PIN = bundle_pin()
 PINNED_BUNDLE = PIN.get('VERSION')      # the tinkerglass this package installs: any other version is not ours
 BUNDLE_DIR = HERE / 'menu' / 'goggles-mods' / 'dist-tinkerglass'
 REPORT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57'
+# Where a person connects an AI agent of their own. What stands there can change without a new version of this package. The same
+# address is in tools.json (analog_menu.ps1) and in the modules for the N3 and Goggles 2.
+AGENT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link#with-your-ai-agent'
+# The last words of an answer about a fault nobody foresaw. Last on purpose: the window of Goggles Link shows 600 characters, and
+# what to do with the goggles has to be among them.
+HELP = 'Your own AI agent can find out why: %s (or report it: %s)' % (AGENT_URL, REPORT_URL)
 GGL_PAGE = 'https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/'
 # The Shramko Goggles Link installers this program may start for service mode, newest first: SHA-256 -> version. Each number
 # is the same in that project's release data and in the file itself. The options in bring_up_adb do the same in every one of
@@ -80,6 +86,8 @@ GGL_PAGE = 'https://drony-bydgoszcz.flyreelstudio.eu/en/dji-goggles/'
 # Beside this analog the window of Goggles Link starts from GGL_NEEDED on: older ones cannot read this tinkerglass' status.
 GGL_NEEDED = '1.10.4'
 GGL_SETUPS = {
+    # 1.10.4 goes here, above 1.10.3. It is not released yet (2 January 2027): its SHA-256 comes from the released file only.
+    'bb97e67ae722bff4f3df2d2c4c5958578e4775bf4ef0dab10d94138eed2fc92c': '1.10.3',
     '5b9e3628502f29227c64ccdc28bfc7d1666f70db8602c9174049edce3612ade1': '1.10.2',
     '52712c59267043f2f8ccc63543ea799ab691f765bc2066e3b95d0494a18c073c': '1.10.1',
     'ea7c436b0c852f622365a63a60b1f16eeeaf6b942f15e1444135dc340b373da0': '1.10.0',
@@ -1102,9 +1110,10 @@ def main(argv=None):
         result.update(code=e.code, text=str(e))
         return finish(3, 'REFUSED')
     except Exception as e:  # noqa: BLE001 - the JSON line must still come out
-        result.update(code='failed', text='%s: %s (report it: %s)' % (type(e).__name__, e, REPORT_URL))
+        result.update(code='failed', text='%s: %s' % (type(e).__name__, e))
         if verb != 'status' and run.to:         # it may have reached the goggles
-            result['text'] = then(result['text'] + '.', next_step(verb))
+            result['text'] = then(result['text'], next_step(verb))
+        run.notes.append(HELP)
         return finish(1, 'FAILED')
     finally:
         if have_lock:

@@ -184,7 +184,9 @@ def test_the_texts_say_what_is_in_the_bundle():
 def test_the_readme_does_not_lend_v0110_the_checks_of_older_versions():
     text = flat('README.md')
     head, checked = text.split('## Checked on real goggles')
-    assert '**Not run on goggles yet.**' in head and checked.strip().startswith('**None of this was done with v0.11.0:**')
+    assert '**Run on one pair of goggles so far:** DJI Goggles 3, firmware 01.00.1600, `try` and `end` only.' in head
+    assert '**Not proven yet on goggles:** Permanent with this version;' in head
+    assert checked.strip().startswith('**None of this was done with v0.11.0:**')
     assert 'the files in this zip' not in checked and 'is the same that was checked above' not in checked
 
 

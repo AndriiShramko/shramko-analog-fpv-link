@@ -128,9 +128,9 @@ Before any persistent `/vendor` installer stage runs:
 ### 2.4 Brick Recovery Path (Unbootable Goggles)
 If a persistent `/vendor` edit ever causes UI/boot failure and ADB is unreachable:
 1. **Before flashing — try power cycle & crash guard:** Wait through 3 failed start attempts (~2 minutes total) or connect USB power; on the 4th boot `DISABLED` skips hooks.
-2. **Official Firmware Reinstall via DJI Assistant 2 (Consumer Drones Series):**
+2. **Official Firmware Reinstall via DJI Assistant 2 (Consumer Drones Series). Untested by us, and only for goggles that still start:** Assistant talks to DJI's own programs on the running goggles. If the goggles still start, DJI Assistant 2 can write their firmware again. If they do not start any more, nobody has shown a way to repair Goggles 3. They keep a second copy of the firmware and may change to it by themselves after a few failed starts; that was seen once on Goggles 2, not on Goggles 3.
    - **Download source:** Official DJI download center — [DJI Assistant 2 (Consumer Drones Series)](https://www.dji.com/downloads/softwares/dji-assistant-2-consumer-drones-series) (Windows / macOS).
-   - **Exact recovery steps:**
+   - **The steps as we expect them (nobody of us has done them on Goggles 3):**
      1. Power off the goggles completely and close any background ADB or USB tools.
      2. Connect goggles USB-C directly to the PC, launch **DJI Assistant 2 (Consumer Drones Series)**, log in with a DJI account, and power on the goggles.
      3. Select **DJI Goggles 3** when it appears in the device list, open **Firmware Update**, and choose **Refresh** on the current version (or reinstall/upgrade firmware) to rewrite clean stock `/vendor` and `/system` partitions.

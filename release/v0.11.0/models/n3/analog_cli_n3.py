@@ -76,6 +76,8 @@ HERE = Path(__file__).resolve().parent
 BIN_DIR = HERE / 'bin'                 # built payload (source/build.sh writes here); shipped and pinned in v0.6.0
 ISSUE_N3 = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/73'
 REPORT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57'
+AGENT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link#with-your-ai-agent'      # as in analog_cli.py
+HELP = 'Your own AI agent can find out why: %s (or report it: %s)' % (AGENT_URL, REPORT_URL)
 
 PIPELINE_TIMEOUT = 780                 # whole-run budget, under the dispatcher's 900 s (matches the Goggles 2 module)
 STATE_DIR = '/data/local/tmp/odji/odji'     # the Try lives entirely under /data/local/tmp
@@ -796,7 +798,7 @@ def main(argv=None):
         run.say('REFUSED: %s' % e)
         return finish(3 if e.code not in ('failed',) else 1)
     except Exception as e:  # noqa: BLE001 - the JSON line must still come out
-        result.update(code='failed', text='%s: %s (report it: %s)' % (type(e).__name__, e, REPORT_URL))
+        result.update(code='failed', text='%s: %s. %s' % (type(e).__name__, str(e).rstrip('. '), HELP))
         run.say('FAILED: %s' % result['text'])
         return finish(1)
     finally:

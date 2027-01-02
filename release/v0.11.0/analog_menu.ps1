@@ -40,7 +40,7 @@ function Fail([string]$t, [int]$code = 3) {
                      session = $null; was_running = $null; mode_kept = $null;
                      features = @('ours', 'session', 'pause', 'resume') }
     Write-Output ($o | ConvertTo-Json -Compress)
-  } else { Write-Host ('STOPPED: ' + $t) -ForegroundColor Red; Write-Host ('Nothing was changed on your goggles. Help: ' + $Manifest.report_issue) }
+  } else { Write-Host ('STOPPED: ' + $t) -ForegroundColor Red; Write-Host ('Nothing was changed on your goggles. Help, your own AI agent first: ' + $Manifest.agent_help + ' (or report it: ' + $Manifest.report_issue + ')') }
   exit $code
 }
 

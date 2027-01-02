@@ -41,6 +41,8 @@ OPENDJI = HERE / 'source' / 'opendji'
 PIPELINE_SH = HERE / 'g2_pipeline.sh'               # our no-flash deploy/status/stop orchestration
 BIN_DIR = HERE / 'bin'                              # built by build.sh at release; not in the source tree
 REPORT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75'
+AGENT_URL = 'https://github.com/AndriiShramko/shramko-analog-fpv-link#with-your-ai-agent'      # as in analog_cli.py
+HELP = 'Your own AI agent can find out why: %s (or report it: %s)' % (AGENT_URL, REPORT_URL)
 OPENG2_URL = 'https://github.com/unRealityWorks/OpenG2'
 OPENDJI_URL = 'https://github.com/LAP87/OpenDJI'
 # The binaries build.sh produces and the receive/display deploy needs (sdr-view route). We do NOT build or ship the
@@ -408,7 +410,7 @@ def main(argv=None):
         run.say('REFUSED: %s' % e)
         return finish(3)
     except Exception as e:  # noqa: BLE001 - the JSON line must still come out
-        result.update(code='failed', text='%s: %s (report it: %s)' % (type(e).__name__, e, REPORT_URL))
+        result.update(code='failed', text='%s: %s. %s' % (type(e).__name__, str(e).rstrip('. '), HELP))
         run.say('FAILED: %s' % result['text'])
         return finish(1)
     finally:

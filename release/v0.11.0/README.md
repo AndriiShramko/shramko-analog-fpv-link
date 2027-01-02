@@ -15,8 +15,9 @@ number on purpose:** on Goggles 3 it is one and the same receiver, there and her
 
 Everything else in the receiver is theirs, as they released it. What is off in theirs is off here too.
 
-**Not run on goggles yet.** Everything below about v0.11.0 is checked on a PC only. "Checked on real goggles" further down is
-about earlier versions and a draft.
+**Run on one pair of goggles so far:** DJI Goggles 3, firmware 01.00.1600, `try` and `end` only. What came out stands under
+"Measured with this version" below. Everything else about v0.11.0 is checked on a PC only. "Checked on real goggles" further down
+is about earlier versions and a draft.
 
 **New for Goggles 3 since our v0.7.0, from the TinkerGlass receiver** (v0.7.0 had 0.3.2):
 - **All channels on one page.** The menu opens on a grid of bands and channels, at your last channel, without a search first.
@@ -26,7 +27,7 @@ about earlier versions and a draft.
 - **A weak picture is calmer:** less grain and fewer false colours, with softer detail. At the edge of range it tears and jumps less.
 - **Fewer false colours with NTSC** on the edges of the flight controller's text and on thin branches.
 - **Picture** in the quick bar: brightness, contrast and colour, kept for up to four cameras.
-- **Push Back twice** over the picture to start or stop a recording.
+- **Push Back twice** over the picture to start or stop a recording. We have not seen this work yet, see below.
 - **Recording by itself** (`Auto REC`, off until you switch it on): it starts when the picture locks and stops when it has been gone
   for 5 seconds.
 - **Recordings keep every field:** 59.94 a second with NTSC and 50 with PAL. v0.7.0 recorded 29.97 with NTSC. Long ones play
@@ -37,7 +38,14 @@ about earlier versions and a draft.
 - **The row in Select Aircraft** is now spelled `Analog`.
 - **Power save** and **Power off after** are experiments of theirs. Both are off, and we do not switch them on.
 
-**Not proven yet on goggles:** that this version starts, gives a picture and leaves DJI's menu as it was; every point of the
+**Measured with this version** on DJI Goggles 3, 1 and 2 January 2027:
+- **With a live drone:** 5 minutes at 59.9 fields a second, no field lost.
+- **Recording works.** Starting it by pushing Back twice did not work when a program pressed the keys. A real finger has not been
+  tried.
+- **Stop the recording before you leave analog.** A recording that was still running when analog ended could not be opened
+  afterwards without a repair.
+
+**Not proven yet on goggles:** Permanent with this version; that it leaves DJI's menu as it was; the other points of the
 two lists above; the delay from camera to eye; that the goggles answer over USB at every power-on after Screen Cast was used over
 the cable. With v0.6.1 they once did not, until they were switched off and on again.
 
@@ -168,8 +176,10 @@ of the two start files is refused when they already hold a tinkerglass start, an
 ## Keep the goggles on while it writes
 
 `try`, `end`, `install` and `remove` write to the goggles' system memory (`/vendor`) for some seconds. DJI's own start files are in
-the same memory. If the goggles lose power just then, these files can be damaged. Such goggles may never start again, and nobody
-knows a way to repair them. We have not seen this happen. What to do:
+the same memory. If the goggles lose power just then, these files can be damaged, and such goggles may never start again. We have
+not seen this happen. If the goggles still start, DJI Assistant 2 can write their firmware again. If they do not start any more,
+nobody has shown a way to repair Goggles 3. They keep a second copy of the firmware and may change to it by themselves after a few
+failed starts; that was seen once on Goggles 2, not on Goggles 3. So keep them on until you read `OVER`. What to do:
 
 - **A nearly empty battery can switch the goggles off in the middle of a write, so charge them first.**
 - **When you read `KEEP THE GOGGLES ON`, do not switch them off and do not unplug them** until you read `OVER`. An `install` says
@@ -338,7 +348,8 @@ camera shots. The runs of v0.5.2 (`status`, `install`, `pause`, `resume`, `remov
 
 ## If something goes wrong
 
-These goggles have no recovery partition and no known way to reflash them, so everything here is built to fall back
+If the goggles still start, DJI Assistant 2 can write their firmware again. If they do not start any more, nobody has shown a way
+to repair Goggles 3 ("Keep the goggles on while it writes" above says more). So everything here is built to fall back
 to the stock DJI menu by itself (tinkerglass `docs/safety.md`, its recovery ladder):
 
 1. If the goggles' program crashes 3 times in 2 minutes, or the start is not healthy within 35 s, the stock menu
@@ -354,8 +365,18 @@ to the stock DJI menu by itself (tinkerglass `docs/safety.md`, its recovery ladd
    for a minute and run `status`. Switch the goggles off and on. Then `remove`, then `install` again.
 
 Nothing is written to `/system`, the bootloader, the boot slot, raw partitions or the radio firmware, and the goggles
-are never rebooted by this script. Report what you saw:
-<https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57>.
+are never rebooted by this script.
+
+### With your AI agent
+
+Does something not work, or do you want it different? Connect your own AI agent: the box to copy is at
+<https://github.com/AndriiShramko/shramko-analog-fpv-link#with-your-ai-agent>. It sees your files, your log (`runs/`) and the
+message on your screen; we see only what you write to us. So it is usually quicker than a report. Your fix works? Tell your agent
+"send it". It shows you everything that becomes public, waits for your yes and opens a pull request. When we take it in, you are
+a contributor of the project, under your name. You do not have to send anything. Your goggles go on with the official versions: a
+fix gets into them with a new one.
+
+No agent? Tell us what you saw: <https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/57>.
 
 ## Licences
 

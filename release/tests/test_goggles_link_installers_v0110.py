@@ -79,6 +79,7 @@ def test_the_list_goes_from_the_newest_version_to_the_oldest_and_has_todays():
     versions = [tuple(int(n) for n in v.split('.')) for v in setups.values()]
     assert versions == sorted(set(versions), reverse=True)      # the first is the newest; no version twice
     assert all(re.fullmatch('[0-9a-f]{64}', sha) for sha in setups)
+    assert setups['bb97e67ae722bff4f3df2d2c4c5958578e4775bf4ef0dab10d94138eed2fc92c'] == '1.10.3'
     assert setups['5b9e3628502f29227c64ccdc28bfc7d1666f70db8602c9174049edce3612ade1'] == '1.10.2'
     assert setups['e8395676cd386c727aff69f3b5ea3103268f485db393d58b432500df0dabad2f'] == '1.7.0'
     assert versions[-1] == (1, 6, 6)

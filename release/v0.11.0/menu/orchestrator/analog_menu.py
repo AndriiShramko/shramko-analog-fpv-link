@@ -102,9 +102,10 @@ KILLED = 'does not stop; killing it|the picture hangs|the picture died of signal
 STOCK_WAIT_S = 15
 CORE_ORDER = ['core.display', 'core.menu']
 # These commands of tgd write to /vendor: commit, settle, uninstall, and commit --ram once, for its empty mount point
-# (install.c of the pinned tinkerglass). DJI's own start files are on the same file system, and nobody knows a way to
-# write these goggles anew. So each of them runs between KEEP_ON and one of the two lines after it (tgd_on_vendor). A
-# program that starts this one finds the lines in the log (docs/goggles-link-contract.md).
+# (install.c of the pinned tinkerglass). DJI's own start files are on the same file system. Goggles that still start can get
+# their firmware again from DJI Assistant 2, but nobody has shown a way to repair Goggles 3 that do not start any more. So each
+# of them runs between KEEP_ON and one of the two lines after it (tgd_on_vendor). A program that starts this one finds the
+# lines in the log (docs/goggles-link-contract.md).
 KEEP_ON = ('KEEP THE GOGGLES ON until this log says OVER: do not switch them off and do not unplug them, because their '
            'system memory is being written.')
 KEEP_OVER = "OVER: the goggles' system memory is closed again. Wait until this program has ended."
