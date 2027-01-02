@@ -1,0 +1,27 @@
+What lies in this package, whose work it is and under which licence. Nobody of them has looked at Shramko FPV AR or stands behind it.
+
+Shramko FPV AR, Andrii Shramko, AGPL-3.0-or-later: ar-gates/LICENSE, ar-gates/NOTICE, ar-gates/CREDITS.md.
+  The source of all that is ours, of this very version: https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates , the commit stands in package.json.
+  The layer for the goggles (ar-gates/goggles/inside/far-layer-21) has its own LICENSE, NOTICE and SOURCE.txt beside it.
+  The place program for Windows, when it is there, has its own licence files beside it: ar-gates/place.
+Python 3.13.14, Python Software Foundation, PSF-2.0: python/LICENSE.txt (OpenSSL Apache-2.0, libffi MIT, SQLite public domain, bzip2, XZ: named there).
+Microsoft Visual C++ runtime (vcruntime140*.dll, msvcp140*.dll, vcomp140*.dll): Microsoft's redistributable files.
+
+In python/Lib/site-packages, the text of each in the folder NAME.dist-info:
+  numpy 2.5.4, BSD-3-Clause; OpenBLAS and LAPACK BSD-3-Clause, the GCC runtime GPL-3.0 with the GCC Runtime Library Exception
+  scipy 1.18.1, BSD-3-Clause; the same libraries
+  opencv-python 4.10.0.84, MIT; OpenCV 4.10 Apache-2.0; FFmpeg (opencv_videoio_ffmpeg4100_64.dll) LGPL-2.1-or-later, a file of its own that may be changed for another build: LICENSE-3RD-PARTY.txt
+    cv2/__init__.py was changed by us on 2 January 2027: the lines behind "CHANGED" at its end
+  psutil 7.0.0, BSD-3-Clause
+  pycolmap 4.2.1 and COLMAP, BSD-3-Clause. With it, in pycolmap.libs:
+    Ceres Solver, glog, gflags BSD-3-Clause            http://ceres-solver.org  https://github.com/google/glog  https://github.com/gflags/gflags
+    SuiteSparse: CHOLMOD, SPQR GPL-2.0-or-later and LGPL-2.1-or-later, AMD, CAMD, COLAMD, CCOLAMD BSD-3-Clause     source: https://github.com/DrTimothyAldenDavis/SuiteSparse
+    OpenImageIO Apache-2.0, OpenColorIO, OpenEXR, Imath BSD-3-Clause, OpenJPH BSD-2-Clause       https://github.com/AcademySoftwareFoundation
+    Boost BSL-1.0, OpenBLAS, LAPACK BSD-3-Clause, libgfortran, libgcc, libquadmath GPL-3.0 with the GCC Runtime Library Exception (libquadmath LGPL-2.1-or-later), winpthreads MIT
+    OpenSSL Apache-2.0, curl curl, Expat MIT, SQLite public domain, yaml-cpp MIT, zlib Zlib, zstd BSD-3-Clause, bzip2 bzip2-1.0.6, XZ 0BSD, libdeflate MIT, libjpeg-turbo IJG and BSD-3-Clause, libpng libpng-2.0, LibTIFF libtiff
+
+adb, the Android Open Source Project, Google's platform-tools r37.0.3, Apache-2.0 and others: ar-gates/goggles/inside/platform-tools/NOTICE.txt
+SuperSplat viewer 1.44.0 and the PlayCanvas engine 2.24.3, PlayCanvas Ltd, MIT: ar-gates/goggles/inside/view/vendor/*.LICENSE and viewer.NOTICES.md
+The sample room, Andrii Shramko: ABOUT.txt, LICENSE and NOTICE in ar-gates/goggles/inside/fpv-ar-sample-1.zip
+
+Each file's address and SHA-256: ar-gates/install/pins.json, ar-gates/tools/get.py, ar-gates/live3d/web/get_viewer.py.

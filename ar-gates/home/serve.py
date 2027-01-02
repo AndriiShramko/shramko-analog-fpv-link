@@ -11,6 +11,7 @@ Standard library only, so that it opens on a PC where the rest is still missing 
 import argparse
 import ctypes
 import json
+import os
 import re
 import signal
 import subprocess
@@ -26,12 +27,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import ar  # noqa: E402
 import ar_mcp as door  # noqa: E402
+import first_start  # noqa: E402
+import folders  # noqa: E402
 import goggles  # noqa: E402
 import open_page  # noqa: E402
 import words  # noqa: E402
 import work  # noqa: E402
 
-PORT, NO = 42484, door.No
+PORT, NO = folders.PORT + 4, door.No
 WEB = HERE.parent / 'live3d' / 'web'
 FILES = {'/': HERE / 'index.html', '/home.js': HERE / 'home.js', '/words.js': HERE / 'words.js', '/home.css': HERE / 'home.css', '/work.js': WEB / 'work.js', '/words3d.js': WEB / 'words.js'}
 KIND = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json'}
@@ -277,8 +280,71 @@ def again(m):
     return ''
 
 
-DO = dict(get=get, scan=scan, go_on=go_on, fly=fly, free=free, look=look, move=move, stop=stop, page=page, web=web, again=again, picture=lambda m: door.picture({'confirm': True}), walk=lambda m: door.walk({'confirm': True}))
-AT_ONCE = ('stop', 'page', 'web', 'again', 'get')      # never wait for another one
+SERVER = []
+
+
+def busy():
+    """something goes on that must not be cut off: a flight, a scan, a map that is being made, a file on its way"""
+    return bool(ar.flying() is not None or door.child and door.child.poll() is None or any(w['runs'] for w in work.every()) or any(g['runs'] for g in GETS.values()))
+
+
+def end(m=None):
+    """the program itself ends, and the 3D page with it"""
+    if busy():
+        raise NO('not now: press Stop first, or wait until the map is ready')
+
+    def go():
+        if (ar.DATA / 'live3d' / 'feed').is_dir():
+            ar.view(argparse.Namespace(view='address'), None)
+        [open_page.shut(ar.DATA / 'live3d' / x) for x in ('chrome', 'chrome-home')]
+        [s.shutdown() for s in SERVER]
+    threading.Thread(target=go).start()
+    return ''
+
+
+class Package(threading.Thread):
+    """Only in the package for Windows (install/build_package.py), where nothing but the page is seen of this program. On the first start the sample room and the icons get their places; the receiver is taken as soon as it lies in Downloads;
+    and the program ends when its windows are shut and nothing goes on"""
+    SHUT_S, NEVER_SEEN_S = 10, 150              # a window that stood and is gone; a browser that we do not see: a page in the background asks once a minute
+
+    def __init__(self, ends):
+        super().__init__(daemon=True)
+        self.ends, self.seen, self.since = ends, False, time.time()
+
+    def wanted(self):
+        stands = any(open_page.there(ar.DATA / 'live3d' / x) for x in ('chrome-home', 'chrome'))
+        self.seen = self.seen or stands
+        return stands or time.time() - max(self.since, LOOK.asked) < (self.SHUT_S if self.seen else self.NEVER_SEEN_S) or busy()
+
+    def run(self):
+        given, away, asked = ar.DATA / 'ar' / 'sample-given', 0, 0
+        try:
+            first_start.icons(folders.PACKAGE, ar.DATA)
+        except OSError as e:
+            print('No icons: %s' % e, flush=True)
+        if not given.exists():                  # once: a person who has thrown it away does not get it back
+            get(dict(thing='sample'))
+            given.touch()
+            while GETS['sample']['runs']:
+                time.sleep(.5)
+            if (ar.ROOMS / 'sample' / 'room.map').is_file() and ar.flying() is None:      # its picture for the 3D page, ten seconds of work: ready before somebody presses the button
+                subprocess.run([*ar.PY, str(ar.HERE / 'live3d' / 'room_look.py'), str(ar.ROOMS / 'sample'), '--shows', str(ar.DATA / 'live3d' / 'rooms'), '--room', str(ar.ROOMS / 'sample')], stdin=subprocess.DEVNULL, creationflags=door.QUIET)
+        while True:
+            try:
+                if ar.flying() is None and not GETS.get('analog', {}).get('runs') and time.time() - LOOK.asked < 30 and not ar.has_analog():
+                    if time.time() - asked > 1800 or first_start.receiver(*ar.get.PINS['analog'][1:]):
+                        asked = time.time()
+                        get(dict(thing='analog'))
+                away = 0 if not self.ends or self.wanted() else away + 1         # counted, not by the clock: the PC may have slept
+                if away > 2:
+                    return end()
+            except (NO, OSError, ValueError) as e:
+                print(e, flush=True)
+            time.sleep(2)
+
+
+DO = dict(get=get, end=end, scan=scan, go_on=go_on, fly=fly, free=free, look=look, move=move, stop=stop, page=page, web=web, again=again, picture=lambda m: door.picture({'confirm': True}), walk=lambda m: door.walk({'confirm': True}))
+AT_ONCE = ('stop', 'page', 'web', 'again', 'get', 'end')      # never wait for another one
 
 
 class Home(BaseHTTPRequestHandler):
@@ -304,6 +370,8 @@ class Home(BaseHTTPRequestHandler):
             return self.say(403, dict(said='only for this PC'))
         if path in FILES:
             return self.say(200, FILES[path].read_bytes(), FILES[path].suffix)
+        if path == '/who':                      # nobody looks at the page by that
+            return self.say(200, dict(app=str(ar.HERE)))
         if path == '/now':
             return self.say(200, now())
         if path == '/tracks':
@@ -374,7 +442,8 @@ def main():
     a.add_argument('--no-window', action='store_true')
     a = a.parse_args()
     url = 'http://127.0.0.1:%d/' % a.port
-    show = (lambda: None) if a.no_window else lambda: open_page.window(url, own=ar.DATA / 'live3d' / 'chrome-home')
+    lang = os.environ.get('FPVAR_LANG') or ''
+    show = (lambda: None) if a.no_window else lambda: open_page.window(url + ('?lang=' + lang if re.fullmatch('[a-z]{2}', lang) else ''), own=ar.DATA / 'live3d' / 'chrome-home')
     try:
         server = Server(('127.0.0.1', a.port), Home)
     except OSError:
@@ -384,7 +453,10 @@ def main():
             other = None
         if other == str(ar.HERE):
             print('It is open already: ' + url, flush=True)
-            return show() or 0
+            show()
+            while os.environ.get('FPVAR_FROM') and first_start.whose(a.port) == str(ar.HERE):      # Goggles Link has lent us the goggles until this program ends: the one that is open, not this one
+                time.sleep(2)
+            return 0
         print('STOP: the port %d is taken%s' % (a.port, ' by another copy of this program: ' + other if other else ''))
         return 1
     signal.signal(signal.SIGINT, close)
@@ -394,8 +466,14 @@ def main():
         CROSSED = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)(crossed)
         ctypes.windll.kernel32.SetConsoleCtrlHandler(CROSSED, 1)
     LOOK.start()
-    print('SHRAMKO FPV AR: %s\nLeave this window open, it is the program itself. Closing it ends the flight' % url, flush=True)
-    show()
+    SERVER.append(server)
+    print('SHRAMKO FPV AR: %s%s' % (url, '' if folders.PACKAGE else '\nLeave this window open, it is the program itself. Closing it ends the flight'), flush=True)
+    if folders.PACKAGE:
+        (ar.DATA / 'ar' / 'home.json').write_text(json.dumps(dict(port=a.port, pid=os.getpid())), 'ascii')
+        Package(not a.no_window).start()
+        threading.Thread(target=show, daemon=True).start()       # the page is answered while its window still comes up
+    else:
+        show()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

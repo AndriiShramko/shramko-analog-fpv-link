@@ -11,8 +11,11 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
-CHROME = Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Google/Chrome/Application/chrome.exe'
+# Chrome, wherever it was installed; a PC without it has Edge, which takes the same words
+PROGRAMS = [Path(os.environ.get(k) or d) for k, d in (('ProgramFiles', 'C:/Program Files'), ('ProgramFiles(x86)', 'C:/Program Files (x86)'), ('LOCALAPPDATA', str(Path.home() / 'AppData/Local')))]
+CHROME = next((f for f in [*(p / 'Google/Chrome/Application/chrome.exe' for p in PROGRAMS), *(p / 'Microsoft/Edge/Application/msedge.exe' for p in PROGRAMS)] if f.is_file()), PROGRAMS[0] / 'Google/Chrome/Application/chrome.exe')
 
+NONE = os.environ.get('FPVAR_WINDOWS') == 'no'           # for tests
 STRONG = '--force_high_performance_gpu'      # a laptop with two graphics cards: without it Chrome draws the room on the weak one
 
 
@@ -48,11 +51,26 @@ def _ours(pid, own):
     try:
         import psutil
         p = psutil.Process(pid)
-        return p.name().lower() == 'chrome.exe' and (not own or '--user-data-dir=%s' % own in p.cmdline())
+        return p.name().lower() == CHROME.name.lower() and (not own or '--user-data-dir=%s' % own in p.cmdline())
     except ImportError:
         return True
     except psutil.Error:
         return False
+
+
+def there(own):
+    """does the window that window() or whole() has opened with the profile own still stand"""
+    try:
+        h, pid = json.loads((Path(own) / 'our-window.json').read_text('ascii'))
+    except (OSError, ValueError):
+        return False
+    return sys.platform == 'win32' and _windows().get(h) == pid
+
+
+def shut(own):
+    """that window goes, as by its cross"""
+    if there(own):
+        ctypes.WinDLL('user32').PostMessageW(wintypes.HWND(json.loads((Path(own) / 'our-window.json').read_text('ascii'))[0]), 0x0010, 0, 0)
 
 
 def _begin(words, own):
@@ -90,15 +108,15 @@ def _begin(words, own):
 
 def whole(url, own):
     """Chrome with that page and nothing else, all of the screen: on the second monitor if there is one. F11 or Alt+F4 leave it. A profile of its own in the folder own: in a Chrome that runs already the words for the whole screen do nothing"""
-    if not CHROME.is_file():
-        return print('Google Chrome was not found: open', url, flush=True)
+    if NONE or not CHROME.is_file():
+        return print('No window is opened:' if NONE else 'Google Chrome was not found: open', url, flush=True)
     at = second()
     _begin(['--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', STRONG, *(['--window-position=%d,%d' % at[:2]] if at else []), '--start-fullscreen', '--app=' + url], own)
 
 
 def window(url, at=None, own=None):
     """Chrome with that page. own: a window without tabs, with a profile of its own in that folder and the strong graphics card, as big as the screen or, at, there"""
-    if not CHROME.is_file():
-        return print('Google Chrome was not found: open', url, flush=True)
+    if NONE or not CHROME.is_file():
+        return print('No window is opened:' if NONE else 'Google Chrome was not found: open', url, flush=True)
     words = ['--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', STRONG, *(['--window-position=%d,%d' % at[:2], '--window-size=%d,%d' % at[2:]] if at else ['--start-maximized']), '--app=' + url] if own else ['--new-window', url]
     _begin(words, own)

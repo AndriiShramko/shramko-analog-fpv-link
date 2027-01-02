@@ -161,8 +161,12 @@ def main():
     p.add_argument('--ahead', type=float, default=tracks.AHEAD_M)
     p.add_argument('--walk', action='store_true')
     p.add_argument('--keep', metavar='NAME')
-    p.add_argument('--tracks', type=Path, default=Path(__file__).resolve().parents[1] / 'data' / 'ar' / 'tracks')
+    p.add_argument('--tracks', type=Path, help='the folder of your own tracks')
     a = p.parse_args()
+    if not a.tracks:
+        sys.path.append(str(Path(__file__).resolve().parents[1] / 'tools'))
+        import folders
+        a.tracks = Path(folders.DATA) / 'ar' / 'tracks'
     try:
         if a.walk:
             back_to_walk(a.room)

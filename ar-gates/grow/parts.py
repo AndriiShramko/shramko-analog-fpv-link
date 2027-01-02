@@ -68,7 +68,7 @@ class Guard:                                         # others work on this PC to
 
 
 def stands_at(code, commit):                         # the code of the authors stands at the commit that was tried
-    at = (code / ".git/HEAD").read_text().strip(); at = at if len(at) == 40 else (code / ".git" / at.split()[1]).read_text().strip()
+    at = (code / "at-commit" if (code / "at-commit").is_file() else code / ".git/HEAD").read_text().strip(); at = at if len(at) == 40 else (code / ".git" / at.split()[1]).read_text().strip()
     if at != commit: raise SystemExit(f"{code} stands at {at}, tried was {commit}")
 
 
