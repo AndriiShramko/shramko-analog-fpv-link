@@ -10,6 +10,7 @@
   ... --file ZIP                       the same file, fetched by hand from the page of the release
 
 Nothing here talks to goggles."""
+import errno
 import hashlib
 import json
 import os
@@ -111,6 +112,10 @@ def sample(file, rooms, recordings):
         (new / 'room.json').write_text(json.dumps(note, indent=1, ensure_ascii=False), encoding='utf-8')
         os.replace(far.with_suffix('.part'), far)
         os.replace(new, room)           # the last step: a room is there whole or not at all
+    except OSError as e:
+        if e.errno != errno.ENOSPC:
+            raise
+        raise Bad('the disk is full: the sample room needs %d MB. Make room, then once more' % (3 * PINS['sample'][2] >> 20)) from None
     finally:
         shutil.rmtree(new, ignore_errors=True)
         far.with_suffix('.part').unlink(missing_ok=True)

@@ -383,7 +383,7 @@ def answer(m):
         raise Wrong(-32602, 'params: an object')
     if what == 'initialize':
         v = q.get('protocolVersion')
-        return {'protocolVersion': v if v in VERSIONS else VERSIONS[0], 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'fpv-ar-control', 'title': 'Shramko FPV AR, control', 'version': '0.1.0'}, 'instructions': ABOUT + ' ' + ar.about.line()}
+        return {'protocolVersion': v if v in VERSIONS else VERSIONS[0], 'capabilities': {'tools': {}}, 'serverInfo': {'name': 'fpv-ar-control', 'title': 'Shramko FPV AR, control', 'version': '0.2.0'}, 'instructions': ABOUT + ' ' + ar.about.line()}
     if what == 'ping':
         return {}
     if what == 'tools/list':
