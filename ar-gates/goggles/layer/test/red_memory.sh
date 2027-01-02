@@ -18,9 +18,10 @@ bad=0
 n=$(python3 "$HERE/stand.py" --bin far-stand-7 memory | sed -n 's/^NUMBER memory_kb //p')
 if [ "${n:-0}" -gt "$MOST" ]; then echo "RED OK memory: $n kB, the limit is $MOST"; else echo "RED BAD memory: ${n:-no number}"; bad=1; fi
 ended=0
+R=/root/gog/stand/run/red_memory                # so that the log can be read afterwards
 for i in 1 2 3; do
-  w=$(python3 "$HERE/stand.py" --bin far-stand-7 cold | sed -n 's/^NUMBER cold_wrong //p')
-  grep -q 'the drawing hangs: it is ended' /root/gog/stand/run/far-stand-7-cold/log-cold && [ "${w:-0}" -gt 0 ] && ended=$((ended + 1))
+  w=$(STAND_RUN="$R" python3 "$HERE/stand.py" --bin far-stand-7 cold | sed -n 's/^NUMBER cold_wrong //p')
+  grep -q 'the drawing hangs: it is ended' "$R/far-stand-7-cold/log-cold" && [ "${w:-0}" -gt 0 ] && ended=$((ended + 1))
 done
 if [ $ended -gt 0 ]; then echo "RED OK cold: the drawing hangs and is ended, $ended of 3"; else echo "RED BAD cold: it goes on with its pages gone"; bad=1; fi
 exit $bad

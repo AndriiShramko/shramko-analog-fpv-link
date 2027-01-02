@@ -30,17 +30,17 @@
 - id: gates.middle_stays_free
   kind: rule
   title:
-    en: "The middle of the picture is never drawn over, so a gate that crosses it looks cut"
-    es: "El centro de la imagen nunca se cubre, así que una puerta que lo cruza parece cortada"
-    pl: "Środek obrazu nigdy nie jest zasłaniany, więc bramka, która go przecina, wygląda na uciętą"
-    ru: "Середину кадра никогда не закрывают, поэтому пересекающие её ворота выглядят обрезанными"
-    uk: "Середину кадру ніколи не закривають, тому ворота, що її перетинають, виглядають обрізаними"
+    en: "Up to far-layer-9 the middle of the picture stayed free; the newer layer draws whole outlines there too"
+    es: "Hasta far-layer-9 el centro de la imagen quedaba libre; la capa nueva también dibuja ahí los contornos enteros"
+    pl: "Do far-layer-9 środek obrazu był wolny; nowsza warstwa rysuje tam też całe obrysy"
+    ru: "До far-layer-9 середина кадра оставалась свободной; новый слой рисует контуры целиком и там"
+    uk: "До far-layer-9 середина кадру лишалася вільною; новий шар малює контури повністю й там"
   text:
-    en: "That is wanted: the pilot has to see where he flies. The free window is 240 x 180 of the panel's 1440 x 1080. Do not mend it as a fault; a gate with holes over lamps and window frames is another matter, see gates.failed.text_mask."
-    es: "Es a propósito: el piloto debe ver hacia dónde vuela. La ventana libre es de 240 x 180 en un panel de 1440 x 1080. No lo arregles como si fuera un fallo; una puerta con huecos sobre lámparas y marcos es otra cosa, mira gates.failed.text_mask."
-    pl: "Tak ma być: pilot musi widzieć, dokąd leci. Wolne okno ma 240 x 180 na ekranie 1440 x 1080. Nie naprawiaj tego jako błędu; bramka z dziurami nad lampami i ramami okien to inna sprawa, zobacz gates.failed.text_mask."
-    ru: "Так задумано: пилот должен видеть, куда летит. Свободное окно 240 x 180 на экране 1440 x 1080. Не чините это как ошибку; ворота с дырами над лампами и рамами окон это другое, смотрите gates.failed.text_mask."
-    uk: "Так задумано: пілот має бачити, куди летить. Вільне вікно 240 x 180 на екрані 1440 x 1080. Не лагодьте це як помилку; ворота з дірками над лампами й рамами вікон це інше, дивіться gates.failed.text_mask."
+    en: "The free window was 240 x 180 of the 1440 x 1080 panel, so gates looked cut. Now gates are lines of a few pixels and hide little. A gate with holes over lamps and window frames is another matter, see gates.failed.text_mask."
+    es: "La ventana libre era de 240 x 180 en un panel de 1440 x 1080 y las puertas parecían cortadas. Ahora las puertas son líneas de pocos píxeles y tapan poco. Una puerta con huecos sobre lámparas y marcos es otra cosa, mira gates.failed.text_mask."
+    pl: "Wolne okno miało 240 x 180 na ekranie 1440 x 1080, więc bramki wyglądały na ucięte. Teraz bramki to linie o grubości kilku pikseli i mało zasłaniają. Bramka z dziurami nad lampami i ramami okien to inna sprawa, zobacz gates.failed.text_mask."
+    ru: "Свободное окно было 240 x 180 на экране 1440 x 1080, и ворота выглядели обрезанными. Теперь ворота это линии в несколько точек и закрывают мало. Ворота с дырами над лампами и рамами окон это другое, смотрите gates.failed.text_mask."
+    uk: "Вільне вікно було 240 x 180 на екрані 1440 x 1080, і ворота виглядали обрізаними. Тепер ворота це лінії в кілька точок і закривають мало. Ворота з дірками над лампами й рамами вікон це інше, дивіться gates.failed.text_mask."
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
@@ -52,23 +52,23 @@
 - id: gates.three_at_most
   kind: rule
   title:
-    en: "At most three gates are drawn, the nearest ones, and the first version counts on one"
-    es: "Se dibujan como máximo tres puertas, las más cercanas, y la primera versión cuenta con una"
-    pl: "Rysowane są najwyżej trzy bramki, te najbliższe, a pierwsza wersja liczy na jedną"
-    ru: "Рисуются не больше трёх ворот, ближайшие, а первая версия рассчитана на одни"
-    uk: "Малюються щонайбільше три ворота, найближчі, а перша версія розрахована на одні"
+    en: "Up to far-layer-9 at most three gates were drawn, the nearest ones; far-layer-21 draws the whole track"
+    es: "Hasta far-layer-9 se dibujaban como máximo tres puertas, las más cercanas; far-layer-21 dibuja todo el circuito"
+    pl: "Do far-layer-9 rysowane były najwyżej trzy bramki, te najbliższe; far-layer-21 rysuje cały tor"
+    ru: "До far-layer-9 рисовались не больше трёх ворот, ближайшие; far-layer-21 рисует всю трассу"
+    uk: "До far-layer-9 малювалися щонайбільше три ворота, найближчі; far-layer-21 малює всю трасу"
   text:
-    en: "The processor of the goggles also receives the analog video. When a round of drawing takes too long, the glow goes first, then gates are left out. On the goggles three at once were not good enough yet."
-    es: "El procesador de las gafas también recibe el vídeo analógico. Si una vuelta de dibujo tarda demasiado, primero se quita el brillo y luego puertas. En las gafas, tres a la vez todavía no eran lo bastante buenas."
-    pl: "Procesor gogli odbiera też obraz analogowy. Gdy jeden obieg rysowania trwa za długo, najpierw znika poświata, potem bramki. W goglach trzy naraz nie były jeszcze wystarczająco dobre."
-    ru: "Процессор очков принимает ещё и аналоговое видео. Если круг рисования слишком долог, сначала пропадает свечение, потом лишние ворота. В очках трое ворот сразу пока недостаточно хороши."
-    uk: "Процесор окулярів приймає ще й аналогове відео. Якщо коло малювання задовге, спершу зникає світіння, потім зайві ворота. В окулярах троє воріт одразу поки недостатньо добрі."
+    en: "The processor of the goggles also receives the analog video. When a round of drawing takes too long, the shine goes first, then lines get thinner. far-layer-21, the one in the release, drew seven gates of a real flat on 1 January 2027."
+    es: "El procesador de las gafas también recibe el vídeo analógico. Si una vuelta de dibujo tarda demasiado, primero se quita el brillo y luego las líneas se afinan. far-layer-21, la de la versión publicada, dibujó siete puertas en un piso real el 1 de enero de 2027."
+    pl: "Procesor gogli odbiera też obraz analogowy. Gdy jeden obieg rysowania trwa za długo, najpierw znika połysk, potem linie robią się cieńsze. far-layer-21, ten z wydania, narysował siedem bramek w prawdziwym mieszkaniu 1 stycznia 2027."
+    ru: "Процессор очков принимает ещё и аналоговое видео. Если круг рисования слишком долог, сначала пропадает блеск, потом линии становятся тоньше. far-layer-21, который лежит в выпуске, 1 января 2027 рисовал семь ворот в настоящей квартире."
+    uk: "Процесор окулярів приймає ще й аналогове відео. Якщо коло малювання задовге, спершу зникає блиск, потім лінії стають тоншими. far-layer-21, що лежить у випуску, 1 січня 2027 малював сім воріт у справжній квартирі."
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
     url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/far.h"
     quote: "gates at most, the nearest"
-  checked: 2026-12-29
+  checked: 2027-01-02
   status: verified
 
 - id: gates.back_after_a_second_of_agreement

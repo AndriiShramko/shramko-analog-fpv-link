@@ -7,23 +7,25 @@
 - id: place.map_first
   kind: rule
   title:
-    en: "The room has to be scanned before the flight, and the person chooses which map is loaded"
-    es: "Hay que escanear la habitación antes de volar, y la persona elige qué mapa se carga"
-    pl: "Pokój trzeba zeskanować przed lotem, a człowiek wybiera, która mapa jest wczytana"
-    ru: "Комнату нужно отсканировать до полёта, а какую карту загрузить, выбирает человек"
-    uk: "Кімнату треба відсканувати до польоту, а яку карту завантажити, обирає людина"
+    en: "The place comes from a map: of a scan, of a pass with the drone, or made on the way"
+    es: "La posición sale de un mapa: de un escaneo, de una pasada con el dron o hecho sobre la marcha"
+    pl: "Położenie bierze się z mapy: ze skanu, z przelotu dronem albo robionej po drodze"
+    ru: "Место находится по карте: из скана, из прохода с дроном или построенной на ходу"
+    uk: "Місце знаходиться за картою: зі скану, з проходу з дроном або збудованою на ходу"
   text:
-    en: "The program holds one map and compares none, it does not learn a room by itself. The map is a scan of the kind Gaussian splats in true metres, plus the numbers of the drone's lens."
-    es: "El programa tiene un solo mapa y no compara otros; no aprende la habitación por sí mismo. El mapa es un escaneo de tipo Gaussian splats en metros reales, más los números de la lente del dron."
-    pl: "Program trzyma jedną mapę i żadnych nie porównuje, sam nie uczy się pokoju. Mapa to skan Gaussian splats w prawdziwych metrach oraz liczby obiektywu drona."
-    ru: "Программа держит одну карту и ни с чем её не сравнивает, сама комнату не изучает. Карта это скан вида Gaussian splats в настоящих метрах и числа объектива дрона."
-    uk: "Програма тримає одну карту й ні з чим її не порівнює, сама кімнату не вивчає. Карта це скан типу Gaussian splats у справжніх метрах і числа об'єктива дрона."
-  basis: official
-  source:
-    name: "README of Shramko FPV AR, What it is not yet"
-    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/README.md"
-    quote: "It does not learn a room by itself, and you have to choose the right map yourself."
-  checked: 2026-12-29
+    en: "A map made before is for one room, and the person chooses it. The map of a pass may tear where the drone was turned fast, then it is refused and recorded again. Without a map before, half a metre of movement to the side comes first; the gates stand round the place where the drone was put down. That way has run on a PC only."
+    es: "Un mapa hecho antes vale para una habitación y lo elige la persona. El de una pasada puede romperse donde el dron giró rápido; entonces se rechaza y se graba otra vez. Sin mapa previo, primero hay que moverse medio metro a un lado; las puertas rodean el sitio donde se dejó el dron. Esa vía solo ha corrido en un PC."
+    pl: "Mapa zrobiona wcześniej jest dla jednego pokoju i wybiera ją człowiek. Mapa z przelotu może pęknąć tam, gdzie dron szybko się obracał; wtedy jest odrzucana i nagrywa się ponownie. Bez mapy najpierw trzeba przesunąć się pół metra w bok; bramki stoją wokół miejsca, gdzie odłożono drona. Ta droga działała tylko na komputerze."
+    ru: "Карта, сделанная заранее, годится для одной комнаты, выбирает её человек. Карта прохода может порваться там, где дрон быстро повернули, тогда её не берут и пишут заново. Без карты сначала нужно сдвинуться на полметра вбок; ворота встают вокруг места, куда поставили дрон. Этот путь работал только на компьютере."
+    uk: "Карта, зроблена наперед, годиться для однієї кімнати, обирає її людина. Карта проходу може порватися там, де дрон швидко повернули, тоді її не беруть і пишуть заново. Без карти спершу треба зсунутися на пів метра вбік; ворота стають навколо місця, куди поставили дрон. Цей шлях працював лише на комп'ютері."
+  basis: measured
+  how:
+    en: "Run on one laptop with recordings of a drone in the hand, without goggles, 1 January 2027"
+    es: "Ejecutado en un portátil con grabaciones de un dron en la mano, sin gafas, 1 de enero de 2027"
+    pl: "Uruchomione na jednym laptopie z nagraniami drona trzymanego w ręce, bez gogli, 1 stycznia 2027"
+    ru: "Запущено на одном ноутбуке с записями дрона в руке, без очков, 1 января 2027"
+    uk: "Запущено на одному ноутбуці із записами дрона в руці, без окулярів, 1 січня 2027"
+  checked: 2027-01-01
   status: verified
 
 - id: place.two_views_before_a_gate
@@ -153,11 +155,11 @@
     ru: "Измерьте объектив дрона: фокусное и центр с точностью 2 % держат ворота на месте"
     uk: "Виміряйте об'єктив дрона: фокусна й центр з точністю 2 % тримають ворота на місці"
   text:
-    en: "Then the gate stays within 1 point of that of the exact lens for half of the pictures and the place within 4 cm. A bad measurement does not switch the gates off, it lets them swim at the edges: at 8 % the gate was 4 points off for half and 14 to 18 for 95 of 100. To calibrate it, film a printed board once."
-    es: "Así la puerta queda a menos de 1 punto de la de la lente exacta en la mitad de las imágenes y la posición a menos de 4 cm. Una mala medida no apaga las puertas, las hace flotar en los bordes: con un 8 % la puerta estaba a 4 puntos en la mitad y a 14 a 18 en 95 de 100. Para calibrarla, filma una vez un tablero impreso."
-    pl: "Wtedy bramka różni się najwyżej o 1 punkt od tej z dokładnym obiektywem dla połowy obrazów, a pozycja o 4 cm. Zły pomiar nie wyłącza bramek, tylko pozwala im pływać przy brzegach: przy 8 % było to 4 punkty dla połowy i 14 do 18 dla 95 na 100. Kalibracja to jedno nagranie wydrukowanej tablicy."
-    ru: "Тогда ворота отличаются не больше чем на 1 точку от точного объектива у половины кадров, а положение на 4 см. Плохое измерение не выключает ворота, они плывут по краям: при 8 % ворота были в 4 точках у половины и в 14–18 у 95 из 100. Калибровка это одна съёмка распечатанной доски."
-    uk: "Тоді ворота відрізняються не більш як на 1 точку від точного об'єктива в половини кадрів, а положення на 4 см. Погане вимірювання не вимикає ворота, вони пливуть по краях: при 8 % ворота були за 4 точки в половини й за 14–18 у 95 зі 100. Калібрування це одна зйомка роздрукованої дошки."
+    en: "Then the gate stays within 1 point of that of the exact lens for half of the pictures and the place within 4 cm. A bad measurement does not switch the gates off, it lets them swim at the edges: at 8 % the gate was 4 points off for half and 14 to 18 for 95 of 100. `ar.py scan` finds it in the pass through the room; a board or a flat screen close to the camera measures it wrong for a room."
+    es: "Así la puerta queda a menos de 1 punto de la de la lente exacta en la mitad de las imágenes y la posición a menos de 4 cm. Una mala medida no apaga las puertas, las hace flotar en los bordes: con un 8 % la puerta estaba a 4 puntos en la mitad y a 14 a 18 en 95 de 100. `ar.py scan` la encuentra en el recorrido por la habitación; un tablero o una pantalla plana junto a la cámara la mide mal para una habitación."
+    pl: "Wtedy bramka różni się najwyżej o 1 punkt od tej z dokładnym obiektywem dla połowy obrazów, a pozycja o 4 cm. Zły pomiar nie wyłącza bramek, tylko pozwala im pływać przy brzegach: przy 8 % było to 4 punkty dla połowy i 14 do 18 dla 95 na 100. `ar.py scan` znajduje go w przejściu przez pokój; tablica albo płaski ekran tuż przed kamerą mierzy go źle jak na pokój."
+    ru: "Тогда ворота отличаются не больше чем на 1 точку от точного объектива у половины кадров, а положение на 4 см. Плохое измерение не выключает ворота, они плывут по краям: при 8 % ворота были в 4 точках у половины и в 14–18 у 95 из 100. `ar.py scan` находит его в проходе по комнате; доска или плоский экран вплотную к камере для комнаты измеряют его неверно."
+    uk: "Тоді ворота відрізняються не більш як на 1 точку від точного об'єктива в половини кадрів, а положення на 4 см. Погане вимірювання не вимикає ворота, вони пливуть по краях: при 8 % ворота були за 4 точки в половини й за 14–18 у 95 зі 100. `ar.py scan` знаходить його в проході кімнатою; дошка чи плоский екран впритул до камери для кімнати вимірюють його хибно."
   basis: measured
   how:
     en: "The same lap with the lens numbers off by 1, 2, 4, 8 and 15 %, one run each, drawn pictures, 29 December 2026"
