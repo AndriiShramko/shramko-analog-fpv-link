@@ -15,7 +15,8 @@
  },
  "place_words": ["way=1", "clock=1"],
  "no_map": {
-  "note": "The live SLAM of fly --no-map, all of it: the program, its settings file, the file with the words, and more words for app/place_slam.py. A better setting goes in here or into that file, no code changes.",
+  "note": "The live SLAM of fly --no-map, all of it: the program, its settings file, the file with the words, and more words for app/place_slam.py. A better setting goes in here or into that file, no code changes. windows: the program and the words for Windows, seen from this folder; when both are there no flight without a map needs WSL. slam, words: where slam/setup_wsl.sh puts them in the distro.",
+  "windows": {"slam": "slam/live_stella.exe", "words": "slam/orb_vocab.fbow"},
   "slam": "/root/run/ar/live_stella",
   "settings": "app/live_slam.yaml",
   "words": "/root/run/ar/orb_vocab.fbow",

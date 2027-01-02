@@ -121,6 +121,7 @@ WORDS = {
     'a_approved': ('слой {name} допущен', 'layer {name} is approved'),
     'a_not_looked': ('не проверяю, пока нет допуска', 'not looked at while there is no clearance'),
     'a_source_imitation': ('имитация очков и дрона, всё понарошку', 'an imitation of the goggles and the drone, nothing is real'),
+    'a_source_camera': ('камера этого компьютера вместо очков', 'a camera of this PC in place of the goggles'),
     'a_source_recording': ('запись полёта вместо очков: {name}', 'a recorded flight in place of the goggles: {name}'),
     'a_recording_missing': ('нет записи: {path}. СТАРТ закрыт', 'no recording: {path}. START stays closed'),
     'a_recording_other': ('{path} не похож на запись полёта. СТАРТ закрыт', '{path} is not a recording of a flight. START stays closed'),

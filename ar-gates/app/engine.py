@@ -84,6 +84,7 @@ class Engine:
         self.place = self.eyes = self.going = None
         self.starts, self.good, self.told, self.live = 0, {}, {}, None
         self.ours = self._read()
+        self.screen = parts['layer'].get('reads') == 'screen'       # the layer reads what the goggles show: no analog receiver is asked, called or ended
 
     # ---- the file of what is ours, and the window
     def _read(self):
@@ -223,7 +224,7 @@ class Engine:
         if is_ == 'ok':
             return True, 'goggles_ok', {}
         if is_ == 'none':
-            usb = command(self.c['usb'])
+            usb = not self.screen and command(self.c['usb'])        # only the receiver opens them
             return (True, 'goggles_closed', {}) if usb and usb.strip() else (False, 'goggles_none', {})
         return (False, 'goggles_many', {}) if is_ == 'many' else (False, 'goggles_other', {'product': is_})
 
@@ -390,7 +391,7 @@ class Engine:
         self.note(forward=a['port'])
         if not self.adb.forward(a['port']):
             raise RuntimeError('no line over adb')
-        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --tap --folder', goggles.F, '--button', a['button'], '--port', str(a['port']), *a['words']])), times=1)
+        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --%s --folder' % ('screen' if self.screen else 'tap'), goggles.F, '--button', a['button'], '--port', str(a['port']), *a['words']])), times=1)
         if 'BOTH' not in out:
             raise Failed('layer', 'layer_not_up', why=self.why_layer(out))
         self.eyes = goggles.Eyes(self.adb, m['floor_kb'])
@@ -486,7 +487,7 @@ class Engine:
             raise Failed('layer', 'layer_low')
         if e.seen and not e.layer:
             raise Failed('layer', 'layer_ended', why=self.why_layer())
-        if e.seen and not e.view:
+        if e.seen and not e.view and not self.screen:
             raise Failed('receiver', 'receiver_gone')
 
     def fly(self):

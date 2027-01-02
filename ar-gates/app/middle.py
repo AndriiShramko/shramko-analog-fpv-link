@@ -20,6 +20,7 @@ import time
 from stand_in import flight as wire
 
 LATE_S, SURE, LEAST = 0.100, 0.3, 12        # far.h: FAR_HOLD_MS, the least that is believed, FAR_LEAST
+QUIET_S, WORKS_S = 0.25, 1.5                # a place without a new word is none; while the metres are worked out the program is silent and nothing stands yet, so there the last word holds longer
 NOWHERE = wire.POSE.pack(*[0.0] * 7, 0)
 
 
@@ -56,8 +57,9 @@ class Middle:
             ages = [a for t, a in self.ages if now - t < 1.0]
             slow = sum(a > LATE_S for a in ages) * 2 > len(ages) >= 5
             says = self.says if self.place else {}
-            return dict(picture=now - self.picture_at < 0.3, line=bool(self.place), goggles=bool(self.goggles), says=dict(says), known=says.get('state') == 'place' and now - self.place_at < 0.25,
-                        good=says.get('good') is True and says.get('start') == self.wish > 0, stands=now - self.stands_at < 0.1, late=round(sorted(ages)[len(ages) // 2] * 1000) if slow else 0,
+            good = says.get('good') is True and says.get('start') == self.wish > 0
+            return dict(picture=now - self.picture_at < 0.3, line=bool(self.place), goggles=bool(self.goggles), says=dict(says), known=says.get('state') == 'place' and now - self.place_at < (QUIET_S if good else WORKS_S),
+                        good=good, stands=now - self.stands_at < 0.1, late=round(sorted(ages)[len(ages) // 2] * 1000) if slow else 0,
                         fields=self.fields, answers=self.answers, given=self.given)
 
     def start_here(self):

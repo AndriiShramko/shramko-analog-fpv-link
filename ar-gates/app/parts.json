@@ -101,7 +101,7 @@
   "cable": 60
  },
  "around": {
-  "note": "The mode without a scan (around.py). source: imitation, recording or live; bridge: stand-in (Windows only) or wsl (bridge/bridge.py); program: stand-in, or the SLAM with its adapter when it is there. live stays shut until the lead writes the SHA-256 of a layer that both safety reviewers have cleared for this mode into approved_layers; lens: the file of the drone's own lens, for live only.",
+  "note": "The mode without a scan (around.py). source: imitation, recording, camera (a camera on this PC: its program runs already, line is its port; ar.py starts both) or live; bridge: stand-in (Windows only), native or wsl (bridge/bridge.py, the place program on Windows or in WSL); program: stand-in, or the SLAM with its adapter when it is there. live stays shut until the lead writes the SHA-256 of a layer that both safety reviewers have cleared for this mode into approved_layers; lens: the file of the drone's own lens, for live only.",
   "approved_layers": [],
   "source": "imitation",
   "source_note": "The only word to change, or --source / --recording FILE of window.py and fpv_ar.py. What goes with each source stands under its name in with; a bridge or a program named beside source holds for all of them.",
@@ -111,6 +111,10 @@
     "program": "stand-in"
    },
    "recording": {
+    "bridge": "wsl",
+    "program": "slam"
+   },
+   "camera": {
     "bridge": "wsl",
     "program": "slam"
    },
@@ -139,12 +143,19 @@
    ]
   },
   "recording": "",
+  "line": 42447,
   "bridges": {
    "stand-in": [
     "python",
     "-X",
     "utf8",
     "{app}/stand_in/bridge.py"
+   ],
+   "native": [
+    "python",
+    "-X",
+    "utf8",
+    "{app}/../bridge/bridge.py"
    ],
    "wsl": [
     "python",
