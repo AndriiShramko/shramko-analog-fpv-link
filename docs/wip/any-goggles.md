@@ -8,7 +8,20 @@ Branch `ar-gates-screen`. Goal: a third picture source for the layer, `far-layer
 - [x] `goggles/layer/test/screen_test.c`: made-up driver texts and a file in place of `/dev/mem`; each rule once more with the rule switched off.
 - [x] Rates of 30 to 100 a second: `far_field.every_ns`, `layer.c` `pace()`, how far ahead (`main.c`, `ahead_of`), `record/rec.py` grid and losses, `record/record.py` "FEW FIELDS"; `record/test_rate.py`.
 - [x] `ar.py fly --map | scan --video analog|screen`; `scan/lens-dji-o4-guess.json`.
-- [ ] The whole layer with `--screen` on the PC, build for the goggles, documents, checks of the repository.
+- [x] The whole layer with `--screen` on the PC (`test/line.sh screen`), build for the goggles, `test_ar_video.py`, documents, credits, `checks/list.jsonl`.
+
+## Left
+
+- [ ] On goggles, by the lead: `far-layer --screen --look 300 --folder .`, then `ar.py scan` and `fly --map` with `--video screen`. The build is not under "cleared" in `ar.json`.
+- [ ] `fly --no-map --video screen`: `app/engine.py` (look_analog, step_receiver, step_layer) still wants the analog receiver. ar.py refuses these words together.
+- [ ] The choice of the video in the window (`home/`) and for agents (`ar_mcp.py`).
+- [ ] A measured lens of an O4.
+- [ ] A film of the album on plane 4 is taken for a camera.
+
+## Said on purpose
+
+- `goggles/layer/build.sh` forbade the text "/dev/mem" in the program. Now it must be there once, opened for reading only. That is the price of this source.
+- The field is the middle 1440 x 1080 of the panel. Of 16:9 an eighth on each side is neither read nor drawn on.
 
 ## What nobody has seen yet
 

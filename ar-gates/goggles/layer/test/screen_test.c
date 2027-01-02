@@ -74,6 +74,17 @@ static void draw(const shown *s, int number, int from, int to) {
     for (int y = from; y < to; y++) for (int x = 0; x < s->w; x++) memory[s->address + (size_t)y * (size_t)s->stride + (size_t)x] = (uint8_t)lround(light(x + s->x + 0.5, y + s->y + 0.5, number));
 }
 
+/* A field of a stored flight (test/mkflight.c), 640 x 240, as the goggles would show a camera that sees it: for the whole program, test/line.sh screen */
+static void draw_field(const shown *s, const uint8_t *grey) {
+    for (int y = 0; y < s->h; y++) for (int x = 0; x < s->w; x++) {
+        const double u = (x + s->x + 0.5 - 240) / 2.25 - 0.5, v = fmin(fmax((y + s->y + 0.5 - 1.125) / 4.5, 0), 238.999);
+        const int a = (int)fmin(fmax(u, 0), 638), b = (int)v;
+        const double p = fmin(fmax(u - a, 0), 1), q = v - b;
+        const uint8_t *const g = grey + b * 640 + a;
+        memory[s->address + (size_t)y * (size_t)s->stride + (size_t)x] = u < -0.5 || u > 639.5 ? 0 : (uint8_t)lround((1 - q) * ((1 - p) * g[0] + p * g[1]) + q * ((1 - p) * g[640] + p * g[641]));
+    }
+}
+
 static shown buffer(const shown *s, int i) { shown b = *s; b.address += (uint64_t)i * 0x300000; return b; }
 
 static int is_number(const far_field *f, int numbers) {        /* which one of them it shows, by the middle of the picture */
@@ -296,12 +307,15 @@ int main(int argc, char **argv) {
         { "what cannot be read is said at the begin", nothing_to_read, 0 },
     };
     int bad = 0;
-    if (argc == 6 && !strcmp(argv[1], "play")) {
+    if ((argc == 6 || argc == 7) && !strcmp(argv[1], "play")) {       /* play FOLDER HZ SECONDS 16:9|4:3 [FIELD.gray]: goggles that are none, for far-layer with TG_ROOT=FOLDER */
         static player p;
+        static uint8_t grey[640 * 240];
+        const int f = argc == 7 ? open(argv[6], O_RDONLY | O_CLOEXEC) : -1;
+        if (argc == 7 && read(f, grey, sizeof grey) != (ssize_t)sizeof grey) { perror(argv[6]); return 1; }
         folders(argv[2]);
         p = (player){ .s = strcmp(argv[5], "4:3") ? WIDE : NARROW, .hz = atof(argv[3]) };
         registers(&p.s); planes(&p.s);
-        for (int i = 0; i < BUFFERS; i++) { const shown b = buffer(&p.s, i); draw(&b, i, 0, b.h); }
+        for (int i = 0; i < BUFFERS; i++) { const shown b = buffer(&p.s, i); if (argc == 7) draw_field(&b, grey); else draw(&b, i, 0, b.h); }
         for (double left = atof(argv[4]) * p.hz; left > 0; left -= FLIPS) { p.n = left < FLIPS ? (int)left : FLIPS; flips(&p); }
         return 0;
     }

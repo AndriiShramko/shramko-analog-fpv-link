@@ -1,11 +1,12 @@
 # One game, many cameras: analog, DJI, any other
 
-State: 1 January 2027. This is one program with one seam for the picture, not one program for each kind of video. Gates, tracks, map, scan, the 3D page and the door for AI agents do not know where a picture came from. **Whoever adds a camera adds one source and a lens, and touches nothing else.** Whoever makes a better gate makes it for everybody.
+State: 2 January 2027. This is one program with one seam for the picture, not one program for each kind of video. Gates, tracks, map, scan, the 3D page and the door for AI agents do not know where a picture came from. **Whoever adds a camera adds one source and a lens, and touches nothing else.** Whoever makes a better gate makes it for everybody.
 
 | Video | How far it is |
 |---|---|
 | Analog 5.8 GHz, received by DJI Goggles 3 through Shramko Analog FPV Link | works in tests with a live drone; not released for flying ([STATUS.md](../STATUS.md)) |
-| DJI's own video (O4 and others) in Goggles 3, N3 | planned, the way is chosen (below). No line of it has run with our layer |
+| DJI's own video (O4 and others) in Goggles 3 | written and built, `ar.py scan` and `fly --map` with `--video screen` (below). Tested on a PC with made-up pictures only: **nobody has run it on goggles yet** |
+| The same in Goggles N3 | the layer starts on Goggles 3 only so far; its source is the same |
 | Any film or camera on the PC: a UVC stick, a phone, a stored flight | a stored flight works; a live camera needs somebody to write the small program below |
 
 ## The parts, and where the seam is
@@ -22,7 +23,7 @@ State: 1 January 2027. This is one program with one seam for the picture, not on
 
 There are two places to come in. Take the one that fits:
 
-1. **On the goggles:** `far_source` in [`goggles/layer/far.h`](../goggles/layer/far.h), three functions: `begin`, `next`, `close`. `next` hands over a `far_field`: a number, the time its last line came, grey pixels, 240 or 288 lines of 640. Two sources are there to copy from: `tap.c` (the live analog receiver) and `flight.c` (a stored flight). A receiver of analog video that is not ours needs no source at all: it fills the shared memory that [`tap.h`](../goggles/layer/tap.h) describes.
+1. **On the goggles:** `far_source` in [`goggles/layer/far.h`](../goggles/layer/far.h), three functions: `begin`, `next`, `close`. `next` hands over a `far_field`: a number, the time its last line came, grey pixels, 240 or 288 lines of 640. Three sources are there to copy from: `tap.c` (the live analog receiver), `screen.c` (whatever the goggles show) and `flight.c` (a stored flight). Pictures that do not come 59.94 times a second say so in `every_ns`. A receiver of analog video that is not ours needs no source at all: it fills the shared memory that [`tap.h`](../goggles/layer/tap.h) describes.
 2. **On the PC:** the line on `127.0.0.1:42431`, described in `far.h` and [bridge.md](bridge.md). Whoever speaks it is a camera for the scan, the map and the 3D page. `record/play.py` is the smallest speaker: it plays a recording as if it were goggles. Nothing is drawn in goggles this way; you see the drone in its room on the screen.
 
 ## What a new source must deliver
@@ -37,13 +38,27 @@ There are two places to come in. Take the one that fits:
 
 Places come out wrong with the lens of another camera, and nothing warns you. `scan/own_lens.py` finds it out of a walk with that camera; the file looks like [`scan/lens-example.json`](../scan/lens-example.json). Name it with `ar.py setup --lens FILE`. A picture with the whole menu of a flight controller over it still works; a picture that the camera has already straightened or stabilised needs its own file for each setting.
 
-## DJI's video: what we would do first
+## DJI's video: whatever the goggles show
 
-Read, not run by us: in Goggles 3 DJI's program puts the camera's picture on display plane 4, and [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) by Quintin-Online draws its gates over it with an O4 drone, on Goggles 3 and N3. It reads the picture out of memory and touches nothing of DJI's.
+In Goggles 3 DJI's program puts the camera's picture on display plane 4, and [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) by Quintin-Online draws its gates over it with an O4 drone, on Goggles 3 and N3. It reads the picture out of memory and touches nothing of DJI's.
 
-- A third source beside `tap.c` and `flight.c`, for reading only. WhoopGates is AGPL like this folder, so its way may be used with its author named in [`CREDITS.md`](../CREDITS.md).
-- DJI flips whole pictures, so `lower` is always 0; the rate is 30 to 100 a second, not 59.94.
-- A film from the goggles' album comes up on the same plane: in that case no gates.
+[`goggles/layer/screen.c`](../goggles/layer/screen.c) does the same, for reading only, through WhoopGates' own files for it (AGPL like this folder, its author is named in [`CREDITS.md`](../CREDITS.md)). **It has not run on goggles yet.**
+
+- The display's registers name the picture that is shown. A new address there is a new picture; its time is between the last look at the old one and the first at the new, at most 3 to 4 ms apart.
+- Whole pictures, so `lower` is always 0; 30 to 100 a second. From 16:9 the middle 4:3 is taken, and gates are drawn there only.
+- No video, or a picture that stands: no new pictures, and the gates go.
+- A film from the goggles' album comes up on the same plane and looks like a camera to this source. The place program does not find your room in it, so no gates come; do not play films while you fly.
+
+First look, draws nothing and stops nothing: `far-layer --screen --look 300 --folder .` in the folder of the layer on the goggles. It prints size, rate, the time of each step, and keeps one small picture, `look.pgm`. Then:
+
+```
+python -X utf8 ar.py setup --layer FILE --lens scan/lens-dji-o4-guess.json
+python -X utf8 ar.py scan ROOM --stature 1.75 --video screen
+python -X utf8 ar.py fly --map ROOM --video screen
+```
+
+The analog receiver is neither asked nor needed. That lens is a first guess for an O4 and measured by nobody here; the scan finds your own. `fly --no-map` works with the analog receiver only so far.
+
 - Without root nothing can be drawn in the goggles. Goggles 2 and Integra: at most the PC's screen for now.
 
 The goggles of other people are not for experiments. Write it against a stored flight first; **we try it on ours.** What may never be done to goggles stands in [CONTRIBUTING.md](../CONTRIBUTING.md#what-we-do-not-take).
@@ -60,7 +75,7 @@ The layer itself runs on a PC too: [try-without-goggles.md](try-without-goggles.
 ## Open, take one
 
 - **A film or a UVC camera as a speaker of the line** (way 2): any video in, 180 x 120 grey out, with true times. The smallest task here, no goggles needed.
-- **A source for DJI's video** (way 1): a new file beside `goggles/layer/tap.c`, against a stored flight.
+- **`fly --no-map` with `--video screen`:** `app/engine.py` still calls the analog receiver before each flight.
 - **Lenses of common cameras:** run `scan/own_lens.py` with yours and send the file, with the name of the camera and its setting.
 - **Colour and full size for the scan.** The layer sends a small grey picture, which is enough for gates; the growing room would look better with more.
 
