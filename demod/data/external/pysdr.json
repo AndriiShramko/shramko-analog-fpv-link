@@ -1,0 +1,31 @@
+{
+  "source": "https://github.com/777arc/PySDR/blob/23157e57f4e3253d33a43e6bc0ee941b56fb61d5/figure-generating-scripts/ntsc_remy_10MHz_5925Hz_500ksamples_cf32.iq",
+  "licence": "CC BY 4.0 under Marc Lichtman's permission (https://github.com/777arc/PySDR/issues/194#issuecomment-8228075490). Credit Marc Lichtman, https://pysdr.org",
+  "sdr": "USRP B200",
+  "transmitter": "Small all-in-one unit, specific model unknown (reported by Marc Lichtman)",
+  "camera": null,
+  "standard": "NTSC",
+  "channel_hz": 5925000000,
+  "input": {
+    "format": "cf32",
+    "datatype": "cf32",
+    "sha256": "8c2333aeadfa5e137d1cc6eea932a193979756e7af8ce41046ada3142481b581",
+    "rate_hz": 10000000,
+    "center_hz": 5925000000,
+    "start": 0,
+    "samples": 500000
+  },
+  "mix_hz": 0,
+  "up": 192,
+  "down": 125,
+  "scale": 2.089311434232796,
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "output": {
+    "layout": "single",
+    "datatype": "ci16_le",
+    "rate_hz": 15360000,
+    "samples": 768000,
+    "sha256": "c938723afee9fbf7419bca4340f98bb2672a7bf10b04c9b0a8990e08301dde64"
+  }
+}

@@ -6,6 +6,7 @@
  * per-line positions are the decoder's own, not a re-implementation.
  *
  * usage: snap_probe file.iq single|pair [lane 0|1|mrc|div] [fs_hint_hz, 0 = auto] [pic_out.raw]
+ *   Any other type or lane is refused: one line on stderr, exit code 2, nothing on stdout.
  *   pic_out.raw (optional): the picture the decoder wrote, raw uint8 out_h x 640 (CVBS_SNAP_W), row-major,
  *   dumped from st.luma after the decode — read-only on the decoder state, its behaviour is not altered.
  * build: cc -O2 -I demod/cvbs_snap -o snap_probe demod/synth/snap_probe.c
@@ -31,9 +32,17 @@ static int16_t buf[CVBS_SNAP_MAX_N * 4];
 int main(int argc, char **argv)
 {
     if (argc < 3) { fprintf(stderr, "usage: %s file.iq single|pair [lane] [fs_hint] [pic_out.raw]\n", argv[0]); return 2; }
+    if (strcmp(argv[2], "single") != 0 && strcmp(argv[2], "pair") != 0) {
+        fprintf(stderr, "%s: unknown type '%s', expected single or pair\n", argv[1], argv[2]);
+        return 2;
+    }
     uint32_t stride = strcmp(argv[2], "pair") == 0 ? 4u : 2u;
     uint32_t lane = 0u;
-    if (argc > 3) lane = argv[3][0] == 'm' ? CVBS_SNAP_LANE_MRC : argv[3][0] == 'd' ? CVBS_SNAP_LANE_DIV : (uint32_t)atoi(argv[3]);
+    if (argc <= 3 || strcmp(argv[3], "0") == 0) lane = 0u;
+    else if (strcmp(argv[3], "1") == 0) lane = 1u;
+    else if (strcmp(argv[3], "mrc") == 0) lane = CVBS_SNAP_LANE_MRC;
+    else if (strcmp(argv[3], "div") == 0) lane = CVBS_SNAP_LANE_DIV;
+    else { fprintf(stderr, "unknown lane '%s', expected 0, 1, mrc or div\n", argv[3]); return 2; }
     uint32_t fs_hint = argc > 4 ? (uint32_t)strtoul(argv[4], 0, 10) : 0u;
     FILE *f = fopen(argv[1], "rb");
     if (!f) { perror(argv[1]); return 2; }
