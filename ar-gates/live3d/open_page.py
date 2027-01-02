@@ -5,13 +5,18 @@
 import ctypes
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
+import webbrowser
 from ctypes import wintypes
 from pathlib import Path
 
-CHROME = Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Google/Chrome/Application/chrome.exe'
+if sys.platform == 'win32':
+    CHROME = Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Google/Chrome/Application/chrome.exe'
+else:                           # its free sister does the same
+    CHROME = Path(next(filter(None, map(shutil.which, ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'))), 'no-chrome'))
 
 STRONG = '--force_high_performance_gpu'      # a laptop with two graphics cards: without it Chrome draws the room on the weak one
 
@@ -59,7 +64,7 @@ def _begin(words, own):
     """Chrome begins and its window comes to the front: without that Windows leaves a window of a program in the background behind the others, and the press of a button looks like nothing.
     An older window of the same profile goes first: a Chrome that runs already would not take the words for the screen and the graphics card"""
     if sys.platform != 'win32':
-        return subprocess.Popen([str(CHROME), *words])
+        return subprocess.Popen([str(CHROME), *words], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     user, note, there = ctypes.WinDLL('user32'), own and Path(own) / 'our-window.json', _windows()
     try:
         old, pid = json.loads(note.read_text('ascii')) if note else (0, 0)
@@ -88,10 +93,16 @@ def _begin(words, own):
         note.write_text(json.dumps(new[0]), 'ascii')
 
 
+def _other(url):
+    """no Chrome. Linux: a fresh Ubuntu has Firefox, so the page goes to the browser of this PC, if there is a screen"""
+    if sys.platform == 'win32' or not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')) or not webbrowser.open(url):
+        print('Google Chrome was not found: open', url, flush=True)
+
+
 def whole(url, own):
     """Chrome with that page and nothing else, all of the screen: on the second monitor if there is one. F11 or Alt+F4 leave it. A profile of its own in the folder own: in a Chrome that runs already the words for the whole screen do nothing"""
     if not CHROME.is_file():
-        return print('Google Chrome was not found: open', url, flush=True)
+        return _other(url)
     at = second()
     _begin(['--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', STRONG, *(['--window-position=%d,%d' % at[:2]] if at else []), '--start-fullscreen', '--app=' + url], own)
 
@@ -99,6 +110,6 @@ def whole(url, own):
 def window(url, at=None, own=None):
     """Chrome with that page. own: a window without tabs, with a profile of its own in that folder and the strong graphics card, as big as the screen or, at, there"""
     if not CHROME.is_file():
-        return print('Google Chrome was not found: open', url, flush=True)
+        return _other(url)
     words = ['--user-data-dir=%s' % own, '--no-first-run', '--no-default-browser-check', STRONG, *(['--window-position=%d,%d' % at[:2], '--window-size=%d,%d' % at[2:]] if at else ['--start-maximized']), '--app=' + url] if own else ['--new-window', url]
     _begin(words, own)

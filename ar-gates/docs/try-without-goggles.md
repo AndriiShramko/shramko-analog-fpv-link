@@ -20,6 +20,8 @@ With WSL set up (`ar.py setup` says what is missing and how to get it, `ar.py se
 python -X utf8 ar.py fly --map sample --recording data/ar/recordings/sample.far --view
 ```
 
+On Ubuntu 24.04 the same goes without WSL: README.md, "A room to begin with", has the lines for it.
+
 You see the room, a drone that moves through it, the gates, and what its camera sees. The pictures are made up from a 3D scan of a real bedroom, with the noise of analog video; the program that finds the place is the real one. Your agent can do all of it for you through `ar_mcp.py`.
 
 *Tried on a clean copy with an empty Python on 2.1.2027: 3670 fields, 3663 answers, a gate in 3586 of them.*

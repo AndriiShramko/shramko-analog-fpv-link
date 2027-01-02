@@ -1,5 +1,6 @@
 """The end of the bridge inside WSL: starts the place program and carries its one line over this program's own stdin and stdout, to bridge.py on Windows. Started by bridge.py only:
  wsl.exe -d fpv-ar -u root -- unshare -n python3 inner.py
+On Linux without WSL: python3 inner.py --here, as the person, in the network of this PC and on a port that bridge.py has chosen.
 In a network of its own (unshare -n): 127.0.0.1 in here is seen by nobody else, neither in WSL nor on Windows, and the network of WSL stays as it is.
 
 Pieces on the pipe, both ways: kind (1 byte), 0, number of the line (2), length (4), then so many bytes.
@@ -79,15 +80,17 @@ def doors(listener):                                  # one line at a time, as t
 
 
 if __name__ == "__main__":
-    subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
+    if "--here" not in sys.argv: subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
     try:
         kind, _, size = PIECE.unpack(read(PIECE.size))
         if kind != ord("A") or size > MOST: sys.exit("not started by bridge.py")
         a = json.loads(read(size)); gone = [p for p in a["need"] if not os.path.exists(p)]
         if gone: say("X", 0, ("2 no such file in WSL: " + " ".join(gone)).encode()); time.sleep(0.2); os._exit(0)
         l = socket.create_server(("127.0.0.1", a["port"])); os.makedirs(a["env"]["OUT"], exist_ok=True)
-        place = subprocess.Popen(["bash", "-c", '. /root/env.sh; exec "$@"', "place", *a["run"]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, **a["env"]), preexec_fn=die_with_me, cwd="/")
-        os.nice(-10); say("I", 0, f"{os.getpid()} {place.pid}".encode()); heard = time.monotonic()
+        place = subprocess.Popen(["bash", "-c", '[ ! -e "$0" ] || . "$0"; exec "$@"', a.get("home", "/root") + "/env.sh", *a["run"]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, **a["env"]), preexec_fn=die_with_me, cwd="/")
+        try: os.nice(-10)
+        except PermissionError: pass                  # not root: it waits its turn like the others
+        say("I", 0, f"{os.getpid()} {place.pid}".encode()); heard = time.monotonic()
         for f in (watch, alive, talk): threading.Thread(target=f, daemon=True).start()
         threading.Thread(target=doors, args=(l,), daemon=True).start()
         while True:
