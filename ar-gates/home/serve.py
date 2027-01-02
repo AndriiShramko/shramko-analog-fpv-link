@@ -401,7 +401,7 @@ def end(m=None):
 
 
 class Package(threading.Thread):
-    """Only in the package for Windows (install/build_package.py), where nothing but the page is seen of this program. On the first start the sample room and the icons get their places; the receiver is taken as soon as it lies in Downloads;
+    """Only in the package for Windows (install/build_package.py), where nothing but the page is seen of this program. On the first start the icons get their places; the receiver is taken as soon as it lies in Downloads;
     and the program ends when its windows are shut and nothing goes on"""
     SHUT_S, NEVER_SEEN_S = 10, 150              # a window that stood and is gone; a browser that we do not see: a page in the background asks once a minute
 
@@ -415,18 +415,11 @@ class Package(threading.Thread):
         return stands or time.time() - max(self.since, LOOK.asked) < (self.SHUT_S if self.seen else self.NEVER_SEEN_S) or busy()
 
     def run(self):
-        given, away, asked = ar.DATA / 'ar' / 'sample-given', 0, 0
+        away, asked = 0, 0
         try:
             first_start.icons(folders.PACKAGE, ar.DATA)
         except OSError as e:
             print('No icons: %s' % e, flush=True)
-        if not given.exists():                  # once: a person who has thrown it away does not get it back
-            get(dict(thing='sample'))
-            given.touch()
-            while GETS['sample']['runs']:
-                time.sleep(.5)
-            if (ar.ROOMS / 'sample' / 'room.map').is_file() and ar.flying() is None:      # its picture for the 3D page, ten seconds of work: ready before somebody presses the button
-                subprocess.run([*ar.PY, str(ar.HERE / 'live3d' / 'room_look.py'), str(ar.ROOMS / 'sample'), '--shows', str(ar.DATA / 'live3d' / 'rooms'), '--room', str(ar.ROOMS / 'sample')], stdin=subprocess.DEVNULL, creationflags=door.QUIET)
         while True:
             try:
                 if ar.flying() is None and not GETS.get('analog', {}).get('runs') and time.time() - LOOK.asked < 30 and not ar.has_analog():
