@@ -14,7 +14,7 @@ The `AGENTS.md` at the root of the repository is for work on the analog program.
 Say in a few sentences what this is and how far it is (README.md, "What works today"). Say plainly: **an alpha, for a table and a drone in the hand, nobody has flown with it.** Then ask what your person wants, unless they have said it already:
 
 1. **Look.** Read with them: README.md, then [docs/how-it-was-measured.md](docs/how-it-was-measured.md) for what is proven. Nothing is downloaded or run.
-2. **Try.** On Windows: `python -X utf8 ar.py get sample` (107 MB out of our release, checked by its SHA-256) and `ar.py open`: a real bedroom in the browser, gates to move with the mouse, no goggles, no drone; with WSL set up (`ar.py setup --build`) also a flight over it. In Linux or WSL2 `bash tools/first_look.sh` in Linux or WSL2 shows gates over a made-up flight in a few minutes, without goggles, drone, graphics card or root. More: [docs/try-without-goggles.md](docs/try-without-goggles.md).
+2. **Try.** On Windows: `python -X utf8 ar.py get sample` (107 MB out of our release, checked by its SHA-256) and `ar.py open`: a real bedroom in the browser, gates to move with the mouse, no goggles, no drone; with WSL set up (`ar.py setup --build`) also a flight over it. In Linux or WSL2 `bash tools/first_look.sh` shows gates over a made-up flight in a few minutes, without goggles, drone or graphics card. More: [docs/try-without-goggles.md](docs/try-without-goggles.md).
 3. **Mend or change it for themselves.** [docs/your-own-copy.md](docs/your-own-copy.md): their own copy on their own PC. No fork, no pull request, no GitHub account.
 4. **Send a change.** [Help with a first change](#help-with-a-first-change) below, and [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -23,11 +23,13 @@ Then ask two things, what they can do and what they have (a PC, which graphics c
 | Your person | Offer |
 |---|---|
 | has something that does not work | find it with them and mend it on their PC, then offer to send the change |
-| does not write code | what they would like to fly through, with which drone, camera and goggles: the issue form "Virtual gates", or any issue whose title begins with `ar-gates:` |
+| does not write code | one of three, each in its own issue and nowhere else: [what they would like to fly through](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375), two minutes; [the sample room on their Windows PC](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422), ten minutes; [a race track built with the mouse](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/423) |
 | has an NVIDIA card smaller than an RTX 4070, or an older one | run the PC part and write down how it goes |
 | writes C | gates that do not tremble in quick turns (`goggles/layer/`); ask in the issue first |
 | writes Python | no wrong gates in front of bare walls, a surer start (`tracker/sure.py`, `chain/`) |
 | makes 3D scans or films rooms | a map of a room from an ordinary phone or 360 film |
+
+An answer on GitHub needs a free account there. Your person makes it themself; you help with the words, show them the text and where to put it. No account wanted: `fpvar_share_link` of the knowledge base makes a link for sending a finding without one.
 
 The open ones: https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates. If somebody has said there that they work on it, offer another one.
 

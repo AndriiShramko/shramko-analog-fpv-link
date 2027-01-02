@@ -132,7 +132,7 @@ Nothing has to be taken off for it: the analog program, Goggles Link and the gat
 
 ## See the drawing of the goggles on your own PC in five minutes
 
-The gates as the goggles themselves draw them, in pictures. In Linux, or in WSL2 on Windows (Ubuntu 24.04 is what we used). No graphics card, no scan of a room, no root:
+The gates as the goggles themselves draw them, in pictures. In Linux, or in WSL2 on Windows (Ubuntu 24.04 is what we used). No graphics card, no scan of a room. Only the first line, which installs the compiler, asks for the password of your Linux:
 
 ```bash
 sudo apt-get install -y git python3 gcc libc6-dev
@@ -188,8 +188,9 @@ flowchart LR
 
 ## Where to start
 
-- **Without code:** tell us what you would like to fly through in your room, and which drone, camera and goggles you have.
-- **With a PC and ten minutes:** take [the sample room](#a-room-to-begin-with-no-goggles-no-drone), move the gates, and let your agent tell us where you got stuck.
+- **Without code, two minutes:** [say what you would like to fly through](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375) in your room, and with which drone, camera and goggles. In any language.
+- **Without code, ten minutes and a Windows PC:** take [the sample room](#a-room-to-begin-with-no-goggles-no-drone), move the gates, and [say where you got stuck](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422).
+- **Without code, for the fun of it:** [build a race track with the mouse and send it](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/423); it comes into the list of the program with your name.
 - **JavaScript, on the 3D page:** the editor of the gates (`live3d/web/gates.js`): what does the one of your favourite simulator have that ours lacks?
 - **C, on the goggles:** gates that do not tremble in a quick turn (`goggles/layer/`). Ask in [#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377) before you begin.
 - **Python, on the PC:** no wrong gates in front of bare walls, and a surer start.

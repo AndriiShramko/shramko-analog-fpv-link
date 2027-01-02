@@ -9,7 +9,7 @@ goggles, with the lowest latency we can reach. It is a sibling of **[Shramko Gog
 (which already mirrors a PC/simulator into Goggles 3 over USB) and of the **[ShramkoGSFPV](https://github.com/AndriiShramko/ShramkoGSFPV)**
 FPV simulator. It is an independent, unofficial project — not made, endorsed or supported by DJI.
 
-**In the folder [ar-gates/](ar-gates/README.md), a separate program beside this one: Shramko FPV AR,** virtual race gates in your own room, drawn over the analog picture. In development, not for flight; its issues carry the label [`ar-gates`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates).
+**In the folder [ar-gates/](ar-gates/README.md), a separate program beside this one: Shramko FPV AR,** virtual race gates in your own room, drawn over the analog picture. An alpha is out, for a table and a drone in the hand, not for flight; a sample room with gates opens on a Windows PC without goggles or drone. You can help **without writing code**: [say what you would like to fly through](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375), [try the sample room and say where you got stuck](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422), [build a race track with the mouse](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/423). All its tasks: the label [`ar-gates`](https://github.com/AndriiShramko/shramko-analog-fpv-link/labels/ar-gates).
 
 > **Use at your own risk.** Unofficial, not made or supported by DJI, no warranty. Read
 > [SAFETY.md](SAFETY.md) and [DISCLAIMER.md](DISCLAIMER.md) before you run anything.
