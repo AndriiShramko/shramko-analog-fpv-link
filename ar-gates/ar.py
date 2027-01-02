@@ -15,6 +15,7 @@
   python -X utf8 ar.py fly --map ROOM                the map of a pass (scan/my_room.py makes it in data/rooms-own; or the path of a room.map): the gates stand along the way of that pass
   python -X utf8 ar.py fly ... --recording FILE.far  a recording in place of the goggles: nothing is said to any goggles
   python -X utf8 ar.py fly ... --view                a 3D page beside it, http://127.0.0.1:42483/: the gates and a drone at the places that the real one is at. A window on a second monitor; one monitor, or --view address: the address only
+  python -X utf8 ar.py scan ... | fly --map ... --video screen     whatever the goggles show in place of the analog receiver: an ordinary DJI drone's own video too. Nothing of the analog package is asked or needed. Not yet tried on goggles. The camera's lens: ar.py setup --lens FILE, scan/lens-dji-o4-guess.json to begin with
   python -X utf8 ar.py look ROOM                     the room on the 3D page without a flight: put up the gates out of a track of the list or with the mouse, measure it, all by clicks
   python -X utf8 ar.py here                          while fly --no-map goes on: the start is where the drone stands now, the gates go there
   python -X utf8 ar.py stop                          ends the flight from any window; and takes back what one has left, when its window was closed or the cable was out
@@ -24,7 +25,7 @@
 ar_mcp.py lets an AI agent give these same commands.
 
 fly goes on until Ctrl+C or ar.py stop. Then, in this order: the gates and the layer go, our files leave the goggles, analog ends, the place program ends.
-In the goggles it does two things only: it calls the analog package's own "try" and "end", and it puts the layer into /data/local/tmp/fpvar, starts it there and takes it away again (app/goggles.py).
+In the goggles it does two things only: it calls the analog package's own "try" and "end" (not with --video screen), and it puts the layer into /data/local/tmp/fpvar, starts it there and takes it away again (app/goggles.py).
 Only a layer whose SHA-256 stands in ar.json under "cleared" goes to goggles. Exit: 0 good, 1 it did not work, the last line says why, 2 something is missing or a wrong word"""
 import argparse
 import ctypes
@@ -81,6 +82,10 @@ BUTTONS = ('Now the walk, propellers off, as long as you like. The screen shows 
            '  4. Pause at any time, for a battery too. Go on from where you stopped, with the camera looking at the same things. Stop ends the walk and the map is made.\n'
            'Look at walls with things on them, not at a bare one, a window or a mirror. Here in this window: Enter is Record, p and Enter is Pause and Go on, Enter once more is Stop.\n'
            'Enter begins the recording:')
+ANALOG = 'Shramko Analog FPV Link'
+RISK_SCREEN = ('Experimental, and not yet tried on goggles. The layer reads the picture that the goggles show out of their memory, for reading only, and draws the gates over it. DJI\'s AR service is off for that time. What you do to your goggles is at your own risk.\n'
+               'The gates do not know your walls, lamps and people. Propellers off: this is for a table and a drone in the hand, nobody has flown with it.')
+SHOWN_THERE = 'Switch the drone on and put it on the floor. Is its picture in the goggles, live and not a film of the album? Enter:'
 PICK = 'Pick ANALOG in the goggles (Status > Switch > ANALOG), switch the drone on. Is its picture there? Enter:'
 
 
@@ -205,7 +210,7 @@ def rows(p):
     example = '   (THE EXAMPLE, the lens of our drone: ar.py scan finds yours in the pass)' if p['lens'].endswith('lens-example.json') else ''
     out += [(there(p['lens']), 'the lens of your drone: ' + p['lens'] + example, 'fly', 'ar.py setup --lens FILE'),
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
-            (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), 'Shramko Analog FPV Link: ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
+            (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), ANALOG + ': ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
             (there(p['layer']), 'the layer: ' + p['layer'], 'goggles', 'ar.py get layer   (or build it: N=%s goggles/layer/build.sh goggles, in Git Bash, Android NDK r27d, WhoopGates: tools/folders.py)' % C['layer']['name'].split('-')[-1])]
     out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir(), 'pycolmap, it makes the map of a room (Python 3.13 only)', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
     if out[-1][0]:
@@ -344,14 +349,16 @@ class Growing:
                 j.terminate()
 
 
-def need(p, *who):
-    lack = ['%s\n    -> %s' % (what, do) for ok, what, whose, do in rows(p) if not ok and whose in who]
+def need(p, *who, video='analog'):
+    lack = ['%s\n    -> %s' % (what, do) for ok, what, whose, do in rows(p) if not ok and whose in who and not (video == 'screen' and what.startswith(ANALOG))]
+    if video == 'screen' and 'goggles' in who and os.path.isfile(p['layer']) and b'--screen' not in Path(p['layer']).read_bytes():
+        lack.append('a layer that reads what the goggles show; %s does not know --screen yet\n    -> build it: goggles/layer/build.sh goggles, in Git Bash' % p['layer'])
     if lack:
         raise Stop('missing:\n  ' + '\n  '.join(lack))
 
 
-def agreed():
-    if ask(RISK + '\nType yes to go on:').lower() != 'yes':
+def agreed(video='analog'):
+    if ask((RISK if video == 'analog' else RISK_SCREEN) + '\nType yes to go on:').lower() != 'yes':
         raise Stop('nothing was begun')
 
 
@@ -387,8 +394,8 @@ def over(words, more):
 class Goggles:
     """What of ours is in the goggles stands in ours.json before it is done: whoever comes after a crash knows what to take back (ar.py stop)."""
 
-    def __init__(self, p):
-        self.p, self.dir, self.eyes, self.asked = p, DATA / 'ar' / 'goggles', None, 0
+    def __init__(self, p, video='analog'):
+        self.p, self.dir, self.eyes, self.asked, self.video = p, DATA / 'ar' / 'goggles', None, 0, video
         self.dir.mkdir(parents=True, exist_ok=True)
         self.adb = goggles.Adb([p['adb']], self.dir / 'said-to-goggles.log')
         self.analog = goggles.Analog({'cli': [*PY, p.get('analog', '')]}, self.adb, self.dir.as_posix())
@@ -423,8 +430,13 @@ class Goggles:
             raise Stop('the receiver says: %s' % (r.get('text') or 'no answer'))
 
     def begin(self):
-        """analog on, by the package's own "try" """
+        """analog on, by the package's own "try"; with --video screen nothing is switched on: the goggles show what they show"""
         found = self.adb.find()
+        if self.video == 'screen':
+            if found != 'ok':
+                raise Stop({'none': 'adb does not see the goggles. Is the cable in? After each power-on Shramko Goggles Link opens adb on them: start it once', 'many': 'more than one device on adb: take the others off'}.get(found, 'this is not DJI Goggles 3: ' + found))
+            ask(SHOWN_THERE)
+            return
         if found == 'none':
             self.wake()
             found = self.adb.find()
@@ -455,7 +467,7 @@ class Goggles:
         if not self.adb.forward(a['port']):
             raise Stop('no line over adb')
         self.note(forward=a['port'])
-        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --tap --folder', goggles.F, '--button', a['button'], '--port', str(a['port']), *over(a['words'], more)])), times=1)
+        out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --%s --folder' % ('screen' if self.video == 'screen' else 'tap'), goggles.F, '--button', a['button'], '--port', str(a['port']), *over(a['words'], more)])), times=1)
         if 'BOTH' not in out:
             raise Stop('the layer did not come up: ' + ' | '.join(out.strip().splitlines()[-3:]))
         self.eyes = goggles.Eyes(self.adb, a['floor_kb'])
@@ -534,7 +546,7 @@ class Goggles:
             print('LEFT: %s. ar.py stop tries it again; off and on with the power button is the other way' % ', '.join(left))
         else:
             OURS.unlink(missing_ok=True)
-            print('The goggles are as they were. Switch them off and on: that brings DJI\'s protection back too')
+            print('The goggles are as they were.' + (' Switch them off and on: that brings DJI\'s protection back too' if 'analog' in self.ours else ''))
         return not left
 
 
@@ -568,8 +580,8 @@ def fly_map(a, p):
                                     stdout=subprocess.PIPE, text=True, encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
             print(play.stdout.readline().strip(), flush=True)
         else:
-            agreed()
-            g = Goggles(p)
+            agreed(a.video)
+            g = Goggles(p, a.video)
             if g.ours:
                 g = None
                 raise Stop('an earlier run has left something on the goggles: ar.py stop')
@@ -670,7 +682,7 @@ def scan(a):
     note = noted(folder)
     if (folder / 'room.map').is_file() and note.get('ready', True) or not a.recording and 'slam' in note.get('done', []):
         raise Stop('there is a room "%s" already: take another name' % a.room)
-    need(p, 'fly', 'scan', *([] if a.recording else ['goggles']))
+    need(p, 'fly', 'scan', *([] if a.recording else ['goggles']), video=a.video)
     grow = None
     if a.recording and a.view:
         grow = Growing(p, far, a.room, True)
@@ -682,10 +694,10 @@ def scan(a):
             grow.end()
             raise
     if not a.recording:
-        agreed()
+        agreed(a.video)
         far.parent.mkdir(parents=True, exist_ok=True)
         with Flight(map=None, scan=a.room):
-            g, code = Goggles(p), 2
+            g, code = Goggles(p, a.video), 2
             if g.ours:
                 raise Stop('an earlier run has left something on the goggles: ar.py stop')
             grow = Growing(p, far, a.room)
@@ -900,7 +912,7 @@ def fly(a):
     p = pc()
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
-    need(p, 'fly', *([] if a.recording else ['goggles']))
+    need(p, 'fly', *([] if a.recording else ['goggles']), video=a.video)
     if os.name == 'nt':                 # a window that another program has opened may hand on "no Ctrl+C"; here it has to work
         ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
     with Flight(map=None if a.no_map else a.map, track=a.track, recording=a.recording):
@@ -1016,6 +1028,8 @@ def main(argv=None):
     q.add_argument('--seconds', type=float, default=0, help='the walk ends after so many at the latest; 0: when you like')
     q.add_argument('--recording', metavar='FILE', help='the map out of a recording that is there')
     q.add_argument('--view', action='store_true', help='--recording: the room grows on the page first, at the speed of life')
+    for q in (s.choices['fly'], s.choices['scan']):
+        q.add_argument('--video', choices=('analog', 'screen'), default='analog', help='where the pictures come from: the analog receiver, or screen: whatever the goggles show, a DJI drone\'s own video too')
     q = s.add_parser('size')
     q.add_argument('room', metavar='ROOM')
     q.add_argument('--recording', metavar='FILE', help='of the pass, when it has been moved')
@@ -1038,6 +1052,8 @@ def main(argv=None):
     a = p.parse_args(argv[:argv.index('#')] if '#' in argv else argv)         # cmd.exe hands over the comment of a copied line, PowerShell does not
     if a.what == 'fly' and a.track and not a.no_map:
         p.error('--track goes with --no-map: into a room with a map a track is put before, on the page of ar.py look ROOM, button Gates')
+    if a.what == 'fly' and a.video == 'screen' and a.no_map:
+        p.error('--video screen goes with --map so far: fly --no-map still calls the analog receiver (app/engine.py)')
     sys.stdout.reconfigure(encoding='utf-8')
     try:
         return {'setup': setup, 'scan': scan, 'size': size, 'fly': fly, 'stop': stop, 'here': here, 'state': state, 'tracks': track_list, 'look': look, 'open': home, 'get': fetched}[a.what](a)

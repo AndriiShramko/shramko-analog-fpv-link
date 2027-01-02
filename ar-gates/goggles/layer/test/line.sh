@@ -1,7 +1,7 @@
 #!/bin/bash
 # The real program with the real sender over TCP, in WSL after build.sh host and run.sh flights: gates in the picture, what happens when the
 # laptop is silent, gone, or sends rubbish, and that everything is put back however the program ends. Each has a control.
-#   line.sh [picture|laptop|ends|tap|cost|backdrop|sizes|loop ...]
+#   line.sh [picture|laptop|ends|tap|screen|cost|backdrop|sizes|loop ...]
 # The pictures go to DATA/fly/goggles/shots*; test/look.py measures them on Windows (numpy), test/fade.py reads the traces (called here).
 # SPDX-FileCopyrightText: 2026 Andrii Shramko, Shramko FPV AR, https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -110,6 +110,29 @@ tap() {                 # a receiver that speaks another version: refused before
   done
 }
 
+screen() {              # goggles that show a DJI drone's video, one field of the flight that stands: gates at 60 and at 100 a second. Then the control: the same answers, but the goggles show something else, and none is drawn
+  local one=$W/still g=$W/goggles v n hz shape field
+  fresh; rm -rf "$one" "$g"; mkdir -p "$one" "$g/none"
+  head -1 "$FLY/truth.txt" > "$one/truth.txt"; head -c 1204 "$FLY/anchors.bin" > "$one/anchors.bin"
+  head -c 153600 "$FLY/field.gray" > "$one/field.gray"; cp "$FLY/course.txt" "$FLY/flight.txt" "$one/"
+  (TG_ROOT=$g/none layer --screen --button none) > "$LOG/layer-screen-none.log" 2>&1; say "screen that cannot be read: the exit" $? 5
+  say "screen that cannot be read: the property afterwards" "$(prop)" 1
+  (TG_ROOT=$g/none layer --screen --tap --button none) > /dev/null 2>&1; say "screen and tap: the exit" $? 2
+  (TG_ROOT=$g/none layer --screen --backdrop --button none) > /dev/null 2>&1; say "screen with a backdrop: the exit" $? 2
+  for v in "60 16:9 $one/field.gray" "100 4:3 $one/field.gray" "60 16:9"; do
+    read -r hz shape field <<< "$v"; fresh
+    "$O/screen_test" play "$g" "$hz" 12 "$shape" $field > /dev/null & t=$!
+    sleep 1.5
+    python3 "$HERE/../sender/far_sender.py" --flight "$one" --port $PORT --live --seconds 8 > /dev/null & s=$!
+    (TG_ROOT=$g; export TG_ROOT; exec timeout 7 "$O/far-layer" --lens "$FLY/lens" --port $PORT --folder "$W/run" --props "$W/props" --screen --button none --trace "$OUT/screen$hz.csv") > "$LOG/layer-screen$hz.log" 2>&1
+    n=$(awk -F, 'NR > 1 && $17 > 0' "$OUT/screen$hz.csv" | wc -l)
+    if [ -n "$field" ]; then say "screen, $shape at $hz a second: fields with gates ($n), at least $((hz * 5))" "$([ "$n" -ge $((hz * 5)) ] && echo yes)" yes
+    else say "screen, control, another picture: fields with gates" "$n" 0; fi
+    say "screen, $hz a second: the property afterwards" "$(prop)" 1
+    wait $s; kill $t 2> /dev/null; wait $t 2> /dev/null
+  done
+}
+
 cost() {                # ms of the processor's time a field, on this PC
   awk 'BEGIN { srand(1); for (i = 0; i < 60; i++) printf "%d %d 0 %.3f 0 %.3f %.3f %.3f 0.7 0.7\n", i % 3, i % 7, 6.28 * rand(), 5 * rand() - 2.5, 1.2 * rand() - 0.6, 3.4 * rand() - 1.7 }' > "$W/course60.txt"
   local n
@@ -162,5 +185,5 @@ loop() {                # the flight for the goggles, six rounds of it, as part 
   mkdir -p "$OUT/loop"; cp "$FLY/../loop/"* "$OUT/loop/"
 }
 
-for step in ${*:-picture laptop ends tap cost backdrop sizes loop}; do was=$bad; $step; echo "NUMBER line_${step}_failed $((bad - was))"; done     # for checks/run.py
+for step in ${*:-picture laptop ends tap screen cost backdrop sizes loop}; do was=$bad; $step; echo "NUMBER line_${step}_failed $((bad - was))"; done     # for checks/run.py
 [ $bad = 0 ]

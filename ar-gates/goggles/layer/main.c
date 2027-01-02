@@ -1,12 +1,14 @@
 /*
  * main.c - the layer's program.
  *
- *   far-layer --lens FILE --tap | --flight FOLDER [--backdrop] [--hang-ms 110] [--speed 1] [--rounds 1]
+ *   far-layer --lens FILE --tap | --screen | --flight FOLDER [--backdrop] [--hang-ms 110] [--speed 1] [--rounds 1]
  *             [--port 42431] [--ahead-fields 2] [--points 40] [--gates 64] [--target-ms 12] [--line-px 3] [--pipe 1] [--glow 1] [--moves run,pulse,flash,arrows | none] [--hold-ms 1500] [--fade-ms 800] [--flow-ms 4000]
  *             [--pairs 1 | 0] [--middle 240x180] [--mask-text] [--fine] [--direct 0 | 1] [--things 0 | 1] [--back 3] [--send 180x120 | 320x240 | 640x240] [--fifo] [--button /dev/input/event3:103 | none] [--folder /data/local/tmp/fpvar] [--trace FILE] [--alone-min 10]
+ *   far-layer --screen --look 300 [--folder ...]   reads 300 pictures of what the goggles show, draws nothing, takes nothing, and prints what they are; look.pgm, look-regcfg.txt, look-plane.txt in the folder
  *   far-layer --put-back [--folder ...]      after both processes were killed: gives DJI's AR service back as the note in the folder says
  *   only on a PC: [--dump FOLDER] [--every 10] [--props FOLDER] [--break NUMBER]
  *
+ * --tap: the pictures of the analog receiver (tap.h). --screen: those the goggles show, whatever program puts them there, so an ordinary DJI drone's too (screen.c). All rules of safety are the same with both.
  * --ahead-fields: the picture that is drawn from a field is seen over the one so many fields later. With --backdrop 0: there field and gates are one picture. The laptop can change it while it runs: 0, 1 or 2 (far.h, FAR_FIELDS_AHEAD).
  * --send: the picture the laptop gets; 640x240 is the whole field, with 288 lines when it has so many. --points, --gates: at most, see far.h.
  * --target-ms: the work a field may take; more, and the shine goes, then all lines get thinner; no gate does. --glow: so many of them shine where there is time, the next ones; 0: none.
@@ -17,11 +19,11 @@
  * --fine: each pixel of the panel is worked out by itself, not one value for 2 x 2 of them: twice the work.
  * --direct 1: each row goes to the panel's memory as soon as it is drawn, without a packed picture between: the same pixels for less work (docs/how-it-was-measured.md).
  * --things 1: an arrow, a gyroscope, a crystal or a board with a number, turning and shining, beneath the gates and in the time that these leave (thing.c). 0, or not said: none, and it costs nothing.
- * --fifo: the drawing is real-time, with the least priority there is; with --tap always, whether it is said or not. The watcher is real-time in any case.
+ * --fifo: the drawing is real-time, with the least priority there is; with --tap and --screen always, whether it is said or not. The watcher is real-time in any case.
  * --back: how often the gates may come back after the watcher has ended the drawing, 3 at most; 0: the program ends then. It waits for the laptop without the plane.
  * Every word, the lens, the source, the port, the goggles and the button are looked at before anything of the goggles is touched. Exit 2: a wrong
  * word or file, 72: the watcher was held, and the drawing has ended itself, 73: far-wipe has gone, and so has the drawing, 1: DJI's AR service, 3: the display or goggles that are not known, 4: the display takes nothing any more, 5: the receiver has no tap or
- * one of a version that is not known, 6: a layer runs already, or --tap without the pilot's button or without real-time, 70: the drawing was ended, 71: it cannot be ended, or plane 6 is not off after its end: goggles off and on.
+ * one of a version that is not known, or with --screen the panel's memory cannot be read, 6: a layer runs already, or --tap or --screen without the pilot's button or without real-time, 70: the drawing was ended, 71: it cannot be ended, or plane 6 is not off after its end: goggles off and on.
  * It ends by the file "stop" in its folder, by SIGTERM, at the end of the flight, or when no laptop said anything for --alone-min minutes.
  * The pilot's button: a press takes the gates away until it is held for a second; nothing that comes over the line changes that. The device and the
  * code are those of tinkerglass' contract/device.json for firmware 01.00.1600 (DOWN of the joystick); not yet tried on the goggles.
@@ -55,7 +57,7 @@ static const char *const ABOUT = FAR_ABOUT(", layer. AGPL-3.0-or-later. Drawing 
 
 typedef struct {
     const char *lens, *flight, *tap, *folder, *trace, *dump, *button;
-    int port, backdrop, rounds, fifo, every, hang_ms, points, gates, glow, back, send_w, send_h, mask_text, moves, pairs, fine, direct, things, middle[2];
+    int screen, port, backdrop, rounds, fifo, every, hang_ms, points, gates, glow, back, send_w, send_h, mask_text, moves, pairs, fine, direct, things, middle[2];
     double ahead, speed, alone_min, target, line, pipe, hold, fade, flow;
 } options;
 
@@ -216,6 +218,12 @@ static int comes_back(running *r, uint8_t *small) {
     return 0;
 }
 
+/* How far ahead the gates are drawn, in pictures of this source. What is late is the way through the display, so it is a time: two fields of 59.94 a second are 33 ms, and as many ms with another rate. WhoopGates had its gates
+ * 20 ms and its own work ahead, some 30 in all, and measured half of them at the picture itself with a DJI O4 Wide (its README, "Flight results"). Not measured with this layer */
+static double ahead_of(const options *o, const far_field *f) {
+    return f->every_ns > 0 ? fmin(o->ahead * (1001e6 / 60) / (double)f->every_ns, FAR_AHEAD_MOST) : o->ahead;
+}
+
 static int work(void *user) {
     running *r = user;
     const options *o = &r->o;
@@ -297,7 +305,7 @@ static int work(void *user) {
             trusted = layer.trust;
             tgc_log(trusted ? 'I' : 'E', "far", trusted ? "the laptop's answers fit the picture again" : "THE LAPTOP'S ANSWERS DO NOT FIT THE PICTURE, or cannot be held against it: no gates until they have fitted for a second");
         }
-        const int n = far_layer_draw(&layer, gates, far_now_ns(), o->ahead);
+        const int n = far_layer_draw(&layer, gates, far_now_ns(), ahead_of(o, &f));
         t.draw = (float)(far_work_ms() - at); at = far_work_ms();
         if (o->backdrop && got) far_backdrop(gates, &f, over);
         /* the watcher knows until when the picture that is there, and the one that comes now, may stand */
@@ -378,15 +386,18 @@ static int work(void *user) {
     return result;
 }
 
+static int live(const options *o) { return o->tap || o->screen; }       /* a drone may be in the air: every rule of safety holds */
+
 /* All that can fail without touching anything. 0, or what main returns */
 static int prepare(running *r) {
     const options *o = &r->o;
     int why = 0;
     if (lens_load(o->lens, &r->lens) < 0) return 2;
     if (o->tap) r->source = far_tap_open(o->tap, &why);
+    else if (o->screen) r->source = far_screen_open();
     else if (o->flight) r->source = far_flight_open(o->flight, o->speed, o->rounds);
-    else tgc_log('E', "far", "where do the fields come from: --tap or --flight FOLDER");
-    if (!r->source) return o->tap ? 5 : 2;
+    else tgc_log('E', "far", "where do the pictures come from: --tap, --screen or --flight FOLDER");
+    if (!r->source) return live(o) ? 5 : 2;
     if (far_show_may(o->backdrop) < 0) return 3;
     return (r->link = far_link_open(o->port, o->send_w == FAR_FIELD_W ? FAR_FIELD_W * FAR_FIELD_H : o->send_w * o->send_h)) ? 0 : 2;
 }
@@ -394,7 +405,7 @@ static int prepare(running *r) {
 /* A word that is not known is no detail to pass over: --bakdrop would start another program than the one that was asked for. 0: all are known */
 static int words(int argc, char **argv) {
     static const struct { const char *name; int takes; } WORD[] = {     /* takes: 1 a text, 2 a number */
-        { "--lens", 1 }, { "--tap", 0 }, { "--flight", 1 }, { "--backdrop", 0 }, { "--hang-ms", 2 }, { "--speed", 2 }, { "--rounds", 2 }, { "--port", 2 }, { "--ahead-fields", 2 }, { "--points", 2 }, { "--gates", 2 }, { "--target-ms", 2 }, { "--glow", 2 }, { "--line-px", 2 }, { "--pipe", 2 }, { "--hold-ms", 2 }, { "--fade-ms", 2 }, { "--flow-ms", 2 }, { "--moves", 1 }, { "--middle", 1 }, { "--mask-text", 0 }, { "--fine", 0 }, { "--direct", 2 }, { "--things", 2 }, { "--pairs", 2 }, { "--back", 2 }, { "--send", 1 }, { "--fifo", 0 },
+        { "--lens", 1 }, { "--tap", 0 }, { "--screen", 0 }, { "--look", 2 }, { "--flight", 1 }, { "--backdrop", 0 }, { "--hang-ms", 2 }, { "--speed", 2 }, { "--rounds", 2 }, { "--port", 2 }, { "--ahead-fields", 2 }, { "--points", 2 }, { "--gates", 2 }, { "--target-ms", 2 }, { "--glow", 2 }, { "--line-px", 2 }, { "--pipe", 2 }, { "--hold-ms", 2 }, { "--fade-ms", 2 }, { "--flow-ms", 2 }, { "--moves", 1 }, { "--middle", 1 }, { "--mask-text", 0 }, { "--fine", 0 }, { "--direct", 2 }, { "--things", 2 }, { "--pairs", 2 }, { "--back", 2 }, { "--send", 1 }, { "--fifo", 0 },
         { "--button", 1 }, { "--folder", 1 }, { "--trace", 1 }, { "--alone-min", 2 }, { "--put-back", 0 }, { "--version", 0 },
 #ifdef FAR_TEST
         { "--dump", 1 }, { "--every", 2 }, { "--props", 1 }, { "--break", 2 },
@@ -462,7 +473,7 @@ int main(int argc, char **argv) {
     const struct rlimit none = { 0, 0 };
     setrlimit(RLIMIT_CORE, &none);
     if (words(argc, argv) < 0) return 2;
-    r.o = (options){ .lens = value(argc, argv, "--lens"), .flight = value(argc, argv, "--flight"), .tap = flag(argc, argv, "--tap") ? FAR_TAP_NAME : NULL, .folder = value(argc, argv, "--folder"), .trace = value(argc, argv, "--trace"),
+    r.o = (options){ .lens = value(argc, argv, "--lens"), .flight = value(argc, argv, "--flight"), .tap = flag(argc, argv, "--tap") ? FAR_TAP_NAME : NULL, .screen = flag(argc, argv, "--screen"), .folder = value(argc, argv, "--folder"), .trace = value(argc, argv, "--trace"),
                      .port = (int)number(argc, argv, "--port", 42431), .backdrop = flag(argc, argv, "--backdrop"), .rounds = (int)number(argc, argv, "--rounds", 1), .fifo = flag(argc, argv, "--fifo"),
                      .ahead = number(argc, argv, "--ahead-fields", flag(argc, argv, "--backdrop") ? 0 : FAR_AHEAD), .points = (int)number(argc, argv, "--points", FAR_POINTS), .gates = (int)number(argc, argv, "--gates", FAR_GATES), .speed = number(argc, argv, "--speed", 1), .alone_min = number(argc, argv, "--alone-min", 10), .target = number(argc, argv, "--target-ms", FAR_TARGET_MS),
                      .hang_ms = (int)number(argc, argv, "--hang-ms", FAR_HANG_MS), .glow = (int)number(argc, argv, "--glow", FAR_GLOW), .line = number(argc, argv, "--line-px", FAR_LINE_PX), .pipe = number(argc, argv, "--pipe", 1),
@@ -471,8 +482,13 @@ int main(int argc, char **argv) {
     if (!r.o.button) r.o.button = "/dev/input/event3:103";
     puts(ABOUT);
     if (flag(argc, argv, "--version")) return 0;
-    if (r.o.tap && r.o.backdrop) { fputs("--backdrop would cover the live video: only with --flight\n", stderr); return 2; }
-    if (r.o.hang_ms < FAR_HANG_MS || r.o.hang_ms > FAR_HANG_MOST_MS || (r.o.tap && r.o.hang_ms != FAR_HANG_MS)) { fprintf(stderr, "--hang-ms %d..%d, only with --flight\n", FAR_HANG_MS, FAR_HANG_MOST_MS); return 2; }
+    if ((r.o.tap != NULL) + r.o.screen + (r.o.flight != NULL) > 1) { fputs("one source: --tap, --screen or --flight\n", stderr); return 2; }
+    if (value(argc, argv, "--look")) {
+        if (!r.o.screen) { fputs("--look goes with --screen\n", stderr); return 2; }
+        return far_screen_look((int)number(argc, argv, "--look", 300), r.o.folder);
+    }
+    if (live(&r.o) && r.o.backdrop) { fputs("--backdrop would cover the live video: only with --flight\n", stderr); return 2; }
+    if (r.o.hang_ms < FAR_HANG_MS || r.o.hang_ms > FAR_HANG_MOST_MS || (live(&r.o) && r.o.hang_ms != FAR_HANG_MS)) { fprintf(stderr, "--hang-ms %d..%d, only with --flight\n", FAR_HANG_MS, FAR_HANG_MOST_MS); return 2; }
     if (r.o.port < 1024 || r.o.port > 65535 || !(r.o.ahead >= 0 && r.o.ahead <= FAR_AHEAD_MOST) || !(r.o.alone_min > 0 && r.o.alone_min <= 60)) { fputs("--port 1024..65535, --ahead-fields 0..4, --alone-min up to 60\n", stderr); return 2; }
     if (r.o.points < FAR_LEAST || r.o.points > FAR_ANCHORS || r.o.gates < 1 || r.o.gates > FAR_OBSTACLES) { fprintf(stderr, "--points %d..%d, --gates 1..%d\n", FAR_LEAST, FAR_ANCHORS, FAR_OBSTACLES); return 2; }
     if (r.o.glow < 0 || r.o.glow > FAR_OBSTACLES || !(r.o.line >= 1 && r.o.line <= 6) || !(r.o.pipe >= 0.25 && r.o.pipe <= 4) || r.o.back < 0 || r.o.back > FAR_BACK_MOST) { fprintf(stderr, "--glow 0..%d, --line-px 1..6, --pipe 0.25..4, --back 0..%d\n", FAR_OBSTACLES, FAR_BACK_MOST); return 2; }
@@ -489,12 +505,12 @@ int main(int argc, char **argv) {
 #endif
     if (flag(argc, argv, "--put-back")) return far_guard_put_back(r.o.folder);
     far_guard_first_to_go(FIRST_TO_GO);                 /* before anything else of it is there: all its processes have it from here */
-    r.o.fifo |= r.o.tap != NULL;                        /* beside the live video no choice: without it a busy moment uses up what is left of the 150 ms */
-    if (r.o.tap && !may_come_first()) { tgc_log('E', "far", "not real-time, %s: with --tap not started", strerror(errno)); far_guard_mend(r.o.folder); return 6; }
+    r.o.fifo |= live(&r.o);                             /* beside the live video no choice: without it a busy moment uses up what is left of the 150 ms */
+    if (live(&r.o) && !may_come_first()) { tgc_log('E', "far", "not real-time, %s: with --tap or --screen not started", strerror(errno)); far_guard_mend(r.o.folder); return 6; }
     int came = prepare(&r);
     if (came) { far_guard_mend(r.o.folder); return came; }
     const int none_asked = !strcmp(r.o.button, "none");
-    came = far_guard(work, &r, &(far_watch){ .folder = r.o.folder, .button = none_asked ? NULL : r.o.button, .button_must = r.o.tap && !none_asked, .hang_ms = r.o.hang_ms, .back = r.o.back, .first = watch_first, .wipe = wipe });
+    came = far_guard(work, &r, &(far_watch){ .folder = r.o.folder, .button = none_asked ? NULL : r.o.button, .button_must = live(&r.o) && !none_asked, .hang_ms = r.o.hang_ms, .back = r.o.back, .first = watch_first, .wipe = wipe });
     if (came) far_guard_mend(r.o.folder);
     return came;
 }

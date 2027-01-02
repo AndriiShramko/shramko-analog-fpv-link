@@ -69,7 +69,7 @@ Virtual race gates, a separate program beside the analog one. The whole list, wi
 
 | Who | Their project | What we use | Where it is here |
 |---|---|---|---|
-| [Quintin-Online](https://github.com/Quintin-Online) | [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) (AGPL-3.0-or-later) | The drawing of the gates and the way onto the display: our `tube.c` and `plane.c` are made from its files. | `ar-gates/goggles/` |
+| [Quintin-Online](https://github.com/Quintin-Online) | [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) (AGPL-3.0-or-later) | The drawing of the gates and the way onto the display: our `tube.c` and `plane.c` are made from its files. And the way to read the picture the goggles show, a DJI drone's too: `screen.c` stands on it. | `ar-gates/goggles/` |
 | [Saqoosha](https://github.com/Saqoosha) | [ghostline](https://github.com/Saqoosha/ghostline) (MIT) | The program that finds the camera's place in live video, changed. | `ar-gates/tracker/ghostline/` |
 | [juliensnz](https://github.com/juliensnz) | [OverLap](https://github.com/juliensnz/tinkerglass-mod-overlap) (AGPL-3.0-or-later) | Through WhoopGates: the display part comes after its `pane.c`. | `ar-gates/goggles/layer/plane.c` |
 | [Benedikt Kleiner](https://github.com/bkleiner) | [fpvOS for tinkerglass](https://github.com/bkleiner/tinkerglass-mod-fpvos) (AGPL-3.0-or-later) | How the goggles' 2D engine is called. | `ar-gates/goggles/c2d/engine.c` |
