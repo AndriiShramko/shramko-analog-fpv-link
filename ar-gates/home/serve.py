@@ -440,7 +440,8 @@ def main():
     a.add_argument('--port', type=int, default=PORT)
     a.add_argument('--no-window', action='store_true')
     a = a.parse_args()
-    url, lang = 'http://127.0.0.1:%d/' % a.port, os.environ.get('FPVAR_LANG') or ''
+    url = 'http://127.0.0.1:%d/' % a.port
+    lang = os.environ.get('FPVAR_LANG') or ''
     show = (lambda: None) if a.no_window else lambda: open_page.window(url + ('?lang=' + lang if re.fullmatch('[a-z]{2}', lang) else ''), own=ar.DATA / 'live3d' / 'chrome-home')
     try:
         server = Server(('127.0.0.1', a.port), Home)

@@ -11,8 +11,6 @@ OUT: the folder the zip goes to, with package.txt beside it (name, size, SHA-256
 Nothing is unpacked on the way: it goes out of the archives into the zip. The same commit and the same parts give the same bytes. Then: install/test_package.py --package ZIP"""
 import argparse
 import ast
-import hashlib
-import io
 import json
 import os
 import re
@@ -22,15 +20,15 @@ import sys
 import tarfile
 import tempfile
 import time
-import urllib.request
 import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TOP = HERE.parent
-sys.path[:0] = [str(TOP / 'tools'), str(TOP / 'live3d' / 'web')]
+sys.path[:0] = [str(TOP / 'tools'), str(TOP / 'live3d' / 'web'), str(HERE)]
 import get  # noqa: E402
 import get_viewer  # noqa: E402
+import icon  # noqa: E402
 
 PINS = json.loads((HERE / 'pins.json').read_text('utf-8'))
 C = json.loads((TOP / 'ar.json').read_text('utf-8'))
@@ -40,7 +38,7 @@ SITE = ROOT + 'python/Lib/site-packages/'
 # of the libraries: what only their own makers need
 CUT = re.compile(r'(^|/)(tests?|include|_precompute)/|\.(pyi|lib|a|pdb|h|hpp|pxd|pyx|f90)$|^cv2/data/.*\.xml$|\.data/scripts/|/$')
 # of ours: the workshops that were for finding out, the tests, the pictures of the README
-OURS = re.compile(r'^(chain|noise|rooms|rich|stand|sim|checks|goggles|docs/media)/|(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.test\.mjs|test)(/|$)|(^|/)\.git|^install/(build_package\.py|sitecustomize\.py|cv2_paths\.py|start\.cmd|LICENCES\.txt)$|^(STATUS|CONTRIBUTING)\.md$|^tools/(open_check|leak_check|base_check|course_check|licence_note|tap_same|first_look)\b')
+OURS = re.compile(r'^(chain|noise|rooms|rich|stand|sim|checks|goggles|docs/media)/|(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.test\.mjs|test)(/|$)|(^|/)\.git|^install/(build_package\.py|icon\.py|sitecustomize\.py|cv2_paths\.py|start\.cmd|LICENCES\.txt)$|^(STATUS|CONTRIBUTING)\.md$|^tools/(open_check|leak_check|base_check|course_check|licence_note|tap_same|first_look)\b')
 ALSO = ('rooms/roomflight.py', 'stand/geom.py')         # out of the workshops, and the program needs it
 PTH = 'python313.zip\r\n.\r\nLib/site-packages\r\nimport site\r\n'
 README = '''Shramko FPV AR: gates over the live picture of your FPV drone.
@@ -60,14 +58,7 @@ def part(name, pin, size, url, folder):
     file = Path(folder) / name
     if not (file.is_file() and get.sha(file) == pin):
         print('fetching %s, %.1f MB' % (name, size / 1e6), flush=True)
-        new = file.with_suffix('.part')
-        with urllib.request.urlopen(url, timeout=120) as r, open(new, 'wb') as out:
-            shutil.copyfileobj(r, out, 1 << 20)
-        if new.stat().st_size != size or get.sha(new) != pin:
-            new.unlink()
-            sys.exit('STOP: %s is another file than the one written down: nothing was built' % url)
-        os.replace(new, file)
-    return file
+    return get.take(url, pin, size, file)
 
 
 def git(*words):
@@ -155,14 +146,11 @@ def main():
             for n in ('adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll', 'NOTICE.txt', 'source.properties'):
                 p.put(INSIDE + 'platform-tools/' + n, z.read('platform-tools/' + n))
         for url, (pinned, files) in get_viewer.PINS.items():
-            with urllib.request.urlopen(url, timeout=120) as r:
-                blob = r.read(64 << 20)
-            if hashlib.sha256(blob).hexdigest() != pinned:
-                sys.exit('STOP: %s is another file than the one written down' % url)
-            with tarfile.open(fileobj=io.BytesIO(blob), mode='r:gz') as t:
+            with tarfile.open(get.take(url, pinned, 64 << 20, Path(parts) / url.split('/')[-1]), 'r:gz') as t:
                 for n, to in files.items():
                     p.put(INSIDE + 'view/vendor/' + to, t.extractfile('package/' + n).read())
         p.put(INSIDE + 'view/vendor/version', get_viewer.VERSION)
+        p.put(ROOT + 'ar-gates/install/icon.ico', icon.icon())
         place = sorted(f for f in a.place.rglob('*') if f.is_file()) if a.place else []
         for f in place:
             p.put(ROOT + 'ar-gates/place/' + f.relative_to(a.place).as_posix(), f.read_bytes())

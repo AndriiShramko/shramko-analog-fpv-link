@@ -67,6 +67,19 @@ def fetch(what, folder, say=print, inside=()):
     return file
 
 
+def take(url, pin, size, file):
+    """-> the file, fetched from there when it is not here yet: only with that SHA-256. For build_package.py, whose addresses stand with their sums in install/pins.json and get_viewer.py"""
+    if not (file.is_file() and sha(file) == pin):
+        new = file.with_name(file.name + '.part')
+        with urllib.request.urlopen(url, timeout=120) as r, open(new, 'wb') as out:
+            out.write(r.read(size + 1))
+        if sha(new) != pin:
+            new.unlink()
+            raise Bad('%s is another file than the one written down here: nothing was kept' % url)
+        os.replace(new, file)
+    return file
+
+
 def known(what, file):
     if not Path(file).is_file():
         raise Bad('there is no %s' % file)
