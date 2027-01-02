@@ -47,6 +47,7 @@ function sure(trial) {
 }
 
 // ---- tracks
+const called = (name) => WORDS3D[lang].names[name] ?? name;
 const metres = (x) => x.toLocaleString(lang, { maximumFractionDigits: 1 });
 const size = (t) => `${metres(t.wide)} × ${metres(t.long)} ${W.m}, ${W.openings(t.openings)}`;
 function lists() {
@@ -55,7 +56,7 @@ function lists() {
         const had = s.value; s.replaceChildren(...(first ? [make('option', W.aRing, { value: '' })] : []));
         for (const k of ['racegow', 'mine', 'examples']) {
             const rows = tracks.filter((t) => t.set === k && t.may); if (!rows.length) continue;
-            const g = make('optgroup'); g.label = W.sets[k]; g.append(...rows.map((t) => make('option', `${t.name}${t.date && !t.name.includes(t.date) ? ', ' + t.date : ''}`, { value: t.file }))); s.append(g);
+            const g = make('optgroup'); g.label = W.sets[k]; g.append(...rows.map((t) => make('option', `${called(t.name)}${t.date && !t.name.includes(t.date) ? ', ' + t.date : ''}`, { value: t.file }))); s.append(g);
         }
         s.value = had || (first ? kept('track') : '') || tracks.find((t) => t.set === 'racegow' && t.may)?.file || ''; if (s.selectedIndex < 0) s.selectedIndex = 0;
     }
@@ -84,7 +85,7 @@ function draw() {
 const mean = (yes) => { const s = $('name'); if (!s.value && !s.matches(':focus')) { let i = 1; while (now.rooms.some((r) => r.name === 'room-' + i)) i++; s.value = 'room-' + i; } $('maps').lastElementChild.hidden = !yes || !now.can; };
 
 function job(n, j, going) {
-    const what = j?.what, dry = j?.dry, title = !j ? W.elsewhere : (dry && what === 'fly' ? W.dryJob : W.job[what] || what) + (j.room ? ': ' + j.room : ''), t = $('tell');
+    const what = j?.what, dry = j?.dry, title = !j ? W.elsewhere : (dry && what === 'fly' ? W.dryJob : W.job[what] || what) + (j.room ? ': ' + called(j.room) : ''), t = $('tell');
     put($('job').querySelector('h2'), title); hide($('see'), !(j?.page && (going || what === 'size')) || ['opens', 'record'].includes(j?.at)); hide($('stop'), !(going || !j)); $('stop').disabled = n.stopping;
     const list = STEPS[(dry || j?.camera) && what === 'fly' ? 'dry' : j?.camera && what === 'scan' ? 'camscan' : what] || [], alias = { opens: 'record', walk: 'record', camwalk: 'record', metres: 'lift', down: 'lift', ready: what === 'free' ? 'lift' : 'ready', lost: 'stand', gone: 'drone', anew: 'lift', nodrone: 'drone', begin: list[0] }, at = list.indexOf(alias[j?.at] || j?.at), key = JSON.stringify([lang, what, dry, at, going]);
     if (drawn.steps !== key) { drawn.steps = key; $('steps').replaceChildren(...list.map((s, i) => make('li', W.step[s], { className: i < at || (!going && j.code === 0) ? 'done' : i === at && going ? 'now' : '' }))); }

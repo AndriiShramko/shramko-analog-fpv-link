@@ -59,7 +59,7 @@ export class Gates {
         for (const [set, title] of [['mine', W.ownTracks], ['racegow', W.raceTracks], ['examples', W.someTracks]]) {
             const L = this.tracks.filter((t) => t.set === set); if (!L.length) continue;
             const g = document.createElement('optgroup'); g.label = title;
-            for (const t of L) { const e = new Option(t.may ? `${t.name} · ${this.num(t.wide)} × ${this.num(t.long)} ${W.m}` : `${t.name} · ${W.noSizes}`, `${set}/${t.file}`); e.disabled = !t.may; g.append(e); }
+            for (const t of L) { const e = new Option(`${W.names[t.name] ?? t.name} · ${t.may ? `${this.num(t.wide)} × ${this.num(t.long)} ${W.m}` : W.noSizes}`, `${set}/${t.file}`); e.disabled = !t.may; g.append(e); }
             s.append(g);
         }
         if ([...s.options].some((x) => x.value === was)) s.value = was; else { const a = [...s.options].find((x) => !x.disabled); if (a) s.value = a.value; }
