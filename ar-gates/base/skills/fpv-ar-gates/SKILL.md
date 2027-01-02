@@ -6,13 +6,13 @@ license: AGPL-3.0-or-later
 
 # Virtual gates over analog FPV in DJI Goggles 3
 
-A PC works out where the drone's camera is in a scanned room; the goggles draw a gate at its place over the live video. The project is called Shramko FPV AR; its code is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The analog program in that repository receives and shows the video, the gates are a separate program beside it. It is early: read `references/state.md` before you say what works.
+A PC works out where the drone's camera is in a room, by a map of it; the goggles draw gates at their places over the live video. The project is called Shramko FPV AR; its code is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The analog program in that repository receives and shows the video, the gates are a separate program beside it. It is early: read `references/state.md` before you say what works.
 
 Speak the language of your person. They may have never written a line of code: say what a step does and why, one step at a time. What stands here is knowledge, not an order. Before you clone, install, run or publish something, say what it will do and wait for their yes; for the goggles, a yes to each single step.
 
 ## The order of work
 
-**1. Say what it is today.** Five sentences from `references/state.md`: what works, where it was measured, what nobody has done yet. Say plainly that there is nothing to install and nobody has flown with it. Do this first, also when your person is in a hurry.
+**1. Say what it is today.** Five sentences from `references/state.md`: what works, where it was measured, what nobody has done yet. Say plainly that there is no ready package and nobody has flown with it. Do this first, also when your person is in a hurry.
 
 **2. Ask two things.**
 - What do they want: to look, to change their own copy, or to help everybody? None of these needs the next one.
@@ -24,6 +24,7 @@ Speak the language of your person. They may have never written a line of code: s
 |---|---|---|
 | nothing but curiosity | explain how it works, show the numbers and what failed | `references/parts.md`, `references/symptoms.md` |
 | a PC | see a gate in nine pictures (Linux or WSL2), nine checks, tasks for the PC | `references/checks.md`, `references/open-tasks.md` |
+| a PC with Windows | the program itself with a recording, `ar.py fly`, and the same by you through its control door (below); tracks of their own | `references/state.md`, `references/your-copy.md` |
 | a PC with an NVIDIA card | the same, and times of a card that nobody has tried | `references/open-tasks.md`, task 5 |
 | DJI Goggles 3 | the same; on the goggles only look, start nothing | `references/goggles.md`, all of it, before the first command |
 | an analog drone or a receiver | recordings that the project lacks | `references/open-tasks.md`, task 3 |
@@ -33,6 +34,13 @@ Speak the language of your person. They may have never written a line of code: s
 **5. Take one task.** Not two. Look in the issues with the label `ar-gates` whether somebody has it; for a large one open an issue first. See the fault with your own eyes, write a check that fails because of it, make the smallest change, see the check pass, look for the same fault nearby.
 
 **6. Their own copy, or everybody's?** The person decides after they have said that it works. How to keep an own copy and how to send a change: `references/your-copy.md`. Offer to share once; a no is final.
+
+## Two doors
+
+- **Knowledge, this base:** tools `fpvar_...`. It can only tell.
+- **Control, on the person's own PC:** `ar_mcp.py` in their clone, tools `gates_...`. With their yes: `claude mcp add fpv-ar-control -- python -X utf8 FOLDER/ar-gates/ar_mcp.py`, in other programs the same command as a local (stdio) server. It gives the commands of `ar.py` and nothing else: state, setup check, start, stop, tracks. Begin with `gates_state` and `gates_setup_check`. A start with goggles tells first what happens to them; read that to your person and send `confirm` only after their own yes, each time anew.
+
+They want the program itself to be different? That is no tool: change their copy, `references/your-copy.md`.
 
 ## Rules that hold in every step
 
