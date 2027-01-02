@@ -7,7 +7,23 @@ progress is in the [open pull requests](https://github.com/AndriiShramko/shramko
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-26): v0.6.0-alpha is the version to use on Goggles 3
+## Now (2027-01-02): v0.6.0-alpha is the version to use on Goggles 3, v0.11.0-alpha is being checked
+
+- **Goggles 3, firmware 01.00.1600:** still v0.6.0-alpha. v0.6.1-alpha stays held back.
+- **v0.11.0-alpha, not released yet, measured on our Goggles 3 (01.00.1600) from 31 December to 2 January:**
+  - **Temporary, 31 December:** 13 starts, every one came up, and the goggles were back to stock after each `end`. On
+    noise, without a drone: 56.5 fields per second, none lost.
+  - **With a live drone, 2 January:** 5 minutes at 59.9 fields per second, no loss.
+  - **One crash:** DJI's media services crashed during one of the 13 starts. That start and its `end` went through all
+    the same. It did not come again, and the cause is not known.
+  - **Recording:** a recording that is still running when analog ends does not open without a repair (on noise on
+    1 January, with a live drone on 2 January). So stop the recording first, then leave analog.
+  - **Not tried yet:** the Permanent mode of this version.
+- **DJI Goggles N3:** v0.7.0-alpha is an experiment, and analog on the N3 does not start at the moment. The cause is
+  known, and the fault is ours. The fix comes with the next versions of both programs, this one and Shramko Goggles
+  Link. Nobody has to try again.
+
+## 2026-12-26: v0.6.0-alpha is the version to use on Goggles 3
 
 - **Goggles 3, firmware 01.00.1600:** v0.6.0-alpha is recommended on the signed channel (serial 10) and is Latest.
 - **v0.6.1-alpha is held back (`test`).** After a Screen Cast session the goggles did not answer on service USB at the

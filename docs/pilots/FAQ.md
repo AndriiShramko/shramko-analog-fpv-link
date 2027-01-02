@@ -281,10 +281,10 @@ contract](../goggles-link-contract.md))
 Only experiments so far. The project owns neither and has not run its packages on them; owners are asked to report.
 Both are Temporary only: there is no permanent mode.
 
-- **DJI Goggles N3, firmware 01.00.0900 only:** v0.7.0-alpha, a pre-release. Shramko Goggles Link has a start
-  button for it since 1.9.0 and opens the access it needs over the USB cable by itself; take the newest version of the
-  program. From the command line it needs root access over USB (root adb) that is already open. Its files stay in one
-  folder on the goggles until `end` removes them.
+- **DJI Goggles N3, firmware 01.00.0900 only:** v0.7.0-alpha of 23 December is an experiment, and **analog on the N3
+  does not start at the moment** (2 January 2027). I know the cause, and the fault is ours, not yours. The fix comes
+  with the next versions of both programs, this one and Shramko Goggles Link. You do not have to try again. If you
+  tried it: its files stay in one folder on the goggles until `end` removes them.
 - **DJI Goggles 2:** `try` and `end` only. You need your own root access, and after every power-on the radio chip has
   to be brought up from a PC with a step from another project (OpenDJI).
 
