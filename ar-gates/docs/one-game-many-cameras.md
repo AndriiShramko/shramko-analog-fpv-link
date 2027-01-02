@@ -1,12 +1,12 @@
 # One game, many cameras: analog, DJI, any other
 
-State: 1 January 2027. This is one program with one seam for the picture, not one program for each kind of video. Gates, tracks, map, scan, the 3D page and the door for AI agents do not know where a picture came from. **Whoever adds a camera adds one source and a lens, and touches nothing else.** Whoever makes a better gate makes it for everybody.
+State: 2 January 2027. This is one program with one seam for the picture, not one program for each kind of video. Gates, tracks, map, scan, the 3D page and the door for AI agents do not know where a picture came from. **Whoever adds a camera adds one source and a lens, and touches nothing else.** Whoever makes a better gate makes it for everybody.
 
 | Video | How far it is |
 |---|---|
 | Analog 5.8 GHz, received by DJI Goggles 3 through Shramko Analog FPV Link | works in tests with a live drone; not released for flying ([STATUS.md](../STATUS.md)) |
 | DJI's own video (O4 and others) in Goggles 3, N3 | planned, the way is chosen (below). No line of it has run with our layer |
-| Any film or camera on the PC: a UVC stick, a phone, a stored flight | a stored flight works; a live camera needs somebody to write the small program below |
+| Any camera on the PC: HDZero, Walksnail or analog through a receiver and a USB capture stick, a phone, a webcam, a film | `ar.py fly --map ROOM --camera X`: the gates stand in a full-screen window of the PC. Tried with films and a network stream; a real capture stick and a real drone have not been tried yet |
 
 ## The parts, and where the seam is
 
@@ -23,7 +23,22 @@ State: 1 January 2027. This is one program with one seam for the picture, not on
 There are two places to come in. Take the one that fits:
 
 1. **On the goggles:** `far_source` in [`goggles/layer/far.h`](../goggles/layer/far.h), three functions: `begin`, `next`, `close`. `next` hands over a `far_field`: a number, the time its last line came, grey pixels, 240 or 288 lines of 640. Two sources are there to copy from: `tap.c` (the live analog receiver) and `flight.c` (a stored flight). A receiver of analog video that is not ours needs no source at all: it fills the shared memory that [`tap.h`](../goggles/layer/tap.h) describes.
-2. **On the PC:** the line on `127.0.0.1:42431`, described in `far.h` and [bridge.md](bridge.md). Whoever speaks it is a camera for the scan, the map and the 3D page. `record/play.py` is the smallest speaker: it plays a recording as if it were goggles. Nothing is drawn in goggles this way; you see the drone in its room on the screen.
+2. **On the PC:** the line on `127.0.0.1:42431`, described in `far.h` and [bridge.md](bridge.md). Whoever speaks it is a camera for the scan, the map and the 3D page. `record/play.py` is the smallest speaker: it plays a recording as if it were goggles. `record/camera.py` is the one for live pictures: whatever OpenCV opens, and it draws the gates into the camera's whole picture itself.
+
+## Any drone: a capture stick on the PC, and the PC's screen in goggles
+
+1. Your receiver or goggles with an HDMI or AV output -> a USB capture stick -> the PC. An analog receiver with USB needs no stick. A phone or a webcam will do for a try.
+2. `python -X utf8 ar.py cameras` says the number and the name of each camera. Or choose it in the window of `ar.py open`, "Picture from".
+3. `python -X utf8 ar.py scan living-room --stature 1.75 --camera "USB Video"`: a window shows the picture. Enter, a slow walk through the room, propellers off, Enter. Then 5 to 20 minutes of work for the PC.
+4. A lens much wider or narrower than usual: say so with `--angle 150`, the degrees on its box. The map finds the exact lens by itself and keeps it for this camera.
+5. `python -X utf8 ar.py look living-room`: put up the gates.
+6. `python -X utf8 ar.py fly --map living-room --camera "USB Video"`: the picture with the gates fills the screen, the next gate shines, Esc ends it. `--screen 1` takes the second monitor.
+7. Into the goggles: start [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), it shows the main monitor in them. Nothing of it was changed for this, and the two together have not been tried yet.
+8. **Which goggles:** Goggles Link runs on DJI Goggles 3. Goggles 2, Integra and N3 are being worked on there, and are not ready. Without goggles you fly by the monitor.
+9. **The delay:** from the picture's arrival on the PC to the window @LATE@ ms, measured with a film on one laptop. Your receiver, the stick and Goggles Link come on top, and nobody has measured the sum. So: slow flight, a drone in the hand, propellers off. It is no way to race yet.
+10. **A DJI drone's own video does not come out of the goggles this way:** they have no output for it. For O3 and O4 see "DJI's video" below.
+
+Scan and fly with the same camera in the same setting (`--camera-size 1280x720` asks for another): a picture of another shape has another lens, and `ar.py` says so. When the place is lost the gates go after 200 ms, after 60 ms while the camera turns, as in the goggles. `--camera` needs a map; `fly --no-map` takes the goggles only.
 
 ## What a new source must deliver
 
@@ -50,6 +65,8 @@ The goggles of other people are not for experiments. Write it against a stored f
 
 ## Test it without goggles and without a drone
 
+A film is a camera too: `ar.py scan NAME --stature 1.75 --camera FILM.mp4`, then `ar.py fly --map NAME --camera FILM.mp4`. `python -X utf8 record/test_camera.py` tries the source, the line and the gates in ten seconds. By hand, through a recording:
+
 1. Turn any film into grey pictures, `numpy` `uint8 [N, 120, 180]`, 59.94 a second, saved as `FIELDS.npy`.
 2. `python -X utf8 record/rec.py from FIELDS.npy OUT.far` makes a recording of it.
 3. `python -X utf8 ar.py scan NAME --recording OUT.far --stature 1.75 --view` makes the map out of it, as after a real walk; with an NVIDIA card with 8 GB and `ar.py setup --grow` you see the room growing.
@@ -59,7 +76,8 @@ The layer itself runs on a PC too: [try-without-goggles.md](try-without-goggles.
 
 ## Open, take one
 
-- **A film or a UVC camera as a speaker of the line** (way 2): any video in, 180 x 120 grey out, with true times. The smallest task here, no goggles needed.
+- **Your receiver and your capture stick** with `--camera`: does it open, what size and rate does it give, how late is it? Write us the numbers and its name. The smallest task here, no goggles needed.
+- **`fly --no-map` with a camera** of the PC.
 - **A source for DJI's video** (way 1): a new file beside `goggles/layer/tap.c`, against a stored flight.
 - **Lenses of common cameras:** run `scan/own_lens.py` with yours and send the file, with the name of the camera and its setting.
 - **Colour and full size for the scan.** The layer sends a small grey picture, which is enough for gates; the growing room would look better with more.

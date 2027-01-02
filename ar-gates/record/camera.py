@@ -125,7 +125,7 @@ class Source(threading.Thread):
         self.rate = self.c.get(cv2.CAP_PROP_FPS) or 0
         if self.film:
             self.c.set(cv2.CAP_PROP_POS_FRAMES, 0)
-        self.each, self.go, self.end, self.late, self.over = None, threading.Event(), threading.Event(), 0, False
+        self.each, self.go, self.end, self.late, self.over, self.silent = None, threading.Event(), threading.Event(), 0, False, False
 
     def begin(self):
         self.go.set()
@@ -143,16 +143,18 @@ class Source(threading.Thread):
             self.each(Shot(n, ns, full, small(full)))
 
     def _live(self):
-        n, silent = 0, 0
+        n, last = 0, tick()
         while not self.end.is_set():
-            if not self.c.grab():       # a cable that shakes: once more, for five seconds
-                silent += 1
-                if silent > 100:
-                    return
-                time.sleep(.05)
-                continue
-            silent, n = 0, n + 1
-            self._out(n, tick())
+            ok, full = self.c.read()    # DirectShow waits in here until a new one has come, its grab() does not: so the time is taken behind both
+            ns = tick()
+            if ok:
+                n, last = n + 1, ns
+                self.each(Shot(n, ns, full, small(full)))
+            elif ns - last > 5e9:       # a cable that shakes gets five seconds
+                self.silent = True
+                return
+            else:
+                time.sleep(.01)
 
     def _film(self):
         while not self.go.wait(.05):
@@ -545,6 +547,8 @@ class Show:
         if kept:
             kept.close()
         d = self.door
+        if self.source.silent:
+            print('The camera %s has sent nothing for 5 seconds' % self.source.name)
         print('CAMERA-DONE shown %d pictures, %.1f a second, %d with gates, %d with the place of that very picture; from the camera to the window half %.1f, 95 of 100 under %.1f ms, drawing half %.1f ms; sent %d, left out %d, late %d' % (
             shown, (shown - 1) / max(1e-9, (last - first) / 1e9), with_gates, exact, middle(late), middle(late, .95), middle(work), d.sent, d.left_out, self.source.late), flush=True)
         return 0
@@ -595,7 +599,7 @@ def record(a):
     s.end.set()
     s.join(3)
     out.close()
-    print('CAMERA-DONE %d pictures, late %d%s' % (n, s.late, '' if good else ': thrown away'), flush=True)
+    print('CAMERA-DONE %d pictures, late %d%s%s' % (n, s.late, '' if good else ': thrown away', ', then the camera sent nothing for 5 seconds' if s.silent else ''), flush=True)
     if n and not good:
         os.remove(a.out)
     return 0 if n and good else 1
