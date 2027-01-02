@@ -6,7 +6,7 @@ From easy to large. State: 2 January 2027. Stop wherever you like; everything la
 
 ## 0. A real room in 3D: Windows, one minute
 
-[Start in one minute](../README.md#start-in-one-minute): the button "Install and open" of the card "AR gates" in Shramko Goggles Link, or the zip of [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha) and a double click on `start.cmd`. Look at the room, move the gates with the mouse, take a ready track, press **Replay**.
+[Start in one minute](../README.md#start-in-one-minute): the button "Install and open" of the card "An AR race game in your own room" in Shramko Goggles Link, or the zip of [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha) and a double click on `start.cmd`. Look at the room, move the gates with the mouse, take a ready track, press **Replay**.
 
 The same from a clone, with Python: [for-developers.md](for-developers.md).
 

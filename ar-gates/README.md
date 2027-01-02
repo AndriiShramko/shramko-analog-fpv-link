@@ -20,7 +20,7 @@ The film and more pictures: [the project's page](https://drony-bydgoszcz.flyreel
 
 A Windows PC, 64-bit, with a processor of 2015 or newer. All it needs is inside: no Python, no WSL, no administrator, no commands.
 
-**In [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link)** open the card **AR gates** and press **Install and open**. It fetches the program, checks it, and the window opens. Next time the button says **Open**.
+**In [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link)** open the card **An AR race game in your own room** and press **Install and open**. It fetches the program, checks it, and the window opens. Next time the button says **Open**.
 
 **Or by hand:**
 
