@@ -214,6 +214,9 @@ def real(a):
         os.replace(app.with_suffix('.part') / 'ShramkoFpvAr', app)
         app.with_suffix('.part').rmdir()
         ok('unpacked', python.is_file(), '%.0f s' % (time.time() - t))
+        theirs = home / 'AppData' / 'Roaming' / 'Python' / 'Python313' / 'site-packages'         # what the person once put in with pip for a Python of his own
+        theirs.mkdir(parents=True)
+        (theirs / 'of_the_person.py').write_text('')
         where = subprocess.run([str(python), '-X', 'utf8', '-c', 'import json, sys, numpy, scipy.optimize, scipy.ndimage, scipy.interpolate, scipy.sparse.linalg, scipy.spatial.transform, cv2, psutil, pycolmap; print(json.dumps([m.__file__ for m in (numpy, scipy, cv2, psutil, pycolmap)] + sys.path))'], env=dict(env, PYTHONPATH='C:/theirs'), capture_output=True, encoding='utf-8')
         ok('its own Python has all of it, and nothing of this PC', where.returncode == 0 and all(x == '' or x.lower().startswith(str(app).lower()) for x in json.loads(where.stdout)), where.stderr[-600:])
         said = subprocess.run([str(python), '-X', 'utf8', '-c', PICTURES, str(home / 'Temp')], env=env, capture_output=True, encoding='utf-8', errors='replace')

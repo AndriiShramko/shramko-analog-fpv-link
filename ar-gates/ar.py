@@ -263,15 +263,15 @@ def has_analog(p=None):
 
 
 def setup(a):
+    if a.grow:
+        return setup_grow(a)
     p = pc(adb=a.adb, analog=analog_of(a.analog), lens=a.lens, layer=a.layer)
-    if folders.PACKAGE and not a.build and not a.grow:
+    if folders.PACKAGE and not a.build:
         return in_short(p)
     if a.build:
         r = subprocess.run(['wsl.exe', '-d', C['distro'], '-u', 'root', '-e', 'bash', wsl_path(HERE / 'slam' / 'setup_wsl.sh'), C['in_wsl']])
         if r.returncode:
             raise Stop('the build ended with %d' % r.returncode)
-    if a.grow:
-        setup_grow()
     bad = 0
     for ok, what, who, do in rows(p):
         print('%-8s %s   (%s)%s' % ('there' if ok else 'MISSING', what, who, '' if ok else '\n           -> ' + do))
@@ -293,19 +293,19 @@ def in_short(p):
     return 0
 
 
-def setup_grow():
-    """the network that shows the room growing. It is not ours and not in this repository: the person fetches it from its authors' pages, into data/grow, and it runs as a program of its own"""
+def setup_grow(a):
+    """the network that shows the room growing. It is not ours and not in this repository: the person fetches it from its authors' pages, into data/grow (grow/network.py), and it runs as a program of its own"""
     sys.path.insert(0, str(HERE / 'grow'))
+    import network
+    if a.state or a.stop:
+        return network.main(a.state, a.stop)
+    if not a.yes and (code := network.main(state=True)) != 3:       # it is there, or this PC cannot have it: no question then
+        return code
     import lingbot
-    print('The room that grows on the screen while you walk needs a network that is not ours:\n' + lingbot.LICENCE + '\nAbout 8 GB are fetched. An NVIDIA card with 8 GB is needed; without it the scan works the same, only unseen.')
-    if ask('Type yes to fetch it:').lower() != 'yes':
+    print('The room that grows on the screen while you walk needs a network that is not ours:\n' + lingbot.LICENCE, flush=True)
+    if not a.yes and ask('Type yes to fetch it:').lower() != 'yes':
         raise Stop('nothing was fetched')
-    home = DATA / 'grow'
-    home.mkdir(parents=True, exist_ok=True)
-    py = home / 'venv' / 'Scripts' / 'python.exe'
-    for w in ([] if py.is_file() else [[sys.executable, '-m', 'venv', str(home / 'venv')]]) + [[str(py), '-m', 'pip', 'install', '--no-deps', '--require-hashes', '-r', str(HERE / 'grow' / 'network.req')], [str(py), '-X', 'utf8', str(HERE / 'grow' / 'lingbot.py')]]:
-        if subprocess.run(w).returncode:
-            raise Stop('this step did not work: ' + ' '.join(w))
+    return network.main()
 
 
 class Growing:
@@ -315,8 +315,8 @@ class Growing:
         self.page = self.net = self.hand = None
         self.stands = False
         home, out = DATA / 'grow', DATA / 'grow-seen' / room
-        py = home / 'venv' / 'Scripts' / 'python.exe'
-        if not (py.is_file() and (home / 'weights-v2' / 'model.safetensors').is_file()):
+        py = next((x for x in (home / 'venv' / 'Scripts' / 'python.exe', home / 'python' / 'python.exe') if x.is_file()), None)
+        if not (py and (home / 'weights-v2' / 'model.safetensors').is_file()):
             return print('The room will not be seen growing on the screen: ar.py setup --grow (NVIDIA card with 8 GB)', flush=True)
         if subprocess.run([*PY, str(HERE / 'live3d' / 'web' / 'get_viewer.py')]).returncode:
             return print('The 3D page did not start, the scan goes on without it', flush=True)
@@ -1145,6 +1145,9 @@ def main(argv=None):
     [q.add_argument('--' + x) for x in ('adb', 'analog', 'lens', 'layer')]
     q.add_argument('--build', action='store_true')
     q.add_argument('--grow', action='store_true', help='fetch the network that shows the room growing while you scan it')
+    q.add_argument('--yes', action='store_true', help='with --grow: no question, for a button')
+    q.add_argument('--state', action='store_true', help='with --grow: only say whether it is there')
+    q.add_argument('--stop', action='store_true', help='with --grow: end the fetching that runs, what has come stays')
     q = s.add_parser('fly')
     m = q.add_mutually_exclusive_group(required=True)
     m.add_argument('--map', metavar='ROOM')
