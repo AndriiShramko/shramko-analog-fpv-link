@@ -1,0 +1,9 @@
+# The parent allows reviewed captures. Keep external recordings local.
+*.iq
+*.cs8
+*.cs16
+*.cf32
+*.cfile
+*.sigmf-data
+*.sigmf-meta
+*.pgm
