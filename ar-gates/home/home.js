@@ -23,7 +23,7 @@ let noteEnds = 0, shut = '';
 function note(text, bad = false, long = 5000) { const n = $('note'); put(n, text); n.classList.toggle('bad', bad); n.hidden = false; clearTimeout(noteEnds); noteEnds = setTimeout(() => { n.hidden = true; }, bad ? 12000 : long); }
 
 async function ask(what, more = {}) {
-    waits = !['web', 'page', 'again', 'stop'].includes(what); if (now) draw();
+    waits = !['web', 'page', 'again', 'stop', 'get'].includes(what); if (now) draw();
     try {
         const r = await fetch('/do', { method: 'POST', body: JSON.stringify({ what, ...more }) }), m = await r.json();
         if (!r.ok && !/^it did not start/.test(m.said)) note(m.said === 'busy' ? W.busy : plain(m.said), true); return r.ok;       // what did not start stands in its own card
@@ -79,7 +79,7 @@ function draw() {
     const over = j && !going ? [j.what, j.room, j.code, (j.said || []).length].join() : ''; $('shut').onclick = () => { shut = over; draw(); }; hide($('shut'), !over);
     hide($('job'), (over && over === shut) || !(flies || (j && !going && !(j.what === 'scan' && j.code === 0 && j.room && !n.rooms.some((r) => r.name === j.room))) || (n.flying && !j) || (n.flying && mapping)));
     hide($('maps'), !works.some((w) => w.runs)); if (!$('job').hidden) job(n, mapping ? null : j, going);
-    const no = !n.can || waits || n.stopping || n.left; sources(n); $('goFree').disabled = no || !!cam(); $('goFree').title = cam() ? W.freeCamera : ''; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); sample(n, no); mean(works.some((w) => w.runs));
+    const no = !n.can || waits || n.stopping || n.left; sources(n); $('goFree').disabled = no || !!cam(); $('goFree').title = cam() ? W.freeCamera : ''; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); sample(n, no); grow(n); mean(works.some((w) => w.runs));
 }
 const mean = (yes) => { const s = $('name'); if (!s.value && !s.matches(':focus')) { let i = 1; while (now.rooms.some((r) => r.name === 'room-' + i)) i++; s.value = 'room-' + i; } $('maps').lastElementChild.hidden = !yes || !now.can; };
 
@@ -113,6 +113,15 @@ async function room(what, r) {
 
 // what comes out of our release: the button itself says how far it is, and why it did not work
 function fetches(b, thing, word) { const g = now.gets?.[thing]; put(b, g?.runs ? W.coming(Math.round(100 * g.share)) : word); b.disabled = !!g?.runs; b.title = g?.why ? plain(g.why, W.noFetch) : ''; b.onclick = () => ask('get', { thing }); if (g?.why && drawn['why-' + thing] !== g.why) note(plain(g.why, W.noFetch), true); drawn['why-' + thing] = g?.runs ? '' : g?.why; }
+/** the room that grows on the screen during the scan: an extra, fetched once. Without it, without such a card, or with a camera of this PC the scan is the same, only unseen till the map is made */
+function grow(n) {
+    const g = n.grow, f = n.gets?.grow, box = $('grow'), c = cam(), on = !!g?.there && !c; put(document.querySelector('#scan > p'), on ? W.scanText : W.scanQuiet); hide(box, !g || g.card === null || g.there || !!c); if (box.hidden) return;
+    const runs = !!f?.runs, some = !runs && (f?.share > 0 || g.begun), tight = !runs && g.free < g.need, n100 = Math.floor(100 * (f?.share || 0)), e = $('growGo');
+    put(box.firstElementChild, !g.card ? W.growNo : runs ? W.growComing(n100) : tight ? `${W.growGives} ${W.growTight(g.need, Math.floor(g.free))}` : W.growGives); hide(box.children[1], !runs); box.children[1].firstElementChild.style.width = n100 + '%';
+    hide($('growLicence'), !g.card || runs); hide(e, !g.card || runs || tight); put(e, some ? W.growOn : W.growGet); e.onclick = () => ask('get', { thing: 'grow' }); hide($('growStop'), !runs); $('growStop').onclick = () => ask('get', { thing: 'grow', do: 'stop' });
+    if (f?.why && drawn.growWhy !== f.why) note(W.noFetch, true); drawn.growWhy = runs ? '' : f?.why;
+}
+
 let wanted = false;
 function sample(n, no) {
     const r = n.rooms.find((x) => x.sample), b = $('getSample'), show = $('showSample'); hide(show, !r?.replay); show.disabled = no; show.onclick = () => { keep('tried', 1); room('dry', r); };

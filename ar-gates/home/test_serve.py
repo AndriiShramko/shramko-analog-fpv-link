@@ -17,6 +17,8 @@ FAULTS = {                          # name: (text of serve.py, what is there ins
     'no_yes': ("if m.get('yes') is not True:", 'if False:'),
     'a_yes_of_text': ("m.get('yes') is not True", "not m.get('yes')"),
     'first_word': ('at, word = max(', 'at, word = min('),
+    'never_stops': ("                q.kill()\n", "                pass\n"),
+    'small_card': ('LOOK.card >= GROW_CARD_MB', 'LOOK.card >= 0'),
     'two_maps': ("if any(w['runs'] for w in work.every()):", 'if False:'),
 }
 
@@ -26,6 +28,11 @@ def module(text):
     m.__file__ = str(HERE / 'serve.py')
     exec(compile(text, m.__file__, 'exec'), m.__dict__)
     return m
+
+
+def alive(pid):
+    import psutil
+    return psutil.pid_exists(pid)
 
 
 def checks(s):
@@ -94,6 +101,20 @@ def checks(s):
                 break
             time.sleep(.1)
         ok('how far it came and why it did not', json.loads(call('/now')[1])['gets']['sample'] == dict(runs=False, share=.5, why='the line broke off'))
+        s.LOOK.card = 0
+        grow = lambda: {k: v for k, v in json.loads(call('/now')[1])['grow'].items() if k in ('there', 'card')}
+        ok('no card: that is told', grow() == dict(there=False, card=False))
+        s.LOOK.card = 8192
+        ok('an 8 GB card is one', grow() == dict(there=False, card=True))
+        pids = TMP / 'pids'
+        s.GROW[:] = [sys.executable, '-c', 'import os, subprocess, sys, time; c = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]); open(sys.argv[1], "w").write("%d %d" % (os.getpid(), c.pid)); print("fetched 2.0 of 8.0 MB", flush=True); time.sleep(60)', str(pids)]
+        ok('the network is asked for', call('/do', dict(what='get', thing='grow'))[0] == 200)
+        till = lambda yes: any(yes() or time.sleep(.1) for _ in range(80))
+        ok('how far the network came', till(lambda: s.GETS['grow']['share'] == .25) and s.GETS['grow']['runs'])
+        ok('stop ends its programs, and that is no fault', call('/do', dict(what='get', thing='grow', do='stop'))[0] == 200 and till(lambda: not s.GETS['grow']['runs']) and s.GETS['grow'] == dict(runs=False, share=.25, why=None) and till(lambda: not any(alive(int(x)) for x in pids.read_text().split())))
+        ok('it goes on from there', call('/do', dict(what='get', thing='grow'))[0] == 200 and s.GETS['grow']['runs'] and s.GETS['grow']['share'] == .25)
+        s.told_to_end()
+        ok('the end of the window ends it too', till(lambda: not s.GETS['grow']['runs']))
         every, s.work.every = s.work.every, lambda: [dict(room='other', runs=True, folder='x')]
         ok('one map at a time', call('/do', dict(what='scan', room='new', stature='1.8', yes=True))[0] == 409 and not begun)
         s.work.every = every

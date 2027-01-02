@@ -13,6 +13,7 @@ import ctypes
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -80,13 +81,14 @@ class Look(threading.Thread):
 
     def __init__(self):
         super().__init__(daemon=True)
-        self.cable, self.rows, self.asked, self.again, self.cameras = None, None, 0, threading.Event(), []
+        self.cable, self.rows, self.asked, self.again, self.cameras, self.card = None, None, 0, threading.Event(), [], None
 
     def run(self):
         while True:
             if time.time() - self.asked < 30 and ar.flying() is None:
                 try:
                     self.cameras = ar.camera.cameras()
+                    self.card = card() if self.card is None else self.card
                     p = ar.pc()
                     if self.again.is_set() or self.rows is None:
                         self.again.clear()
@@ -103,33 +105,72 @@ class Look(threading.Thread):
 
 
 LOOK, BUSY, STOPPING = Look(), threading.Lock(), threading.Event()
-GETS = {}                               # what is on its way from our release: {sample: {runs, share, why}}
+GETS = {}                               # what is on its way: {sample: {runs, share, why}}
+FETCHING, STOPPED = {}, set()           # the programs that bring it, and what a person has stopped
+GROW = [*ar.PY, str(ar.HERE / 'ar.py'), 'get', 'grow']      # the network that shows the room growing while it is scanned; what was fetched stays when it is stopped, and it goes on from there
+GROW_CARD_MB, GROW_DISK_GB = 7900, 16   # an "8 GB" card says 8192; what the network and its programs take on the disk
+
+
+def card():
+    """MB of the NVIDIA card, 0 when there is none"""
+    try:
+        r = subprocess.run(['nvidia-smi', '--query-gpu=memory.total', '--format=csv,noheader,nounits'], stdin=subprocess.DEVNULL, capture_output=True, timeout=20, creationflags=door.QUIET)
+        return max((int(x) for x in r.stdout.decode('ascii', 'replace').split() if x.isdigit()), default=0)
+    except (OSError, subprocess.SubprocessError):
+        return 0
+
+
+def grows():
+    """can the room be seen growing here -> there, card (None: not looked yet), room on the disk"""
+    home = ar.DATA / 'grow'
+    there, at = (home / 'venv' / 'Scripts' / 'python.exe').is_file() and (home / 'weights-v2' / 'model.safetensors').is_file() and not GETS.get('grow', {}).get('runs'), next(p for p in (home, *home.parents) if p.is_dir())
+    return dict(there=there, card=None if LOOK.card is None else LOOK.card >= GROW_CARD_MB, begun=home.is_dir(), need=GROW_DISK_GB, free=round(shutil.disk_usage(at).free / 1e9, 1))
 
 
 def get(m):
     """the sample room, or the layer: ar.py get, beside everything else"""
     thing = m.get('thing')
-    if thing not in ar.get.PINS:
+    if thing not in ar.get.PINS and thing != 'grow':
         raise NO('thing')
+    if m.get('do') == 'stop':
+        return drop(thing)
     if GETS.get(thing, {}).get('runs'):
         return ''
-    g = GETS[thing] = dict(runs=True, share=0, why=None)
+    try:
+        p = FETCHING[thing] = subprocess.Popen(GROW if thing == 'grow' else [*ar.PY, str(ar.HERE / 'ar.py'), 'get', thing], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=door.QUIET)
+    except OSError as e:
+        raise NO(str(e)) from None
+    g = GETS[thing] = dict(runs=True, share=GETS.get(thing, {}).get('share', 0) if thing == 'grow' else 0, why=None)
+    STOPPED.discard(thing)
 
     def go():
         last = ''
-        try:
-            with subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), 'get', thing], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=door.QUIET) as p:
-                for line in p.stdout:
-                    last = line.decode('utf-8', 'replace').strip() or last
-                    if done := re.search(r'fetched ([\d.]+) of ([\d.]+) MB', last):
-                        g['share'] = round(float(done[1]) / max(float(done[2]), .1), 3)
-            g['why'] = last.removeprefix('STOP: ') if p.returncode else None
-        except OSError as e:
-            g['why'] = str(e)
-        finally:
-            g['runs'] = False
-            LOOK.again.set()
+        with p:
+            for line in p.stdout:
+                last = line.decode('utf-8', 'replace').strip() or last
+                if done := re.search(r'fetched ([\d.]+) of ([\d.]+) MB', last):
+                    g['share'] = round(float(done[1]) / max(float(done[2]), .1), 3)
+        g['why'] = last.removeprefix('STOP: ') if p.returncode and thing not in STOPPED else None
+        g['runs'] = False
+        LOOK.again.set()
     threading.Thread(target=go, daemon=True).start()
+    return ''
+
+
+def drop(thing):
+    """the person wants it later, or the window closes: that program and what it has begun, by their numbers"""
+    import psutil
+    if not GETS.get(thing, {}).get('runs') or not (p := FETCHING.get(thing)):
+        return ''
+    STOPPED.add(thing)
+    try:
+        for q in [*psutil.Process(p.pid).children(recursive=True), psutil.Process(p.pid)]:
+            try:
+                q.kill()
+            except psutil.Error:
+                pass
+    except psutil.Error:
+        pass                            # it is through already
     return ''
 
 
@@ -144,7 +185,7 @@ def now():
         word, holds = where(what, '\n' + text) if what in SAYS else ('begin', None)
         job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun, camera='--camera' in door.begun,
                    page='THE 3D PAGE: ' in text or word in ('opens', 'record'), said=text.splitlines()[-14:], why=next((x[6:] for x in reversed(text.splitlines()) if x.startswith('STOP: ')), None))
-    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL)
+    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, grow=grows(), cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL)
 
 
 def track_rows():
@@ -351,7 +392,9 @@ class Server(ThreadingHTTPServer):
 
 
 def told_to_end():
-    """nobody is left who could press Stop: the flight or the scan that was begun here ends the regular way"""
+    """nobody is left who could press Stop: the flight or the scan that was begun here ends the regular way, and nothing is fetched any more"""
+    for thing in list(FETCHING):
+        drop(thing)
     if door.child and door.child.poll() is None and not door.only_map():
         ar.ASK.touch()
         door.let_go()
