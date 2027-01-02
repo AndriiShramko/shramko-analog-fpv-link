@@ -1012,7 +1012,8 @@ def main(argv=None):
     q = s.add_parser('open')
     q.add_argument('--no-window', action='store_true', help='only say the address of the page')
     [s.add_parser(x) for x in ('here', 'state', 'stop')]
-    a = p.parse_args(argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    a = p.parse_args(argv[:argv.index('#')] if '#' in argv else argv)         # cmd.exe hands over the comment of a copied line, PowerShell does not
     if a.what == 'fly' and a.track and not a.no_map:
         p.error('--track goes with --no-map: into a room with a map a track is put before, on the page of ar.py look ROOM, button Gates')
     sys.stdout.reconfigure(encoding='utf-8')
