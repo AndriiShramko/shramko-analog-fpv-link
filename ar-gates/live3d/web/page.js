@@ -104,7 +104,7 @@ function status() {
 }
 function words() {
     W = WORDS[lang]; document.documentElement.lang = lang; document.title = `${W.title} — Shramko FPV AR`; for (const b of $('views').children) b.textContent = W[b.dataset.view]; put('filmWord', room?.film ? W.filmWord : W.eyeWord); put('roomWord', room?.grow ? W.growWord : W.roomWord);
-    put('cut', W.cut); put('light', W.light); put('lang', lang === 'ru' ? 'EN' : 'RU'); $('cut').title = W.cutTip; $('light').title = W.lightTip; $('full').title = W.full; $('full').ariaLabel = W.full; $('go').title = S.going ? W.pause : W.play; $('go').ariaLabel = $('go').title; $('scene').title = '';
+    put('cut', W.cut); put('light', W.light); put('lang', lang === 'ru' ? 'EN' : 'RU'); $('cut').title = W.cutTip; $('light').title = W.lightTip; $('full').title = W.full; $('full').ariaLabel = W.full; $('out').title = $('out').ariaLabel = W.out; $('go').title = S.going ? W.pause : W.play; $('go').ariaLabel = $('go').title; $('scene').title = '';
     $('rate').title = W.speed; put('rate', `${num(S.rate, S.rate < 1 ? 1 : 0)}×`); put('tailWord', W.tail); put('tailLong', S.length ? `${S.length} ${W.s}` : '0'); $('length').ariaLabel = W.tail; $('seek').ariaLabel = W.time; put('top_', `${S.top} ${W.ms}`); $('which').ariaLabel = W.flights;
     if ($('which').options[0]) $('which').options[0].textContent = W.live; gates?.text(); measure?.text(); if (note) say(...note); status();
 }
@@ -283,6 +283,7 @@ $('light').onclick = () => { S.light = !S.light; keep('light', S.light ? '1' : '
 $('cut').onclick = () => { S.cut = !S.cut; keep('cut', S.cut ? '1' : '0'); buttons(); dirty = true; };
 $('lang').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; keep('lang', lang); words(); flights(); };
 $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('all').requestFullscreen()).catch(() => {});
+hide($('out'), matchMedia('(display-mode: browser)').matches); $('out').onclick = () => window.close();        // a window of the program's own: full screen, without a cross
 $('length').oninput = (e) => { S.length = Number(e.target.value); keep('tail', S.length); words(); dirty = true; };
 $('which').onchange = (e) => choose(e.target.value); $('which').onfocus = flights;
 $('go').onclick = goOrStop; let pulled = false;                                                // the bar is pulled: it stands, and goes on afterwards if it went before

@@ -19,10 +19,11 @@ import sys
 import time
 
 import ar
+import work
 
 LINE, SHOWN = 262144, 6000          # the longest message that is read, and the longest text that is given back
 VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')
-LOG = ar.DATA / 'ar' / 'fly-by-agent.log'
+LOG = ar.DATA / 'ar' / 'fly-by-agent.log'      # of the program that was begun here last; each kind has its own
 QUIET = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
 ABOUT = ('CONTROL of Shramko FPV AR on this PC: virtual gates over the analog video in DJI Goggles 3. Experimental: for a table and a drone in the hand, propellers off. Nobody has flown with it. '
          'Begin with gates_state and gates_setup_check. Speak the language of your person, one step at a time. Before gates_fly with the goggles read its text to them and wait for their own yes. '
@@ -68,7 +69,14 @@ class Wrong(Exception):
         self.code = code
 
 
-child = None            # the flight that was begun here
+child = None            # the program that was begun here last: a flight, a scan, a size
+begun = ()              # its words
+behind = []             # scans whose walk is over: they work out their map and ask nobody
+
+
+def only_map():
+    """The scan that was begun here is past its walk. A flight may begin beside it: the map waits for the end of the flight (tools/work.py, aside) and goes on then"""
+    return begun[:1] == ('scan',) and ar.flying() is None and any(w['runs'] and w['room'] == begun[1] for w in work.every())
 
 
 def run(*words, most=60, given=None, whole=False):
@@ -104,7 +112,7 @@ def fly(a):
     if bool(a.get('map')) == bool(a.get('no_map')):
         raise No('either map with a name, or no_map true')
     if a.get('track') and not a.get('no_map'):
-        raise No('track goes with no_map: with a map the gates stand along the way of the pass')
+        raise No('track goes with no_map: into a room with a map it is put before, on the page of "ar.py look ROOM", button Gates')
     words = ['--no-map'] if a.get('no_map') else ['--map', named(a, 'map', lambda n: ar.ROOMS / n / 'room.map')]
     if a.get('track'):
         ar.set_of(a['track'])
@@ -121,11 +129,14 @@ def fly(a):
 
 def begin(what, words, recording, trial=''):
     """ar.py fly or scan, as a program of its own that this door can answer"""
-    global child
+    global child, begun, LOG
     if ar.flying() is not None:
         raise No('a flight is on already: gates_stop ends it')
     if child and child.poll() is None:
-        raise No('what was begun here is still at work, gates_state says how far')
+        if what != 'fly' or not only_map():
+            raise No('what was begun here is still at work, gates_state says how far')
+        behind.append(child)
+    LOG, begun = ar.DATA / 'ar' / (what + '-by-agent.log'), (what, *words)
     LOG.parent.mkdir(parents=True, exist_ok=True)
     with open(LOG, 'wb') as out:
         child = subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), what, *words], stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, creationflags=QUIET)
@@ -141,7 +152,6 @@ def begin(what, words, recording, trial=''):
 
 
 def scan(a):
-    global child
     if not ar.NAME.fullmatch(a['room']):
         raise No('room: letters, figures, - and _, 40 at most, no path')
     if not re.fullmatch(r'[12]\.\d{1,2}', a['stature']):
