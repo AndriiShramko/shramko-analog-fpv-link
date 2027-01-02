@@ -372,6 +372,7 @@ class Growing:
             self.say('wait')
         hand = ['--hand', str(self.hand)] if self.hand else []
         self.log = out / 'grow.log'
+        subprocess.run([*PY, str(HERE / 'live3d' / 'feed' / 'feed.py'), 'stop'], capture_output=True)       # a room that is open on the 3D page has the same address: the buttons of the scan would be nowhere
         self.page = subprocess.Popen([*PY, str(HERE / 'live3d' / 'web' / 'serve.py'), '--grow', *hand, '--port', PAGE.split(':')[2].strip('/')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with open(self.log, 'w', encoding='utf-8') as f:
             self.net = subprocess.Popen([str(py), '-X', 'utf8', str(HERE / 'grow' / 'live.py'), str(far), str(out), '--lens', str(lens_row(p)), '--to', PAGE.rstrip('/'), *hand, *(['--replay', '1'] if replay else [])], stdout=f, stderr=subprocess.STDOUT)
@@ -402,7 +403,7 @@ class Growing:
         end = time.time() + 180
         while self.net and self.net.poll() is None and 'READY' not in self.log.read_text('utf-8', 'replace') and time.time() < end:
             time.sleep(.5)
-        if self.net and 'READY' in self.log.read_text('utf-8', 'replace'):
+        if self.net and self.page.poll() is None and 'READY' in self.log.read_text('utf-8', 'replace'):
             print('THE ROOM GROWS HERE: ' + PAGE, flush=True)
             self.stands = True
         elif self.net:

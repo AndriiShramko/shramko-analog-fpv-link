@@ -199,7 +199,7 @@ def make(a):
     if old and old["same"] != same and (old.get("ready") or "slam" in old["done"]): x = old["same"]; raise Stop(f"the room {a.name} is there already, it was made of {x['recording'][0]}" + (f", seconds {x['part']}" if x["part"] else "") + ". Name another one, this one stays as it was")
     w.mkdir(parents=True, exist_ok=True); done = [s for s in old.get("done", [])]; cutoff = 0 if old.get("same") != same else STEPS.index(a.again) if a.again else STEPS.index("map") if old.get("scale") != scale else len(STEPS); done = [s for s in done if STEPS.index(s) < cutoff]; signs = old.get("signs", []) if "look" in done else []; doubt = old.get("doubt") if "map" in done else None
     if "slam" not in done and "fields" in done and not a.map and not (w / "fields.npy").exists(): done = []
-    def keep(): note.write_text(json.dumps(dict(name=old.get("name", a.name), far=str(a.far.resolve()), same=same, scale=scale, done=done, signs=signs, doubt=doubt, ready="gates" in done), ensure_ascii=False, indent=1), "utf-8")
+    def keep(): note.write_text(json.dumps(dict(name=old.get("name", a.name), far=str(a.far.resolve()), same=same, scale=scale, done=done, signs=signs, doubt=doubt, ready="gates" in done, **({"sample": True} if old.get("sample") else {})), ensure_ascii=False, indent=1), "utf-8")
     def finish(s): s in done or done.append(s); keep()
     keep(); t = time.time()
     def tell(s): print(f"[{time.time() - t:4.0f} s] {s}", flush=True)
@@ -215,7 +215,8 @@ def make(a):
         if len(k) < 60: raise Refused("there is no walk in the recording: it ended before")
         if not a.map: real_pass.cut(argparse.Namespace(out=str(w)), T, s, b, e)
         np.save(w / "pick.npy", T["pick"][k[0] + int(T["lower"][k[0]]):k[-1] + 1]); off = lens_files(a); finish("fields"); tell(f"the pictures are ready, the lens of the layer fits to {off:.2f} px")
-    pick = np.load(w / "pick.npy"); ns = lambda n: (r.rows[pick[int(np.clip(n, 0, len(pick) - 1))]].ns - r.rows[0].ns) / 1e9
+    pick = np.load(w / "pick.npy") if (w / "pick.npy").exists() else np.linspace(0, len(r) - 1, max(2, round((r.rows[-1].ns - r.rows[0].ns) / 1e9 * RATE))).astype(int)        # the ready room comes without it: only the seconds in the words need it
+    ns = lambda n: (r.rows[pick[int(np.clip(n, 0, len(pick) - 1))]].ns - r.rows[0].ns) / 1e9
     if "look" not in done: step.begin("look"); signs = look(r, pick); finish("look"); tell(f"the picture is there in the whole walk, {ns(1e9) - ns(0):.0f} s" + "".join(f"\n  may be in the way: second {b:.0f}-{e:.0f}: {what}" for b, e, what in signs))
     def again(): tell("your drone has another lens than the file says: the map found it by itself. I make the room again with the right one, 5 to 15 minutes more"); done.clear(); keep(); shutil.rmtree(w / "map"); return make(a)
     m = a.map or w / "map"; a.walk = m / "walk.npz"; second, word = (lambda s: s, "walk, second") if a.map else (lambda s: ns(s * RATE), "recording, second")

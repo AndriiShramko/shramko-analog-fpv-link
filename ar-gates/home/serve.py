@@ -222,7 +222,7 @@ def now():
         code = door.child.poll()
         word, holds = where(what, '\n' + text) if what in SAYS else ('begin', None)
         job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun, camera='--camera' in door.begun, screen='--video' in door.begun,
-                   page='THE 3D PAGE: ' in text or word in ('opens', 'record'), said=text.splitlines()[-14:], why=next((x[6:] for x in reversed(text.splitlines()) if x.startswith('STOP: ')), None))
+                   page='THE 3D PAGE: ' in text or word in ('opens', 'record'), said=text.splitlines()[-14:], why=' '.join(x[6:] for x in text.splitlines() if x.startswith('STOP: ')) or None)
     return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.left() and not (job and job['runs']), rooms=rooms(), gets=GETS, grow=grows(), cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL, screen=LOOK.screen, risk_screen=ar.RISK_SCREEN)
 
 
