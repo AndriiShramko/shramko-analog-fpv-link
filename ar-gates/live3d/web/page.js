@@ -97,10 +97,10 @@ function marker(d) {                                                // a ring of
 const num = (v, n = 1) => { const s = v.toFixed(n); return lang === 'ru' ? s.replace('.', ',') : s; }, put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 function status() {
     const now = drone(), heard = S.play ? (now?.ok ? 'sure' : 'unsure') : live?.state ?? 'wait', gone = (quiet = heard === 'broken' ? quiet || performance.now() : 0) && performance.now() - quiet > 4000, still = grown && heard === 'broken', over = gone && !still && !S.play && !!live?.track.last, state = still || over ? 'wait' : heard, from = S.play ? S.play.from : 0; if ($('state').className !== 'box ' + state) $('state').className = 'box ' + state;
-    const flew = !!(S.play || grown || live?.track.last || room?.eye), idle = state === 'wait' && !over && !grown && !!room?.name; for (const id of ['tail', 'key']) hide($(id), !flew); hide($('views').lastElementChild, !flew); if (things && !room.film && !room.eye && !grown) hide($('which'), $('which').options.length < 2);
-    put('said', still ? W.still : over ? W.over : idle ? `${W.room} ${room.name}` : W[state]); if (idle && !$('roomWord').hidden) put('roomWord', document.pointerLockElement ? W.hintFly : gates?.on && gates.chosen >= 0 ? W.hintGate : W.hint); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
+    const flew = !!(S.play || grown?.n || live?.track.last || room?.eye), idle = state === 'wait' && !over && !grown && !!room?.name; for (const id of ['tail', 'key']) hide($(id), !flew); hide($('views').lastElementChild, !flew); if (things && !room.film && !room.eye && !grown) hide($('which'), $('which').options.length < 2);
+    put('said', still && live?.track.last ? W.still : grown && state === 'wait' ? W.scanning : over ? W.over : idle ? `${W.room} ${room.name}` : W[state]); if (idle && !$('roomWord').hidden) put('roomWord', document.pointerLockElement ? W.hintFly : gates?.on && gates.chosen >= 0 ? W.hintGate : W.hint); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
     const P = track()?.tail(t, 0.6), c = P?.[P.length - 1], v = now?.ok && c ? c[c.length - 1].v : null; put('fast', v === null ? '' : `${num(v)} ${W.ms}`);
-    const n = S.play ? S.play.gates.filter((g) => g.t <= t).length : live?.gates.length ?? 0; put('through', grown ? `${W.dots}: ${grown.n.toLocaleString(lang)}` : S.play?.gates.length || live?.gates.length ? `${W.gates}: ${n}` : ''); $('through').classList.toggle('now', !!things?.gates.some((g) => g.lit > 0.05));
+    const n = S.play ? S.play.gates.filter((g) => g.t <= t).length : live?.gates.length ?? 0; put('through', grown ? (grown.n ? `${W.dots}: ${grown.n.toLocaleString(lang)}` : '') : S.play?.gates.length || live?.gates.length ? `${W.gates}: ${n}` : ''); $('through').classList.toggle('now', !!things?.gates.some((g) => g.lit > 0.05));
     if (S.play) { put('here', num(S.at - S.play.from)); put('long', num(S.play.to - S.play.from)); if (document.activeElement !== $('seek') || S.going) $('seek').value = S.at; }
 }
 function words() {
@@ -204,7 +204,7 @@ function handNow(h) {
     hand = h; const s = h.state, W = WORDS[lang], set = (id, show, off = false) => { hide($(id), !show); $(id).disabled = off; }, m = Math.floor(h.seconds / 60), no = h.picture !== 'good';
     set('rec', s === 'ready' || s === 'wait', s === 'wait'); set('hold', s === 'live' || s === 'pause'); set('stop', s === 'live' || s === 'pause'); $('hold').className = s === 'pause' ? 'go' : ''; $('hand').className = 'box ' + s;
     put('rec', W.rec); put('hold', s === 'pause' ? W.goOn : W.hold); put('stop', W.stop); put('long_', s === 'live' || s === 'pause' ? `${m}:${String(Math.floor(h.seconds % 60)).padStart(2, '0')}` : '');
-    put('tell', s === 'ready' ? (no ? W.noDrone : W.isDrone) : s === 'live' ? (no ? W.lostDrone : W.growWord) : s === 'pause' ? (no ? W.noDrone : W.heldWord) : W[s + 'Word'] ?? '');
+    put('tell', s === 'ready' ? (no ? W.noDrone : W.isDrone) : s === 'live' ? (no ? W.lostDrone : grown?.n > 3000 ? W.growWord : W.walkWord) : s === 'pause' ? (no ? W.noDrone : W.heldWord) : W[s + 'Word'] ?? '');
 }
 async function askHand() {
     try {
