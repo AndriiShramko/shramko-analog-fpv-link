@@ -23,6 +23,9 @@
 #include <spdlog/spdlog.h>
 #include <yaml-cpp/yaml.h>
 #include <fstream>
+#ifdef _WIN32
+extern "C" __declspec(dllimport) unsigned __stdcall timeBeginPeriod(unsigned);          // not by its header: that needs the words near and far, which live.h takes away
+#endif
 
 struct Lens {                                     // of one half of the lines: a direction -> where the field shows it
     double fx, fy, cx, cy, k[4];
@@ -67,12 +70,15 @@ class Stella {
 public:
     Stella(int n, char **v) {
         const char *usage = "usage: live_stella <config.yaml> <orb_vocab.fbow> [--lens <file>] [--mask <osd.png>]"; if (n < 3 || n % 2 == 0) throw live::Setup(usage);
-        for (int i = 1; i < 3; i++) if (access(v[i], R_OK)) throw live::Setup(std::string("cannot be read: ") + v[i]);
+        for (int i = 1; i < 3; i++) if (!live::readable(v[i])) throw live::Setup(std::string("cannot be read: ") + v[i]);
         for (int i = 3; i < n; i += 2) {
             if (!strcmp(v[i], "--mask")) { text = cv::imread(v[i + 1], cv::IMREAD_GRAYSCALE); if (text.empty()) throw live::Setup(std::string("no picture: ") + v[i + 1]); text = 255 - text; }
             else if (!strcmp(v[i], "--lens")) { std::ifstream l(v[i + 1]); for (double x; given.size() < 8 && l >> x;) given.push_back(x); if (given.size() < 8 || !(given[0] > 0 && given[1] > 0 && given[2] > 0 && given[3] > 0)) throw live::Setup(std::string("not w h fx fy cx cy k1 k2: ") + v[i + 1]); }
             else throw live::Setup(usage);
         }
+#ifdef _WIN32
+        timeBeginPeriod(1);                        // stella's threads wait for each other by sleeping 3 to 5 ms: without this Windows makes 16 of it
+#endif
         cv::setNumThreads(1); spdlog::set_level(spdlog::level::warn);
         try { cfg = std::make_shared<stella_vslam::config>(v[1]); s = std::make_unique<stella_vslam::system>(cfg, v[2]); s->startup(); } catch (const std::exception &e) { throw live::Setup(std::string("stella does not start: ") + e.what()); }
     }
