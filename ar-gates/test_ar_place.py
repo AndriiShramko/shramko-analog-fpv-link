@@ -22,10 +22,12 @@ def check(what, good, seen=''):
     print('%-4s %s%s' % ('ok' if good else 'RED', what, '' if good else ': ' + str(seen)[:400]))
 
 
-def asked(*who):
-    """what need() says is missing for that"""
+def asked(no_map=False):
+    """what is said to be missing before a flight"""
     try:
-        ar.need(ar.pc(), *who)
+        ar.need(ar.pc(), 'fly')
+        if no_map:
+            ar.need_wsl()
         return ''
     except ar.Stop as e:
         return str(e)
@@ -41,15 +43,15 @@ exe = Path(HOME.name) / 'place_live.exe'
 exe.write_bytes(b'MZ')
 ar.C['place'] = str(exe)
 check('the program for Windows is taken when it is there', chosen() == (exe.as_posix(), True), chosen())
-lacks = asked('fly')
+lacks = asked()
 check('and then a flight with a map asks for no WSL', 'WSL' not in lacks and not called, (lacks, called))
 check('the list of what is there does not speak of WSL', not any('WSL' in what for _, what, _, _ in ar.rows(ar.pc())), ar.rows(ar.pc()))
-check('a trial without a map still asks for it', 'WSL' in asked('fly', 'no map') and called, asked('fly', 'no map'))
+check('a trial without a map still asks for it', 'WSL' in asked(True) and called, asked(True))
 ar.avx2 = lambda: False
-check('a processor without AVX2 is said before the flight', 'AVX2' in asked('fly'), asked('fly'))
+check('a processor without AVX2 is said before the flight', 'AVX2' in asked(), asked())
 exe.unlink()
 check('without that file the program in WSL is taken', chosen() == (ar.C['in_wsl'] + '/place_live', False), chosen())
-check('and WSL is asked for', 'WSL' in asked('fly'), asked('fly'))
+check('and WSL is asked for', 'WSL' in asked(), asked())
 r = subprocess.run([sys.executable, '-X', 'utf8', str(ar.HERE / 'bridge' / 'bridge.py'), 'start', '--native'], capture_output=True, text=True, env=dict(os.environ, BRIDGE_ROOT=HOME.name, BRIDGE_RUN=HOME.name + '/run'), timeout=60)
 check('bridge.py start --native without a place program: 2, nothing is begun', r.returncode == 2 and '--native needs --place' in r.stdout, r.stdout + r.stderr)
 print('NUMBER ar_place_bad', bad)

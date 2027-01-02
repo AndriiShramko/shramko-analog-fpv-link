@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later"""
 import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')); import folders  # noqa: E401, E402
 import ctypes, json, os, re, subprocess, sys, time
 from pathlib import Path
-PORT, HERE = os.environ.get("BRIDGE_TEST_PORT", "42937"), Path(__file__).resolve().parent; os.environ["BRIDGE_RUN"] = folders.DATA + "/bridge/test"; sys.path.insert(0, str(HERE)); import bridge
+PORT, HERE = os.environ.get("BRIDGE_TEST_PORT", "42937"), Path(__file__).resolve().parent; os.environ["BRIDGE_RUN"] = os.environ.get("BRIDGE_TEST_RUN") or folders.DATA + "/bridge/test"; sys.path.insert(0, str(HERE)); import bridge
 PY, bad = [sys.executable, "-X", "utf8"], []; NATIVE = "native" in sys.argv[1:]; WAY = ["--native"] if NATIVE else []; OUR = "the place program's side" if NATIVE else "WSL"
 
 
