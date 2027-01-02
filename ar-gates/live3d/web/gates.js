@@ -86,7 +86,7 @@ export class Gates {
     // ---- what the hand does ---------------------------------------------------------------------------------------------------------------------------------------
     before() { this.past.push(JSON.stringify(this.list)); if (this.past.length > 100) this.past.shift(); }
     undo() { const p = this.past.pop(); if (!p) return; this.list = JSON.parse(p); this.choose(this.whole ? 'all' : this.chosen < this.list.length ? this.chosen : -1); this.draw(); this.keep(); }
-    change(more) { const g = this.list[this.chosen]; if (!g) return; this.before(); Object.assign(g, more); if (g.kind === 1 && (more.w || more.h)) g.w = g.h = more.w ?? more.h; this.put(); this.draw(); this.panel(); this.keep(); }
+    change(more) { const g = this.list[this.chosen]; if (!g) return; this.before(); Object.assign(g, more); if (g.kind === 1 && (more.w || more.h || more.kind !== undefined)) g.w = g.h = more.w ?? more.h ?? g.w; this.put(); this.draw(); this.panel(); this.keep(); }
     remove() { if (this.chosen < 0) return; this.before(); this.list.splice(this.chosen, 1); this.choose(-1); this.draw(); this.keep(); }
 
     /** where a new one is put: before the drone if its place is known, else before the middle of what is seen. -> {x, z, heading, middle} */

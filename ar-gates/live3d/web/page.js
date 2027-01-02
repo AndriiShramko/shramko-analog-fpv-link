@@ -37,7 +37,7 @@ function look(view, now = drone()) {
 }
 let mine = false, base = new pc.Vec3(), turned = new pc.Quat(), wide = 60;
 const basePlace = () => base.clone();
-function home(view = 'free') { eye.from.set(0, 0, 0); eye.at.set(0, 0, 0); eye.size = 1; S.touched = false; viewer.selectAnnotation(view === 'top' ? 1 : 0); }
+function home(view = 'free') { if (viewer.state.cameraMode !== 'orbit') viewer.state.cameraMode = 'orbit'; eye.from.set(0, 0, 0); eye.at.set(0, 0, 0); eye.size = 1; S.touched = false; viewer.selectAnnotation(view === 'top' ? 1 : 0); }
 
 function move(dt) {                                                 // after the viewer has placed its camera
     base.copy(camera.getPosition()); turned.copy(camera.getRotation()); wide = camera.camera.fov;
@@ -97,13 +97,14 @@ function marker(d) {                                                // a ring of
 const num = (v, n = 1) => { const s = v.toFixed(n); return lang === 'ru' ? s.replace('.', ',') : s; }, put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 function status() {
     const now = drone(), heard = S.play ? (now?.ok ? 'sure' : 'unsure') : live?.state ?? 'wait', still = grown && heard === 'broken', state = still ? 'wait' : heard, from = S.play ? S.play.from : 0; if ($('state').className !== 'box ' + state) $('state').className = 'box ' + state;
-    put('said', still ? W.still : W[state]); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
+    const flew = !!(S.play || grown || live?.track.last || room?.eye), idle = state === 'wait' && !grown && !!room?.name; for (const id of ['tail', 'key']) hide($(id), !flew); hide($('views').lastElementChild, !flew); if (things && !room.film && !room.eye && !grown) hide($('which'), $('which').options.length < 2);
+    put('said', still ? W.still : idle ? `${W.room} ${room.name}` : W[state]); if (idle && !$('roomWord').hidden) put('roomWord', document.pointerLockElement ? W.hintFly : gates?.on && gates.chosen >= 0 ? W.hintGate : W.hint); const t = moment(); put('clock', track()?.last ? `${num(Math.max(0, t - from))} ${W.s}` : '');
     const P = track()?.tail(t, 0.6), c = P?.[P.length - 1], v = now?.ok && c ? c[c.length - 1].v : null; put('fast', v === null ? '' : `${num(v)} ${W.ms}`);
     const n = S.play ? S.play.gates.filter((g) => g.t <= t).length : live?.gates.length ?? 0; put('through', grown ? `${W.dots}: ${grown.n.toLocaleString(lang)}` : S.play?.gates.length || live?.gates.length ? `${W.gates}: ${n}` : ''); $('through').classList.toggle('now', !!things?.gates.some((g) => g.lit > 0.05));
     if (S.play) { put('here', num(S.at - S.play.from)); put('long', num(S.play.to - S.play.from)); if (document.activeElement !== $('seek') || S.going) $('seek').value = S.at; }
 }
 function words() {
-    W = WORDS[lang]; document.documentElement.lang = lang; document.title = `${W.title} — Shramko FPV AR`; for (const b of $('views').children) b.textContent = W[b.dataset.view]; put('filmWord', room?.film ? W.filmWord : W.eyeWord); put('roomWord', room?.grow ? W.growWord : W.roomWord);
+    W = WORDS[lang]; document.documentElement.lang = lang; document.title = `${W.title} — Shramko FPV AR`; for (const b of $('views').children) b.textContent = W[b.dataset.view]; put('filmWord', room?.film ? W.filmWord : W.eyeWord); put('roomWord', room?.grow ? W.growWord : room?.film || room?.eye ? W.roomWord : W.hint);
     put('cut', W.cut); put('light', W.light); put('lang', lang === 'ru' ? 'EN' : 'RU'); $('cut').title = W.cutTip; $('light').title = W.lightTip; $('full').title = W.full; $('full').ariaLabel = W.full; $('out').title = $('out').ariaLabel = W.out; $('go').title = S.going ? W.pause : W.play; $('go').ariaLabel = $('go').title; $('scene').title = '';
     $('rate').title = W.speed; put('rate', `${num(S.rate, S.rate < 1 ? 1 : 0)}×`); put('tailWord', W.tail); put('tailLong', S.length ? `${S.length} ${W.s}` : '0'); $('length').ariaLabel = W.tail; $('seek').ariaLabel = W.time; put('top_', `${S.top} ${W.ms}`); $('which').ariaLabel = W.flights;
     if ($('which').options[0]) $('which').options[0].textContent = W.live; gates?.text(); measure?.text(); if (note) say(...note); status();
@@ -172,12 +173,12 @@ function above(room, aim, see) {                                   // straight d
     const a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), d = Math.max(...z), m = [(a + b) / 2, see.target[1], (c + d) / 2], h = Math.max(b - a, d - c, 2) * 1.25 + 1.5; return { position: b - a > d - c ? [m[0] + 0.02, m[1] + h, m[2]] : [m[0], m[1] + h, m[2] + 0.02], target: m };
 }
 
-function first(room, aim) {                                        // the first look: from above over the longer side, all gates and the walls in it
+function first(room, aim, up) {                                    // the first look: from above over the longer side, all gates and the walls in it. In a room of ours y goes down: without up.y the look came from under the floor
     if (room.view) return room.view;
     const g = room.gates ?? [], c = g.length ? g.reduce((a, q) => a.add(new pc.Vec3(...q.centre)), new pc.Vec3()).mulScalar(1 / g.length) : new pc.Vec3(0, 1.2, 0), far = Math.max(1.5, ...g.map((q) => new pc.Vec3(...q.centre).distance(c)));
     const side = (d) => { const s = (room.shell ?? []).map(([x, y, z, w]) => [x * d[0] + z * d[2], x * c.x + y * c.y + z * c.z + w]).filter(([k]) => k < -0.9).map(([, w]) => w); return s.length ? Math.min(...s) : far; };
     const X = [side([1, 0, 0]), side([-1, 0, 0])], Z = [side([0, 0, 1]), side([0, 0, -1])], long = X[0] + X[1] > Z[0] + Z[1], half = Math.max(2, (long ? X[0] + X[1] : Z[0] + Z[1]) / 2), m = new pc.Vec3(c.x + (X[0] - X[1]) / 2, c.y * 0.6, c.z + (Z[0] - Z[1]) / 2);
-    const d = long ? new pc.Vec3(0.28, 0.85, Z[0] >= Z[1] ? 1 : -1) : new pc.Vec3(X[0] >= X[1] ? 1 : -1, 0.85, 0.28); d.normalize().mulScalar(half * 2.1); const t = aim.transformVector(m, new pc.Vec3()), p = aim.transformVector(m.add(d), new pc.Vec3());
+    const high = up.y < 0 ? -0.85 : 0.85, d = long ? new pc.Vec3(0.28, high, Z[0] >= Z[1] ? 1 : -1) : new pc.Vec3(X[0] >= X[1] ? 1 : -1, high, 0.28); d.normalize().mulScalar(half * 2.1); const t = aim.transformVector(m, new pc.Vec3()), p = aim.transformVector(m.add(d), new pc.Vec3());
     return { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] };
 }
 
@@ -226,8 +227,8 @@ async function strong() {
 }
 
 async function start() {
-    $('scale').style.background = css(); $('length').value = S.length; words(); buttons(); say('loading'); room = await getRoom(); say('loading'); if (room.light) S.light = true; const two = !!(room.film || room.eye); $('all').classList.toggle('two', two && !room.grow); $('all').classList.toggle('grow', !!room.grow); hide($('film'), !two); hide($('roomWord'), !two); hide(film, !room.film); hide($('eye'), !room.eye); hide($('which'), two); hide($('cut'), !!room.grow); if (room.film) film.src = room.film; words(); buttons();
-    const up = new pc.Vec3(...(room.up ?? [0, 1, 0])).normalize(), aim = new pc.Quat().setFromDirections(up, pc.Vec3.UP), see = first(room, aim), top = above(room, aim, see), stand = (c) => ({ position: [...c.target], title: '', text: '', extras: null, camera: { initial: { position: c.position, target: [...c.target], fov: 55 } } }); let given; const wait = new Promise((f) => { given = f; });
+    $('scale').style.background = css(); $('length').value = S.length; words(); buttons(); say('loading'); room = await getRoom(); say('loading'); if (room.light) S.light = true; const two = !!(room.film || room.eye); $('all').classList.toggle('two', two && !room.grow); $('all').classList.toggle('grow', !!room.grow); hide($('film'), !two); $('all').classList.toggle('plain', !two && !room.grow);  hide($('roomWord'), false); hide(film, !room.film); hide($('eye'), !room.eye); hide($('which'), two); hide($('cut'), !!room.grow || !room.shell?.length); if (room.film) film.src = room.film; words(); buttons();
+    const up = new pc.Vec3(...(room.up ?? [0, 1, 0])).normalize(), aim = new pc.Quat().setFromDirections(up, pc.Vec3.UP), see = first(room, aim, up), top = above(room, aim, see), stand = (c) => ({ position: [...c.target], title: '', text: '', extras: null, camera: { initial: { position: c.position, target: [...c.target], fov: 55 } } }); let given; const wait = new Promise((f) => { given = f; });
     const settings = { version: 2, tonemapping: 'none', highPrecisionRendering: false, background: { color: [0.043, 0.055, 0.075] }, animTracks: [], annotations: [stand(see), stand(top)], startMode: 'default', cameras: [{ initial: { position: see.position, target: see.target, fov: 55 } }],
         postEffectSettings: { sharpness: { enabled: false, amount: 0 }, bloom: { enabled: false, intensity: 0.1, blurLevel: 2 }, grading: { enabled: false, brightness: 1, contrast: 1, saturation: 1, tint: [1, 1, 1] }, vignette: { enabled: false, intensity: 0.5, inner: 0.3, outer: 0.75, curvature: 1 }, fringing: { enabled: false, intensity: 0.5 } } };
     const able = !!room.splat_full && !S.light && await strong(), file = (able && room.splat_full) || room.splat || EMPTY;
