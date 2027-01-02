@@ -52,7 +52,7 @@ nothing is transmitted.
    request to main with "Refs #24". Say which AI model you used.
 ```
 
-Liked it? The converter that turns other formats into ours (`demod/data/external/convert.py`) comes with
+Liked it? The converter that turns other formats into ours (`demod/data/external/convert.py`) is in `main` since
 [#417](https://github.com/AndriiShramko/shramko-analog-fpv-link/pull/417), so the rest of #24 is at least three recordings
 from two setups through our decoder. Its full prompt is in #24, and that pull request closes it. If you own an SDR that reaches 5.8 GHz, #24 also says how to record your own
 transmitter at its lowest power; the SDR only receives.
