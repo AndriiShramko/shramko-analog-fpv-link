@@ -57,11 +57,11 @@
 - id: recording.unplug_the_usb_cable
   kind: rule
   title:
-    en: "Want to record? Unplug the goggles from the PC first"
-    es: "¿Quieres grabar? Desconecta antes las gafas del PC"
-    pl: "Chcesz nagrywać? Najpierw odłącz gogle od komputera"
-    ru: "Хотите записать? Сначала отключите очки от компьютера"
-    uk: "Хочете записати? Спершу від'єднайте окуляри від комп'ютера"
+    en: "Want to record? Wait for DONE, then unplug the goggles from the PC"
+    es: "¿Quieres grabar? Espera a DONE y luego desconecta las gafas del PC"
+    pl: "Chcesz nagrywać? Poczekaj na DONE, potem odłącz gogle od komputera"
+    ru: "Хотите записать? Дождитесь DONE, затем отсоедините очки от компьютера"
+    uk: "Хочете записати? Дочекайтеся DONE, потім від'єднайте окуляри від комп'ютера"
   text:
     en: "On firmware 01.00.1600: start analog and wait until the program says DONE (in the panel: Running or Done). Only then pull the cable, look that the picture is still there, fly and record. TinkerGlass writes of the Goggles N3 that on a PC's USB they hand their card to the PC and record nothing meanwhile, so unplug Goggles 3 as well. On 01.00.1400 the session runs from the PC, so the cable stays in."
     es: "Con el firmware 01.00.1600: inicia el analógico y espera a que el programa diga DONE (en el panel: Running o Done). Solo entonces quita el cable, mira que la imagen siga ahí, vuela y graba. TinkerGlass escribe de las Goggles N3 que, por USB, entregan la tarjeta al PC y mientras tanto no graban nada, así que desconecta también las Goggles 3. En 01.00.1400 la sesión funciona desde el PC, así que el cable se queda puesto."
