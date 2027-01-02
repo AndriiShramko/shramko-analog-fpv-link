@@ -7,7 +7,7 @@
   python -X utf8 tools/work.py [hold | go | stop ROOM]        what is being worked out now, as JSON
 
 scan/my_room.py writes ROOM/progress.json at every step (Steps), whoever started it: ar.py, a page or a hand. Here everybody reads it (state) and holds or ends it (hold, go, stop): the work itself
-does not know of it, its processes are only put to sleep, so nothing is lost by a pause. A work that was stopped goes on from the last finished step: ar.py scan ROOM --recording FILE, the file stands in
+does not know of it, its processes are only put to sleep, so nothing is lost by a pause. A work that was stopped goes on from the last finished step: ar.py scan ROOM --stature 1.75 --recording FILE, both stand in
 ROOM/room.json. The time left comes from the length of the pass and from how fast this PC was the last times (data/ar/rates.json); before the first map it is the speed of the laptop it was measured on"""
 import contextlib
 import json
