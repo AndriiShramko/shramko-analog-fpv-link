@@ -72,7 +72,7 @@ Nothing stays after power-off, nothing goes into the firmware, no reboot, no pro
 
 - **Analog:** package `v0.11.0-alpha` or later, the first for everybody with the way out for the layer (`shramko-fpv-ar-tap`). With an earlier one `start` answers 3.
 - **Model:** only DJI Goggles 3, `product:e3t_zv902`, asked of adb before anything else; the layer looks at the firmware itself (01.00.1600). Goggles 2, Integra and N3 get the answer 3 and are not touched. Two devices on USB: 3 as well.
-- **PC:** Windows 10, an NVIDIA card with 4 GB free (the place program took 2.6), the distro `fpv-ar` of WSL with the place program, a map of the room. **On another PC than this one none of that can be had yet:** there is no package.
+- **PC:** Windows 10, an NVIDIA card with 4 GB free (the place program took 2.6), the distro `fpv-ar` of WSL with the place program, a map of the room. How a PC gets them: [docs/environment.md](../docs/environment.md). People who want to play take the package for Windows ([README](../README.md#start-in-one-minute)).
 
 ## The lock: never beside another picture
 

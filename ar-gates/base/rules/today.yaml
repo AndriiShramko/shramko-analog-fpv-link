@@ -78,17 +78,17 @@
 - id: today.sample_room
   kind: rule
   title:
-    en: "Without goggles and drone: a real bedroom to put gates into and a recorded flight over it, 107 MB"
-    es: "Sin gafas ni dron: un dormitorio real donde poner puertas y un vuelo grabado por él, 107 MB"
-    pl: "Bez gogli i drona: prawdziwa sypialnia do ustawiania bramek i nagrany lot przez nią, 107 MB"
-    ru: "Без очков и дрона: настоящая спальня, куда ставить ворота, и записанный полёт по ней, 107 МБ"
-    uk: "Без окулярів і дрона: справжня спальня, куди ставити ворота, і записаний політ нею, 107 МБ"
+    en: "Without goggles and drone: a real bedroom in 3D to put gates into, and a recorded flight through them"
+    es: "Sin gafas ni dron: un dormitorio real en 3D donde poner puertas y un vuelo grabado por ellas"
+    pl: "Bez gogli i drona: prawdziwa sypialnia w 3D do ustawiania bramek i nagrany lot przez nie"
+    ru: "Без очков и дрона: настоящая спальня в 3D, куда ставить ворота, и записанный полёт сквозь них"
+    uk: "Без окулярів і дрона: справжня спальня в 3D, куди ставити ворота, і записаний політ крізь них"
   text:
-    en: "ar.py get sample fetches it from the release and checks its SHA-256, ar.py open shows it. With WSL set up, ar.py fly --map sample --recording data/ar/recordings/sample.far --view finds the place from the pictures: a gate in 3586 of 3670. The flight is made up from a 3D scan; the program that finds the place is the real one."
-    es: "ar.py get sample la trae de la versión publicada y comprueba su SHA-256, ar.py open la muestra. Con WSL preparado, ar.py fly --map sample --recording data/ar/recordings/sample.far --view halla el lugar por las imágenes: una puerta en 3586 de 3670. El vuelo está creado a partir de un escaneo 3D; el programa que halla el lugar es el real."
-    pl: "ar.py get sample pobiera ją z wydania i sprawdza SHA-256, ar.py open ją pokazuje. Gdy WSL jest gotowy, ar.py fly --map sample --recording data/ar/recordings/sample.far --view znajduje położenie z obrazów: bramka w 3586 z 3670. Lot zrobiono ze skanu 3D; program, który znajduje położenie, jest prawdziwy."
-    ru: "ar.py get sample берёт её из выпуска и сверяет SHA-256, ar.py open показывает. Если WSL готов, ar.py fly --map sample --recording data/ar/recordings/sample.far --view находит место по картинкам: ворота в 3586 из 3670. Полёт сделан из 3D-скана, программа, которая находит место, настоящая."
-    uk: "ar.py get sample бере її з випуску й звіряє SHA-256, ar.py open показує. Якщо WSL готовий, ar.py fly --map sample --recording data/ar/recordings/sample.far --view знаходить місце за картинками: ворота в 3586 із 3670. Політ зроблено з 3D-скану, програма, яка знаходить місце, справжня."
+    en: "It comes with the package and stands in the window at the first start. Gates and size: move the gates with the mouse. Replay: the flight runs, and the place of the camera is found from the pictures alone, a gate in 3586 of 3670. The flight is made up from a 3D scan; the program that finds the place is the real one. From a clone: ar.py get sample, then ar.py open."
+    es: "Viene con el paquete y está en la ventana desde el primer inicio. Gates and size: mueve las puertas con el ratón. Replay: el vuelo corre y el lugar de la cámara se halla solo por las imágenes, una puerta en 3586 de 3670. El vuelo está creado a partir de un escaneo 3D; el programa que halla el lugar es el real. Desde un clon: ar.py get sample y luego ar.py open."
+    pl: "Jest w pakiecie i czeka w oknie od pierwszego startu. Gates and size: przesuwasz bramki myszą. Replay: lot rusza, a położenie kamery wynika z samych obrazów, bramka w 3586 z 3670. Lot zrobiono ze skanu 3D; program, który znajduje położenie, jest prawdziwy. Z klonu: ar.py get sample, potem ar.py open."
+    ru: "Она приходит с программой и стоит в окне с первого запуска. «Ворота и размер»: двигайте ворота мышью. «Повтор записи»: полёт идёт, а место камеры находится по одним картинкам, ворота в 3586 из 3670. Полёт сделан из 3D-скана, программа, которая находит место, настоящая. Из клона: ar.py get sample, потом ar.py open."
+    uk: "Вона приходить із програмою і стоїть у вікні з першого запуску. Gates and size: рухайте ворота мишею. Replay: політ іде, а місце камери знаходиться за самими картинками, ворота в 3586 із 3670. Політ зроблено з 3D-скану, програма, яка знаходить місце, справжня. З клону: ar.py get sample, потім ar.py open."
   basis: measured
   how:
     en: "One run from a clean copy of the repository with an empty Python on a laptop, 2 January 2027"
@@ -126,24 +126,24 @@
 - id: today.how_to_start
   kind: rule
   title:
-    en: "One window on the PC for all of it: scan, room in 3D, gates, tracks, flight"
-    es: "Una sola ventana en el PC para todo: escaneo, habitación en 3D, puertas, circuitos, vuelo"
-    pl: "Jedno okno na komputerze do wszystkiego: skan, pokój w 3D, bramki, tory, lot"
-    ru: "Одно окно на компьютере для всего: съёмка, комната в 3D, ворота, трассы, полёт"
-    uk: "Одне вікно на комп'ютері для всього: сканування, кімната в 3D, ворота, траси, політ"
+    en: "Start with one button: Install and open in Shramko Goggles Link, or a zip and start.cmd"
+    es: "Se empieza con un botón: Instalar y abrir en Shramko Goggles Link, o un zip y start.cmd"
+    pl: "Start jednym przyciskiem: Zainstaluj i otwórz w Shramko Goggles Link albo zip i start.cmd"
+    ru: "Начать одной кнопкой: «Установить и открыть» в Shramko Goggles Link, или zip и start.cmd"
+    uk: "Почати однією кнопкою: «Встановити й відкрити» в Shramko Goggles Link, або zip і start.cmd"
   text:
-    en: "ar.py open shows it, ar.py setup says what this PC needs, ar.py setup --build builds the PC part in WSL. Without goggles it works today. Your goggles join with Shramko Analog FPV Link v0.11.0-alpha, the first version that hands its pictures on; it is in its last checks on our Goggles 3. Only a cleared layer goes to goggles. Asked for a day? Say what is being checked now."
-    es: "ar.py open la muestra, ar.py setup dice qué necesita este PC, ar.py setup --build compila la parte del PC en WSL. Sin gafas funciona hoy. Tus gafas se suman con Shramko Analog FPV Link v0.11.0-alpha, la primera versión que entrega sus imágenes; está en sus últimas pruebas en nuestras Goggles 3. A las gafas solo va una capa autorizada. ¿Preguntan el día? Di qué se está comprobando ahora."
-    pl: "ar.py open je pokazuje, ar.py setup mówi, czego ten komputer potrzebuje, ar.py setup --build buduje część na komputer w WSL. Bez gogli działa już dziś. Gogle dołączają z Shramko Analog FPV Link v0.11.0-alpha, pierwszą wersją, która przekazuje obrazy dalej; przechodzi ostatnie testy na naszych Goggles 3. Do gogli trafia tylko dopuszczona warstwa. Pytają o dzień? Powiedz, co jest teraz sprawdzane."
-    ru: "ar.py open его показывает, ar.py setup говорит, что нужно этому компьютеру, ar.py setup --build собирает часть для компьютера в WSL. Без очков работает уже сегодня. Очки подключаются с Shramko Analog FPV Link v0.11.0-alpha, первой версией, которая отдаёт картинку дальше; она проходит последние проверки на наших Goggles 3. В очки идёт только допущенный слой. Спросят про день: скажите, что проверяется сейчас."
-    uk: "ar.py open його показує, ar.py setup каже, що потрібно цьому комп'ютеру, ar.py setup --build збирає частину для комп'ютера у WSL. Без окулярів працює вже сьогодні. Окуляри долучаються з Shramko Analog FPV Link v0.11.0-alpha, першою версією, що віддає картинку далі; вона проходить останні перевірки на наших Goggles 3. В окуляри йде лише допущений шар. Запитають про день: скажіть, що перевіряється зараз."
+    en: "In Goggles Link the button is on the card AR gates. By hand: the zip of the release ar-gates-v0.2.0-alpha, unpack it, double click start.cmd. Windows, 64-bit; all is inside, no Python, no WSL, no commands. For an analog drone in the goggles put the zip of Shramko Analog FPV Link v0.11.0-alpha into Downloads; it is in its last checks on our Goggles 3. A clone is for changing the code."
+    es: "En Goggles Link el botón está en la tarjeta de las puertas AR. A mano: el zip de la versión ar-gates-v0.2.0-alpha, descomprimir, doble clic en start.cmd. Windows de 64 bits; todo va dentro, sin Python, WSL ni órdenes. Para un dron analógico en las gafas, el zip de Shramko Analog FPV Link v0.11.0-alpha va a Descargas; pasa sus últimas pruebas en nuestras Goggles 3. El clon es para cambiar el código."
+    pl: "W Goggles Link przycisk jest na karcie bramek AR. Ręcznie: zip wydania ar-gates-v0.2.0-alpha, rozpakować, dwa razy kliknąć start.cmd. Windows 64-bit; wszystko jest w środku, bez Pythona, WSL i poleceń. Do drona analogowego w goglach włóż zip Shramko Analog FPV Link v0.11.0-alpha do Pobranych; przechodzi ostatnie testy na naszych Goggles 3. Klon jest do zmieniania kodu."
+    ru: "В Goggles Link кнопка стоит на карточке AR-ворот. Вручную: zip выпуска ar-gates-v0.2.0-alpha, распаковать, дважды щёлкнуть start.cmd. Windows, 64 бита; всё внутри, без Python, WSL и команд. Для аналогового дрона в очках положите zip Shramko Analog FPV Link v0.11.0-alpha в «Загрузки»; он проходит последние проверки на наших Goggles 3. Клон нужен, чтобы менять код."
+    uk: "У Goggles Link кнопка стоїть на картці AR-воріт. Вручну: zip випуску ar-gates-v0.2.0-alpha, розпакувати, двічі клацнути start.cmd. Windows, 64 біти; усе всередині, без Python, WSL і команд. Для аналогового дрона в окулярах покладіть zip Shramko Analog FPV Link v0.11.0-alpha в «Завантаження»; він проходить останні перевірки на наших Goggles 3. Клон потрібен, щоб змінювати код."
   basis: measured
   how:
-    en: "Run on one laptop, from our folder and from a clean copy with an empty Python, 2 January 2027"
-    es: "Ejecutado en un portátil, desde nuestra carpeta y desde una copia limpia con Python vacío, 2 de enero de 2027"
-    pl: "Uruchomione na jednym laptopie, z naszego folderu i z czystej kopii z pustym Pythonem, 2 stycznia 2027"
-    ru: "Запущено на одном ноутбуке, из нашей папки и из чистой копии с пустым Python, 2 января 2027"
-    uk: "Запущено на одному ноутбуці, з нашої теки та з чистої копії з порожнім Python, 2 січня 2027"
+    en: "The program run on one laptop, from our folder and from a clean copy with an empty Python, 2 January 2027"
+    es: "El programa, ejecutado en un portátil desde nuestra carpeta y desde una copia limpia con Python vacío, 2 de enero de 2027"
+    pl: "Program uruchomiony na jednym laptopie, z naszego folderu i z czystej kopii z pustym Pythonem, 2 stycznia 2027"
+    ru: "Программа запущена на одном ноутбуке, из нашей папки и из чистой копии с пустым Python, 2 января 2027"
+    uk: "Програму запущено на одному ноутбуці, з нашої теки та з чистої копії з порожнім Python, 2 січня 2027"
   checked: 2027-01-02
   status: verified
 

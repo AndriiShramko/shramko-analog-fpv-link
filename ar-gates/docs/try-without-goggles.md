@@ -4,15 +4,11 @@ From easy to large. State: 2 January 2027. Stop wherever you like; everything la
 
 `python3 tools/folders.py` says at any time what is there and what is missing for which part.
 
-## 0. A real room in your browser: Windows, Python, five minutes
+## 0. A real room in 3D: Windows, one minute
 
-```bash
-git clone https://github.com/AndriiShramko/shramko-analog-fpv-link
-cd shramko-analog-fpv-link/ar-gates
-python -m pip install numpy scipy opencv-python psutil
-python -X utf8 ar.py get sample      # 107 MB out of our release, checked by its SHA-256
-python -X utf8 ar.py open            # the window: look at the room, move the gates with the mouse, take a ready track
-```
+[Start in one minute](../README.md#start-in-one-minute): the button "Install and open" of the card "AR gates" in Shramko Goggles Link, or the zip of [the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha) and a double click on `start.cmd`. Look at the room, move the gates with the mouse, take a ready track, press **Replay**.
+
+The same from a clone, with Python: [for-developers.md](for-developers.md).
 
 With WSL set up (`ar.py setup` says what is missing and how to get it, `ar.py setup --build` builds the Linux part) a flight over it, the place found from the pictures alone:
 

@@ -1,6 +1,6 @@
 # Where the work stands
 
-State of 2027-01-02, alpha 0.1.0. Virtual race gates stand in a real flat in real DJI Goggles 3, over the live video of a drone, and a PC opens [a sample room](README.md#a-room-to-begin-with-no-goggles-no-drone) without goggles and without a drone.
+State of 2027-01-02, alpha 0.2.0. Virtual race gates stand in a real flat in real DJI Goggles 3, over the live video of a drone, and a PC opens [a sample room](README.md#start-in-one-minute) without goggles and without a drone.
 
 This page says what is done and how it was tested, what is being built now and what to take up next. All tests so far were made with the drone in the hand or on a table, propellers off; free flight is the next step.
 Whoever finishes a step updates this page in the same pull request: the date, the step, what was measured and where. Proof and numbers in full: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). The wider plan: [docs/roadmap.md](docs/roadmap.md). Where this page is newer than those, this page holds.
@@ -32,7 +32,7 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 
 **The layer in this folder is `far-layer-21`.** It draws a whole track. Its older sister, 20, drew the last shows; 21 has two mends (gates go when the PC falls silent, a PC that is stuck on one place is found out). It ran on goggles for the first time on 1 January, without a drone: 67 s over the noise of the receiver, 3842 fields, no gate on noise, off 4 ms after the end of the drawing. The same day it drew the seven gates of the flat. Built anew on 2 January it is the same file, byte for byte.
 
-**What you need today:** for the sample room, the gates and the flight over a recording, a Windows PC. For your own goggles also the analog program that hands its pictures on, v0.11.0-alpha, which is in its last checks on our Goggles 3. The lens of your camera comes out of the walk. The Linux part is built on an empty machine by a workflow, [ar-gates-from-zero](../.github/workflows/ar-gates-from-zero.yml). You set up a whole PC? Write down how it went: [#422](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422).
+**What you need today:** for the sample room, the gates and the flight over a recording, a Windows PC and [one button](README.md#start-in-one-minute). For your own goggles also the analog program that hands its pictures on, v0.11.0-alpha, which is in its last checks on our Goggles 3. The lens of your camera comes out of the walk. The Linux part is built on an empty machine by a workflow, [ar-gates-from-zero](../.github/workflows/ar-gates-from-zero.yml). You set up a whole PC? Write down how it went: [#422](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422).
 
 **How the layer is looked at:** every build that goes to goggles is read and tried first by somebody who did not write it. `far-layer-21` is cleared for a table, a drone in the hand and sitting: the gates are gone at most 6.3 s after the last answer of the PC and come back with the next one.
 
