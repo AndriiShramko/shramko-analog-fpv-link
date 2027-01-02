@@ -205,7 +205,8 @@ def real(a):
     def ends(p):
         call('/do', dict(what='end'))
         gone = until(lambda: p.poll() is not None and not ours(), 30)
-        return gone is not None
+        windows = lambda: [x for x in psutil.process_iter(['cmdline']) if any(str(data).lower() in w.lower() for w in x.info['cmdline'] or [] if w.startswith('--user-data-dir='))]
+        return gone is not None and until(lambda: not windows(), 15) is not None
     try:
         t = time.time()
         with zipfile.ZipFile(a.package) as z:

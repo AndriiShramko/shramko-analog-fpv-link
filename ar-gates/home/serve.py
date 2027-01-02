@@ -296,6 +296,7 @@ def end(m=None):
     def go():
         if (ar.DATA / 'live3d' / 'feed').is_dir():
             ar.view(argparse.Namespace(view='address'), None)
+        [open_page.shut(ar.DATA / 'live3d' / x) for x in ('chrome', 'chrome-home')]
         [s.shutdown() for s in SERVER]
     threading.Thread(target=go).start()
     return ''

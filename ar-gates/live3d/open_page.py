@@ -67,6 +67,12 @@ def there(own):
     return sys.platform == 'win32' and _windows().get(h) == pid
 
 
+def shut(own):
+    """that window goes, as by its cross"""
+    if there(own):
+        ctypes.WinDLL('user32').PostMessageW(wintypes.HWND(json.loads((Path(own) / 'our-window.json').read_text('ascii'))[0]), 0x0010, 0, 0)
+
+
 def _begin(words, own):
     """Chrome begins and its window comes to the front: without that Windows leaves a window of a program in the background behind the others, and the press of a button looks like nothing.
     An older window of the same profile goes first: a Chrome that runs already would not take the words for the screen and the graphics card"""
