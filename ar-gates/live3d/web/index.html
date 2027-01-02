@@ -21,19 +21,56 @@
   <div id="over" aria-hidden="true">
     <svg id="mark" viewBox="-40 -40 80 80" hidden><g><circle r="17"/><path d="M0 -24 l-8 -11 h16 z"/></g></svg>
     <svg id="away" viewBox="-20 -20 40 40" hidden><path d="M0 -15 L12 11 L0 5 L-12 11 Z"/></svg>
+    <svg id="rulers"></svg>
   </div>
 
   <div id="top">
     <div class="box" id="state" role="status"><i id="dot"></i><b id="said"></b><span id="clock" class="num"></span><span id="fast" class="num"></span><span id="through"></span></div>
     <div class="box" id="tools">
+      <button id="edit" class="tog" aria-pressed="false" hidden></button>
+      <button id="measure" class="tog" aria-pressed="false" hidden></button>
       <button id="cut" class="tog" aria-pressed="true"></button>
       <button id="light" class="tog" aria-pressed="false"></button>
       <button id="lang"></button>
       <button id="full" class="icon"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="out" class="icon" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   </div>
 
+  <div id="gates" class="box" hidden>
+    <div class="row"><b id="gatesTitle"></b><button id="shut" class="icon"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="col"><span id="trackWord"></span><select id="track"></select></label>
+    <button id="place" class="main"></button>
+    <div class="four"><button id="all_" class="tog" aria-pressed="false"></button><button id="plus"></button><button id="minus"></button><button id="undo"></button></div>
+    <div id="which_" role="status"></div>
+    <div id="one" hidden>
+      <label><span id="shapeWord"></span><select id="shape"></select></label>
+      <label><span id="wideWord"></span><input id="wide" type="number" min="0.05" max="20" step="0.05"></label>
+      <label id="tallBox"><span id="tallWord"></span><input id="tall" type="number" min="0.05" max="20" step="0.05"></label>
+      <label><span id="liftWord"></span><input id="lift" type="number" min="0" max="50" step="0.05"></label>
+      <label><span id="tiltWord"></span><input id="tilt" type="number" min="-90" max="90" step="5"></label>
+      <div id="colours"></div>
+    </div>
+    <div class="row"><input id="keepName" type="text" maxlength="40"><button id="keepIt"></button></div>
+    <button id="walk" hidden></button>
+    <div id="gatesSay" role="status"></div>
+  </div>
+
+  <div id="sizes" class="box" hidden>
+    <div class="row"><b id="sizeTitle"></b><button id="sizeShut" class="icon"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="sizeHint" role="status"></div>
+    <div id="sizeRows"></div>
+    <div id="sizeSay" role="status"></div>
+    <button id="sizeGo" class="main" disabled></button>
+    <button id="sizeClear" hidden></button>
+  </div>
+
   <div id="low">
+    <div class="box" id="work" hidden></div>
+    <div class="box" id="hand" hidden>
+      <div id="keys"><button id="rec"></button><button id="hold"></button><button id="stop"></button><span id="long_" class="num"></span></div>
+      <div id="tell" role="status"></div>
+    </div>
     <div class="box" id="bar" hidden>
       <button id="go" class="icon"><svg viewBox="0 0 24 24"><path id="goShape" d="M8 5l11 7-11 7z"/></svg></button>
       <span id="here" class="num"></span>

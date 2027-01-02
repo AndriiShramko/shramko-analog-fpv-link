@@ -55,7 +55,7 @@ def main():
         check('a version it does not know gets the newest it does', t.ask('initialize', protocolVersion='1999-01-01')['result']['protocolVersion'] == '2025-06-18')
         t.p.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         tools = {x['name']: x for x in t.ask('tools/list')['result']['tools']}
-        check('twelve tools, all gates_, none takes an unknown word', len(tools) == 12 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
+        check('sixteen tools, all gates_, none takes an unknown word', len(tools) == 16 and all(n.startswith('gates_') and x['inputSchema']['additionalProperties'] is False for n, x in tools.items()), list(tools))
 
         for what, data, code in (('not JSON', b'{', -32700), ('nested too deep', b'[' * 100000, -32700), ('a list of requests', b'[]', -32600), ('another JSON-RPC', b'{"id":1,"method":"ping"}', -32600), ('no such method', b'{"jsonrpc":"2.0","id":1,"method":"resources/list"}', -32601),
                                  ('a line of 300 kB', b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"' + b'a' * 300000 + b'"}}', -32600)):
@@ -81,6 +81,29 @@ def main():
         r = t.tool('gates_scan', room='x', stature='1.75', confirm=True)
         check('scan with a yes: what ar.py lacks is its refusal', r[0] == 'refused' and 'STOP: missing' in r[1] and 'adb' in r[1], r)
         check('size refused: a path, a room that is not there', all(t.tool('gates_size', room=x)[0] == 'refused' for x in ('../x', 'nowhere')))
+        check('size refused: things that are no pairs of numbers', t.tool('gates_size', room='den', things='1;reboot')[0] == 'refused')
+        check('no room, no gates, no look, no work', all(t.tool(n, **a)[0] == 'refused' for n in ('gates_room', 'gates_look') for a in ({'room': '../x'}, {'room': 'nowhere'})) and t.tool('gates_map_work', room='nowhere', do='stop')[0] == 'refused')
+        den = Path(d) / 'rooms-own' / 'den'
+        den.mkdir(parents=True)
+        (den / 'room.map').write_bytes(b'x')
+        import numpy as np
+        np.savez(den / 'room.map.way.npz', p=np.zeros((2, 3)))
+        (den / 'start.txt').write_text('0,0,0,0')
+        (den / 'course.txt').write_text('0 3 0 3.141593 0 0 0 2 0.7 0.7\n')
+        r = t.tool('gates_room', room='den')
+        first = json.loads(r[1])
+        check('the gates of a room are read', r[0] == 'ok' and len(first) == 1 and first[0]['at'] == [0, 0, 2], r)
+        r = t.tool('gates_room', room='den', gates=json.dumps([dict(first[0], at=[0, 0.2, 2])]))
+        check('one is lowered, and the file of the room has it', r[0] == 'ok' and json.loads(r[1])[0]['at'] == [0, 0.2, 2] and ' 0.200000 ' in (den / 'course.txt').read_text(), r)
+        for what, a in (('no JSON', {'gates': 'x'}), ('a gate a kilometre away', {'gates': json.dumps([dict(first[0], at=[0, 0, 1000])])}), ('a word is missing in a gate', {'gates': '[{"kind": 0}]'}), ('two at once', {'gates': '[]', 'walk': True}),
+                        ('a path for a track', {'track': '../x'}), ('a track that is not there', {'track': 'nowhere'}), ('a place of words', {'track': '2026-01-02-made-up-corner', 'at': 'here'}), ('a path for a name', {'keep': '../x'})):
+            r = t.tool('gates_room', room='den', **a)
+            check('room gates refused: ' + what, r[0] == 'refused' and 'Traceback' not in r[1], r)
+        check('what was refused changed nothing', json.loads(t.tool('gates_room', room='den')[1])[0]['at'] == [0, 0.2, 2])
+        r = t.tool('gates_room', room='den', track='2026-01-02-made-up-corner', at='0.5,1.0,90')
+        check('a track is put into the room', r[0] == 'ok' and len(json.loads(r[1])) > 1, r)
+        check('and back to the gates of the walk', json.loads(t.tool('gates_room', room='den', walk=True)[1]) == first)
+        check('no map is being made: none to hold', t.tool('gates_map_work', room='den', do='hold')[0] == 'refused' and json.loads(t.tool('gates_state')[1])['maps_being_made'] == [])
         check('nothing waits for the walk', t.tool('gates_walk', confirm=True)[0] == 'refused')
         check('nothing waits for the picture', t.tool('gates_picture_is_there', confirm=True)[0] == 'refused')
         check('no flight, no new start point', t.tool('gates_start_here')[0] == 'refused')

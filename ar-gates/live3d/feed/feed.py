@@ -36,16 +36,22 @@ def show_of(room):
     return None, dict(name=(key.rsplit("/", 1)[-1] or "unknown")[:40], up=[0, 1, 0], map_to_splat=ONE)
 
 
+def own_room(room):
+    """the folder of a room of one's own, whose gates can be changed (gates/room_course.py); None for any other. room: as Windows or as WSL has it"""
+    p = Path(re.sub(r"^/mnt/([a-z])/", r"\1:/", str(room or "")))
+    return p.resolve() if room and all((p / f).is_file() for f in ("course.txt", "start.txt", "room.map.way.npz")) else None
+
+
 class Hub:
     """from the datagrams to the lines: one thread, which never waits for a page or the disk"""
     def __init__(self, a, runs):
         self.a, self.runs, self.version = a, runs, version(); self.pages, self.lock = [], threading.Lock(); self.tail = collections.deque(maxlen=4000); self.phase, self.run, self.name, self.shown = "waits", None, None, None       # shown: the flight whose places a new page gets first
         self.gates, self.up, self.judge, self.heard, self.busy, self.last_t, self.known = [], [0, 1, 0], None, 0.0, time.monotonic(), None, {}; self.count = dict(places=0, sure=0, gates=0, bad=0); self.books = queue.Queue(20000); self.disk = None
-        self.folder, self.show = show_of(a.room); self.up = self.show.get("up", self.up); threading.Thread(target=self.write, daemon=True).start()
+        self.home, self.was, self.made = own_room(a.room), None, None; self.folder, self.show = show_of(a.room); self.up = self.show.get("up", self.up); threading.Thread(target=self.write, daemon=True).start()
 
     def room(self):
         s, has = self.show, lambda k: f"/room/{self.show[k]}" if self.folder and self.show.get(k) and (self.folder / self.show[k]).is_file() else None
-        return dict(name=s["name"], splat=has("splat"), splat_full=has("splat_full"), up=self.up, map_to_splat=s["map_to_splat"], gates=self.gates)
+        return dict(name=s["name"], splat=has("splat"), splat_full=has("splat_full"), up=self.up, map_to_splat=s["map_to_splat"], gates=self.gates, made=self.look(), **({"floor": s["floor"]} if isinstance(s.get("floor"), (int, float)) else {}), at=str(self.home) if self.home and self.up == [0, -1, 0] else None)
 
     def say(self, m, keep=True):                      # to every page; one that does not read loses its line, not we our time
         b, now = flight.text(m), time.monotonic()
@@ -77,12 +83,34 @@ class Hub:
             except (OSError, ValueError):
                 if not (self.runs / run).is_dir(): self.known[run] = "not ours"          # a test's, or somebody else's
                 return False
-            folder, show = show_of(s.get("env", {}).get("SCENE", "").rsplit("/", 1)[0])
+            folder, show = show_of(s.get("env", {}).get("COURSE", "").rsplit("/", 1)[0])       # a map of one's own room: its folder has the course in it
+            self.home, self.was = own_room(s.get("env", {}).get("COURSE", "").rsplit("/", 1)[0]), None
+            if not folder: folder, show = show_of(s.get("env", {}).get("SCENE", "").rsplit("/", 1)[0])
+            if not folder and s.get("env", {}).get("SLAM"): show = dict(show, up=[0, -1, 0])   # the start frame of gates/around.py: y is down
             if show != self.show: self.folder, self.show, self.up, self.gates = folder, show, show.get("up", [0, 1, 0]), []; self.say(dict(event="room"), False)
         self.finish("gone"); self.run, self.known[run] = run, "ours"; self.judge = None; return True
 
     def finish(self, why):
         if self.name: self.note(("end", (why, self.last_t))); self.say(dict(event="end", why=why, t=self.last_t)); self.name = None
+
+    def look(self):
+        """which making of the room's picture this is: another one means that the room has got another size, the page then loads it anew"""
+        try: return str((self.folder / "show.json").stat().st_mtime_ns)
+        except (OSError, TypeError): return ""
+
+    def standing(self):
+        """nobody flies: the gates are those in the room's own file, also when a hand or an agent changes it now. In a flight they come with the beat"""
+        if not self.home or self.up != [0, -1, 0] or time.monotonic() - self.heard < 2: return
+        made = self.look()
+        if made and self.made and made != self.made:
+            self.folder, self.show = show_of(str(self.home)); self.say(dict(event="room"), False)
+        self.made = made or self.made
+        try:
+            f = self.home / "course.txt"; now = f.stat().st_mtime_ns
+            if now == self.was: return
+            g = flight.course(f.read_text("ascii"), self.up); self.was = now
+        except (OSError, ValueError, IndexError): return       # half of it: the next look finds it whole
+        if g != self.gates: self.gates, self.judge = g, flight.Judge(g); self.say(dict(event="room"), False)
 
     def take(self, b):                                # one datagram
         self.heard = time.monotonic(); P, B = bridge.Tap.PLACE, bridge.Tap.BEAT; kind = b[:4]
@@ -117,7 +145,7 @@ class Hub:
         s.settimeout(0.25)
         while True:
             try: b, who = s.recvfrom(65535)
-            except (TimeoutError, ConnectionResetError): b = None
+            except (TimeoutError, ConnectionResetError): b = None; self.standing()
             try: b and self.take(b)
             except (ValueError, struct.error, IndexError): self.count["bad"] += 1
             if self.phase not in ("waits", "ended") and time.monotonic() - self.heard > SILENT_S: self.phase = "waits"; self.finish("gone"); self.run = None; self.known.clear(); self.say(dict(event="state", live=False, why="gone"), False)
@@ -308,6 +336,7 @@ def serve(a):
 
 def start(a):
     if a.play and not Path(a.play).is_file(): tell(dict(phase="ended", code=2, why=f"no such flight: {a.play}")); return 2
+    if a.play: a.play = str(Path(a.play).resolve())                # the program itself runs in another folder
     if a.page is None: a.page = str(HERE.parent / "web/serve.py") if (HERE.parent / "web/serve.py").is_file() else "none"
     if a.page != "none" and not Path(a.page).is_file(): tell(dict(phase="ended", code=2, why=f"no such page: {a.page}")); return 2
     if runs(): tell(dict(look(), why="one runs already")); return 3

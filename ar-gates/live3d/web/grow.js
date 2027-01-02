@@ -6,11 +6,11 @@
 import * as pc from 'playcanvas';
 import { paint } from '/draw.js';
 
-const HEAD = 48, DOT = 16, PIECES = 8192, MOST = 600000;       // pieces in one mesh, and in all: then only the cells that are empty would matter, and nobody sees more
+const HEAD = 48, DOT = 16, PIECES = 8192, MOST = 2500000;      // pieces in one mesh, and in all: a walk of 80 seconds gives 540 000, a long one through a flat less and less that is new; 88 bytes of the card each
 
 export class Grown {
     /** cell: metres; a second point in the same cell adds nothing to the picture */
-    constructor(app, aim, cell = 0.02) { Object.assign(this, { app, aim, cell, n: 0, cells: new Set(), few: [], seen: 0 }); this.material = paint(false); }
+    constructor(app, aim, cell = 0.02) { Object.assign(this, { app, aim, cell, n: 0, cells: new Set(), few: [], seen: 0 }); this.material = paint(false); this.material.cull = pc.CULLFACE_BACK; this.material.update(); }      // a wall seen from behind is not there: one looks into the room from outside
 
     mesh() {
         const k = this.chunks = (this.chunks ?? 0) + 1, c = { p: new Float32Array(PIECES * 12), c: new Uint8Array(PIECES * 16), n: 0, mesh: new pc.Mesh(this.app.graphicsDevice) }, ix = new Uint32Array(PIECES * 6);

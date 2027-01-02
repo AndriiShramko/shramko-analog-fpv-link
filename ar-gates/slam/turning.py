@@ -52,7 +52,9 @@ def lay_out(C, b, db, threads, scale, say=print):
     """b: a Reconstruction where every picture has some place; the places and points are made anew in it"""
     t0 = time.time(); D = sqlite3.connect(f"file:{db}?mode=ro", uri=True); ids = np.array(sorted(b.images, key=lambda i: b.images[i].name)); at = {int(i): k for k, i in enumerate(ids)}; cam = b.cameras[b.images[int(ids[0])].camera_id]; n = len(ids); K = [np.array([p.xy for p in b.images[int(i)].points2D]).reshape(-1, 2) for i in ids]; first = np.cumsum([0] + [len(k) for k in K]); I, J, N, matches = [], [], [], []
     for pair, rows, data in D.execute("select pair_id, rows, data from two_view_geometries where rows >= 20"):
-        y = pair % 2147483647; x = (pair - y) // 2147483647; m = np.frombuffer(data, np.uint32).reshape(rows, 2).astype(np.int64); i, j = at[x], at[y]
+        y = pair % 2147483647; x = (pair - y) // 2147483647
+        if x not in at or y not in at: continue              # a picture of a bare wall hangs on nothing and has no place in b
+        m = np.frombuffer(data, np.uint32).reshape(rows, 2).astype(np.int64); i, j = at[x], at[y]
         if i > j: i, j, m = j, i, m[:, ::-1]
         I.append(i); J.append(j); N.append(rows); matches.append(m)
     D.close(); I, J, N = np.array(I), np.array(J), np.array(N, float); o = C.TwoViewGeometryOptions(); o.ransac.max_error = .75 * scale; o.ransac.random_seed = 1; o.detect_watermark = False; o.min_num_inliers = 15; o.compute_relative_pose = True

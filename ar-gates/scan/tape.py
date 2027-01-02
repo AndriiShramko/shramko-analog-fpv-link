@@ -123,6 +123,21 @@ def size(things):
     return k, float(np.abs(k * a / m - 1).max())
 
 
+def answer(things):
+    """[(length on the map, metres by the tape)] -> what goes into tape.json"""
+    if not things or len(things) > 20 or any(not .1 <= m <= 100 for _, m in things):        # a nan is refused too
+        raise ValueError('two places and 0.1 to 100 metres')
+    if not all(1e-6 < x < 1e6 for x, _ in things):
+        raise ValueError('both ends are at one place')
+    k, off = size(things)
+    return {'metres': k, 'off': off, 'things': [{'by_tape': m, 'on_the_map': round(k * x, 3)} for x, m in things]}
+
+
+def pairs(text, unit):
+    """"2.31:2.60,0.79:0.90", metres in the room as it is now : metres by the tape -> the same with the lengths on the map. unit = metres of one unit of the map now"""
+    return [(float(x) / unit, float(m)) for x, m in (t.split(':') for t in text.split(','))]
+
+
 class Page(BaseHTTPRequestHandler):
     walk = room = done = None
     protocol_version, lock = 'HTTP/1.1', threading.Lock()
@@ -175,13 +190,9 @@ class Page(BaseHTTPRequestHandler):
 
     def size(self, q):
         T = [(np.array(t['a'], float), np.array(t['b'], float), float(t['metres'])) for t in q['things'][:20]]
-        if not T or any(a.shape != (3,) or b.shape != (3,) or not .1 <= m <= 100 for a, b, m in T):
+        if any(a.shape != (3,) or b.shape != (3,) for a, b, _ in T):
             raise ValueError('two places and 0.1 to 100 metres')
-        long = [float(np.linalg.norm(a - b)) for a, b, _ in T]
-        if not min(long) > 1e-6 or not np.isfinite(long).all():
-            raise ValueError('both ends are at one place')
-        k, off = size([(x, m) for x, (_, _, m) in zip(long, T)])
-        out = {'metres': k, 'off': off, 'things': [{'by_tape': m, 'on_the_map': round(k * x, 3)} for x, (_, _, m) in zip(long, T)]}
+        out = answer([(float(np.linalg.norm(a - b)), m) for a, b, m in T])
         if q.get('take'):
             (self.room / 'tape.json').write_text(json.dumps(out, indent=1), 'utf-8')
             self.done.set()
@@ -193,7 +204,18 @@ def main(argv=None):
     p.add_argument('room', type=Path)
     p.add_argument('--port', type=int, default=42487)
     p.add_argument('--open', action='store_true')
+    p.add_argument('--things', help='no page: 2.31:2.60,0.79:0.90 = metres between two points in the room as it is now : metres by the tape')
     a = p.parse_args(argv)
+    if a.things:
+        (a.room / 'tape.json').unlink(missing_ok=True)
+        try:
+            with np.load(a.room / 'room.map.way.npz') as z:
+                out = answer(pairs(a.things, float(z['metres'])))
+        except (ValueError, KeyError, OSError) as e:
+            print('STOP: the things measured are not as they should be: %s' % e, flush=True)
+            return 2
+        (a.room / 'tape.json').write_text(json.dumps(out, indent=1), 'utf-8')
+        return 0
     cv2.setNumThreads(2)
     Page.walk, Page.room, Page.done = Pass(a.room / 'work' / 'map' / 'walk.npz'), a.room, threading.Event()
     (a.room / 'tape.json').unlink(missing_ok=True)

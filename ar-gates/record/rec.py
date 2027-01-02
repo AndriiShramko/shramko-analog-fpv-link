@@ -3,7 +3,7 @@
 #   rows, each of `row` bytes, one after another in the order they came:
 #      0 u32 mark 0x444C4652    4 u8 kind (1 field, 2 event)    5 u8 lower (1: its lines lie half a line below)    6 u8 clear (0: snow)    7 u8 0    8 u32 number    12 u16 lines the receiver had (240, 288)
 #      14 u16 line (which connection, from 1)    16 i64 ns when the field's last samples came (the receiver's clock)    24 i64 ns when it came to us (our clock)    32 u32 bytes used of the body    36 u32 crc32 of bytes 0..35, then of the body
-#      40 the body, width * height bytes: grey, rows from the top (180 x 120: each field shrunk by boxes, goggles/layer/picture.c far_shrink); of an event its words in UTF-8, filled with zeros
+#      40 the body, width * height bytes: grey, rows from the top (180 x 120: each field shrunk by boxes, goggles/layer/picture.c far_shrink; 640 x 240 or 288: the whole field, as a scan records it); of an event its words in UTF-8, filled with zeros
 #   A field that was lost has no row: its number is missing (lost on the way to us), or only its time is (lost in the radio). Nothing is filled in.
 """A recording of what the goggles send: the small pictures of the fields with their numbers and times, in one file (.far). Needs nothing but Python; numpy only for pictures() and the words npy, from.
 
@@ -99,6 +99,19 @@ class Rec:
         import numpy as np
         n = (len(self.m) - START) // self.each if len(self.m) else 0; a = np.ndarray((n, self.h, self.w), np.uint8, self.m, START + ROW.size, (self.each, self.w, 1)) if n else np.zeros((0, self.h, self.w), np.uint8); at = [r.at for r in self.rows]
         return a if at == list(range(n)) else Picked(a, at)
+
+
+def small(a):
+    """a field of any size -> 180 x 120, shrunk by boxes as the layer does it (goggles/layer/picture.c far_shrink): what the map, the place program and the judge look at"""
+    if a.shape == (120, 180): return a
+    import cv2
+    return cv2.resize(a, (180, 120), interpolation=cv2.INTER_AREA)
+
+
+class Small:                                         # pictures() of a recording in the full size, each shrunk when it is asked for
+    def __init__(self, a): self.a, self.shape, self.dtype = a, (len(a), 120, 180), a.dtype
+    def __len__(self): return len(self.a)
+    def __getitem__(self, i): return small(self.a[i])
 
 
 class Picked:                                        # like the array, without the rows that are no fields

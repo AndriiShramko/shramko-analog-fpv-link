@@ -8,7 +8,8 @@
   python -X utf8 gates/tracks.py place FILE [--ahead 1.5 --side 0 --turned 0 --camera 0.04] [--room WIDE LONG HIGH] [--out course.txt [--first 3]]
 
 The file (TOML): metres, right-handed, floor 0, y up. The pilot comes from -z and looks along +z; +x is then on his LEFT. turn: 0 along z, 90 along x, so to his left.
-  version = 1, name; [[gate]] number, name (may be left out), shape (square, ring, arch, pole, cube), place (the middle), turn, size (width, height; a cube: depth too)
+  version = 1, name; [[gate]] number, name (may be left out), shape (square, ring, arch, pole, cube), place (the middle), turn, size (width, height; a cube: depth too),
+                                tilt (may be left out; 90: it lies and is flown through upwards)
   [lap] order = [{ gate = 1 }, { gate = 2, in = "front", out = "left" }], laps (may be left out)
   [source] event, date, page, author, licence, first_turn = "left" | "right" | "none", sizes = "official" | "calculated" | "partly unknown"; [build] frame = [[x, y, z, x, y, z], ...] every pipe from end to end, pipe = how thick. Other words are free in these two.
  The room a track takes on the floor and in height is that of all pipes and openings together; without a frame that of the openings.
@@ -182,7 +183,7 @@ def a_gate(g, n):
     at = where('w_nth', n=n)
     if isinstance(g, dict) and type(g.get('number')) is int:
         at = where('w_gate', number=g['number'], name=f'"{g["name"]}"' if isinstance(g.get('name'), str) and g['name'] else '')
-    table(g, at, 'gate', ('number', 'shape', 'place', 'turn', 'size'), ('name', 'note'))
+    table(g, at, 'gate', ('number', 'shape', 'place', 'turn', 'size'), ('name', 'note', 'tilt'))
     whole(g['number'], at, 'number', 0, 9999)
     if not isinstance(g.get('name', ''), str):
         raise Refusal('t_wrong', where=at, field='name', found=short(g['name']), allowed='a text')
@@ -190,15 +191,17 @@ def a_gate(g, n):
     x, y, z = several(g['place'], at, 'place', 3, -ROOM_M, ROOM_M)
     turn = number(g['turn'], at, 'turn', -360, 360)
     size = several(g['size'], at, 'size', 3 if shape == 'cube' else 2, *SIDE_M)
-    if y - size[1] / 2 < -FLOOR_M:
-        raise Refusal('t_floor', where=at, m=f'{size[1] / 2 - y:.2f}')
-    return dict(where=at, number=g['number'], shape=shape, at=(-x, -y, z), yaw=round_once(-turn), size=size)      # half a turn round z: x and y change their sign, and a turn round y with them
+    tilt = number(g.get('tilt', 0), at, 'tilt', *((0, 0) if shape == 'cube' else (-90, 90)))
+    half = size[1] / 2 * math.cos(math.radians(tilt))
+    if y - half < -FLOOR_M:
+        raise Refusal('t_floor', where=at, m=f'{half - y:.2f}')
+    return dict(where=at, number=g['number'], shape=shape, at=(-x, -y, z), yaw=round_once(-turn), tilt=tilt, size=size)      # half a turn round z: x and y change their sign, and a turn round y with them
 
 
 def corners(g):
     """The outermost points of its frame, pipes and all"""
     w, h, d = (s / 2 + PIPE_M for s in (*g['size'][:2], g['size'][2] if g['shape'] == 'cube' else 0.0))
-    r = rotation(g['yaw'])
+    r = rotation(g['yaw'], g['tilt'])
     return [plus(g['at'], times(r, (i * w, j * h, k * d))) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]
 
 
@@ -209,7 +212,7 @@ def openings_of(step, g, at):
         other = 'back' if come == 'front' else 'front'
         if step.get('out', other) != other:
             raise Refusal('t_wrong', where=at, field='out', found=short(step['out']), allowed=other)
-        return [Opening(g['number'], KINDS[g['shape']], g['at'], round_once(g['yaw'] + (0 if come == 'front' else 180)), 0, g['size'])]
+        return [Opening(g['number'], KINDS[g['shape']], g['at'], round_once(g['yaw'] + (0 if come == 'front' else 180)), g['tilt'] if come == 'front' else -g['tilt'], g['size'])]
     for k in ('in', 'out'):
         if k not in step:
             raise Refusal('t_missing', where=at, field=k)

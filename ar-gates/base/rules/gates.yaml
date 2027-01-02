@@ -58,17 +58,17 @@
     ru: "До far-layer-9 рисовались не больше трёх ворот, ближайшие; far-layer-21 рисует всю трассу"
     uk: "До far-layer-9 малювалися щонайбільше три ворота, найближчі; far-layer-21 малює всю трасу"
   text:
-    en: "The processor of the goggles also receives the analog video. When a round of drawing takes too long, the shine goes first, then lines get thinner. far-layer-20 drew a whole track in the last shows; far-layer-21, the one in the folder, has not run on goggles yet."
-    es: "El procesador de las gafas también recibe el vídeo analógico. Si una vuelta de dibujo tarda demasiado, primero se quita el brillo y luego las líneas se afinan. far-layer-20 dibujó un circuito entero en las últimas demostraciones; far-layer-21, la de la carpeta, aún no ha corrido en gafas."
-    pl: "Procesor gogli odbiera też obraz analogowy. Gdy jeden obieg rysowania trwa za długo, najpierw znika połysk, potem linie robią się cieńsze. far-layer-20 rysował cały tor w ostatnich pokazach; far-layer-21, ten z folderu, nie działał jeszcze w goglach."
-    ru: "Процессор очков принимает ещё и аналоговое видео. Если круг рисования слишком долог, сначала пропадает блеск, потом линии становятся тоньше. far-layer-20 рисовал всю трассу на последних показах; far-layer-21, который лежит в папке, в очках ещё не работал."
-    uk: "Процесор окулярів приймає ще й аналогове відео. Якщо коло малювання задовге, спершу зникає блиск, потім лінії стають тоншими. far-layer-20 малював усю трасу на останніх показах; far-layer-21, що лежить у папці, в окулярах ще не працював."
+    en: "The processor of the goggles also receives the analog video. When a round of drawing takes too long, the shine goes first, then lines get thinner. far-layer-21, the one in the release, drew seven gates of a real flat on 1 January 2027."
+    es: "El procesador de las gafas también recibe el vídeo analógico. Si una vuelta de dibujo tarda demasiado, primero se quita el brillo y luego las líneas se afinan. far-layer-21, la de la versión publicada, dibujó siete puertas en un piso real el 1 de enero de 2027."
+    pl: "Procesor gogli odbiera też obraz analogowy. Gdy jeden obieg rysowania trwa za długo, najpierw znika połysk, potem linie robią się cieńsze. far-layer-21, ten z wydania, narysował siedem bramek w prawdziwym mieszkaniu 1 stycznia 2027."
+    ru: "Процессор очков принимает ещё и аналоговое видео. Если круг рисования слишком долог, сначала пропадает блеск, потом линии становятся тоньше. far-layer-21, который лежит в выпуске, 1 января 2027 рисовал семь ворот в настоящей квартире."
+    uk: "Процесор окулярів приймає ще й аналогове відео. Якщо коло малювання задовге, спершу зникає блиск, потім лінії стають тоншими. far-layer-21, що лежить у випуску, 1 січня 2027 малював сім воріт у справжній квартирі."
   basis: official
   source:
     name: "goggles/layer/far.h, the limits of the layer"
     url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/748c9a0dbdf3a3eefd176e9f763b50e8f6ddff4f/ar-gates/goggles/layer/far.h"
     quote: "gates at most, the nearest"
-  checked: 2026-12-29
+  checked: 2027-01-02
   status: verified
 
 - id: gates.back_after_a_second_of_agreement

@@ -1,14 +1,18 @@
 # Where the work stands
 
-State of 2027-01-01. **Experimental, for a table and a drone in the hand; nobody has flown with it.**
+State of 2027-01-02, alpha 0.1.0. **Experimental, for a table and a drone in the hand; nobody has flown with it.**
 
-This page says what is done, what failed, what is being worked on and what to take up next. **Do not fly with this.** Gates have been shown over a live drone's video, but the drone stood on a table before a monitor, and the gates tremble in quick turns.
+This page says what is done, what failed, what is being worked on and what to take up next. **Do not fly with this.** Gates have stood over the live video of a drone that was carried by hand through a real flat. They tremble in quick turns, and there are seconds without them.
 Whoever finishes a step updates this page in the same pull request: the date, the step, what was measured and where. Proof and numbers in full: [docs/how-it-was-measured.md](docs/how-it-was-measured.md). The wider plan: [docs/roadmap.md](docs/roadmap.md). Where this page is newer than those, this page holds.
 
 ## What works, and where it was measured
 
 | What | Where | Day |
 |---|---|---|
+| A real flat, whole: the drone was carried through it for 283 s and scanned it (`ar.py scan`), then carried through it again with seven gates over its live video (`ar.py fly --map`). 18051 fields came to the PC, 16306 answers went back, 9629 of them with a place. In the good stretch, from 130 to 260 s, every answer had one; before and after it there were gaps. In the next walk: every answer in the first 50 s, then 98, 76 and 64 of 100 in each ten seconds, until the picture of the drone was gone | DJI Goggles 3, an analog drone in the hand, a laptop | 1 January |
+| One window for all of it (`ar.py open`): scan, size, tracks, gates moved with the mouse, flight, the work in the background with pause and stop. Gates that are changed during a flight go out at once (tried with a recording in place of the goggles) | a laptop, Chrome | 2 January |
+| The sample room (`ar.py get sample`), taken by a clean copy of this folder with an empty Python: 3670 fields, 3663 answers, a gate in 3586. The flight is made up, so the truth is known: the map is off by 0.9 cm (half of the places) and 3.2 cm (95 of 100). Its size was set from the truth | a laptop, no goggles | 2 January |
+| A map is made in the background while somebody flies over another room: it waits during the flight and goes on after it | a laptop | 2 January |
 | Gates over the live video of an analog drone, twice, ten minutes each (01:15 and 12:26). The drone stood before a monitor that showed a film of a flight through a scanned room; a program on a laptop found the place of the camera. The second time the whole track, up to 17 gate frames in sight at once, all drawn. The receiver lost no field | DJI Goggles 3 and a drone on a table | 31 December |
 | A drone in the hand was carried through a room for 90 s and its small pictures were recorded beside the live receiver (`record/take.py`); out of such a recording a PC makes a map and a way with gates (`scan/my_room.py`), not out of every one: see below | DJI Goggles 3, a laptop | 1 January |
 | `ar.py fly --map` and `ar.py stop` with a recording in place of the goggles: it starts, answers and ends clean. A made recording through a scanned room: 3955 answers, 1486 with a place, the first after 8.4 s. With the wrong lens file the same recording gets no place at all | a laptop | 1 January |
@@ -24,17 +28,17 @@ Whoever finishes a step updates this page in the same pull request: the date, th
 | The same chain on a card with 12 GB: half of the answers after 38.5 to 38.6 ms, 95 of 100 after 51 to 55 ms, at most 3.1 GB of graphics memory in use | one PC with an RTX 4070, the drawn room, three runs | 31 December |
 | A course written as a text file, and a checker that lists every fault in it; nothing draws from such a file yet ([docs/course-file.md](docs/course-file.md)) | a PC, Windows and Linux | 31 December |
 
-**The layer in this folder is `far-layer-21`.** It draws a whole track. Its older sister, 20, drew the last shows; 21 has two mends (gates go when the PC falls silent, a PC that is stuck on one place is found out). It ran on goggles for the first time on 1 January, without a drone: 67 s over the noise of the receiver, 3842 fields, no gate on noise, off 4 ms after the end of the drawing. **With a gate it has not run there yet.**
+**The layer in this folder is `far-layer-21`.** It draws a whole track. Its older sister, 20, drew the last shows; 21 has two mends (gates go when the PC falls silent, a PC that is stuck on one place is found out). It ran on goggles for the first time on 1 January, without a drone: 67 s over the noise of the receiver, 3842 fields, no gate on noise, off 4 ms after the end of the drawing. The same day it drew the seven gates of the flat. Built anew on 2 January it is the same file, byte for byte.
 
-**Not done:** nobody has flown with gates. No gate has stood in a real room in the goggles, only before the monitor. `ar.py fly --map` has run on goggles without a drone only: start, a minute over noise, end, everything put back.
+**Not done:** nobody has flown with gates: every walk so far was by hand and slow. How they hold in a fast flight is not known. Changing gates during a flight, and the gates without a map, have not been tried on goggles with a live drone.
 
-**What a stranger lacks today:** the analog program that hands its pictures on (v0.11.0-alpha or newer, not out yet). The lens of his camera comes out of the walk; the setup on an empty PC has not been tried. The layer is cleared for a table, a drone in the hand and sitting, not for flying: on 1 January somebody who did not write it looked at it once, and the gates are gone at most 6.3 s after the last answer of the PC and come back with the next one.
+**What a stranger lacks today:** for the goggles, the analog program that hands its pictures on (v0.11.0-alpha or newer, not out yet). Everything without goggles works today: the sample room, the gates, the flight over a recording. The lens of his camera comes out of the walk. The Linux part is built on an empty machine by a workflow, [ar-gates-from-zero](../.github/workflows/ar-gates-from-zero.yml); nobody but us has set up a whole PC yet: if you do, write down how it went. The layer is cleared for a table, a drone in the hand and sitting, not for flying: on 1 January somebody who did not write it looked at it once, and the gates are gone at most 6.3 s after the last answer of the PC and come back with the next one.
 
 ## What failed, and what we know about why
 
 **The gates tremble (31 December, 1 January).** In all directions, and worst when the picture turns; in the fastest turns they go away for 0.5 to 1.6 s, because the place is lost. It is much less than in the first shows and not gone. The cause was measured: the gates are carried from one field to the next by about 19 points followed in a small copy of the picture, and each of those is off by about half a small pixel.
 
-**The map of a pass can tear (1 January).** Where the drone is turned fast or looks at a bare wall, two pieces of the map do not hold together. The map is then refused and the pass has to be recorded again, more slowly.
+**The map of a pass can tear (1 January).** Where the drone is turned fast or looks at a bare wall, two pieces of the map do not hold together. Since 2 January a second way is tried by itself then, 5 to 10 minutes longer; it has mended quick turns of 168 to 211 degrees a second. When it does not help either, the biggest piece is taken and the program says so, or the pass has to be recorded again, more slowly.
 
 **A lens measured before a flat monitor is not the lens for a room (1 January).** It was wrong by 1.65 times, fitted the monitor and made every later number worse. All numbers above for real walks are with the lens taken from the walk itself.
 
@@ -59,7 +63,7 @@ In the two shows of 31 December the place of a real drone's camera before a moni
 
 ## What is being done now
 
-- One session with the drone that does everything at once: the walk with the growing room, the tape, gates in the real room through `ar.py fly --map`.
+- Gates in the real room again with the live drone, this time changed during the flight and without a map.
 - The flight without a map, **a trial for a slow flight.** With the right lens the place holds in a calm walk; in a quick one it was lost for good after 10 s. The start wants to see the floor and a drone that stands on it; a walk with that has not been recorded. Its settings stand in one place, `no_map` in `ar.json` and `app/live_slam.yaml`.
 - Votes of points that sit on one thing: in quick turns they can outvote right answers, and the gates go for about a second.
 
@@ -82,7 +86,7 @@ Steps on goggles are run by the maintainers. An agent's part is the code and the
 
 ### 3. A gate in a real room
 
-- **What:** goggles on a table, a drone held in the hand in the scanned room itself, the place from the real place program. Not a flight. Before a monitor, with the drone standing still, it was shown on 31 December. `ar.py fly --map` is the way to do it.
+- **What:** goggles on a table, a drone held in the hand in the scanned room itself, the place from the real place program. Not a flight. First done on 1 January with `ar.py fly --map`; open are the gaps at the beginning and the end of that walk, and how far off a gate stands, measured and not guessed.
 - **Files:** `bridge/`, `tracker/`, `goggles/layer/`.
 - **Done when:** a gate stands in its place in a room while the drone is moved, with the numbers written down.
 

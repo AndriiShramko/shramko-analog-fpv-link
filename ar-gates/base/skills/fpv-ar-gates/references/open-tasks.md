@@ -1,6 +1,6 @@
 # What is open, and how to take one
 
-1 January 2027. Look into the issues with the label `ar-gates` and the closed pull requests first: a task may be done or taken. The numbers are only for pointing at. The newest layer, `far-layer-21`, is in the folder now; ask in the issue before you work on it, others do too.
+2 January 2027. Look into the issues with the label `ar-gates` and the closed pull requests first: a task may be done or taken. The numbers are only for pointing at. The newest layer, `far-layer-21`, is in the folder now; ask in the issue before you work on it, others do too.
 
 ## For a PC, no goggles
 
@@ -14,10 +14,11 @@
 8. **Checks that start in a fresh clone.** `goggles/layer/test/sender_test.py` ends with a Python error there, for its flight is not in the repository. Wanted: a tiny made-up flight written by the test itself, or a clear line that says what is missing. A good first task.
 9. **A room that has changed.** Curtains, moved chairs, evening light: the ways to draw them exist in `noise/`, most were never run.
 
-10. **The pass, so that a person understands it.** A room in 3D that grows on the screen while the drone is carried, and shows what is recorded and what is not. The maintainers are at it; the page is there (`ar.py fly --view`, `live3d/`), the room in it is not. It will come from LingBot-Map 2.0 (CC BY-NC 4.0, not for commercial use), which the person fetches from its authors and which never goes into this repository. Ask first.
-11. **Words in English.** `scan/my_room.py` and `record/take.py` speak Russian only. A good first task: nothing but sentences.
+10. **The pass, so that a person understands it.** The room grows in 3D on the screen while the drone is carried (`ar.py setup --grow`, `ar.py scan`; LingBot-Map 2.0, CC BY-NC 4.0, not for commercial use, fetched from its authors, never in this repository). Wanted: show in it which corners have been seen too little, and say when the drone is turned too fast. Ask first.
+11. **Words in English.** `record/take.py`, the tool that records a flight with goggles for a test, speaks Russian only. A good first task: nothing but sentences.
 12. **A lens without a printed board.** Done for a room with a map: `ar.py scan` finds the lens in the pass (`scan/own_lens.py`), begun 1.65 times wrong it came within 0.3 % of the right one. Tried with one camera. Wanted: the same with other cameras, and without a map.
 13. **Steady gates in quick turns.** With a recording of your own and `ar.py fly --map`: where do they tremble or go, and why.
+14. **Put an exact map into the picture sooner.** `slam/build_map.py` takes three to eight minutes for a pass of one to five minutes. Over the draft of the growing room only 7 of 100 pictures found their place, over the exact map 68 (one recording). Wanted: the exact map in a minute, or a draft that holds. Checked with `ar.py fly --map` and a recording.
 
 ## Only with DJI Goggles 3, and only after a word with the maintainer in an issue
 

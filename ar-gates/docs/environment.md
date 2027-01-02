@@ -51,7 +51,7 @@ N=21 bash goggles/layer/build.sh goggles
 
 `<data>/build/far-layer-21/far-layer`, 273 304 bytes, SHA-256 `dd0688b9916f7819b24db7999351e62226e2a07f2599cd5d7d41398c868503cc`: on 1 January 2027 two builds in different folders gave these bytes, one of them out of this folder. It is the one that stands in `ar.json` under `cleared`. `ar.py setup` says whether yours is the same; `ar.py` sends no other to goggles. After a change of the source it is another program, give it another number: `N=22 bash goggles/layer/build.sh goggles`.
 
-**Building it is harmless, putting it on goggles is not.** There is no page here that says how to start it on goggles, on purpose: this very build has not run on any, and nothing of it is for a person who flies.
+**Building it is harmless, putting it on goggles is not.** Start it on goggles only through `ar.py`: it lets on goggles no other file than the one that a safety review has cleared (its SHA-256 stands in `ar.json`), and it puts everything back at the end. A build of your own is another file and stays off the goggles. Nothing of it is for a person who flies.
 
 ## A room's map from a scan
 

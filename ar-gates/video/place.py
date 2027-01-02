@@ -21,14 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path
 
 class Line(far_line.Line):
     def put(self, n, m):                              # as far_line's answer(): never waits, a line that takes nothing is closed
-        s = self.s
-        if s is None: return
-        try:
-            if s.send(m, getattr(socket, "MSG_DONTWAIT", 0)) != len(m): raise OSError("the line is full")
-        except OSError:
-            try: s.shutdown(socket.SHUT_RDWR)
-            except OSError: pass
-            return
+        if not self.out(m): return
         points = (len(m) - 56) // 20
         if self.log: self.answers.append((n, time.monotonic_ns(), points, int(points > 0)))
 
