@@ -114,12 +114,12 @@ def real():                                           # place_live.exe itself (s
         if what == "bridge killed": kill(json.loads((f / "state.json").read_text("utf-8"))["pid"])
         elif what != "nothing": (kill if "killed" in what else freeze)(who[0])
         play.wait(60); stay = what == "nothing" or what.startswith("inner"); t = time.monotonic()
-        if stay: my_room("stop")
+        if stay or what == "outer frozen": my_room("stop")          # a frozen outer one says nothing more, so no gate stands; stop, or the 20 s without a layer, ends it
         while (mine(True) or mine(False)) and time.monotonic() - t < 20: time.sleep(0.1)
         log = (f / "place.log").read_text("utf-8", "replace"); m = re.search(r"LIVE-DONE came (\d+), records (\d+), .* with a place (\d+), .* starts (\d+)", log)
         need(not mine(True) and not mine(False), f"{what}: no place_live.exe is left {time.monotonic() - t:.1f} s after the flight")
         if stay: need(bool(m) and int(m[4]) == (1 if what == "nothing" else 2) and int(m[3]) > 400, f"{what}: {m and m[0]}")
-        else: my_room("stop")
+        elif what != "outer frozen": my_room("stop")
 
 
 for t in [own_place, commands, relay_killed,place_killed, inner_killed, wsl_killed, port_closed, adb, layer_late, half_message, garbage, silent, place_frozen, inner_frozen, relay_frozen, real]:
