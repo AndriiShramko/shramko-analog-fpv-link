@@ -48,7 +48,8 @@ def fly(folder, *words):
     import ar
     own = folder / "a person's folder"
     own.mkdir(exist_ok=True)
-    (own / 'slam.cmd').write_text('@"%s" -X utf8 "%s" "%s" %%*\n' % (sys.executable, APP / 'stand_in' / 'slam.py', folder / 'walk.far.truth.npz'), 'ascii')
+    os.environ.update(FREE_PYTHON=sys.executable, FREE_SLAM=str(APP / 'stand_in' / 'slam.py'), FREE_WALK=str(folder / 'walk.far.truth.npz'))        # cmd.exe reads its file in an old alphabet, and its variables in every one
+    (own / 'slam.cmd').write_text('@"%FREE_PYTHON%" -X utf8 "%FREE_SLAM%" "%FREE_WALK%" %*\n', 'ascii')
     (own / 'words.fbow').write_text('x')
     lens = dict(json.loads((APP.parent / 'scan' / 'lens-example.json').read_text('utf-8')), fx=81.28125, fy=72.25, cx=89.5, cy=59.5, k=[0.0] * 4)
     (own / 'lens.json').write_text(json.dumps(lens))

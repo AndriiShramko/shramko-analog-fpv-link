@@ -14,7 +14,7 @@ Branch `ar-gates-screen`. Goal: a third picture source for the layer, `far-layer
 
 - [x] On goggles, 2 January 2027, beside Shramko Goggles Link: `far-layer --screen --look 300 --folder .`, 300 of 300 pictures clear, 53.5 a second, half of them read in 3.8 ms; begun and ended cleanly with the whole program over it.
 - [ ] `ar.py scan` and `fly --map` with `--video screen` and a DJI drone.
-- [ ] `fly --no-map --video screen`: `app/engine.py` (look_analog, step_receiver, step_layer) asks for the analog receiver, so ar.py refuses these words together.
+- [x] `fly --no-map --video screen` and `--camera`: see `free-any.md`. Not tried on goggles yet.
 - [ ] The choice of the video in the window (`home/`) and for agents (`ar_mcp.py`).
 - [ ] A measured lens of an O4.
 - [ ] A film of the album on plane 4 is taken for a camera.

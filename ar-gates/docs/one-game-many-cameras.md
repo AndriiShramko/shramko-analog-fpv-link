@@ -72,7 +72,7 @@ python -X utf8 ar.py scan ROOM --stature 1.75 --video screen
 python -X utf8 ar.py fly --map ROOM --video screen
 ```
 
-The analog receiver is neither asked nor needed. That lens is a first guess for an O4, to begin with; the scan finds your own. `fly --no-map` works with the analog receiver; with this source it is open to take, see below.
+The analog receiver is neither asked nor needed. That lens is a first guess for an O4, to begin with; the scan finds your own. `fly --no-map` works with this picture too, and with `--camera`: without a scan the gates stand by that first guess and may swim a little when you turn; one scan with the same picture finds your lens, and from then on a flight without a map takes it.
 
 - Drawing in the goggles themselves needs root on them. Goggles 2 and Integra take the way over the PC's screen, above.
 
@@ -91,9 +91,7 @@ The layer itself runs on a PC too: [try-without-goggles.md](try-without-goggles.
 
 ## Open, take one
 
-- **`fly --no-map` with `--video screen`:** `app/engine.py` calls the analog receiver before each flight; this source does without it.
 - **Your receiver and your capture stick** with `--camera`: does it open, what size and rate does it give, how late is it? Write us the numbers and its name. The smallest task here, no goggles needed.
-- **`fly --no-map` with a camera** of the PC.
 - **Lenses of common cameras:** run `scan/own_lens.py` with yours and send the file, with the name of the camera and its setting.
 - **Colour and full size for the scan.** The layer sends a small grey picture, which is enough for gates; the growing room would look better with more.
 

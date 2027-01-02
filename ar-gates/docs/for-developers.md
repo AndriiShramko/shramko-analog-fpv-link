@@ -41,7 +41,7 @@ python -X utf8 ar.py fly --map ROOM --recording FILE.far    # with a map of the 
 python -X utf8 ar.py fly --map ROOM --recording FILE.far --view     # a 3D page beside it: the gates, and a drone at the places of the real one
 ```
 
-Only the trial without a map (`fly --no-map`) runs its programs in WSL2. For that one, once:
+The trial without a map (`fly --no-map`) runs on Windows by itself when `slam/live_stella.exe` and `slam/orb_vocab.fbow` are there. Where they are not, its program runs in WSL2. For that, once:
 
 ```bash
 wsl --install Ubuntu-24.04 --name fpv-ar
