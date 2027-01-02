@@ -250,6 +250,13 @@ def linux_rows():
     return out
 
 
+def need_wsl():
+    """fly --no-map: its place program runs in WSL. Where there is none for Windows need() has asked for WSL already"""
+    lack = ['%s\n    -> %s' % (what, do) for ok, what, _, do in linux_rows() if not ok] if place_program()[1] else []
+    if lack:
+        raise Stop('missing for a flight without a map:\n  ' + '\n  '.join(lack))
+
+
 def avx2():
     """PF_AVX2_INSTRUCTIONS_AVAILABLE: place_live.exe is built with it. Intel has it since 2013, AMD since 2015"""
     return bool(ctypes.windll.kernel32.IsProcessorFeaturePresent(40))
@@ -429,7 +436,7 @@ def sees_screen(p):
 
 
 def need(p, *who, video='analog'):
-    lack = ['%s\n    -> %s' % (what, do) for ok, what, whose, do in rows(p) + (linux_rows() if 'no map' in who and place_program()[1] else []) if not ok and whose in who and not (video == 'screen' and what.startswith(ANALOG))]
+    lack = ['%s\n    -> %s' % (what, do) for ok, what, whose, do in rows(p) if not ok and whose in who and not (video == 'screen' and what.startswith(ANALOG))]
     if video == 'screen' and 'goggles' in who and os.path.isfile(p['layer']) and not sees_screen(p):
         lack.append('a layer that reads what the goggles show; %s is older than --screen\n    -> a newer one: goggles/layer/build.sh goggles, in Git Bash' % p['layer'])
     if lack:
@@ -1172,7 +1179,9 @@ def fly(a):
     p = pc()
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
-    need(p, 'fly', *(['no map'] if a.no_map else []), *([] if a.recording or a.camera else ['goggles']), video=a.video)
+    need(p, 'fly', *([] if a.recording or a.camera else ['goggles']), video=a.video)
+    if a.no_map:
+        need_wsl()
     if os.name == 'nt':                 # a window that another program has opened may hand on "no Ctrl+C"; here it has to work
         ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
     with Flight(map=None if a.no_map else a.map, track=a.track, recording=a.recording, camera=a.camera):
