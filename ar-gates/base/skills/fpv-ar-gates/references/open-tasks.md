@@ -1,6 +1,14 @@
 # What is open, and how to take one
 
-31 December 2026. Look into the issues with the label `ar-gates` and the closed pull requests first: a task may be done or taken. The numbers are only for pointing at. Before work in `goggles/layer/` ask in the issue: the layer that was shown on 31 December is newer than the one in this folder and is not here yet.
+2 January 2027. Look into the issues with the label `ar-gates` and the closed pull requests first: a task may be done or taken. The numbers are only for pointing at. The newest layer, `far-layer-21`, is in the folder now; ask in the issue before you work on it, others do too.
+
+## Without code
+
+- **Say what you would like to fly through:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/375, two minutes, any language.
+- **Try the sample room and say where you got stuck:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/422, ten minutes, a Windows PC.
+- **Build a race track with the mouse and send it:** https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/423.
+
+An answer there needs a free GitHub account, which your person makes themself. Without one: `fpvar_share_link`.
 
 ## For a PC, no goggles
 
@@ -13,6 +21,12 @@
 7. **"Measure your lens again".** The points of some 250 answers show a wrong lens (`noise/calib.py`). Wanted: a line after the flight that says so, and never a gate that is hidden for it.
 8. **Checks that start in a fresh clone.** `goggles/layer/test/sender_test.py` ends with a Python error there, for its flight is not in the repository. Wanted: a tiny made-up flight written by the test itself, or a clear line that says what is missing. A good first task.
 9. **A room that has changed.** Curtains, moved chairs, evening light: the ways to draw them exist in `noise/`, most were never run.
+
+10. **The pass, so that a person understands it.** The room grows in 3D on the screen while the drone is carried (`ar.py setup --grow`, `ar.py scan`; LingBot-Map 2.0, CC BY-NC 4.0, not for commercial use, fetched from its authors, never in this repository). Wanted: show in it which corners have been seen too little, and say when the drone is turned too fast. Ask first.
+11. **Words in English.** `record/take.py`, the tool that records a flight with goggles for a test, speaks Russian only. A good first task: nothing but sentences.
+12. **A lens without a printed board.** Done for a room with a map: `ar.py scan` finds the lens in the pass (`scan/own_lens.py`), begun 1.65 times wrong it came within 0.3 % of the right one. Tried with one camera. Wanted: the same with other cameras, and without a map.
+13. **Steady gates in quick turns.** With a recording of your own and `ar.py fly --map`: where do they tremble or go, and why.
+14. **Put an exact map into the picture sooner.** `slam/build_map.py` takes three to eight minutes for a pass of one to five minutes. Over the draft of the growing room only 7 of 100 pictures found their place, over the exact map 68 (one recording). Wanted: the exact map in a minute, or a draft that holds. Checked with `ar.py fly --map` and a recording.
 
 ## Only with DJI Goggles 3, and only after a word with the maintainer in an issue
 

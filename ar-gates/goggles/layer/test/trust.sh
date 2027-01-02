@@ -4,6 +4,10 @@
 #   trust.sh table         every lie, damage 0 to 4, honest flights
 #   trust.sh phases [PX]   honest from many beginnings, and the lies, by how far a point may slide away from the others. 8 minutes for all, 2 for one
 #   trust.sh limits        what other limits than FAR_ODD_PX would do
+#   trust.sh return        the first gates after a silence of the laptop, with 0 and 3 wrong answers first
+#   trust.sh return_old FOLDER   the same with that layer: test/red_ten.sh
+#   trust.sh damaged       honest flights with a damaged picture: how many fields have no gates; also with field numbers that go past 0; damaged_old FOLDER: with that layer
+#   trust.sh short         the same after 4 to 10 fields without an answer, 67 to 167 ms: less than FAR_BLIND_MS, so nothing is proven anew; short_old FOLDER: with that layer
 #   trust.sh red FOLDER    the same lies on the layer in FOLDER ("git archive da9e80a goggles | tar -x -C FOLDER"): it has to believe them. "RED OK" or "RED BAD"
 # SPDX-FileCopyrightText: 2026 Andrii Shramko, Shramko FPV AR, https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -26,7 +30,8 @@ all() { local n=0 d; d=$(mktemp -d /tmp/far-trust.XXXXXX); while read -r l; do n
 case "${1:-}" in
 check)
   build now "$HERE/.."
-  { echo "$O/trust_now $FLY/loop lie=frozen key=trust_frozen"
+  { echo "$O/trust_now $FLY/loop lie=frozen times=11 key=trust_frozen"
+    echo "$O/trust_now $FLY/loop lie=frozen key=trust_frozen_show"
     echo "$O/trust_now $FLY/loop lie=still damage=1 key=trust_still"
     echo "$O/trust_now $FLY/loop rounds=60 key=trust_loop"
     echo "$O/trust_now $FLY/loop rounds=60 damage=2 key=trust_damaged"
@@ -51,6 +56,30 @@ limits)
     echo "-- $px small pixels"
     { for d in 0 2 3; do echo "$O/trust_px$px $FLY/loop rounds=60 damage=$d"; done; echo "$O/trust_px$px $FLY/loop lie=frozen"; echo "$O/trust_px$px $FLY/loop lie=frozen damage=3"; } | all
   done ;;
+return)
+  build now "$HERE/.."
+  { echo "$O/trust_now $FLY/ntsc lie=return bad=3 key=return"
+    echo "$O/trust_now $FLY/ntsc lie=return bad=3 late=20 key=return"
+    echo "$O/trust_now $FLY/ntsc lie=return bad=1 damage=2 key=return"
+    echo "$O/trust_now $FLY/ntsc lie=return bad=0 key=honest"
+    echo "$O/trust_now $FLY/ntsc lie=return bad=0 late=20 key=honest"
+    echo "$O/trust_now $FLY/pal lie=return bad=0 damage=2 key=honest"; } | all ;;
+return_old)
+  build old "${2:?the folder with the old source}/goggles/layer"
+  "$O/trust_old" "$FLY/ntsc" lie=return bad=3 key=return ;;
+short)
+  build now "$HERE/.."
+  for q in 4 6 8 10; do for bad in 3 0; do echo "$O/trust_now $FLY/ntsc lie=return bad=$bad quiet=$q key=$([ $bad = 0 ] && echo short_honest || echo short)"; done; done | all ;;
+short_old)
+  build old "${2:?the folder with the old source}/goggles/layer"
+  for q in 4 6 8 10; do echo "$O/trust_old $FLY/ntsc lie=return bad=3 quiet=$q key=short"; done | all ;;
+damaged)
+  build now "$HERE/.."
+  { echo "$O/trust_now $FLY/ntsc damage=2 key=damaged"; echo "$O/trust_now $FLY/ntsc damage=2 from=4294967000 key=damaged"
+    echo "$O/trust_now $FLY/ntsc damage=3 key=badly_damaged"; echo "$O/trust_now $FLY/ntsc damage=3 from=4294967000 key=badly_damaged"; } | all ;;
+damaged_old)
+  build old "${2:?the folder with the old source}/goggles/layer"
+  for d in 2 3; do echo "$O/trust_old $FLY/ntsc damage=$d key=$([ $d = 2 ] && echo damaged || echo badly_damaged)"; done | all ;;
 red)
   build loose "$HERE/.." -DWITNESS_APART=1e9 -DWITNESS_APART_FIRST=1e9
   echo "without the rule that the points go together: $("$O/trust_loose" "$FLY/ntsc" rounds=10 cut=150)"
@@ -62,5 +91,5 @@ red)
   got=$("$O/trust_red" "$FLY/loop" lie=frozen key=red); echo "$got"
   ms=$(echo "$got" | sed -n 's/^NUMBER red_ms //p') after=$(echo "$got" | sed -n 's/^NUMBER red_after_percent //p')
   if awk -v m="${ms:-0}" -v a="${after:-0}" 'BEGIN { exit !(m > 500 || a > 5) }'; then echo "RED OK frozen: worst $ms ms, gates afterwards in $after %"; else echo "RED BAD frozen: worst $ms ms, gates afterwards in $after %"; exit 1; fi ;;
-*) echo "trust.sh check | table | limits | red FOLDER" >&2; exit 2 ;;
+*) echo "trust.sh check | table | limits | return | short | damaged | red FOLDER" >&2; exit 2 ;;
 esac

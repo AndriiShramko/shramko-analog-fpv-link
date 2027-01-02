@@ -256,7 +256,7 @@ static void clear(const wg_canvas *c, int x0, int y0, int x1, int y1) {
 void canvas_mask(const wg_canvas *c, const uint8_t *text) {
     if (FAR_BROKEN(FAR_B_MASK)) return;
     const int wide = WG_TILES(c->w), left = FAR_LEFT / WG_TILE;
-    clear(c, FAR_LEFT + (FAR_PW - FAR_WINDOW_W) / 2, (FAR_PH - FAR_WINDOW_H) / 2, FAR_LEFT + (FAR_PW + FAR_WINDOW_W) / 2, (FAR_PH + FAR_WINDOW_H) / 2);
+    clear(c, FAR_LEFT + (FAR_PW - far_middle[0]) / 2, (FAR_PH - far_middle[1]) / 2, FAR_LEFT + (FAR_PW + far_middle[0]) / 2, (FAR_PH + far_middle[1]) / 2);
     for (int r = 0; r < FAR_TH; r++) for (int b = 0; b < FAR_TW; b++) {
         if (!text[r * FAR_TW + b] || !c->tiles[r * wide + left + b]) continue;
         const int x = FAR_LEFT + b * WG_TILE, y = r * WG_TILE;

@@ -9,6 +9,7 @@
  * env (same meaning as in test_cvbs_snap.c):
  *   LANE=0|1|mrc|div   which lane of a pair file, or both combined (default 0)
  *   FS_AUTO=1          let the decoder detect the sample rate (default: hint 15.36 MS/s)
+ * Any other word, or a file without its type, is refused: one line on stderr, exit code 1, no output file.
  * The printed line has the same fields as test_cvbs_snap, so results can be compared.
  *
  * build (from the repository root):
@@ -25,9 +26,22 @@ static int16_t g_buf[CVBS_SNAP_MAX_N * 4];
 int main(int argc, char **argv)
 {
     if (argc < 4) { fprintf(stderr, "usage: %s out.pgm file.iq single|pair ...\n", argv[0]); return 1; }
-    cvbs_snap_init(&g_st);
+    /* every word is checked before the first file is read, so a wrong one leaves no half result */
+    for (int a = 2; a < argc; a += 2) {
+        if (a + 1 == argc) { fprintf(stderr, "%s: no type after this file, expected single or pair\n", argv[a]); return 1; }
+        if (strcmp(argv[a + 1], "single") != 0 && strcmp(argv[a + 1], "pair") != 0) {
+            fprintf(stderr, "%s: unknown type '%s', expected single or pair\n", argv[a], argv[a + 1]);
+            return 1;
+        }
+    }
     const char *ln = getenv("LANE");
-    uint32_t lane = !ln ? 0u : (ln[0] == 'm' ? CVBS_SNAP_LANE_MRC : ln[0] == 'd' ? CVBS_SNAP_LANE_DIV : (uint32_t)atoi(ln));
+    uint32_t lane = 0u;
+    if (!ln || strcmp(ln, "0") == 0) lane = 0u;
+    else if (strcmp(ln, "1") == 0) lane = 1u;
+    else if (strcmp(ln, "mrc") == 0) lane = CVBS_SNAP_LANE_MRC;
+    else if (strcmp(ln, "div") == 0) lane = CVBS_SNAP_LANE_DIV;
+    else { fprintf(stderr, "unknown LANE '%s', expected 0, 1, mrc or div\n", ln); return 1; }
+    cvbs_snap_init(&g_st);
     uint32_t fs_hint = getenv("FS_AUTO") ? 0u : 15360000u;
     for (int a = 2; a + 1 < argc; a += 2) {
         uint32_t stride = strcmp(argv[a + 1], "pair") == 0 ? 4u : 2u;

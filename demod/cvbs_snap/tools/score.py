@@ -2,6 +2,7 @@
 """Texture score of decoded fields: per written row, the share of AC power at horizontal periods 5..16 px
 (the herringbone band, metric M1 of the stale-rows analysis), thresholded at the p99 of a clean reference field.
 Usage: python -P score.py ref.pgm a.pgm [b.pgm ...]   (also writes a side-by-side PNG of the inputs)"""
+import os
 import sys
 import numpy as np
 
@@ -25,6 +26,9 @@ def share(img):
     return P[:, band].sum(axis=1) / (P[:, 1:].sum(axis=1) + 1e-9)
 
 
+if len(sys.argv) < 3:
+    print("usage: python -P score.py ref.pgm a.pgm [b.pgm ...]  (needs the clean reference and at least one picture)", file=sys.stderr)
+    sys.exit(2)
 ref = load_pgm(sys.argv[1])
 rs = share(ref)[8:]
 thr = float(np.percentile(rs, 99))
@@ -45,7 +49,8 @@ try:
     for i in imgs:
         canvas[: i.shape[0], x: x + i.shape[1]] = i
         x += i.shape[1] + 8
-    out = sys.argv[2].rsplit("_", 1)[0] + "_compare.png"
+    first = sys.argv[2]
+    out = os.path.join(os.path.dirname(first), os.path.splitext(os.path.basename(first))[0] + "_compare.png")
     Image.fromarray(canvas).resize((canvas.shape[1], canvas.shape[0] * 2), Image.NEAREST).save(out)
     print("wrote", out)
 except ImportError:
