@@ -5,7 +5,7 @@ release/tests and of tests turns it on before anything else is imported.
 On 29.12.2026 a test run with one rule broken on purpose installed our package on real goggles: the code no longer saw the
 stand-in adb of the test and went on to a real one. A test cannot promise which adb broken code will find, so the lock sits
 where every adb looks: ADB_SERVER_SOCKET. adb takes the address of its server from it, and for an address that is not this
-computer it starts no server of its own. Programs hand their environment on, so the packages v0.4 to v0.8.0 and whatever
+computer it starts no server of its own. Programs hand their environment on, so the packages v0.4 to v0.11.0 and whatever
 they start get it too. A real adb then says after some 20 seconds that it cannot connect.
 
 A Goggles Link installer talks to the goggles without adb. The packages look for one in ANALOG_GGL_SETUP and in the

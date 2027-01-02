@@ -1,0 +1,804 @@
+diff --git a/channels.c b/channels.c
+index 2102bcaaeb0f4d1be6715928e2aaf15593231a26..82bc80f19d38ee57a500048ccfefdebf1bfd6993 100644
+--- a/channels.c
++++ b/channels.c
+@@ -835,6 +835,7 @@ static void draw(tg_ui *ui, const conf_t *c, const scan_t *sc, const list_t *l,
+     tg_ui_present(ui);
+ }
+ 
++#include "view/shramko_menu.h"  /* shramko-addon: menu.include */
+ static int wait_search(tg_ui *ui, const char *scan_p, const conf_t *c, const scan_t *sc, const list_t *l, view_t *v)
+ {
+     struct stat before;
+@@ -851,6 +852,7 @@ static int wait_search(tg_ui *ui, const char *scan_p, const conf_t *c, const sca
+         }
+         int k = tg_ui_key(ui, 200);
+         if (k == TG_UI_EXIT || k == TG_UI_BACK) { v->searching = -1; return -1; }
++        SHRAMKO_MENU_KEYS(ui, c, sc, l, v, k);  /* shramko-addon: menu.keys */
+         struct stat now;
+         if (stat(scan_p, &now) == 0 &&
+             (now.st_ino != before.st_ino || now.st_mtime != before.st_mtime ||
+@@ -1167,6 +1169,7 @@ int main(int argc, char **argv)
+     }
+ 
+     while (!declined) {
++        SHRAMKO_MENU_BACK(&v, &list);  /* shramko-addon: menu.back */
+         draw(ui, &c, &sc, &list, &v);
+         int k = tg_ui_key(ui, -1);
+         v.note = NULL;
+diff --git a/mod.json b/mod.json
+index b43f071b5cc874221625869487ff425d8617dca7..5ed3c9fc166771a76406d97fc5b4b1b58953a61c 100644
+--- a/mod.json
++++ b/mod.json
+@@ -62,7 +62,8 @@
+     "ignores the double tap for DJI's camera view while analog is on, and closes the view before analog starts",
+     "adds an Analog FPV page to the tinkerglass console's Mods, the channel list first, and a row on its Home",
+     "takes the joystick pushed up over the analog picture for a quick bar of band, channel, frequency and signal, and of the picture's brightness, contrast and colour, kept for four cameras in the mod's data (picture.conf)",
+-    "shows a reception HUD of antennas, signal bars and channel over the analog picture, through core.display's overlay card"
++    "shows a reception HUD of antennas, signal bars and channel over the analog picture, through core.display's overlay card",
++    "lets another program on the goggles that runs as the same user read the picture through a local socket while analog is on (added by Shramko)"
+   ],
+   "assets": [
+     "assets/icon.rgba",
+diff --git a/record.c b/record.c
+index 5a5f21d6cd4b3c4b22f476aecdc29cbccb9559a2..1bde7e4e323c405c33c82febdcd4e643dd64b6aa 100644
+--- a/record.c
++++ b/record.c
+@@ -455,8 +455,10 @@ int record_active(void)
+     return asked || start_pending() || record_runs();
+ }
+ 
++#include "view/shramko_record.h"  /* shramko-addon: record.include */
+ int record_press(int trigger, int long_press)
+ {
++    SHRAMKO_STOP_PRESS();  /* shramko-addon: record.press */
+     if (!R.get || !stock_ui_analog()) return 0;
+     void *rm = R.get();
+     const int s = state_of(rm);
+@@ -682,10 +684,13 @@ void record_step(int analog, const char *status)
+ {
+     /* Retire our stop before any source calls can let a subsequent O4 clip start. */
+     if (!analog && __atomic_exchange_n(&g_ours, 0, __ATOMIC_ACQ_REL) && record_runs()) {
++        SHRAMKO_STOP_ASK();  /* shramko-addon: record.ask */
+         const int r = R.stop(R.get());
+         if (r == 0) F_SET(F.t1, now_ns(CLOCK_MONOTONIC));
++        SHRAMKO_STOP_ANSWER(r);  /* shramko-addon: record.answer */
+         TG_LOG(H, TG_INFO, "recording: stopped with analog: %d", r);
+     }
++    SHRAMKO_STOP_AGAIN(analog);  /* shramko-addon: record.again */
+     void *rm = manager();
+     const char *standard = status ? strstr(status, "\nstandard=") : NULL;
+     const int pal = standard && !strncmp(standard, "\nstandard=PAL\n", 14);
+diff --git a/shramko-addon.json b/shramko-addon.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d6c738b05dce882820f8187c5c8e32dd68a43b7
+--- /dev/null
++++ b/shramko-addon.json
+@@ -0,0 +1,35 @@
++{
++  "about": "TinkerGlass analog mod with the Shramko add-on, made by addon/port.py of shramko-analog-fpv-link",
++  "upstream": {
++    "repo": "https://github.com/tinkerglass-org/tinkerglass-mod-analog",
++    "tag": "v0.11.0",
++    "commit": "aa861f961c38309f946aae69f21e63e66662eec0",
++    "tree": "66cb14fc65f2cb30d03f738ef500a24f272c59b0"
++  },
++  "platform": "zv902",
++  "features": [
++    "menu",
++    "record",
++    "tap"
++  ],
++  "borrowed": [],
++  "already_in_upstream": [],
++  "seams": [
++    "view.include",
++    "tap.begin",
++    "tap.field",
++    "tap.start",
++    "standalone.verbs",
++    "screen.include",
++    "standalone.lease-take",
++    "standalone.lease-give",
++    "menu.include",
++    "menu.keys",
++    "menu.back",
++    "record.include",
++    "record.press",
++    "record.ask",
++    "record.answer",
++    "record.again"
++  ]
++}
+diff --git a/view/far_tap.h b/view/far_tap.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..f3b7f0002b708e8b10e8e4c86f45c356a01de1a7
+--- /dev/null
++++ b/view/far_tap.h
+@@ -0,0 +1,57 @@
++/*
++ * tap.h - how an analog receiver hands its fields to another program on the same goggles, and all that the two know of each other.
++ * This file needs nothing but stdint.h and names nothing of any receiver: a receiver that is changed inside goes on working as long as
++ * it fills this. The receiver writes and never waits; readers only read.
++ *
++ * Meeting: the receiver listens on the abstract unix socket FAR_TAP_NAME (SOCK_SEQPACKET). To who connects it sends one far_tap_hello
++ * with one file descriptor (SCM_RIGHTS): a memfd of hello.bytes, sealed against shrinking, opened read-only. While somebody is
++ * connected it writes each field into the memory, then sends one byte on the same socket, without waiting (a full socket is no error:
++ * the reader is late and will take the newest). Nobody connected: nothing is copied. The line closed: the other one is gone.
++ *
++ * Memory: far_tap_head, then at head_bytes the slots, slot_bytes each. A slot: far_tap_slot, then at slot_head_bytes the grey lines,
++ * width bytes each, lines of them. Field number n is in slot n % slots.
++ *
++ * Writing field n into its slot: turn = turn + 1 (odd: it is being written), a release fence, the content, a release fence, turn + 1
++ * (even), then head.newest = n (release). Reading: newest (acquire), turn (acquire, odd: try again), copy, an acquire fence, turn
++ * again: another one than before means the copy is worthless.
++ *
++ * Changes: a new field of these structures goes to the end or into a reserved place, with the sizes grown and the version kept; a reader
++ * goes by the sizes. Whatever changes the meaning of what is here gets the next version, and a reader refuses a version it does not know.
++ *
++ * SPDX-License-Identifier: AGPL-3.0-or-later
++ */
++#ifndef FAR_TAP_H
++#define FAR_TAP_H
++
++#include <stdint.h>
++
++#define FAR_TAP_NAME "shramko-fpv-ar-tap"       /* after a zero byte: abstract, no file */
++#define FAR_TAP_MAGIC 0x50415446u               /* "FTAP" */
++#define FAR_TAP_VERSION 1u
++
++typedef struct { uint32_t magic, version, bytes, zero; } far_tap_hello;
++
++typedef struct {
++    uint32_t magic, version;
++    uint32_t head_bytes;        /* where the first slot begins, 64 or more */
++    uint32_t slots;             /* 3 to 16 */
++    uint32_t slot_bytes;        /* from one slot to the next, a multiple of 64 */
++    uint32_t slot_head_bytes;   /* from a slot's begin to its lines, 64 or more */
++    uint32_t width, lines_max;  /* 640, 288 */
++    uint32_t newest;            /* the number of the newest whole field; before the first one 0xffffffff */
++    uint32_t reserved[7];
++} far_tap_head;
++
++typedef struct {
++    uint32_t turn;              /* odd: being written */
++    uint32_t number;            /* the receiver counts its fields, lost ones too, one up each time; begins anew only with the receiver */
++    int64_t ns;                 /* CLOCK_MONOTONIC when the field's last samples had come */
++    uint16_t lines;             /* 240 or 288 */
++    uint8_t lower;              /* 1: its lines lie half a line below those of the other field */
++    uint8_t clear;              /* 1: the receiver could follow the picture; 0: snow */
++    uint32_t reserved[11];
++} far_tap_slot;
++
++_Static_assert(sizeof(far_tap_hello) == 16 && sizeof(far_tap_head) == 64 && sizeof(far_tap_slot) == 64, "the tap's format");
++
++#endif
+diff --git a/view/screen.c b/view/screen.c
+index aa39461ad67abd4a30867fd0ef2be7f056469439..270d727fd52305ac73952935db238a42020ecd04 100644
+--- a/view/screen.c
++++ b/view/screen.c
+@@ -15,6 +15,7 @@
+ #include <math.h>
+ #include <unistd.h>
+ #include "tg_contract.h"
++#include "shramko_addon.h"  /* shramko-addon: screen.include */
+ #include "quickkey.h"
+ 
+ #define PANEL_W 1920
+@@ -124,6 +125,7 @@ static int load(void) {
+ static char g_lease_path[256], g_ack_path[256];
+ 
+ static int lease_take(void) {
++    SHRAMKO_NO_LEASE(0);  /* shramko-addon: standalone.lease-take */
+     const char *root = getenv("TG_RUN_ROOT");
+     if (!root || !*root) root = TG_PATH_RUN;
+     snprintf(g_lease_path, sizeof g_lease_path, "%s/%s", root, TG_FILE_GUI_HIDE);
+@@ -153,6 +155,7 @@ static int lease_take(void) {
+ }
+ 
+ static void lease_give(void) {
++    SHRAMKO_NO_LEASE();  /* shramko-addon: standalone.lease-give */
+     if (S.lease < 0) return;
+     quickkey_stop();
+     unlink(g_lease_path);
+diff --git a/view/shramko_addon.h b/view/shramko_addon.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed6f5ab99ef8ef8a942eacc217f586538562b23a
+--- /dev/null
++++ b/view/shramko_addon.h
+@@ -0,0 +1,34 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++/* shramko_addon.h: what the add-on's lines in view.c and screen.c stand for (addon/seams.json of
++ * shramko-analog-fpv-link). A feature that is not in shramko_config.h leaves nothing behind. */
++#ifndef SHRAMKO_ADDON_H
++#define SHRAMKO_ADDON_H
++#include "shramko_config.h"
++
++/* ---- standalone: analog_view without tinkerglass on the goggles ---- */
++#ifdef SHRAMKO_STANDALONE
++#include <stdio.h>
++#include <string.h>
++#ifndef SHRAMKO_VERSION_TEXT
++#define SHRAMKO_VERSION_TEXT "analog_view: " SHRAMKO_BASE " (Copyright (c) 2026 Zuim, AGPL-3.0) + Shramko Analog FPV Link add-on\n" \
++    "toolya \xe2\x80\x94 https://toolya.dev | natartos (grom-labs) | OpenDJI (MIT, LAP87) | see NOTICE.tinkerglass"
++#endif
++/* No tinkerglass UI above us: there is no lease to take and no quick bar. The launcher holds the goggles (its lock),
++ * and DJI's liveview gives up the plane when no aircraft is linked. */
++#define SHRAMKO_NO_LEASE(r) return r
++#define SHRAMKO_VERBS(argc, argv) \
++    if (argc == 2 && !strcmp(argv[1], "version")) { puts(SHRAMKO_VERSION_TEXT); return 0; }
++#else
++#define SHRAMKO_NO_LEASE(r)
++#define SHRAMKO_VERBS(argc, argv)
++#endif
++
++/* ---- tap: the decoded picture for another program ---- */
++#ifdef SHRAMKO_TAP
++#include "shramko_tap.h"
++#else
++#define SHRAMKO_TAP_START()
++#define SHRAMKO_TAP_BEGIN(out_h, lower)
++#define SHRAMKO_TAP_FIELD(out_y, number, t_us, clear)
++#endif
++#endif
+diff --git a/view/shramko_config.h b/view/shramko_config.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b383114e0f0affa427443593bb4e6640d583733
+--- /dev/null
++++ b/view/shramko_config.h
+@@ -0,0 +1,12 @@
++/* SPDX-License-Identifier: AGPL-3.0-or-later */
++/* Written by addon/port.py: which parts of the Shramko add-on this tree is built with.
++ * Without any of them every line the add-on put into the receiver's files is empty. */
++#ifndef SHRAMKO_CONFIG_H
++#define SHRAMKO_CONFIG_H
++#define SHRAMKO_MENU 1
++#define SHRAMKO_RECORD 1
++#define SHRAMKO_TAP 1
++#ifndef SHRAMKO_BASE
++#define SHRAMKO_BASE "TinkerGlass analog mod v0.11.0 (aa861f961c38309f946aae69f21e63e66662eec0)"
++#endif
++#endif
+diff --git a/view/shramko_menu.h b/view/shramko_menu.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7a449087688849ebdb965c633d5c89e5de6792d
+--- /dev/null
++++ b/view/shramko_menu.h
+@@ -0,0 +1,90 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++/* shramko_menu.h: the channel menu while a search runs. Included in channels.c, whose types and helpers it uses.
++ *
++ * A search takes about 13 s. Upstream shows the Search tab for that time and drops every key but BACK, which reads as
++ * a dead menu. Here the joystick goes on working: from tab to tab, over the channel grid and over the last results.
++ * OK does nothing yet, because the radio is busy, and says so. When the search ends, who moved stays where they are,
++ * on the same channel; who did not sees what upstream shows. */
++#ifndef SHRAMKO_MENU_H
++#define SHRAMKO_MENU_H
++#include "shramko_config.h"
++#ifdef SHRAMKO_MENU
++
++static const char SHRAMKO_BUSY[] = "Searching: OK works when it ends";
++static struct { int moved, tab, focus, band, ch, more; } g_shramko_menu;    /* where the user was at the last key */
++
++static void shramko_menu_grid(view_t *v, int k)
++{
++    if (v->mat_row == -1) {                     /* the bar above the channels */
++        if (k == TG_UI_DOWN) { v->mat_row = 0; matrix_snap_tunable(v->page, &v->mat_row, &v->mat_col); }
++        else if (k == TG_UI_LEFT) { if (v->mat_top > 0) v->mat_top = 0; else v->focus = 0; }
++        else if (k == TG_UI_RIGHT) { if (v->mat_top == 0) v->mat_top = 1; else v->page ^= 1; }
++        else if (k == TG_UI_OK && v->mat_top == 1) v->page ^= 1; /* OK on the bands: only another page of the list */
++        return;
++    }
++    const int step = k == TG_UI_LEFT ? -1 : 1;
++    if (k == TG_UI_UP) {
++        if (v->mat_row == 0) { v->mat_row = -1; v->mat_top = v->mat_col >= 5; }
++        else { v->mat_row--; matrix_snap_tunable(v->page, &v->mat_row, &v->mat_col); }
++    } else if (k == TG_UI_DOWN) {
++        if (v->mat_row < 4) { v->mat_row++; matrix_snap_tunable(v->page, &v->mat_row, &v->mat_col); }
++    } else if (k == TG_UI_LEFT || k == TG_UI_RIGHT) {
++        int col = v->mat_col + step;
++        while (col >= 0 && col < 8 && !analog_tunable(PAGE_BANDS[v->page][v->mat_row], col)) col += step;
++        if (col >= 0 && col < 8) v->mat_col = col;
++        else if (k == TG_UI_LEFT) v->focus = 0;
++    }
++}
++
++/* One key during the search. 1: draw again. */
++static int shramko_menu_key(view_t *v, const list_t *l, int k)
++{
++    const int rows = l->n + (l->more ? 1 : 0);
++    if (k != TG_UI_UP && k != TG_UI_DOWN && k != TG_UI_LEFT && k != TG_UI_RIGHT && k != TG_UI_OK) return 0;
++    if (!v->focus) {
++        if (k == TG_UI_UP) v->tab = (v->tab + NTABS - 1) % NTABS;
++        else if (k == TG_UI_DOWN) v->tab = (v->tab + 1) % NTABS;
++        else if (k != TG_UI_LEFT && (v->tab != TAB_DETECTED || rows)) v->focus = 1;
++    } else if (v->tab == TAB_MATRIX) shramko_menu_grid(v, k);
++    else if (k == TG_UI_LEFT) v->focus = 0;
++    else if (v->tab == TAB_DETECTED && rows) {
++        if (k == TG_UI_UP) v->det_sel = (v->det_sel + rows - 1) % rows;
++        else if (k == TG_UI_DOWN) v->det_sel = (v->det_sel + 1) % rows;
++    }
++    const int on_row = v->tab == TAB_DETECTED && v->det_sel >= 0 && v->det_sel < l->n;
++    g_shramko_menu.moved = 1;
++    g_shramko_menu.tab = v->tab;
++    g_shramko_menu.focus = v->focus;
++    g_shramko_menu.band = on_row ? l->row[v->det_sel].band : -1;
++    g_shramko_menu.ch = on_row ? l->row[v->det_sel].ch : -1;
++    /* a choice only with channels above it: alone in the list (nothing found last time) the cursor has no other place */
++    g_shramko_menu.more = v->tab == TAB_DETECTED && l->n && l->more && v->det_sel == l->n;
++    /* the Search tab shows the search itself; elsewhere the head of the page has to */
++    v->note = v->tab == TAB_SEARCH && k != TG_UI_OK ? NULL : SHRAMKO_BUSY;
++    v->failed = 0;
++    return 1;
++}
++
++/* After the search, once: l is the new list */
++static void shramko_menu_back(view_t *v, const list_t *l)
++{
++    if (!g_shramko_menu.moved) return;
++    const int rows = l->n + (l->more ? 1 : 0);
++    g_shramko_menu.moved = 0;
++    if (v->note == SHRAMKO_BUSY) v->note = NULL;
++    v->focus = 1;
++    if (g_shramko_menu.tab == TAB_SEARCH || (g_shramko_menu.tab == TAB_DETECTED && !rows)) return;     /* as upstream leaves it */
++    v->tab = g_shramko_menu.tab;
++    v->focus = g_shramko_menu.focus;
++    if (v->tab != TAB_DETECTED) return;
++    v->det_sel = g_shramko_menu.more && l->more ? l->n : 0;
++    for (int i = 0; i < l->n; i++) if (l->row[i].band == g_shramko_menu.band && l->row[i].ch == g_shramko_menu.ch) v->det_sel = i;
++}
++
++#define SHRAMKO_MENU_KEYS(ui, c, sc, l, v, k) if (shramko_menu_key(v, l, k)) draw(ui, c, sc, l, v)
++#define SHRAMKO_MENU_BACK(v, l) shramko_menu_back(v, l)
++#else
++#define SHRAMKO_MENU_KEYS(ui, c, sc, l, v, k)
++#define SHRAMKO_MENU_BACK(v, l)
++#endif
++#endif
+diff --git a/view/shramko_record.h b/view/shramko_record.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..15c5334cdd3142e9e60521ef5e73070f4d2ceab4
+--- /dev/null
++++ b/view/shramko_record.h
+@@ -0,0 +1,60 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++/* shramko_record.h: a recording of ours that DJI's recorder did not want to stop when analog was left. Included in
++ * record.c, whose state and helpers it uses.
++ *
++ * Upstream asks once (it tries a refused stop again only while analog is on: ask_done() in record.c). Refused, the
++ * recording runs on into O4 until the person notices. Here it is asked again, once in
++ * every round of the worker (250 ms), and no call begins later than 5 s after the first.
++ *
++ * It is not to stop a recording the person started in O4 themselves. Such a one can only begin after ours has ended:
++ *  - a round that does not see the recorder running ends the asking for good. DJI's source goes back to O4 only in a round
++ *    that sees it idle (source_step), and that is later in the same round;
++ *  - a press, and DJI's own start with the motors, comes through record_press() first and ends the asking too. The asking is
++ *    armed before the first call, and a refusal does not arm it again, so a press during a call counts as well.
++ * What this does not cover: a call to the recorder that is under way at the moment of the press. DJI's code decides then what
++ * it stops, as it does with upstream's one call. And that no recording starts past record_press() is read from the code, it
++ * was not tried on goggles.
++ * Also when the asking ends without a stop: rather a recording too long than one of theirs cut off. */
++#ifndef SHRAMKO_RECORD_H
++#define SHRAMKO_RECORD_H
++#include "shramko_config.h"
++#ifdef SHRAMKO_RECORD
++
++#define SHRAMKO_STOP_NS 5000000000LL
++static int64_t g_shramko_stop;          /* atomic: until when it is asked again, 0: it is not. Any thread may set 0, only the ask below more */
++static int g_shramko_asked;             /* the worker's own: rounds since, the one of the first call counts too */
++
++static void shramko_stop_ask(void)
++{
++    g_shramko_asked = 0;
++    F_SET(g_shramko_stop, now_ns(CLOCK_MONOTONIC) + SHRAMKO_STOP_NS);
++}
++
++static void shramko_stop_again(int analog)
++{
++    const int64_t until = F_GET(g_shramko_stop);
++    if (!until) return;
++    if (analog || !record_runs()) { F_SET(g_shramko_stop, 0); return; }
++    if (!g_shramko_asked++) return;     /* it has refused in this very round */
++    if (now_ns(CLOCK_MONOTONIC) > until) {
++        F_SET(g_shramko_stop, 0);
++        TG_LOG(H, TG_WARN, "recording: DJI's recorder does not stop, it runs on");
++        return;
++    }
++    if (!F_GET(g_shramko_stop) || R.stop(R.get()) != 0) return;     /* a press since, or refused again */
++    F_SET(F.t1, now_ns(CLOCK_MONOTONIC));
++    F_SET(g_shramko_stop, 0);
++    TG_LOG(H, TG_INFO, "recording: stopped with analog after all, asked %d times more", g_shramko_asked - 1);
++}
++
++#define SHRAMKO_STOP_PRESS() F_SET(g_shramko_stop, 0)
++#define SHRAMKO_STOP_ASK() shramko_stop_ask()
++#define SHRAMKO_STOP_ANSWER(r) do { if (!(r)) F_SET(g_shramko_stop, 0); } while (0)
++#define SHRAMKO_STOP_AGAIN(analog) shramko_stop_again(analog)
++#else
++#define SHRAMKO_STOP_PRESS()
++#define SHRAMKO_STOP_ASK()
++#define SHRAMKO_STOP_ANSWER(r)
++#define SHRAMKO_STOP_AGAIN(analog)
++#endif
++#endif
+diff --git a/view/shramko_tap.c b/view/shramko_tap.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..146bc9fe89fe341035e4a6c0a9a97aad33080d4c
+--- /dev/null
++++ b/view/shramko_tap.c
+@@ -0,0 +1,304 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++/* shramko_tap.c: the decoded picture for another program on the goggles. The format is far_tap.h, which belongs to the
++ * reader (Shramko FPV AR); this is the side that writes.
++ *
++ * The live picture comes first:
++ *  - the decoder's thread copies one field, stores a few numbers and rings an eventfd: no lock of ours, no allocation, no
++ *    log, nothing that waits. With nobody connected it reads one number a field and returns. Whatever may take its time
++ *    (accept, the hello, the byte for each field) is done by a thread of normal priority.
++ *  - turn, sizes and places are kept in our own memory and never read back from the shared one: a reader that writes
++ *    into it can spoil its own picture and nothing else.
++ *  - a reader gets a read-only descriptor of memory whose size is sealed. Without the seal it could cut the memory
++ *    short, and our next write would end the receiver with SIGBUS, and the pilot's picture with it. So no seal, no tap.
++ *  - the memory stays mapped once it is there: the decoder can never meet it gone.
++ * If anything of this cannot be had, one line is logged, the tap stays off and the video runs. Only a name that another
++ * program has (an old receiver that is still ending) is waited for. */
++#include "shramko_config.h"
++#ifdef SHRAMKO_TAP
++#ifndef _GNU_SOURCE
++#define _GNU_SOURCE
++#endif
++#include <errno.h>
++#include <fcntl.h>
++#include <poll.h>
++#include <pthread.h>
++#include <sched.h>
++#include <signal.h>
++#include <stddef.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/eventfd.h>
++#include <sys/mman.h>
++#include <sys/socket.h>
++#include <sys/syscall.h>
++#include <sys/un.h>
++#include <time.h>
++#include <unistd.h>
++#include "far_tap.h"
++#include "shramko_tap.h"
++
++/* bionic before API 30 has neither the function nor, in some versions, the names */
++#ifndef MFD_CLOEXEC
++#define MFD_CLOEXEC 1u
++#endif
++#ifndef MFD_ALLOW_SEALING
++#define MFD_ALLOW_SEALING 2u
++#endif
++#ifndef F_ADD_SEALS
++#define F_ADD_SEALS (1024 + 9)
++#endif
++#ifndef F_SEAL_SEAL
++#define F_SEAL_SEAL   1
++#define F_SEAL_SHRINK 2
++#define F_SEAL_GROW   4
++#endif
++#ifndef F_SEAL_FUTURE_WRITE
++#define F_SEAL_FUTURE_WRITE 16
++#endif
++/* What the tests change: kernels that lack something, and a name of their own */
++#ifndef SHRAMKO_TAP_MEMFD
++#define SHRAMKO_TAP_MEMFD SYS_memfd_create
++#endif
++#ifndef SHRAMKO_TAP_SEAL
++#define SHRAMKO_TAP_SEAL F_ADD_SEALS
++#endif
++#ifndef SHRAMKO_TAP_NO_WRITE
++#define SHRAMKO_TAP_NO_WRITE F_SEAL_FUTURE_WRITE
++#endif
++#ifndef SHRAMKO_TAP_AGAIN_MS
++#define SHRAMKO_TAP_AGAIN_MS 3000       /* between two tries to get the name */
++#endif
++#ifndef SHRAMKO_TAP_NAME
++#define SHRAMKO_TAP_NAME FAR_TAP_NAME
++#endif
++
++enum {
++    SLOTS = 3, SLOT_BYTES = (int)sizeof(far_tap_slot) + SHRAMKO_TAP_WIDTH * SHRAMKO_TAP_LINES,
++    BYTES = (int)sizeof(far_tap_head) + SLOTS * SLOT_BYTES
++};
++_Static_assert(SLOT_BYTES % 64 == 0, "the format wants slots in steps of 64 bytes");
++
++static struct {
++    uint8_t *m;                         /* written once, before `on` is ever 1 */
++    int on;                             /* atomic: a reader is there */
++    int bell;                           /* an eventfd: a field was written */
++    /* the decoder's alone */
++    int lines, lower;                   /* of the field that comes in; 0 lines: none began yet */
++    uint32_t turn[SLOTS];
++} T = { .bell = -1 };
++
++/* ---- the time a field takes, for the tests ---- */
++#ifdef SHRAMKO_TAP_TIMING
++unsigned long long shramko_tap_ns, shramko_tap_n;
++static unsigned long long ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (unsigned long long)t.tv_sec * 1000000000u + (unsigned long long)t.tv_nsec; }
++#define TIMED(what) do { const unsigned long long t0 = ns(); what; shramko_tap_ns += ns() - t0; shramko_tap_n++; } while (0)
++#else
++#define TIMED(what) do { what; } while (0)
++#endif
++
++/* ---- the decoder's thread ---- */
++void shramko_tap_begin(int out_h, int lower)
++{
++    T.lines = out_h == SHRAMKO_TAP_LINES ? SHRAMKO_TAP_LINES : 240;
++    T.lower = lower != 0;
++}
++
++static void put_field(const uint8_t *out_y, uint32_t number, uint64_t t_us, int clear)
++{
++    const uint32_t i = number % SLOTS;
++    far_tap_slot *s = (far_tap_slot *)(void *)(T.m + sizeof(far_tap_head) + (size_t)i * SLOT_BYTES);
++    const uint64_t one = 1;
++    __atomic_store_n(&s->turn, ++T.turn[i], __ATOMIC_RELAXED);      /* odd: being written */
++    __atomic_thread_fence(__ATOMIC_RELEASE);
++    s->number = number;
++    s->ns = (int64_t)t_us * 1000;
++    s->lines = (uint16_t)T.lines;
++    s->lower = (uint8_t)T.lower;
++    s->clear = clear != 0;
++    memcpy(s + 1, out_y, (size_t)T.lines * SHRAMKO_TAP_WIDTH);
++    __atomic_store_n(&s->turn, ++T.turn[i], __ATOMIC_RELEASE);
++    __atomic_store_n(&((far_tap_head *)(void *)T.m)->newest, number, __ATOMIC_RELEASE);
++    /* adds one to a number in the kernel; it cannot wait (EFD_NONBLOCK), and nothing hangs on whether it worked */
++    if (write(T.bell, &one, sizeof one) < 0) return;
++}
++
++void shramko_tap_field(const uint8_t *out_y, uint32_t number, uint64_t t_us, int clear)
++{
++    if (!__atomic_load_n(&T.on, __ATOMIC_ACQUIRE) || !T.lines) return;
++    TIMED(put_field(out_y, number, t_us, clear));
++}
++
++/* ---- the thread that keeps the door, at normal priority ---- */
++enum { TAKEN = -2, FAILED = -2, REST_MS = 1000 };
++
++static int64_t now_ms(void)
++{
++    struct timespec t;
++    clock_gettime(CLOCK_MONOTONIC, &t);
++    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
++}
++
++/* The memory, still without its pages: a descriptor that can write (*rw) and one that cannot, or -1 with the reason */
++static int memory(int *rw, const char **why)
++{
++    char self[40];
++    void *m = MAP_FAILED;
++    int ro = -1;
++    const int fd = (int)syscall(SHRAMKO_TAP_MEMFD, "shramko-tap", MFD_CLOEXEC | MFD_ALLOW_SEALING);
++    if (fd < 0) { *why = "this kernel has no memfd_create"; return -1; }
++    *why = "no memory";
++    if (ftruncate(fd, BYTES) < 0) goto out;
++    m = mmap(NULL, BYTES, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++    if (m == MAP_FAILED) goto out;
++    *why = "this kernel cannot seal the memory's size";
++    /* Writing through a descriptor that is opened again is forbidden too where the kernel knows how (5.1, Android's 4.14
++     * and 4.19). Where it does not, a reader with our uid can spoil what it reads itself, see above. */
++    if (fcntl(fd, SHRAMKO_TAP_SEAL, F_SEAL_SHRINK | F_SEAL_GROW) < 0) goto out;
++    fcntl(fd, SHRAMKO_TAP_SEAL, SHRAMKO_TAP_NO_WRITE);
++    if (fcntl(fd, SHRAMKO_TAP_SEAL, F_SEAL_SEAL) < 0) goto out;
++    *why = "the memory cannot be opened read-only";
++    snprintf(self, sizeof self, "/proc/self/fd/%d", fd);
++    ro = open(self, O_RDONLY | O_CLOEXEC);
++out:
++    if (ro < 0) {
++        close(fd);
++        if (m != MAP_FAILED) munmap(m, BYTES);
++        return -1;
++    }
++    T.m = m;
++    *rw = fd;
++    return ro;
++}
++
++/* The pages, when the first reader is there: asked for here, where a failure is an answer. The decoder would get SIGBUS. */
++static int pages(int *rw)
++{
++    if (*rw < 0) return 0;
++    if (fallocate(*rw, 0, 0, BYTES) < 0) return -1;
++    memset(T.m, 0, BYTES);
++    if (mlock(T.m, BYTES) < 0) fprintf(stderr, "tap: the memory is not locked: %s\n", strerror(errno));
++    close(*rw);                         /* the only descriptor that could write */
++    *rw = -1;
++    return 0;
++}
++
++/* The socket readers come to, -1 with the reason, or TAKEN */
++static int door(const char **why)
++{
++    struct sockaddr_un a = { .sun_family = AF_UNIX };
++    const size_t n = sizeof SHRAMKO_TAP_NAME - 1;
++    _Static_assert(sizeof SHRAMKO_TAP_NAME < sizeof a.sun_path, "the name is too long");
++    memcpy(a.sun_path + 1, SHRAMKO_TAP_NAME, n);        /* after a zero byte: no file */
++    const int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
++    if (s >= 0 && bind(s, (struct sockaddr *)&a, (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + n)) == 0 && listen(s, 4) == 0) return s;
++    const int e = errno;
++    *why = strerror(e);
++    if (s >= 0) close(s);
++    return e == EADDRINUSE ? TAKEN : -1;
++}
++
++static int greet(int s, int ro)
++{
++    /* written anew for every reader: the one before may have spoiled it */
++    *(far_tap_head *)(void *)T.m = (far_tap_head){ FAR_TAP_MAGIC, FAR_TAP_VERSION, sizeof(far_tap_head), SLOTS, SLOT_BYTES, sizeof(far_tap_slot),
++                                                   SHRAMKO_TAP_WIDTH, SHRAMKO_TAP_LINES, 0xffffffffu, { 0 } };
++    far_tap_hello hello = { FAR_TAP_MAGIC, FAR_TAP_VERSION, BYTES, 0 };
++    struct iovec v = { &hello, sizeof hello };
++    union { struct cmsghdr align; char b[CMSG_SPACE(sizeof(int))]; } c;
++    memset(&c, 0, sizeof c);
++    struct msghdr m = { .msg_iov = &v, .msg_iovlen = 1, .msg_control = c.b, .msg_controllen = sizeof c.b };
++    struct cmsghdr *h = CMSG_FIRSTHDR(&m);
++    h->cmsg_level = SOL_SOCKET; h->cmsg_type = SCM_RIGHTS; h->cmsg_len = CMSG_LEN(sizeof(int));
++    memcpy(CMSG_DATA(h), &ro, sizeof ro);
++    return sendmsg(s, &m, MSG_DONTWAIT | MSG_NOSIGNAL) == (ssize_t)sizeof hello ? 0 : -1;
++}
++
++/* Somebody at the door: the line to the new reader, -1 when it was sent away, FAILED when it still stands there */
++static int let_in(int listener, int taken, int ro, int *rw)
++{
++    static int told, failed;
++    struct ucred who = { 0, (uid_t)-1, (gid_t)-1 };
++    socklen_t n = sizeof who;
++    const int s = accept4(listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
++    if (s < 0) {
++        if (!failed++) fprintf(stderr, "tap: a reader cannot be let in now: %s (said once)\n", strerror(errno));
++        return FAILED;
++    }
++    if (getsockopt(s, SOL_SOCKET, SO_PEERCRED, &who, &n) < 0 || who.uid != geteuid()) {
++        if (!told++) fprintf(stderr, "tap: a reader of uid %d is refused (said once)\n", (int)who.uid);
++    } else if (!taken && pages(rw) < 0) fprintf(stderr, "tap: no memory for a reader: %s\n", strerror(errno));
++    else if (!taken && greet(s, ro) == 0) return s;
++    close(s);
++    return -1;
++}
++
++static void *keeper(void *arg)
++{
++    (void)arg;
++    const char *why = "";
++    int rw = -1, listener = -1, waited = 0;
++    const int ro = memory(&rw, &why);
++    if (ro >= 0) {
++        T.bell = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
++        if (T.bell < 0) why = "no eventfd";
++        else while ((listener = door(&why)) == TAKEN) {
++            if (!waited++) fprintf(stderr, "tap: another program has its name, waiting until it is free; the video is not affected\n");
++            poll(NULL, 0, SHRAMKO_TAP_AGAIN_MS);
++        }
++    }
++    if (listener < 0) {
++        fprintf(stderr, "tap: off, %s; the video is not affected\n", why);
++        if (rw >= 0) close(rw);
++        if (ro >= 0) close(ro);
++        return NULL;                    /* nothing was ever `on`: the decoder does not look at the rest */
++    }
++    if (waited) fprintf(stderr, "tap: on, its name is free now\n");
++    struct pollfd p[3] = { { listener, POLLIN, 0 }, { T.bell, POLLIN, 0 }, { -1, POLLIN, 0 } };     /* p[2]: the reader, -1: none */
++    int64_t shut = 0;                   /* p[0].fd is -1 until then: who cannot be let in would wake us without end */
++    for (;;) {
++        if (p[0].fd < 0 && now_ms() >= shut) p[0].fd = listener;
++        if (poll(p, 3, p[0].fd < 0 ? REST_MS : -1) < 0) { if (errno == EINTR) continue; break; }
++        if (p[0].revents & ~POLLIN) break;
++        int gone = p[2].fd >= 0 && p[2].revents;        /* nothing is expected from a reader: gone or talking, it is let go */
++        if (p[1].revents) {
++            uint64_t n;
++            if (read(T.bell, &n, sizeof n) == (ssize_t)sizeof n && p[2].fd >= 0 && !gone && send(p[2].fd, "", 1, MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
++                gone = errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR;       /* a full line is no error: the reader is late */
++        }
++        if (gone) {
++            __atomic_store_n(&T.on, 0, __ATOMIC_RELEASE);
++            close(p[2].fd);
++            p[2].fd = -1;
++        }
++        if (p[0].revents & POLLIN) {
++            const int s = let_in(listener, p[2].fd >= 0, ro, &rw);
++            if (s >= 0) { p[2].fd = s; __atomic_store_n(&T.on, 1, __ATOMIC_RELEASE); }
++            else if (s == FAILED) { p[0].fd = -1; shut = now_ms() + REST_MS; }
++        }
++    }
++    __atomic_store_n(&T.on, 0, __ATOMIC_RELEASE);
++    if (p[2].fd >= 0) close(p[2].fd);
++    close(listener);
++    fprintf(stderr, "tap: off, its socket failed; the video is not affected\n");
++    return NULL;
++}
++
++void shramko_tap_start(void)
++{
++    pthread_t t;
++    pthread_attr_t a;
++    sigset_t all, old;
++    const struct sched_param normal = { .sched_priority = 0 };
++    pthread_attr_init(&a);
++    pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED);
++    pthread_attr_setinheritsched(&a, PTHREAD_EXPLICIT_SCHED);
++    pthread_attr_setschedpolicy(&a, SCHED_OTHER);
++    pthread_attr_setschedparam(&a, &normal);
++    sigfillset(&all);                   /* the receiver's signals stay with its own threads */
++    pthread_sigmask(SIG_BLOCK, &all, &old);
++    if (pthread_create(&t, &a, keeper, NULL) != 0) fprintf(stderr, "tap: off, no thread; the video is not affected\n");
++    else pthread_setname_np(t, "shramko-tap");
++    pthread_sigmask(SIG_SETMASK, &old, NULL);
++    pthread_attr_destroy(&a);
++}
++#endif
+diff --git a/view/shramko_tap.h b/view/shramko_tap.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..0fc0d35e08edd88041ca2604e8d6def694d88a5d
+--- /dev/null
++++ b/view/shramko_tap.h
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++/* shramko_tap.h: the receiver's side of the tap (shramko_tap.c), for view.c. Readers use far_tap.h alone. */
++#ifndef SHRAMKO_TAP_H
++#define SHRAMKO_TAP_H
++#include "picture.h"
++
++#define SHRAMKO_TAP_WIDTH 640
++#define SHRAMKO_TAP_LINES 288
++_Static_assert(FIELD_W == SHRAMKO_TAP_WIDTH && FIELD_H == SHRAMKO_TAP_LINES, "shramko: the decoder's field has another size than far_tap.h says");
++
++/* The thread that waits for a reader. Call it at normal priority. */
++void shramko_tap_start(void);
++/* The decoder's thread: a field begins; how many lines it will have, and whether they lie half a line lower */
++void shramko_tap_begin(int out_h, int lower);
++/* The same thread: it is complete. out_y: its lines from the top; t_us: when its last samples came, CLOCK_MONOTONIC */
++void shramko_tap_field(const uint8_t *out_y, uint32_t number, uint64_t t_us, int clear);
++
++#define SHRAMKO_TAP_START() shramko_tap_start()
++#define SHRAMKO_TAP_BEGIN(out_h, lower) shramko_tap_begin(out_h, lower)
++#define SHRAMKO_TAP_FIELD(out_y, number, t_us, clear) shramko_tap_field((out_y)[0], number, t_us, clear)
++#endif
+diff --git a/view/view.c b/view/view.c
+index 828ffc9506c242098ca55f5c3f0025128384797b..d56565fbc08479996c166462d6e6ca2217fb0915 100644
+--- a/view/view.c
++++ b/view/view.c
+@@ -50,6 +50,7 @@
+ #include "trim.h"
+ #include "video.h"
+ #include "tg_contract.h"
++#include "shramko_addon.h"  /* shramko-addon: view.include */
+ 
+ 
+ /* Ahead of the goggles' other programs, which keep all four cores busy: with normal priority half of a
+@@ -376,6 +377,7 @@ static void field_begin(void) {
+     D.phase_changed = 0;
+     v_locked = D.v_locked;
+     const int lower = parity_next(&V.parity, D.vs_frac);
++    SHRAMKO_TAP_BEGIN(D.out_h, lower);  /* shramko-addon: tap.begin */
+     V.hsync0 = D.hsync_count; V.lines = 0; V.f = NULL;
+     pthread_mutex_lock(&P.mu);
+     if (P.begun - P.taken < FIELDS) {
+@@ -454,6 +456,7 @@ static void field_end(uint64_t t_us) {
+     pthread_cond_broadcast(&P.cv);
+     pthread_mutex_unlock(&P.mu);
+     V.f = NULL;
++    SHRAMKO_TAP_FIELD(D.out_y, V.fields, t_us, clear);  /* shramko-addon: tap.field */
+ }
+ 
+ /* ---- radio → decoder: a frame at a time ---- */
+@@ -1079,6 +1082,7 @@ int main(int argc, char **argv) {
+     if (argc == 3 && !strcmp(argv[1], "load")) return radio_load(argv[2], &g_exit) < 0 ? (radio_stock(1), 1) : 0;
+     if (argc == 2 && !strcmp(argv[1], "stock")) return gfsk_back(), radio_stock(1) < 0;
+     if (argc == 2 && !strcmp(argv[1], "panel")) { const int r = screen_back() < 0; fflush(NULL); _exit(r); }    /* as at the end of main */
++    SHRAMKO_VERBS(argc, argv);  /* shramko-addon: standalone.verbs */
+     if (argc >= 3 && !strcmp(argv[1], "scan")) {
+         const int common = argc > 3 && !strcmp(argv[3], "common");
+         if (argc > 4 && !strcmp(argv[4], "live")) {
+@@ -1170,6 +1174,7 @@ int main(int argc, char **argv) {
+     }
+ 
+     const uint64_t start = now_us();
++    SHRAMKO_TAP_START();  /* shramko-addon: tap.start */
+     uint64_t last = start;
+     field_begin();
+     first_in_line(PRIO_WORK);

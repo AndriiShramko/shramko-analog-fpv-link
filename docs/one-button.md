@@ -43,10 +43,11 @@ Everything after is automatic. This is the model the other two are measured agai
   goggles must be reversible with a tested way back and a recovery path if the goggles will not boot
   (`.claude/rules/public-surface-security.md`, items 1 and 9). An unproven, non-removable root path fails both.
 - **What the package does by itself once root ADB is open:** it checks the model (`zv300`) and firmware
-  (`01.00.0900`), pushes the RAM-only payload under `/data/local/tmp/odji`, starts the daemon and the overlay, shows
-  the picture, and `end` (or a power-off) removes all of it. No `/vendor` or `/system` write, no reboot. This is the
-  N3 module's Try mode, already shipped. An N3 picture on 0900 is reported by owners in RAM form; permanent
-  (reboot-surviving) N3 is tracked for owners in issue #73 and is not shipped (the public boot path is reported
+  (`01.00.0900`), pushes the RAM-only payload under `/data/local/tmp/odji`, starts the daemon and the overlay.
+  `end` removes all of it; a power-off ends it, and its files stay on `/data` until `end`. No `/vendor` or `/system` write, no
+  reboot. This is the N3 module's Try mode. **Nobody has seen a picture on an N3 from our package yet**, and we have no N3. The
+  picture on 0900 that is reported comes from other projects, for example OpenN3Display. Up to v0.7.0 the firmware check of the module refused
+  every real N3 (issue #73); v0.11.0 takes what an owner's goggles say. Permanent (reboot-surviving) N3 is tracked for owners in issue #73 and is not shipped (the public boot path is reported
   failing on 0900).
 - **Nearest path inside the rules:** Goggles Link offers a guided hand-off - it detects the N3, explains the one
   root step, and points to the **author's own official installer** (the analog-n3 WebUSB installer) for it; the
@@ -68,8 +69,8 @@ Everything after is automatic. This is the model the other two are measured agai
 - **Step 2 is also manual:** bringing the Pigeon analog die up is OpenDJI's bench procedure, PC-driven with the die
   probed. This package does not flash the die.
 - **What the package does by itself once root ADB and the die bring-up are present:** it pushes the receive/display
-  payload with `g2_pipeline.sh` (no flash), starts it, shows the picture, and `end` (or a power-off) returns the
-  goggles to stock. That is the Goggles 2 module's Try mode.
+  payload with `g2_pipeline.sh` (no flash), starts it, and `end` (or a power-off) returns the
+  goggles to stock. Nobody has reported a picture from our package on a Goggles 2 yet, and we have none. That is the Goggles 2 module's Try mode.
 - **Nearest path inside the rules:** Goggles Link offers the same guided hand-off - it detects the Goggles 2, and
   for root points to OpenG2's own official tool, and for the die bring-up to OpenDJI's own procedure; the package
   continues after. Until internal-radio analog exists for the Goggles 2, the one-button win on this model is the
@@ -96,7 +97,7 @@ dispatcher also routes by `ro.build.product` (`e3t_zv300`, `e3t_zv900`). **Firmw
 | Model | One button? | Blocked at | In-rules nearest path |
 |---|---|---|---|
 | Goggles 3 (zv902) | Yes | - | - |
-| N3 (zv300) | No | root ADB (no reversible, recoverable path; no exploit in our package) | GL hands off to analog-n3's official installer for root, then the package continues (RAM picture on fw 0900) |
+| N3 (zv300) | No | root ADB (no reversible, recoverable path; no exploit in our package) | GL hands off to analog-n3's official installer for root, then the package continues (Try on fw 0900; no picture from it reported yet) |
 | Goggles 2 (zv900) | No | (1) no internal-radio analog exists yet, (2) root is an exploit + firmware step | GL hands off to OpenG2 (root) and OpenDJI (die bring-up); internal-radio analog is not available yet |
 
 Sources: the public round-2 scan of N3/Goggles 2 analog code, the Goggles Link N3 firmware study
