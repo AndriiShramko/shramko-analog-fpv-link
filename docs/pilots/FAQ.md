@@ -278,14 +278,15 @@ contract](../goggles-link-contract.md))
 
 **17. I have DJI Goggles N3 or DJI Goggles 2. Is there something for me?**
 
-Yes, both are on their way, and owners test on theirs. Each has the Temporary mode: a power-off ends it.
+Yes, both are on their way. Each has the Temporary mode: a power-off ends it.
 
-- **DJI Goggles N3, firmware 01.00.0900:** the fix is ready and comes with v0.11.0 and the next Shramko Goggles Link, so
+- **DJI Goggles N3, firmware 01.00.0900:** the fix is written and checked on a PC. It comes with v0.11.0 and the next Shramko Goggles Link, so
   wait for these two. If you tried v0.7.0-alpha of 23 December: `end` removes its files, they are in one folder on the
   goggles.
 - **DJI Goggles 2:** `try` and `end`, for people who like to tinker. The receiver comes from
   [OpenDJI](https://github.com/LAP87/OpenDJI) and showed live colour on its maintainer's own Goggles 2 in December 2026.
-  You bring your own root access, and after every power-on a step of OpenDJI brings the radio chip up from a PC.
+  You bring your own root access, and after every power-on you run a step of OpenDJI that loads a program into the radio
+  chip from a PC. OpenDJI says that a power-off undoes it; I own no Goggles 2 to check that.
 
 Here both packages are checked on a PC; the first reports from real goggles are yours to write. Keep the firmware you
 have. Reports: [issue

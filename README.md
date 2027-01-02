@@ -53,8 +53,9 @@ says so and leaves the goggles as they are; tell me yours in
 **The easy way: [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link) 1.7.1 or newer.** Its
 Analog panel picks the right analog version for your goggles' firmware from the
 [signed list of versions](docs/goggles-link-contract.md) and offers *Try it: gone after power-off* (Start analog) and
-*Keep it: stays after power-off* (Install). Then, in the goggles: *Status > Switch > ANALOG*, and pick the band and channel
-of your camera. Stop analog or Remove, in the same window, takes it off.
+*Keep it: stays after power-off* (Install). Then, on firmware 01.00.1600, in the goggles: *Status > Switch > ANALOG*, and
+pick the band and channel of your camera. On 01.00.1400 the panel starts a session from the PC with v0.4.2-alpha, the test
+build named below. Stop analog or Remove, in the same window, takes it off.
 
 **Firmware 01.00.1600, from the command line (v0.6.0-alpha, 18 December):**
 [analog-v0.6.0-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.6.0-alpha/analog-v0.6.0-alpha.zip)
@@ -65,7 +66,7 @@ it: [release/v0.6.0/README.md](release/v0.6.0/README.md). A Permanent install ma
 or older, or from v0.6.1: `remove` (or `end`) first, then `install` (or `try`).
 
 *v0.6.1-alpha adds Screen Cast to a PC and is held for a check, so take v0.6.0 today. Goggles that are silent on USB after a
-Screen Cast session answer again when you switch them off and on; why that happens is a task you can follow: #NEW-4.*
+Screen Cast session answer again when you switch them off and on; why that happens is a task you can follow: [#443](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/443).*
 
 **Firmware 01.00.1400, started from a Windows PC:** colour,
 [analog-v0.4.1-alpha.zip](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/download/v0.4.1-alpha/analog-v0.4.1-alpha.zip)
@@ -78,7 +79,7 @@ camera's frequency. The one-click package is black and white:
 ([its page](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/134)).
 
 **DJI Goggles N3:** the fix for [v0.7.0-alpha](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha)
-is ready and comes with v0.11.0 and the next Shramko Goggles Link, so wait for these two.
+is written and checked on a PC. It comes with v0.11.0 and the next Shramko Goggles Link, so wait for these two.
 
 **Mac:** the dry run works today, in Terminal: `bash analog_start.sh --dry`, with the Mac alone
 ([how it got there](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/29)). Live runs start from a Windows PC;
@@ -163,6 +164,7 @@ with our own decoder. Next comes v0.11.0-alpha, see [What comes next](#what-come
 
 | When | Version and firmware | What was done | What came out |
 |---|---|---|---|
+| 2 January | v0.11.0-alpha, 01.00.1600 (comes next) | Permanent installed, goggles restarted, removed, restarted | Analog came up by itself. After `remove` the files of the system memory equal those from before, by SHA-256 |
 | 31 December to 2 January | v0.11.0-alpha, 01.00.1600 (comes next) | 13 Temporary starts; 5 minutes with a live drone | All 13 came up. 59.9 fields a second, 0 lost |
 | 25 December | v0.6.1-alpha, 01.00.1600 | Permanent installed, removed and installed again; a power-on | The start files equal their backup after `remove`. Analog came up by itself |
 | 18 December | v0.6.1-alpha, 01.00.1600 | A live drone, R1 (5658 MHz), NTSC | 100 % in sync, 59.9 to 60.0 fields a second, 0.00 % lost, the readouts legible |
@@ -176,8 +178,9 @@ Day by day: [docs/STATUS.md](docs/STATUS.md). Every number, and what we learned 
 
 ## What comes next
 
-**v0.11.0-alpha for Goggles 3, on the newest TinkerGlass receiver.** It has passed its live drone test, and the Permanent mode
-on real goggles is the next check before it comes out. It brings:
+**v0.11.0-alpha for Goggles 3, on the newest TinkerGlass receiver.** On real goggles it has passed the Temporary
+mode, a live drone, and the Permanent mode with its way back. It comes out together with Shramko Goggles Link 1.10.4, which
+knows it. It brings:
 
 - all channels on one page, and a live spectrum that marks the cleanest one;
 - the antennas in the headband in use too, and a calmer picture when the signal is weak;
@@ -186,10 +189,10 @@ on real goggles is the next check before it comes out. It brings:
 - a joystick that keeps working while a search runs.
 
 Three things we finish around it, each a task you can follow or take: a recording that closes by itself when you leave
-analog (#NEW-2; until then stop the recording first, then leave), start and stop of a recording with two pushes of Back (#NEW-3), and
-the cause of a crash of DJI's media services, seen once in the 13 starts, which that start and its `end` got through (#NEW-1).
+analog ([#441](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/441); until then stop the recording first, then leave), start and stop of a recording with two pushes of Back ([#442](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/442)), and
+the cause of a crash of DJI's media services, seen once in the 13 starts, which that start and its `end` got through ([#440](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/440)).
 
-**More goggles.** N3: the fix is ready and comes with v0.11.0 and the next Shramko Goggles Link. Goggles 2
+**More goggles.** N3: the fix is written, checked on a PC, and comes with v0.11.0 and the next Shramko Goggles Link. Goggles 2
 ([#75](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75)) and Integra
 ([#74](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/74)) grow with owners who test on theirs.
 
