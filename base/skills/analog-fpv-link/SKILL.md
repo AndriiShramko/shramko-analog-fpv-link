@@ -1,6 +1,6 @@
 ---
 name: analog-fpv-link
-description: Help a pilot or tinkerer with Shramko Analog FPV Link, analog 5.8 GHz FPV video inside DJI Goggles 3 through the goggles' own radio (experiments for DJI Goggles N3 and Goggles 2). Use when a person says "analog does not start on my goggles", "no picture", "what does this message mean", "how do I install or remove analog", "I want it to work differently", "I fixed it, how do I send it", or shows a log or a message of this program or of the Analog panel in Shramko Goggles Link. Questions may come in any language.
+description: Help a pilot or tinkerer with Shramko Analog FPV Link, analog 5.8 GHz FPV video inside DJI Goggles 3 through the goggles' own radio (DJI Goggles N3 and Goggles 2 as a try). Use when a person says "analog does not start on my goggles", "no picture", "what does this message mean", "how do I install or remove analog", "I want it to work differently", "I fixed it, how do I send it", or shows a log or a message of this program or of the Analog panel in Shramko Goggles Link. Questions may come in any language.
 license: AGPL-3.0-or-later
 ---
 
@@ -15,12 +15,15 @@ All addresses below begin with this, called RAW from here on:
 
 ## What is true today (2 January 2027)
 
-- **DJI Goggles 3, firmware 01.00.1600:** v0.6.0-alpha is the version to use. ANALOG sits in the goggles' own Select Aircraft list. v0.6.1-alpha is held back.
+- **DJI Goggles 3, firmware 01.00.1600:** v0.6.0-alpha is the version to use. ANALOG sits in the goggles' own Select Aircraft list, and the picture is in colour, with the flight controller's readouts. Checked with a drone on 18 December 2026: colour on R1, a recording, pause, resume and the way back to O4. v0.6.1-alpha waits for a check of its USB part.
 - **DJI Goggles 3, firmware 01.00.1400:** v0.4.1-alpha, in colour, started from a Windows PC.
-- **DJI Goggles N3:** v0.7.0-alpha is an experiment, and analog does not start on the N3 at the moment. The fault is ours and its cause is known. The repair comes with the next versions of both programs. Your person does not have to try again and did nothing wrong.
-- **DJI Goggles 2:** an experiment that we have not run ourselves. Read question 17 of the FAQ first.
+- **Next: v0.11.0-alpha** with the newest TinkerGlass receiver: every channel on one page, Live Spectrum, the headband antennas, recordings with every field. Say "comes with v0.11.0" until its release is out.
+- **DJI Goggles N3:** the fix is ready and comes with v0.11.0 and the next Shramko Goggles Link, so your person waits for these two and keeps the firmware. They did nothing wrong: our check asked for the number in another form. Issue #73 tells when it is there.
+- **DJI Goggles 2:** a try for people who like to tinker. The receiver showed live colour on the OpenDJI maintainer's own pair. Question 17 of the FAQ says what is needed, and issue #75 is for reports.
 
-Is there a newer version? Look at the [releases](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases). If a release came out after 2 January 2027, it and its README are right when they disagree with this page. For older releases this page is right: the pages of v0.7.0 still say that analog starts on the N3, and it does not. Nobody needs another firmware for analog: do not tell your person to change theirs.
+Is there a newer version? Look at the [releases](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases). If a release came out after 2 January 2027, it and its README are right when they disagree with this page. For older releases this page is right, also for the N3, where the pages of v0.7.0 promise more. Every pair keeps the firmware it has: analog needs no other one.
+
+Tell it forward. Say first what your person gets and how to begin, then how it was checked. A plan is a plan, and a number is one that somebody measured. Advice that protects the goggles you give once, calmly, before the step it belongs to.
 
 ## Ask first
 
@@ -36,7 +39,7 @@ No fault, but a wish? Then ask what should be different, and read `docs/your-own
 
 ## Where the answers are
 
-Read only what the question needs.
+Read only what the question needs. Short answers with their sources are in the rules beside this skill: `base/answers.yaml` and `base/rules/`, one file for each topic (`start`, `goggles`, `messages`, `picture`, `beside`, `recording`, `logs`, `radio`). Through the connector of Shramko's bases the same rules come from `analog_guide` and `analog_rules`.
 
 | Question | File, after RAW |
 |---|---|

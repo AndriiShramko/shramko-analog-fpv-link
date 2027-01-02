@@ -1,0 +1,153 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The questions people ask first. An answer says nothing that its rules do not say. The first one is the example on the page.
+
+- id: how-to-begin
+  q:
+    en: "How do I see my analog drone in DJI Goggles 3 tonight?"
+    es: "¿Cómo veo mi dron analógico en las DJI Goggles 3 esta noche?"
+    pl: "Jak jeszcze dziś zobaczyć analogowego drona w DJI Goggles 3?"
+    ru: "Как сегодня вечером увидеть аналоговый дрон в DJI Goggles 3?"
+    uk: "Як сьогодні ввечері побачити аналоговий дрон у DJI Goggles 3?"
+  a:
+    en: "Charge the goggles, connect them by USB-C and open the Analog panel of Shramko Goggles Link. Press Try it. In the goggles choose Status, Switch, ANALOG, then your band and channel. Drone at its lowest power, a few metres away, camera on NTSC if it has the choice. Switch the goggles off and the try is over."
+    es: "Carga las gafas, conéctalas por USB-C y abre el panel Analog de Shramko Goggles Link. Pulsa Try it. En las gafas elige Status, Switch, ANALOG, y luego tu banda y canal. El dron a la potencia mínima, a unos metros, y la cámara en NTSC si permite elegir. Apaga las gafas y la prueba termina."
+    pl: "Naładuj gogle, podłącz je przez USB-C i otwórz panel Analog w Shramko Goggles Link. Naciśnij Try it. W goglach wybierz Status, Switch, ANALOG, potem pasmo i kanał. Dron na najniższej mocy, kilka metrów dalej, kamera na NTSC, jeśli ma wybór. Wyłącz gogle i próba się kończy."
+    ru: "Зарядите очки, подключите их по USB-C и откройте панель Analog в Shramko Goggles Link. Нажмите Try it. В очках выберите Status, Switch, ANALOG, затем свой диапазон и канал. Дрон на самой малой мощности в нескольких метрах, камера в NTSC, если есть выбор. Выключите очки, и проба закончена."
+    uk: "Зарядіть окуляри, під'єднайте їх через USB-C і відкрийте панель Analog у Shramko Goggles Link. Натисніть Try it. В окулярах оберіть Status, Switch, ANALOG, потім свій діапазон і канал. Дрон на найменшій потужності за кілька метрів, камера в NTSC, якщо є вибір. Вимкніть окуляри, і спробу завершено."
+  rules: [start.first_try, start.goggles3_1600, picture.lowest_power_on_the_table, picture.ntsc_or_pal, goggles.temporary]
+
+- id: analog-in-goggles-3
+  q:
+    en: "Do DJI Goggles 3 get analog video without an extra receiver, or only with a PC beside them?"
+    es: "¿Las DJI Goggles 3 reciben vídeo analógico sin otro receptor, o solo con un PC al lado?"
+    pl: "Czy DJI Goggles 3 odbiorą analog bez dodatkowego odbiornika, czy tylko z komputerem obok?"
+    ru: "Ловят ли DJI Goggles 3 аналог без отдельного приёмника, или только с компьютером рядом?"
+    uk: "Чи ловлять DJI Goggles 3 аналог без окремого приймача, чи лише з комп'ютером поруч?"
+  a:
+    en: "Yes, by their own radio. On firmware 01.00.1600 the PC is needed once: to start a try or to install. Installed to stay, ANALOG is in the goggles' own Select Aircraft list after every power-on, and the PC stays at home. Your O4 drone is one line further in the same list."
+    es: "Sí, con su propia radio. Con el firmware 01.00.1600 el PC hace falta una vez: para iniciar la prueba o instalar. Si lo instalas para que se quede, ANALOG aparece en la lista Select Aircraft en cada encendido y el PC se queda en casa. Tu dron O4 está en la misma lista."
+    pl: "Tak, własnym radiem. Na firmware 01.00.1600 komputer jest potrzebny raz: żeby zacząć próbę albo zainstalować. Po instalacji na stałe ANALOG jest na liście Select Aircraft po każdym włączeniu, a komputer zostaje w domu. Twój dron O4 jest na tej samej liście."
+    ru: "Да, своим радио. На прошивке 01.00.1600 компьютер нужен один раз: запустить пробу или установить. Если установить насовсем, ANALOG стоит в списке Select Aircraft самих очков после каждого включения, а компьютер остаётся дома. Ваш дрон O4 в том же списке."
+    uk: "Так, своїм радіо. На прошивці 01.00.1600 комп'ютер потрібен один раз: запустити спробу або встановити. Якщо встановити назавжди, ANALOG стоїть у списку Select Aircraft самих окулярів після кожного ввімкнення, а комп'ютер лишається вдома. Ваш дрон O4 у тому самому списку."
+  rules: [radio.receiver_inside_the_goggles, start.goggles3_1600, goggles.permanent, start.back_to_o4]
+
+- id: older-dji-drone
+  q:
+    en: "My older DJI drone uses O2. Does this project bring its picture into Goggles 3?"
+    es: "Mi dron DJI antiguo usa O2. ¿Este proyecto lleva su imagen a las Goggles 3?"
+    pl: "Mój starszy dron DJI używa O2. Czy ten projekt pokaże jego obraz w Goggles 3?"
+    ru: "У моего старого дрона DJI связь O2. Покажет ли этот проект его картинку в Goggles 3?"
+    uk: "Мій старіший дрон DJI має зв'язок O2. Чи покаже цей проєкт його картинку в Goggles 3?"
+  a:
+    en: "This project speaks plain analog: the 5.8 GHz FM video of whoops and freestyle quads. O2 is a digital link with a language of its own, so that drone stays with the goggles DJI made for it. An analog whoop is a good second drone for your Goggles 3."
+    es: "Este proyecto habla analógico normal: el vídeo FM de 5,8 GHz de los whoops y los cuadricópteros de freestyle. O2 es un enlace digital con su propio idioma, así que ese dron sigue con las gafas que DJI hizo para él. Un whoop analógico es un buen segundo dron para tus Goggles 3."
+    pl: "Ten projekt mówi zwykłym analogiem: to obraz FM 5,8 GHz z whoopów i dronów freestyle. O2 to łącze cyfrowe z własnym językiem, więc ten dron zostaje przy goglach, które DJI dla niego zrobiło. Analogowy whoop to dobry drugi dron do Twoich Goggles 3."
+    ru: "Этот проект говорит на обычном аналоге: это FM-видео 5,8 ГГц вупов и фристайл-квадров. O2 это цифровая линия со своим языком, поэтому тот дрон остаётся с очками, которые DJI для него сделала. Аналоговый вуп станет хорошим вторым дроном для ваших Goggles 3."
+    uk: "Цей проєкт говорить звичайним аналогом: це FM-відео 5,8 ГГц вупів і фристайл-квадрів. O2 це цифрова лінія зі своєю мовою, тож той дрон лишається з окулярами, які DJI для нього зробила. Аналоговий вуп стане гарним другим дроном для ваших Goggles 3."
+  rules: [start.which_drones]
+
+- id: n3-refused
+  q:
+    en: "My Goggles N3 answer that the firmware is not the expected one. What do I do?"
+    es: "Mis Goggles N3 responden que el firmware no es el esperado. ¿Qué hago?"
+    pl: "Moje Goggles N3 odpowiadają, że firmware nie jest tym oczekiwanym. Co mam zrobić?"
+    ru: "Мои Goggles N3 отвечают, что прошивка не та, которую ждали. Что делать?"
+    uk: "Мої Goggles N3 відповідають, що прошивка не та, на яку чекали. Що робити?"
+  a:
+    en: "You did everything right: our check asked for the number in another form. That is mended and comes with v0.11.0 and the next Shramko Goggles Link, so wait for these two and keep your firmware. REFUSED means the goggles were left as they are. Follow GitHub issue #73 and write there how it goes."
+    es: "Lo hiciste todo bien: nuestra comprobación esperaba el número escrito de otra forma. Está arreglado y llega con v0.11.0 y el próximo Shramko Goggles Link; espera a los dos y deja tu firmware. REFUSED significa que las gafas quedaron como estaban. Sigue el tema #73 de GitHub y cuenta allí cómo te va."
+    pl: "Wszystko zrobiłeś dobrze: nasza kontrola oczekiwała numeru w innym zapisie. To już naprawione i przychodzi z v0.11.0 oraz następnym Shramko Goggles Link, więc poczekaj na obie i zostaw swoje firmware. REFUSED znaczy, że gogle zostały takie, jakie były. Śledź zgłoszenie #73 na GitHub i napisz, jak poszło."
+    ru: "Вы всё сделали правильно: наша проверка ждала номер в другой записи. Это исправлено и придёт с v0.11.0 и следующим Shramko Goggles Link, дождитесь обоих и оставьте свою прошивку. REFUSED значит, что очки остались как были. Следите за задачей #73 на GitHub и напишите там, как вышло."
+    uk: "Ви все зробили правильно: наша перевірка чекала номер в іншому записі. Це виправлено і прийде з v0.11.0 та наступним Shramko Goggles Link, дочекайтеся обох і залиште свою прошивку. REFUSED означає, що окуляри лишилися як були. Стежте за задачею #73 на GitHub і напишіть там, як вийшло."
+  rules: [start.goggles_n3, messages.three_endings, start.keep_your_firmware]
+
+- id: what-it-changes
+  q:
+    en: "What does it change in my goggles, and how do I get them back?"
+    es: "¿Qué cambia en mis gafas y cómo las devuelvo a su estado?"
+    pl: "Co to zmienia w moich goglach i jak je przywrócić?"
+    ru: "Что это меняет в моих очках и как вернуть всё назад?"
+    uk: "Що це змінює в моїх окулярах і як повернути все назад?"
+  a:
+    en: "A try lives in memory and ends with a power-off. The installed mode adds two folders and two small start files, with a copy of the originals kept first; remove takes it off and compares with that copy. The system folder, the bootloader and the radio's firmware stay DJI's. Leave the goggles on and connected until the program says DONE."
+    es: "La prueba vive en la memoria y termina al apagar. El modo instalado añade dos carpetas y dos pequeños archivos de arranque, y antes guarda una copia de los originales; remove lo quita y compara con esa copia. El sistema, el cargador y el firmware de la radio siguen siendo de DJI. Deja las gafas encendidas y conectadas hasta que el programa diga DONE."
+    pl: "Próba żyje w pamięci i kończy się z wyłączeniem. Tryb zainstalowany dodaje dwa foldery i dwa małe pliki startowe, a wcześniej zapisuje kopię oryginałów; remove usuwa go i porównuje z tą kopią. System, bootloader i firmware radia zostają od DJI. Zostaw gogle włączone i podłączone, aż program powie DONE."
+    ru: "Проба живёт в памяти и кончается с выключением. Установленный режим добавляет две папки и два маленьких файла запуска, а сначала сохраняет копию оригиналов; remove убирает его и сверяет с копией. Система, загрузчик и прошивка радио остаются от DJI. Не выключайте и не отключайте очки, пока программа не скажет DONE."
+    uk: "Спроба живе в пам'яті й завершується з вимкненням. Встановлений режим додає дві теки й два маленькі файли запуску, а спершу зберігає копію оригіналів; remove прибирає його і звіряє з копією. Система, завантажувач і прошивка радіо лишаються від DJI. Не вимикайте й не від'єднуйте окуляри, доки програма не скаже DONE."
+  rules: [goggles.temporary, goggles.permanent, goggles.remove, goggles.left_alone, goggles.stay_on_while_writing]
+
+- id: no-picture
+  q:
+    en: "ANALOG is open and I see only snow. What do I check?"
+    es: "ANALOG está abierto y solo veo nieve. ¿Qué reviso?"
+    pl: "ANALOG jest otwarty, a widzę tylko śnieg. Co sprawdzić?"
+    ru: "ANALOG открыт, а вижу только снег. Что проверить?"
+    uk: "ANALOG відкрито, а бачу лише сніг. Що перевірити?"
+  a:
+    en: "Snow means the receiver works. Check that the drone is powered and its transmitter is out of pit mode, then joystick up and Search. Choose the channel with video and a green signal; the loudest one can be a ghost. Amber means a carrier without a camera picture. Right beside the goggles use the lowest power."
+    es: "La nieve indica que el receptor funciona. Mira que el dron esté encendido y el transmisor fuera del modo pit; luego joystick arriba y Search. Elige el canal con vídeo y señal verde; el más fuerte puede ser un eco. Ámbar es portadora sin imagen de cámara. Cerca de las gafas usa la potencia mínima."
+    pl: "Śnieg znaczy, że odbiornik działa. Sprawdź, czy dron ma zasilanie, a nadajnik wyszedł z pit mode, potem joystick w górę i Search. Wybierz kanał z obrazem i zielonym sygnałem; najgłośniejszy bywa duchem. Bursztynowy to nośna bez obrazu z kamery. Blisko gogli ustaw najniższą moc."
+    ru: "Снег значит, что приёмник работает. Проверьте, что дрон включён, а передатчик вышел из pit mode, потом джойстик вверх и Search. Берите канал с видео и зелёным сигналом: самый громкий бывает призраком. Янтарный значит несущая без картинки с камеры. Рядом с очками ставьте самую малую мощность."
+    uk: "Сніг означає, що приймач працює. Перевірте, що дрон увімкнений, а передавач вийшов із pit mode, потім джойстик угору і Search. Беріть канал із відео та зеленим сигналом: найгучніший буває привидом. Бурштиновий означає несучу без картинки з камери. Поруч з окулярами ставте найменшу потужність."
+  rules: [picture.noise_on_the_screen, picture.search, picture.failed.strongest_channel, picture.lowest_power_on_the_table]
+
+- id: goggles-not-seen
+  q:
+    en: "The program says adb does not see the goggles. What now?"
+    es: "El programa dice que adb no ve las gafas. ¿Y ahora?"
+    pl: "Program mówi, że adb nie widzi gogli. Co teraz?"
+    ru: "Программа пишет, что adb не видит очки. Что теперь?"
+    uk: "Програма пише, що adb не бачить окуляри. Що тепер?"
+  a:
+    en: "Use a USB-C cable that carries data, in a port of the PC itself. Close DJI Assistant 2, switch the goggles off and on, wait for the DJI picture and press Check my goggles again. Still silent after a Screen Cast session with v0.6.1? One more switching off and on brings them back."
+    es: "Usa un cable USB-C de datos en un puerto del propio PC. Cierra DJI Assistant 2, apaga y enciende las gafas, espera la imagen de DJI y pulsa otra vez Check my goggles. ¿Siguen mudas tras una sesión Screen Cast con v0.6.1? Apágalas y enciéndelas una vez más y vuelven."
+    pl: "Użyj kabla USB-C do danych, w porcie samego komputera. Zamknij DJI Assistant 2, wyłącz i włącz gogle, poczekaj na obraz DJI i znów naciśnij Check my goggles. Milczą po sesji Screen Cast z v0.6.1? Jeszcze jedno wyłączenie i włączenie przywraca je."
+    ru: "Возьмите кабель USB-C для данных и вставьте в порт самого компьютера. Закройте DJI Assistant 2, выключите и включите очки, дождитесь картинки DJI и снова нажмите Check my goggles. Молчат после сеанса Screen Cast с v0.6.1? Ещё одно выключение и включение их вернёт."
+    uk: "Візьміть кабель USB-C для даних і вставте в порт самого комп'ютера. Закрийте DJI Assistant 2, вимкніть і ввімкніть окуляри, дочекайтеся картинки DJI і знову натисніть Check my goggles. Мовчать після сеансу Screen Cast із v0.6.1? Ще одне вимкнення й увімкнення їх поверне."
+  rules: [messages.adb_does_not_see_the_goggles, goggles.close_dji_assistant, goggles.failed.screen_cast_over_cable]
+
+- id: with-goggles-link
+  q:
+    en: "I also use the PC screen of Shramko Goggles Link. Do I have to reinstall when I switch?"
+    es: "También uso la pantalla del PC de Shramko Goggles Link. ¿Tengo que reinstalar al cambiar?"
+    pl: "Używam też ekranu komputera z Shramko Goggles Link. Czy przy zmianie trzeba instalować od nowa?"
+    ru: "Я ещё пользуюсь экраном компьютера в Shramko Goggles Link. Надо ли переустанавливать при смене?"
+    uk: "Я ще користуюся екраном комп'ютера в Shramko Goggles Link. Чи треба перевстановлювати під час зміни?"
+  a:
+    en: "Install each once and change as you like. Take the newest Goggles Link: it pauses analog for the PC screen and wakes it afterwards. By hand there are pause and resume. ANALOG stays in Select Aircraft all the time."
+    es: "Instala cada uno una vez y cambia cuando quieras. Usa el Goggles Link más reciente: pone el analógico en pausa para la pantalla del PC y luego lo despierta. A mano están pause y resume. ANALOG sigue siempre en Select Aircraft."
+    pl: "Zainstaluj każde raz i zmieniaj, kiedy chcesz. Weź najnowszy Goggles Link: na czas ekranu komputera wstrzymuje analog, a potem go budzi. Ręcznie służą do tego pause i resume. ANALOG cały czas zostaje w Select Aircraft."
+    ru: "Поставьте каждое один раз и меняйте как хотите. Берите самый новый Goggles Link: на время экрана компьютера он ставит аналог на паузу, а потом будит. Вручную для этого есть pause и resume. ANALOG всё время остаётся в Select Aircraft."
+    uk: "Поставте кожне один раз і міняйте як хочете. Беріть найновіший Goggles Link: на час екрана комп'ютера він ставить аналог на паузу, а потім будить. Вручну для цього є pause і resume. ANALOG увесь час лишається в Select Aircraft."
+  rules: [beside.both_live_on_one_pair, beside.newest_goggles_link, beside.pause_and_resume]
+
+- id: record-a-flight
+  q:
+    en: "How do I record an analog flight in the goggles?"
+    es: "¿Cómo grabo un vuelo analógico en las gafas?"
+    pl: "Jak nagrać analogowy lot w goglach?"
+    ru: "Как записать аналоговый полёт в очках?"
+    uk: "Як записати аналоговий політ в окулярах?"
+  a:
+    en: "Unplug the goggles from the PC, press Record on them, fly, and press it again to stop. Stop before you leave analog, so that the film opens at once. Today it has 29.97 pictures a second with an NTSC camera; 59.94 comes with v0.11.0."
+    es: "Desconecta las gafas del PC, pulsa Record en ellas, vuela y pulsa otra vez para parar. Para antes de salir del analógico y el vídeo se abrirá a la primera. Hoy tiene 29.97 imágenes por segundo con una cámara NTSC; 59.94 llega con v0.11.0."
+    pl: "Odłącz gogle od komputera, naciśnij na nich Record, lataj i naciśnij znowu, żeby zatrzymać. Zatrzymaj przed wyjściem z analogu, wtedy film od razu się otworzy. Dziś ma 29.97 obrazu na sekundę z kamerą NTSC; 59.94 przychodzi z v0.11.0."
+    ru: "Отключите очки от компьютера, нажмите на них Record, летайте и нажмите ещё раз, чтобы остановить. Остановите до выхода из аналога, и фильм сразу откроется. Сегодня в нём 29.97 кадра в секунду с камерой NTSC; 59.94 придёт с v0.11.0."
+    uk: "Від'єднайте окуляри від комп'ютера, натисніть на них Record, літайте й натисніть ще раз, щоб зупинити. Зупиніть до виходу з аналога, і фільм одразу відкриється. Сьогодні в ньому 29.97 кадру на секунду з камерою NTSC; 59.94 прийде з v0.11.0."
+  rules: [recording.the_record_button, recording.unplug_the_usb_cable, recording.failed.left_running, recording.pictures_a_second]
+
+- id: build-with-us
+  q:
+    en: "I have no DJI goggles but I like radio and code. Where do I begin?"
+    es: "No tengo gafas DJI, pero me gustan la radio y el código. ¿Por dónde empiezo?"
+    pl: "Nie mam gogli DJI, ale lubię radio i kod. Od czego zacząć?"
+    ru: "Очков DJI у меня нет, но я люблю радио и код. С чего начать?"
+    uk: "Окулярів DJI в мене немає, але я люблю радіо й код. З чого почати?"
+  a:
+    en: "With demod/data: five recordings of a real drone and a decoder in Python. Change something, then judge it by clean rows and by a made signal whose picture you know, because more lines can be noise. Read what failed before, so that you start further on. Then send one fix as one pull request."
+    es: "Con demod/data: cinco grabaciones de un dron real y un decodificador en Python. Cambia algo y júzgalo por las filas limpias y por una señal generada cuya imagen conoces, porque más líneas pueden ser ruido. Lee lo que ya falló y empezarás más adelante. Luego envía un arreglo en un pull request."
+    pl: "Od demod/data: pięć nagrań prawdziwego drona i dekoder w Pythonie. Zmień coś, a potem oceń po czystych wierszach i po wytworzonym sygnale, którego obraz znasz, bo więcej linii bywa szumem. Przeczytaj, co już zawiodło, a zaczniesz dalej. Potem wyślij jedną poprawkę w jednym pull requeście."
+    ru: "С demod/data: пять записей настоящего дрона и декодер на Python. Измените что-нибудь и судите по чистым строкам и по созданному сигналу, чью картинку вы знаете: лишние строки бывают шумом. Прочтите, что уже не вышло, и начнёте дальше нас. Потом пришлите одну правку одним pull request."
+    uk: "З demod/data: п'ять записів справжнього дрона і декодер на Python. Змініть щось і судіть за чистими рядками та за створеним сигналом, чию картинку ви знаєте: зайві рядки бувають шумом. Прочитайте, що вже не вийшло, і почнете далі за нас. Потім надішліть одну правку одним pull request."
+  rules: [radio.build_without_goggles, radio.failed.count_of_lines, radio.failed.faster_sync_retake, logs.send_your_fix]

@@ -1,0 +1,169 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The words of the base "analog FPV in DJI goggles" for people's AI agents. The rules are in rules/<topic>.yaml, the questions in answers.yaml, the order of work in skills/analog-fpv-link/.
+# The repository holds a second base, ar-gates/base/ (virtual gates), with its own id and prefix.
+id: analog-fpv-link
+prefix: analog
+repo: AndriiShramko/shramko-analog-fpv-link
+name:
+  en: "Analog FPV in DJI goggles"
+  es: "FPV analógico en gafas DJI"
+  pl: "Analogowe FPV w goglach DJI"
+  ru: "Аналоговое FPV в очках DJI"
+  uk: "Аналогове FPV в окулярах DJI"
+card:
+  en: "Your analog 5.8 GHz drone in colour inside DJI Goggles 3, received by the goggles' own radio. Your AI helps you start it, read a message and go back to stock."
+  es: "Tu dron analógico de 5,8 GHz en color en las DJI Goggles 3, con la radio de las propias gafas. Tu IA te ayuda a empezar, a entender un mensaje y a volver atrás."
+  pl: "Twój analogowy dron 5,8 GHz w kolorze w DJI Goggles 3, odbierany przez radio samych gogli. Twoje AI pomoże zacząć, zrozumieć komunikat i wrócić do stanu DJI."
+  ru: "Ваш аналоговый дрон 5,8 ГГц в цвете в DJI Goggles 3: сигнал ловит радио самих очков. Ваш ИИ поможет начать, понять сообщение и вернуть всё как было."
+  uk: "Ваш аналоговий дрон 5,8 ГГц у кольорі в DJI Goggles 3: сигнал ловить радіо самих окулярів. Ваш ШІ допоможе почати, зрозуміти повідомлення й повернути все назад."
+title:
+  en: "Analog FPV video in DJI Goggles 3 by their own radio"
+  es: "Vídeo FPV analógico en DJI Goggles 3 con su propia radio"
+  pl: "Analogowy obraz FPV w DJI Goggles 3 przez ich własne radio"
+  ru: "Аналоговое видео FPV в DJI Goggles 3 через их радио"
+  uk: "Аналогове відео FPV у DJI Goggles 3 через їхнє радіо"
+description:
+  en: "See an analog 5.8 GHz drone in DJI Goggles 3: how to start, which channel and camera setting, what a message means, how to go back to stock DJI."
+  es: "Ver un dron analógico de 5,8 GHz en las DJI Goggles 3: cómo empezar, qué canal y ajuste de cámara, qué significa un mensaje y cómo volver a DJI."
+  pl: "Analogowy dron 5,8 GHz w DJI Goggles 3: jak zacząć, jaki kanał i ustawienie kamery, co znaczy komunikat i jak wrócić do zwykłych gogli DJI."
+  ru: "Аналоговый дрон 5,8 ГГц в DJI Goggles 3: как начать, какой канал и настройка камеры, что значит сообщение и как вернуть обычные очки DJI."
+  uk: "Аналоговий дрон 5,8 ГГц у DJI Goggles 3: як почати, який канал і налаштування камери, що означає повідомлення і як повернути звичайні окуляри."
+h1:
+  en: "Your analog drone, inside your DJI goggles"
+  es: "Tu dron analógico, dentro de tus gafas DJI"
+  pl: "Twój analogowy dron w Twoich goglach DJI"
+  ru: "Ваш аналоговый дрон в ваших очках DJI"
+  uk: "Ваш аналоговий дрон у ваших окулярах DJI"
+lead:
+  en: "The radio DJI built for O4 becomes an analog receiver, and ANALOG stands in the goggles' own menu next to your digital drone. Try it, switch the goggles off, and they start as DJI again. Ask your AI how to begin, what a message means, or how to make the picture better."
+  es: "La radio que DJI hizo para O4 se convierte en un receptor analógico, y ANALOG aparece en el menú de las gafas junto a tu dron digital. Pruébalo, apaga las gafas y vuelven a arrancar como DJI. Pregunta a tu IA cómo empezar o qué significa un mensaje."
+  pl: "Radio, które DJI zrobiło dla O4, staje się odbiornikiem analogowym, a ANALOG stoi w menu gogli obok Twojego cyfrowego drona. Wypróbuj, wyłącz gogle, a wystartują znów jak od DJI. Zapytaj swoje AI, jak zacząć, co znaczy komunikat i jak poprawić obraz."
+  ru: "Радио, которое DJI сделала для O4, становится аналоговым приёмником, а ANALOG стоит в меню самих очков рядом с вашим цифровым дроном. Попробуйте, выключите очки, и они снова запустятся как от DJI. Спросите свой ИИ, как начать и что значит сообщение."
+  uk: "Радіо, яке DJI зробила для O4, стає аналоговим приймачем, а ANALOG стоїть у меню самих окулярів поруч із вашим цифровим дроном. Спробуйте, вимкніть окуляри, і вони знову запустяться як від DJI. Запитайте свій ШІ, як почати і що означає повідомлення."
+asks:
+  en:
+    - "I have DJI Goggles 3 and an analog whoop. How do I see its picture in the goggles tonight?"
+    - "Analog does not start, and the window says REFUSED. What does it mean and what do I do?"
+    - "What does it change in my goggles, and how do I get them back to stock DJI?"
+  es:
+    - "Tengo unas DJI Goggles 3 y un dron analógico pequeño. ¿Cómo veo su imagen en las gafas esta noche?"
+    - "El modo analógico no arranca y la ventana dice REFUSED. ¿Qué significa y qué hago?"
+    - "¿Qué cambia en mis gafas y cómo las devuelvo al estado de DJI?"
+  pl:
+    - "Mam DJI Goggles 3 i analogowego whoopa. Jak zobaczyć jego obraz w goglach jeszcze dziś wieczorem?"
+    - "Analog się nie uruchamia, a okno pokazuje REFUSED. Co to znaczy i co mam zrobić?"
+    - "Co to zmienia w moich goglach i jak przywrócić je do stanu od DJI?"
+  ru:
+    - "У меня DJI Goggles 3 и аналоговый вуп. Как сегодня вечером увидеть его картинку в очках?"
+    - "Аналог не запускается, в окне написано REFUSED. Что это значит и что делать?"
+    - "Что это меняет в моих очках и как вернуть их в состояние от DJI?"
+  uk:
+    - "Маю DJI Goggles 3 і аналоговий вуп. Як сьогодні ввечері побачити його картинку в окулярах?"
+    - "Аналог не запускається, у вікні написано REFUSED. Що це означає і що робити?"
+    - "Що це змінює в моїх окулярах і як повернути їх до стану від DJI?"
+missing:
+  en:
+    - "Next in this base: the Permanent mode of v0.11.0, as soon as it has run on goggles"
+    - "Next: first reports from owners of Goggles N3 and Goggles 2. Ask in GitHub issues #73 and #75"
+    - "Messages of Shramko Goggles Link itself: ask in its own repository, AndriiShramko/shramko-goggles-link"
+    - "Virtual gates over the picture: ask the base fpv-ar"
+    - "Digital links (DJI O2 to O4, HDZero, Walksnail): ask their makers"
+    - "Settings of one camera or video transmitter: the manual in its box has the last word"
+  es:
+    - "Lo siguiente en esta base: el modo permanente de v0.11.0, en cuanto haya funcionado en unas gafas"
+    - "Lo siguiente: los primeros informes de dueños de Goggles N3 y Goggles 2. Pregunta en los temas #73 y #75 de GitHub"
+    - "Mensajes del propio Shramko Goggles Link: pregunta en su repositorio, AndriiShramko/shramko-goggles-link"
+    - "Puertas virtuales sobre la imagen: pregunta a la base fpv-ar"
+    - "Enlaces digitales (DJI O2 a O4, HDZero, Walksnail): pregunta a sus fabricantes"
+    - "Ajustes de una cámara o un transmisor concretos: manda el manual de su caja"
+  pl:
+    - "Następne w tej bazie: tryb stały wersji v0.11.0, gdy tylko przejdzie próbę na goglach"
+    - "Następne: pierwsze relacje właścicieli Goggles N3 i Goggles 2. Pytaj w zgłoszeniach GitHub #73 i #75"
+    - "Komunikaty samego Shramko Goggles Link: pytaj w jego repozytorium, AndriiShramko/shramko-goggles-link"
+    - "Wirtualne bramki na obrazie: pytaj bazę fpv-ar"
+    - "Łącza cyfrowe (DJI od O2 do O4, HDZero, Walksnail): pytaj ich producentów"
+    - "Ustawienia konkretnej kamery lub nadajnika: rozstrzyga instrukcja z pudełka"
+  ru:
+    - "Следующее в этой базе: постоянный режим v0.11.0, как только он пройдёт проверку на очках"
+    - "Следующее: первые отзывы владельцев Goggles N3 и Goggles 2. Спрашивайте в задачах GitHub #73 и #75"
+    - "Сообщения самого Shramko Goggles Link: спрашивайте в его репозитории, AndriiShramko/shramko-goggles-link"
+    - "Виртуальные ворота поверх картинки: спросите базу fpv-ar"
+    - "Цифровые линии (DJI от O2 до O4, HDZero, Walksnail): спрашивайте у их производителей"
+    - "Настройки конкретной камеры или передатчика: последнее слово за инструкцией из коробки"
+  uk:
+    - "Наступне в цій базі: постійний режим v0.11.0, щойно він пройде перевірку на окулярах"
+    - "Наступне: перші відгуки власників Goggles N3 і Goggles 2. Питайте в задачах GitHub #73 і #75"
+    - "Повідомлення самого Shramko Goggles Link: питайте в його репозиторії, AndriiShramko/shramko-goggles-link"
+    - "Віртуальні ворота поверх картинки: запитайте базу fpv-ar"
+    - "Цифрові лінії (DJI від O2 до O4, HDZero, Walksnail): питайте в їхніх виробників"
+    - "Налаштування конкретної камери чи передавача: останнє слово за інструкцією з коробки"
+topics:
+  - id: start
+    name: {en: "Start and end", es: "Empezar y terminar", pl: "Start i koniec", ru: "Запуск и выход", uk: "Запуск і вихід"}
+    about:
+      en: "Which goggles and firmware, which version, the first try, and how to leave analog."
+      es: "Qué gafas y firmware, qué versión, la primera prueba y cómo salir del modo analógico."
+      pl: "Jakie gogle i firmware, która wersja, pierwsza próba i jak wyjść z analogu."
+      ru: "Какие очки и прошивка, какая версия, первая проба и как выйти из аналога."
+      uk: "Які окуляри й прошивка, яка версія, перша спроба і як вийти з аналога."
+  - id: goggles
+    name: {en: "Your goggles and the way back", es: "Tus gafas y el camino de vuelta", pl: "Twoje gogle i droga powrotna", ru: "Ваши очки и дорога назад", uk: "Ваші окуляри й дорога назад"}
+    about:
+      en: "What is written, what a power-off ends, how to take everything off, and how to keep the goggles well."
+      es: "Qué se escribe, qué termina al apagar, cómo quitarlo todo y cómo cuidar las gafas."
+      pl: "Co jest zapisywane, co kończy wyłączenie, jak wszystko usunąć i jak dbać o gogle."
+      ru: "Что записывается, что заканчивает выключение, как всё убрать и как беречь очки."
+      uk: "Що записується, що завершує вимкнення, як усе прибрати і як берегти окуляри."
+  - id: messages
+    name: {en: "What the program says", es: "Qué dice el programa", pl: "Co mówi program", ru: "Что говорит программа", uk: "Що каже програма"}
+    about:
+      en: "DONE, REFUSED, FAILED and the messages people meet most, each with what to do."
+      es: "DONE, REFUSED, FAILED y los mensajes más frecuentes, cada uno con qué hacer."
+      pl: "DONE, REFUSED, FAILED i najczęstsze komunikaty, każdy z tym, co zrobić."
+      ru: "DONE, REFUSED, FAILED и самые частые сообщения, у каждого сказано, что делать."
+      uk: "DONE, REFUSED, FAILED і найчастіші повідомлення, у кожного сказано, що робити."
+  - id: picture
+    name: {en: "A good picture", es: "Una buena imagen", pl: "Dobry obraz", ru: "Хорошая картинка", uk: "Гарна картинка"}
+    about:
+      en: "Channel, antennas, power, NTSC and PAL, and what to look at when the picture is missing or noisy."
+      es: "Canal, antenas, potencia, NTSC y PAL, y qué mirar cuando falta la imagen o tiene ruido."
+      pl: "Kanał, anteny, moc, NTSC i PAL oraz co sprawdzić, gdy obrazu brak albo szumi."
+      ru: "Канал, антенны, мощность, NTSC и PAL и что смотреть, когда картинка пропала или шумит."
+      uk: "Канал, антени, потужність, NTSC і PAL та що перевірити, коли картинка зникла чи шумить."
+  - id: beside
+    name: {en: "Beside Shramko Goggles Link", es: "Junto a Shramko Goggles Link", pl: "Razem z Shramko Goggles Link", ru: "Рядом с Shramko Goggles Link", uk: "Поруч із Shramko Goggles Link"}
+    about:
+      en: "The PC screen and analog on the same goggles: how they take turns, and which version goes with which."
+      es: "La pantalla del PC y el analógico en las mismas gafas: cómo se turnan y qué versión va con cuál."
+      pl: "Ekran komputera i analog na tych samych goglach: jak się zmieniają i która wersja pasuje do której."
+      ru: "Экран компьютера и аналог на одних очках: как они сменяют друг друга и какая версия к какой."
+      uk: "Екран комп'ютера й аналог на одних окулярах: як вони змінюють одне одного і яка версія до якої."
+  - id: recording
+    name: {en: "Recording", es: "Grabar", pl: "Nagrywanie", ru: "Запись", uk: "Запис"}
+    about:
+      en: "How to record analog in the goggles, when to stop, and how many pictures a second the film has."
+      es: "Cómo grabar el analógico en las gafas, cuándo parar y cuántas imágenes por segundo tiene el vídeo."
+      pl: "Jak nagrywać analog w goglach, kiedy zatrzymać i ile obrazów na sekundę ma film."
+      ru: "Как записать аналог в очках, когда остановить и сколько кадров в секунду в фильме."
+      uk: "Як записати аналог в окулярах, коли зупинити і скільки кадрів на секунду у фільмі."
+  - id: logs
+    name: {en: "Logs and your fix", es: "Registros y tu arreglo", pl: "Logi i Twoja poprawka", ru: "Логи и ваша правка", uk: "Логи й ваша правка"}
+    about:
+      en: "Where the log of a run lies, what to read first, how to mend your copy and how to send the mend."
+      es: "Dónde está el registro, qué leer primero, cómo arreglar tu copia y cómo enviar el arreglo."
+      pl: "Gdzie leży log, co czytać najpierw, jak naprawić swoją kopię i jak wysłać poprawkę."
+      ru: "Где лежит лог запуска, что читать первым, как починить свою копию и как прислать правку."
+      uk: "Де лежить лог запуску, що читати першим, як полагодити свою копію і як надіслати правку."
+  - id: radio
+    name: {en: "Radio and decoder, for builders", es: "Radio y decodificador, para crear", pl: "Radio i dekoder, dla twórców", ru: "Радио и декодер, для тех, кто строит", uk: "Радіо й декодер, для тих, хто будує"}
+    about:
+      en: "How the goggles hear analog, what was measured, what was tried, and where to begin without goggles."
+      es: "Cómo oyen las gafas el analógico, qué se midió, qué se probó y por dónde empezar sin gafas."
+      pl: "Jak gogle słyszą analog, co zmierzono, czego próbowano i od czego zacząć bez gogli."
+      ru: "Как очки слышат аналог, что измерено, что пробовали и с чего начать без очков."
+      uk: "Як окуляри чують аналог, що виміряно, що пробували і з чого почати без окулярів."
+note: >
+  True for the version and the day each rule names. Start with Temporary, on goggles that are your person's own, and read that version's README before anything is written to them.
+agent: >
+  Use it when your person wants an analog drone in DJI goggles or has trouble with it: "analog on DJI Goggles 3", "no picture on R1", "REFUSED", "ver dron analógico en gafas DJI", "no arranca el analógico", "analog w goglach DJI", "brak obrazu z analogu", "аналог в очках DJI", "аналог не запускается", "аналог в окулярах DJI", "немає картинки з аналога". Ask first for the goggles, the firmware and the version.
