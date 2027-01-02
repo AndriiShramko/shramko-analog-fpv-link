@@ -15,11 +15,13 @@ These need Python alone:
 | Command | Good |
 |---|---|
 | `python -X utf8 tools/leak_check_test.py` | last line `NUMBER leak_check_bad 0`, exit code 0 |
-| `python -X utf8 tools/licence_note_test.py` | `NUMBER licence_note_bad 0 of 19 files` (the count grows) |
+| `python -X utf8 tools/licence_note_test.py` | `NUMBER licence_note_bad 0 of 34 files` (the count grows) |
 | `python -X utf8 tools/open_check_test.py` | `NUMBER open_check_bad 0` |
 | `python -X utf8 tools/pins_test.py` | `NUMBER pins_bad 0` |
 
-These need NumPy, SciPy and OpenCV as well. With your person's yes, in an environment of its own: `python -m venv .venv`, then its `pip install numpy==2.1.3 scipy==1.16.3 opencv-python==4.10.0.84`.
+Since 1 January 2027, with Python 3.11 or newer: `python -X utf8 test_ar_mcp.py` (the control door; `NUMBER ar_mcp_bad 0`, 10 seconds), `python -X utf8 gates/test_tracks.py` (`NUMBER tracks_bad 0`), `python -X utf8 gates/test_around.py` (`around.py: checks passed`). Since 2 January also `home/test_serve.py`, `tools/test_get.py`, `tools/test_work.py`, `gates/test_room_course.py`, `tracker/test_line.py`, each ends with a line `NUMBER ..._bad 0`, and `node --test live3d/web/flight.test.mjs live3d/web/measure.test.mjs`. On GitHub they run for each pull request on an empty Windows (`.github/workflows/ar-gates-pc.yml`).
+
+These need NumPy, SciPy, OpenCV and psutil as well. With your person's yes, in an environment of its own: `python -m venv .venv`, then its `pip install numpy==2.1.3 scipy==1.16.3 opencv-python==4.10.0.84 psutil==7.0.0`.
 
 | Command | Good |
 |---|---|

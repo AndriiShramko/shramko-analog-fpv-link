@@ -3,6 +3,17 @@ Copyright (c) 2026 Andrii Shramko
 
 Licensed under the GNU Affero General Public License v3.0 or later. See LICENSE.
 
+Additional terms under section 7(b) and 7(c) of the GNU Affero General Public License v3
+(they apply to what Andrii Shramko has written in Shramko FPV AR, and to that part of every work based on it):
+
+  You must preserve the attribution
+  "Shramko FPV AR by Andrii Shramko - https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates"
+  and this NOTICE file in all copies and modified versions you distribute or make available over a network,
+  and in the Appropriate Legal Notices of the program (its `--version` output, its "about" page or menu),
+  if it displays them. This also holds for a mod, a port, and a part of the code taken into another program.
+
+  You must not give the origin of this material wrongly, and a modified version must say that it was modified.
+
 Parts of goggles/layer and goggles/bench are made from Whoop Gates by Quintin-Online
 (https://github.com/Quintin-Online/tinkerglass-mod-whoopgates, v0.2.4, commit d9fd41c, AGPL-3.0-or-later),
 whose display code comes after OverLap (https://github.com/juliensnz/tinkerglass-mod-overlap, AGPL-3.0-or-later).

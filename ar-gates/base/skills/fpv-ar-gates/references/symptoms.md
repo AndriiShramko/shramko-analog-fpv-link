@@ -12,7 +12,7 @@
 | A gate flashes up in a wrong place for a moment | an answer from few points on a flat surface | `shake` in `tracker/sure.py` | `tracker/wrong.py`: wrong pictures | 15 to 0 in one test; not on a real flight |
 | Gates stand right, but for another picture | a second drone is on the channel | rule `place.failed.second_drone_on_the_channel` | `noise/tally.py` | **open**, task 4 |
 | The whole picture and the gate jump up or down together | the analog picture rolls | rule `place.failed.rolling_picture` | `noise/seen.py` | **open**, task 3 |
-| The gate swims at the edges of the picture | the lens is measured badly | rule `place.measure_the_lens` | `noise/calib.py` | measure again |
+| The gate swims at the edges of the picture | the lens is measured badly | rule `place.measure_the_lens` | `scan/own_lens.py` | `ar.py scan` once more: it finds the lens in the pass |
 | Fewer gates than expected, picture soft | lens out of focus, vibration | rule `place.focus_the_lens` | | mend the drone |
 | All gates one step ahead of a stored picture | time added that did not pass | `when_seen` in `goggles/layer/layer.c`, rule `gates.failed.one_field_ahead` | `goggles/layer/test/three.sh` | mended, not measured again on goggles |
 | The place program ends at the start with `KeyError` | the first search took longer than the pictures were kept | `push` in `tracker/ghostline/rt_track.py`, rule `place.failed.forgot_the_first_picture` | five live starts | mended |

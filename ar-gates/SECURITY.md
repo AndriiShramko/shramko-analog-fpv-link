@@ -8,7 +8,7 @@ Write what you did, what you saw, which commit, and which goggles and firmware i
 
 ## What to expect of this code
 
-- In development, not for flight. There are no releases, so only `main` is looked after.
+- In development, not for flight. The one release is an alpha for the PC (`ar-gates-v0.1.0-alpha`); only `main` is looked after.
 - The layer on the goggles, the bridge and the place program listen on `127.0.0.1` only. Nothing listens to the network.
 - The program on the goggles lies in `/data/local/tmp/fpvar` and is not built in. After they are switched off nothing of it starts by itself.
 - Analog video on Goggles 3 needs [Shramko Analog FPV Link](../README.md). That one lifts a protection of the goggles' system until they are switched off; its own [SECURITY.md](../SECURITY.md) says what it does to the goggles.
