@@ -5,8 +5,6 @@ title: "test report: Goggles 3 fw <version>"
 labels: ["test-on-your-goggles"]
 ---
 
-Something does not work? [Connect your own AI agent first](https://github.com/AndriiShramko/shramko-analog-fpv-link#with-your-ai-agent): it sees your log, so it is usually quicker.
-
 **Goggles firmware version:**
 **Host OS:**
 **adb / platform-tools version:**
