@@ -948,11 +948,20 @@ def fly_free(a, p):
         if play:                        # Esc in its window ends the flight at every step, also while the place is still looked for
             closed = threading.Thread(target=lambda: (play.wait(), over.is_set() or word('stop')), daemon=True)
             closed.start()
+
+        def heard():                    # Stop while the engine begins: its own wait, up to 5 min for a person to pick analog, would not hear it
+            while not over.wait(0.5):
+                if ASK.exists():
+                    return word('stop', *(['--landed'] if g else []))
+        ear = threading.Thread(target=heard, daemon=True)
+        ear.start()
         code = word('start', *where, *(['--recording', str(Path(a.recording).resolve())] if a.recording else [] if play else ['--source', 'live', '--accept-risk']))
         while code == 1 and word('state') in (10, 11):      # no gates in the time of one try: the picture stays, and the next try begins by itself
             go_on()
             code = word('here')
         over.set()
+        ear.join()
+        go_on()
         if play and play.poll() is not None:
             closed.join()
             code = play.returncode
