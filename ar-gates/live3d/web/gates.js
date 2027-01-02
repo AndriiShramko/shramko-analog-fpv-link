@@ -159,7 +159,7 @@ export class Gates {
     }
     let(h) { this.held = null; if (JSON.stringify(this.list) === JSON.stringify(this.first)) this.past.pop(); else this.keep(); this.put(); h._hover?.(); this.panel(); }
 
-    draw() { this.things.course(this.list.map(seen)); this.lit(); this.again(); }
+    draw() { this.things.course(this.away ? [] : this.list.map(seen)); this.lit(); this.again(); }
     lit() { for (const [i, g] of this.things.gates.entries()) { g.since = undefined; g.lit = this.on && (this.whole || i === this.chosen) ? (this.whole ? 0.35 : 0.8) : 0; } }
 
     // ---- mouse and keys --------------------------------------------------------------------------------------------------------------------------------------------

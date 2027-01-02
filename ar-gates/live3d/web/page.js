@@ -255,7 +255,7 @@ async function start() {
 
     if (room.edit) { gates = new Gates({ app, camera, things, $, room: () => room, words: () => W, num, drone, again: () => { dirty = true; } }); hide($('edit'), false); gates.text(); }
     if (room.edit && room.splat) {                                     // one hand, one tool
-        measure = new Measure({ app, camera, splat: () => splat, $, room: () => room, words: () => W, num, again: () => { dirty = true; }, onshow: (on) => on && gates.show(false) }); gates.onshow = (on) => on && measure.show(false); hide($('measure'), false); measure.text();
+        measure = new Measure({ app, camera, splat: () => splat, $, room: () => room, words: () => W, num, again: () => { dirty = true; }, onshow: (on) => { if (on) gates.show(false); gates.away = on; gates.draw(); } }); gates.onshow = (on) => on && measure.show(false); hide($('measure'), false); measure.text();
     }
     if (!room.show && !room.grow) new Work($('work'), () => W);
     events.on('cameraMode:changed', (m) => { if (m !== 'orbit' && S.view !== 'free') look('free'); });

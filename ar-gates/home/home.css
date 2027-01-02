@@ -4,7 +4,7 @@
 :root { --ink: #eef2f7; --dim: #a9b4c2; --card: #141a22; --edge: rgba(255, 255, 255, .12); --on: #08e0ff; --sure: #2fe36a; --not: #ffb020; --bad: #ff5a5a; color-scheme: dark }
 * { box-sizing: border-box } [hidden] { display: none !important }
 html { background: #0b0e13; color: var(--ink); font: 16px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif } body { margin: 0 }
-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px max(16px, calc(50vw - 540px)); background: rgba(11, 14, 19, .93); border-bottom: 1px solid var(--edge) }
+header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px max(16px, calc(50vw - 540px)); background: #0b0e13; border-bottom: 1px solid var(--edge) }
 h1 { font-size: 20px; margin: 0; white-space: nowrap } h2 { font-size: 18px; margin: 0 } p { margin: 0 } .gap { flex: 1 } .dim { color: var(--dim); font-size: 14px }
 .tag { border: 1px solid var(--not); color: var(--not); border-radius: 6px; padding: 0 7px; font-size: 13px }
 #cable { display: flex; align-items: center; gap: 8px } #cable i { width: 11px; height: 11px; border-radius: 50%; background: var(--dim); flex: none } #cable b { font-weight: 500 } #cable.ok i { background: var(--sure) } #cable.none i { background: var(--not) }
