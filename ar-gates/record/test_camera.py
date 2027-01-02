@@ -88,6 +88,8 @@ def checks(m):
         g = a * (1 - .05 * a ** 2 + .01 * a ** 4) / r
         ok('the lens bends as the layer has it, in a picture of any size', np.allclose(L.pixel(x, (1280, 720))[0][0], [(100 * g + 90) * 1280 / 180 - .5, (90 * .5 * g + 60) * 720 / 120 - .5]))
 
+        ok('the shape of a picture: as it is, of old television, as it is said', [m.shape(1280, 720), m.shape(720, 576), m.shape(1920, 1080, '4:3')] == [16 / 9, 4 / 3, 4 / 3])
+
         # the movement is carried on
         gates, ms = m.Gates(L), 1000000
         turn = lambda i: (0, .01 * i, 0)
@@ -110,7 +112,7 @@ def checks(m):
             port = s.getsockname()[1]
         heard, log = [], d / 'log.csv'
         threading.Thread(target=place_program, args=(port, heard, 30), daemon=True).start()
-        show = m.Show(argparse.Namespace(camera=str(d / 'film.avi'), size=(0, 0), rate=0, lens=d / 'lens.txt', port=port, no_window=True, log=log, keep=set(), seconds=0, patience=30, clean=True, answers=False, screen=0, small=False))
+        show = m.Show(argparse.Namespace(camera=str(d / 'film.avi'), size=(0, 0), rate=0, lens=d / 'lens.txt', port=port, shape=None, no_window=True, log=log, keep=set(), seconds=0, patience=30, clean=True, answers=False, screen=0, small=False))
         t = time.perf_counter_ns()
         show.run()
         show.door.s.close()
@@ -131,7 +133,7 @@ def checks(m):
         ok('and is gone after 440 ms', after and not any(g for t, g in after if t > 440e6))
 
         # a walk
-        code = m.record(argparse.Namespace(camera=str(d / 'film.avi'), size=(0, 0), rate=0, out=str(d / 'walk.far'), angle=None, no_window=True, seconds=0, screen=0, small=False))
+        code = m.record(argparse.Namespace(camera=str(d / 'film.avi'), size=(0, 0), rate=0, out=str(d / 'walk.far'), angle=None, shape=None, no_window=True, seconds=0, screen=0, small=False))
         far = rec.Rec(str(d / 'walk.far'))
         ok('a walk becomes a recording', code == 0 and len(far) >= N - 8 and (far.w, far.h) == (180, 120) and far.bad == 0 and far.meta['full'] == list(SIZE) and far.meta['camera'] == 'film.avi')
         ok('with the times of its pictures', abs((far.rows[-1].ns - far.rows[0].ns) / 1e9 - (far.rows[-1].number - far.rows[0].number) / RATE) < .002)

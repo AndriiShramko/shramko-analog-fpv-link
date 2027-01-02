@@ -541,7 +541,7 @@ def said(r):
 
 def camera_program(what, a, *words):
     """record/camera.py -> the program, its first line. A group of its own: Ctrl+C is for us, we end it"""
-    play = subprocess.Popen([*PY, str(HERE / 'record' / 'camera.py'), what, a.camera, *(str(x) for x in words), '--size', a.camera_size, '--screen', str(a.screen), *os.environ.get('FPVAR_CAMERA_WORDS', '').split()], stdout=subprocess.PIPE, text=True, encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
+    play = subprocess.Popen([*PY, str(HERE / 'record' / 'camera.py'), what, a.camera, *(str(x) for x in words), '--size', a.camera_size, '--screen', str(a.screen), *(['--shape', str(a.shape)] if a.shape else []), *os.environ.get('FPVAR_CAMERA_WORDS', '').split()], stdout=subprocess.PIPE, text=True, encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
     first = play.stdout.readline().strip()
     if not first.startswith('CAMERA '):
         play.kill()
@@ -561,29 +561,35 @@ def camera_ends(play):
     return play.stdout.read().strip()
 
 
-def camera_lens(name, w, h, angle=None):
-    """a camera on the PC has a lens of its own in each of its settings: found in an earlier walk, else a first guess that the walk puts right -> the file"""
+def camera_lens(name, w, h, wide, angle=None):
+    """a camera on the PC has a lens of its own in each of its settings: found in an earlier walk, else a first guess. The walk puts its length right, not its shape: wide, width to height of what the camera saw -> the file"""
     file = DATA / 'ar' / ('lens-%s-%dx%d.json' % (re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')[:40] or 'camera', w, h))
-    if not file.is_file() or angle:
-        wide = math.radians(angle or (106 if w * 10 <= h * 14 else 95))      # 4:3: as our drone; else between a webcam and a drone with a digital camera
-        fx, fy = 180 / wide, 120 / wide * w / h
+    had = json.loads(file.read_text('utf-8')) if file.is_file() else None
+    if not had or angle or abs(had['fy'] / 120 / (had['fx'] / 180) / wide - 1) > .1:
+        sees = math.radians(angle or (106 if wide < 1.4 else 95))      # 4:3: as our drone; else between a webcam and a drone with a digital camera
+        fx, fy = 180 / sees, 120 / sees * wide
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(json.dumps(dict(json.loads((HERE / 'scan' / 'lens-example.json').read_text('utf-8')), note='A first guess for %s, ar.py scan finds the right one' % name, fx=fx, fy=fy, cx=89.5, cy=59.5, cy0=59.625, cy1=59.375, k=[0.0] * 4), indent=1), encoding='utf-8')
     return file
 
 
+def camera_of(folder):
+    """the camera on the PC that scanned the room, or the drone"""
+    return json.loads((folder / 'camera.json').read_text('utf-8')) if (folder / 'camera.json').is_file() else dict(camera='', full=[4, 3])
+
+
 def other_camera(folder, first):
     """a word when the room was scanned with another lens. first: the first line of the camera's program"""
-    by = json.loads((folder / 'camera.json').read_text('utf-8')) if (folder / 'camera.json').is_file() else dict(camera='', full=[4, 3])
+    by = camera_of(folder)
     w, h = (int(x) for x in re.match(r'CAMERA (\d+) x (\d+)', first).groups())
     if by['camera'] not in first or abs(w * by['full'][1] / h / by['full'][0] - 1) > .03:
         print('ANOTHER CAMERA, or another setting of it, than the one that scanned this room (%s). Another lens puts the gates beside their places: scan the room with this camera' % (by['camera'] or 'a drone, 4:3'), flush=True)
 
 
 def recorded_by(far):
-    """-> (name of the camera on the PC, width, height, its angle) when such a one made the recording, else None"""
+    """-> (name of the camera on the PC, width, height, its shape, its angle) when such a one made the recording, else None"""
     m = rec.Rec(str(far)).meta
-    return (m['camera'], *m['full'], m.get('angle')) if m.get('camera') and m.get('full') else None
+    return (m['camera'], *m['full'], m['shape'], m.get('angle')) if m.get('camera') and m.get('full') else None
 
 
 def fly_map(a, p):
@@ -607,6 +613,7 @@ def fly_map(a, p):
                                     stdout=subprocess.PIPE, text=True, encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
             print(play.stdout.readline().strip(), flush=True)
         elif a.camera:
+            a.shape = a.shape or camera_of(folder).get('shape')
             play, first = camera_program('show', a, '--port', port, '--lens', folder / 'lens.txt')
             other_camera(folder, first)
         else:
@@ -795,7 +802,7 @@ def scan(a):
             raise Stop('the map was stopped by hand. What is done is kept: ar.py scan %s --stature %s --recording "%s" goes on from there' % (a.room, a.stature, far))
         raise Stop('no map: the lines above say why. The recording stays: %s' % far)
     if by:
-        (folder / 'camera.json').write_text(json.dumps(dict(camera=by[0], full=by[1:3])), encoding='utf-8')
+        (folder / 'camera.json').write_text(json.dumps(dict(camera=by[0], full=by[1:3], shape=by[3])), encoding='utf-8')
         if (folder / 'lens.json').is_file():
             shutil.copyfile(folder / 'lens.json', lens)
             print('The lens of this camera was found in this pass. It is kept for its next rooms: %s' % lens)
@@ -1068,6 +1075,7 @@ def main(argv=None):
         m.add_argument('--recording', **words)
         m.add_argument('--camera', metavar='X', help='any camera on this PC: its number or a part of its name (ar.py cameras), a film, rtsp://...')
         q.add_argument('--camera-size', default='1280x720', help='what the camera is asked for; it gives what it has')
+        q.add_argument('--shape', metavar='4:3', help='--camera: what it saw, when the capture stick has pulled the picture to another shape')
         q.add_argument('--screen', type=int, default=0, help='--camera: the monitor its window fills, 0 is the main one')
     q = s.add_parser('setup')
     [q.add_argument('--' + x) for x in ('adb', 'analog', 'lens', 'layer')]

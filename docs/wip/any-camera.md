@@ -4,17 +4,38 @@ Branch `ar-gates-camera`, folder `ar-gates/`. Goal: camera -> PC -> the same map
 
 - [x] `record/camera.py`: source (camera, film, stream), the line, the window with gates; `list`, `show`, `record`
 - [x] `ar.py fly --map ROOM --camera X`, `ar.py cameras`: the sample room flies out of a film
-- [ ] negative control: a wrong lens
-- [ ] numbers on a sharp film at 60 pictures a second, nothing else running
+- [x] negative control: a wrong lens
+- [x] numbers on a sharp film at 60 pictures a second, nothing else running
 - [ ] `ar.py scan ROOM --camera X`, tried with a film of 30 a second
 - [x] home window and MCP: choice of the picture
 - [x] tests `record/test_camera.py`
-- [x] docs (the delay in point 9 is still to be filled in): one-game-many-cameras.md, README table
+- [x] docs: one-game-many-cameras.md, README table
 
-Tests use `FPVAR_LINE=42631 BRIDGE_TAP=0`; `FPVAR_CAMERA_WORDS="--log FILE --keep 300,900"` writes down each picture shown.
+Tests use `FPVAR_LINE=42631 BRIDGE_TAP=0` and never open a real camera; `FPVAR_CAMERA_WORDS="--log FILE --keep 300,900"` writes down each picture shown.
 
-## Numbers
+## Numbers, 2 January 2027
 
-First try, a film of 180 x 120 blown up to 1280 x 720, 59.94 a second, another program drawing on the same graphics chip: 57.0 pictures a second shown, a gate that is in sight is drawn in 98.3 %, beside its true place by 4.2 px (half), 10.8 px (95 of 100), worst 5 % 16.8 px; camera to window 24 ms (half), 55 ms (95 of 100).
+One laptop, RTX 3070, 16 threads. The sample room with its three gates. Its stored flight was drawn again from the same path as a sharp film of 45 s, 60 a second, and given as `--camera FILM`. Truth: the path the film was drawn from; the room's map is laid onto it once by its own way (9 mm off in the middle, 45 mm at most), not by the answers of the flight.
+
+| Run | Shown a second | Gate in sight is drawn | Beside its true place: half, 95 of 100, half of the worst 5 % | Camera to window: half, 95 of 100 |
+|---|---|---|---|---|
+| 1280 x 720, full screen (drawn at 1920 x 1080) | 58.0 | 98.2 % | 4.2, 12.3, 18.6 px | 22.2, 52.8 ms |
+| 960 x 720, no window | 60.0 | 97.6 % | 3.5, 11.0, 15.4 px | 12.1, 18.5 ms |
+| the lens of the room made 8 % or 25 % longer | 60 | 0 % | no place is found at all | |
+| the gates drawn with a lens 5 % longer, the place found with the right one | | | 17.5, 30.7, 32.3 px | |
+
+Against the room a gate moves by 0.07 px from picture to picture (half), 1.5 px (95 of 100). Every gate was drawn with the place of that very picture; none had to be carried on.
+
+The live way: a stream `udp://` out of ffmpeg, 1280 x 720 at 59.94: 609 pictures in 10 s, steps of 16.0 ms (half), 10.4 to 28.5 ms (90 of 100). An idle virtual camera (DirectShow) opens and its silence is noticed after 5 s.
+
+A scan out of a film of 30 a second goes through (309 s). That film was a 4:3 picture pulled to 16:9 and nobody had said so: the map tore. So `--shape 4:3`; 720 x 576, 720 x 480 and 640 x 480 are taken as 4:3 by themselves.
+
+## Not tried
+
+- A real capture stick, webcam or phone; a real drone; goggles; Shramko Goggles Link together with this window.
+- The buttons of the home window with a camera: its server is tested, the page was looked at once, nobody has clicked it.
+- The next gate after a real pass through one: in the made-up test only.
 
 ## Cost notes
+
+Most turns went into reading ar.py and the home window. Drawing the sharp film took 17 minutes: it is worth keeping where the next one finds it.

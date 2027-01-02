@@ -81,6 +81,14 @@ def cameras():
     return names
 
 
+def shape(w, h, said=None):
+    """width to height of what the camera saw. Old television sizes hold a picture of 4:3, and a stick may pull one to 16:9: then somebody has to say so"""
+    if said:
+        a, _, b = str(said).partition(':')
+        return float(a) / float(b or 1)
+    return 4 / 3 if w <= 768 and h in (240, 288, 480, 576) else w / h
+
+
 def small(full):
     """the grey picture for the line. That one knows halves of the lines only, the upper and the lower: a whole picture goes as an upper one, whose rows lie an eighth of a row higher, and so the lens of a room is the same for both"""
     a = cv2.cvtColor(cv2.resize(full, SMALL, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
@@ -396,11 +404,10 @@ class Window:
         self.own = ctypes.windll.user32.FindWindowW(None, self.NAME)
         ctypes.windll.user32.SetForegroundWindow(self.own)
 
-    def put(self, full):
-        """-> the part of the window's picture that the camera's picture has, to draw into"""
-        h, w = full.shape[:2]
-        k = min(self.size[0] / w, self.size[1] / h)
-        W, H = round(w * k), round(h * k)
+    def put(self, full, wide):
+        """wide: its shape -> the part of the window's picture that it has, to draw into"""
+        H = min(self.size[1], self.size[0] / wide)
+        W, H = round(H * wide), round(H)
         if self.fit != (W, H):
             self.fit, self.room = (W, H), np.zeros((self.size[1], self.size[0], 3), np.uint8)
         x, y = (self.size[0] - W) // 2, (self.size[1] - H) // 2
@@ -514,7 +521,7 @@ class Show:
         threading.Thread(target=self.line, daemon=True).start()
         self.source.start()
         late, work, shown, with_gates, exact, first, last, lost = [], [], 0, 0, 0, 0, 0, tick()
-        room = np.zeros((self.source.h, self.source.w, 3), np.uint8)
+        room, wide = np.zeros((self.source.h, self.source.w, 3), np.uint8), shape(self.source.w, self.source.h, a.shape)
         while not self.end.is_set():
             s = self.turn()
             if s is None:
@@ -522,7 +529,7 @@ class Show:
                     break
                 continue
             t = tick()
-            img = w.put(s.full) if w else room
+            img = w.put(s.full, wide) if w else room
             if not w:
                 np.copyto(room, s.full)
             with self.more:
@@ -557,7 +564,8 @@ class Show:
 def record(a):
     """a walk: what the camera sees, small and grey, with its times -> OUT.far"""
     s, new = Source(a.camera, a.size, a.rate), collections.deque(maxlen=2)
-    out = Writer(a.out, dict(what='a camera on a PC, record/camera.py', camera=s.name, full=[s.w, s.h], angle=a.angle))
+    out = Writer(a.out, dict(what='a camera on a PC, record/camera.py', camera=s.name, full=[s.w, s.h], shape=shape(s.w, s.h, a.shape), angle=a.angle))
+    wide = out.meta['shape']
     w, on, n, began, more = None if a.no_window else Window(a.screen, not a.small), threading.Event(), 0, None, threading.Event()
 
     def came(x):
@@ -581,7 +589,7 @@ def record(a):
             x = new[-1]
             began = began or (x.ns if on.is_set() else None)
             if w:
-                img = w.put(x.full)
+                img = w.put(x.full, wide)
                 words(img, 'REC %d:%02d   Enter: end' % divmod(int((x.ns - began) / 1e9), 60) if began else 'Enter: record', (60, 60, 255) if began else (235, 235, 235))
                 key = w.show()
             if began and a.seconds and (x.ns - began) / 1e9 > a.seconds:
@@ -618,6 +626,7 @@ def main(argv=None):
             q.add_argument('--angle', type=float, help='how wide it sees, in degrees: written into the recording')
         q.add_argument('--size', type=size, default=(1280, 720), help='what a camera is asked for; it gives what it has')
         q.add_argument('--rate', type=float, default=60)
+        q.add_argument('--shape', help='4:3 or 16:9, what the camera saw, when the stick has pulled it to another shape')
         q.add_argument('--seconds', type=float, default=0, help='the end after so many')
         q.add_argument('--screen', type=int, default=0, help='the monitor: 0 is the main one')
         q.add_argument('--small', action='store_true', help='a window of half the size in place of the full screen')

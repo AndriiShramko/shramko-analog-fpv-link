@@ -30,12 +30,12 @@ There are two places to come in. Take the one that fits:
 1. Your receiver or goggles with an HDMI or AV output -> a USB capture stick -> the PC. An analog receiver with USB needs no stick. A phone or a webcam will do for a try.
 2. `python -X utf8 ar.py cameras` says the number and the name of each camera. Or choose it in the window of `ar.py open`, "Picture from".
 3. `python -X utf8 ar.py scan living-room --stature 1.75 --camera "USB Video"`: a window shows the picture. Enter, a slow walk through the room, propellers off, Enter. Then 5 to 20 minutes of work for the PC.
-4. A lens much wider or narrower than usual: say so with `--angle 150`, the degrees on its box. The map finds the exact lens by itself and keeps it for this camera.
+4. A lens much wider or narrower than usual: say so with `--angle 150`, the degrees on its box. The map finds the exact lens by itself and keeps it for this camera. A stick that pulls a 4:3 picture to 16:9 (people look fat): `--shape 4:3`; this the map cannot find, it tears.
 5. `python -X utf8 ar.py look living-room`: put up the gates.
 6. `python -X utf8 ar.py fly --map living-room --camera "USB Video"`: the picture with the gates fills the screen, the next gate shines, Esc ends it. `--screen 1` takes the second monitor.
 7. Into the goggles: start [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), it shows the main monitor in them. Nothing of it was changed for this, and the two together have not been tried yet.
 8. **Which goggles:** Goggles Link runs on DJI Goggles 3. Goggles 2, Integra and N3 are being worked on there, and are not ready. Without goggles you fly by the monitor.
-9. **The delay:** from the picture's arrival on the PC to the window @LATE@ ms, measured with a film on one laptop. Your receiver, the stick and Goggles Link come on top, and nobody has measured the sum. So: slow flight, a drone in the hand, propellers off. It is no way to race yet.
+9. **The delay:** from the picture's arrival on the PC to the window 22 ms in the middle and up to 53 ms in 95 of 100 pictures, measured with a film of 1280 x 720 at 60 a second on one laptop, 58 of them shown. Your receiver, the stick and Goggles Link come on top, and nobody has measured the sum. So: slow flight, a drone in the hand, propellers off. It is no way to race yet.
 10. **A DJI drone's own video does not come out of the goggles this way:** they have no output for it. For O3 and O4 see "DJI's video" below.
 
 Scan and fly with the same camera in the same setting (`--camera-size 1280x720` asks for another): a picture of another shape has another lens, and `ar.py` says so. When the place is lost the gates go after 200 ms, after 60 ms while the camera turns, as in the goggles. `--camera` needs a map; `fly --no-map` takes the goggles only.
