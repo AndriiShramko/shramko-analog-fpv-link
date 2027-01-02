@@ -10,6 +10,7 @@ OUT: the folder the zip goes to, with package.txt beside it (name, size, SHA-256
 --place: the folder with place_live.exe and what belongs to it. --dirty: the files as they lie here, committed or not; package.json says so then.
 Nothing is unpacked on the way: it goes out of the archives into the zip. The same commit and the same parts give the same bytes. Then: install/test_package.py --package ZIP"""
 import argparse
+import ast
 import hashlib
 import io
 import json
@@ -40,6 +41,7 @@ SITE = ROOT + 'python/Lib/site-packages/'
 CUT = re.compile(r'(^|/)(tests?|include|_precompute)/|\.(pyi|lib|a|pdb|h|hpp|pxd|pyx|f90)$|^cv2/data/.*\.xml$|\.data/scripts/|/$')
 # of ours: the workshops that were for finding out, the tests, the pictures of the README
 OURS = re.compile(r'^(chain|noise|rooms|rich|stand|sim|checks|goggles|docs/media)/|(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.test\.mjs|test)(/|$)|(^|/)\.git|^install/(build_package\.py|sitecustomize\.py|cv2_paths\.py|start\.cmd|LICENCES\.txt)$|^(STATUS|CONTRIBUTING)\.md$|^tools/(open_check|leak_check|base_check|course_check|licence_note|tap_same|first_look)\b')
+ALSO = ('rooms/roomflight.py', 'stand/geom.py')         # out of the workshops, and the program needs it
 PTH = 'python313.zip\r\n.\r\nLib/site-packages\r\nimport site\r\n'
 README = '''Shramko FPV AR: gates over the live picture of your FPV drone.
 
@@ -70,6 +72,19 @@ def part(name, pin, size, url, folder):
 
 def git(*words):
     return subprocess.run(['git', '-C', str(TOP), *words], capture_output=True, check=True).stdout.decode('utf-8')
+
+
+def chosen(files):
+    """what of our files goes in. The build ends when one of them imports something of ours that stays out"""
+    files = [f for f in files if f and (f in ALSO or not OURS.search(f)) and (TOP / f).is_file()]
+    ours_, there = {Path(f).stem for f in git('ls-files', '*.py').split()}, {Path(f).stem for f in files if f.endswith('.py')}
+    for f in files:
+        if f.endswith('.py'):
+            for n in ast.walk(ast.parse((TOP / f).read_text('utf-8'))):
+                for m in [x.name for x in n.names] if isinstance(n, ast.Import) else [n.module or ''] if isinstance(n, ast.ImportFrom) else []:
+                    if (m := m.split('.')[0]) in ours_ - there:
+                        sys.exit('STOP: %s imports %s, and that stays out of the package: ALSO' % (f, m))
+    return files
 
 
 class Package:
@@ -127,9 +142,8 @@ def main():
                     if not CUT.search(i.filename):
                         p.put(SITE + i.filename, z.read(i) + ((HERE / 'cv2_paths.py').read_bytes() if i.filename == 'cv2/__init__.py' else b''))
 
-        for f in git('ls-files', '-z', *(['--cached', '--others', '--exclude-standard'] if a.dirty else []), '--', '.').split('\0'):
-            if f and not OURS.search(f) and (TOP / f).is_file():
-                p.put(ROOT + 'ar-gates/' + f, (TOP / f).read_bytes())
+        for f in chosen(git('ls-files', '-z', *(['--cached', '--others', '--exclude-standard'] if a.dirty else []), '--', '.').split('\0')):
+            p.put(ROOT + 'ar-gates/' + f, (TOP / f).read_bytes())
         p.put(INSIDE + get.PINS['sample'][0], ours('sample').read_bytes())
         with tempfile.TemporaryDirectory(dir=a.out) as d:
             layer = get.layer(ours('layer'), d)

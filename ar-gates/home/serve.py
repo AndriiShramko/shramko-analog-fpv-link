@@ -324,6 +324,10 @@ class Package(threading.Thread):
         if not given.exists():                  # once: a person who has thrown it away does not get it back
             get(dict(thing='sample'))
             given.touch()
+            while GETS['sample']['runs']:
+                time.sleep(.5)
+            if (ar.ROOMS / 'sample' / 'room.map').is_file() and ar.flying() is None:      # its picture for the 3D page, ten seconds of work: ready before somebody presses the button
+                subprocess.run([*ar.PY, str(ar.HERE / 'live3d' / 'room_look.py'), str(ar.ROOMS / 'sample'), '--shows', str(ar.DATA / 'live3d' / 'rooms'), '--room', str(ar.ROOMS / 'sample')], stdin=subprocess.DEVNULL, creationflags=door.QUIET)
         while True:
             try:
                 if ar.flying() is None and not GETS.get('analog', {}).get('runs') and time.time() - LOOK.asked < 30 and not ar.has_analog():

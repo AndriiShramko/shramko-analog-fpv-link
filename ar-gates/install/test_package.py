@@ -233,6 +233,8 @@ def real(a):
         t = time.time()
         code, text = call('/do', dict(what='look', room='sample'))
         page = 'http://127.0.0.1:%d/' % (PORTS + 3)
+        if code != 200:
+            print(text)
         with urllib.request.urlopen(page, timeout=20) as r:
             ok('the 3D page of the sample room', code == 200 and b'<canvas' in (body := r.read()) or b'LIVE3D' in body or len(body) > 1000, '%.1f s, %s' % (time.time() - t, str(text)[:100]))
         if a.place:
@@ -270,9 +272,10 @@ rng = np.random.default_rng(1); far = cv2.GaussianBlur(rng.integers(0, 255, (500
 for k in range(3): assert cv2.imwrite(str(d / f'{k}.png'), far[20 * k:20 * k + 400, 30 * k:30 * k + 600])
 assert cv2.imread(str(d / '0.png'), cv2.IMREAD_GRAYSCALE).shape == (400, 600) and cv2.imread(str(d / 'none.png')) is None
 pycolmap.logging.minloglevel = 2
-db = str(d.parent / 'map.db'); pycolmap.extract_features(db, str(d)); pycolmap.match_exhaustive(db)
+import os; os.chdir(d.parent)               # as slam/build_map.py does
+db = 'map.db'; pycolmap.extract_features(db, 'pictures'); pycolmap.match_exhaustive(db)
 with pycolmap.Database.open(db) as b: n, m = b.num_images(), b.num_matched_image_pairs()
-r = pycolmap.Reconstruction(); (d.parent / 'model').mkdir(); r.write(str(d.parent / 'model')); pycolmap.Reconstruction(str(d.parent / 'model'))
+r = pycolmap.Reconstruction(); (d.parent / 'model').mkdir(); r.write('model'); pycolmap.Reconstruction('model')
 print('GOOD' if (n, m) == (3, 3) else 'NOT', n, 'pictures,', m, 'pairs')
 '''
 
