@@ -197,3 +197,21 @@ def test_program_says_in_one_line_what_is_wrong_with_the_file(tmp_path):
             assert r.returncode == 1 and r.stdout == ""
             assert len(r.stderr.splitlines()) == 1 and path.name in r.stderr, r.stderr
     assert not (tmp_path / "out.pgm").exists()
+
+
+def test_perline_finds_the_rate_when_one_antenna_is_dead():
+    # lane 0 of b5_0c.iq is overloaded; on its own it looks like 7.68 MS/s, the recording is 30.72
+    a, b = fm_ntsc.read_iq_pair(_find_iq("b5_0c.iq"))
+    given = fm_ntsc.demodulate_diversity_perline(a, b, fm_ntsc.DemodConfig(sample_rate=30_720_000.0))
+    found = fm_ntsc.demodulate_diversity_perline(a, b, fm_ntsc.DemodConfig(sample_rate=0))
+    assert found.meta["sample_rate"] == 30_720_000.0 and found.meta["usable"]
+    assert np.array_equal(found.luma, given.luma)
+
+
+def test_program_refuses_a_rate_that_is_not_in_hz(tmp_path):
+    for rate in ("15.36", "15360", "-1", "nan"):
+        r = subprocess.run([sys.executable, "-X", "utf8", fm_ntsc.__file__, _find_iq(), str(tmp_path / "out.pgm"),
+                            "--rate", rate], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        assert r.returncode == 1 and r.stdout == ""
+        assert len(r.stderr.splitlines()) == 1 and "Hz" in r.stderr, r.stderr
+    assert not (tmp_path / "out.pgm").exists()

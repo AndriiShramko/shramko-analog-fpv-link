@@ -397,10 +397,16 @@ def _lane_extract(luma, sm, starts, c):
 
 def demodulate_diversity_perline(lane0: "np.ndarray", lane1: "np.ndarray",
                                  cfg: Optional[DemodConfig] = None) -> Optional[Field]:
-    """Per-line two-antenna diversity: for each scan line, take the antenna whose line is good and has the
-    larger sync height. Recovers a full picture when each antenna fades on a different part of the frame,
+    """Per-line two-antenna diversity: for each scan line, take the antenna whose line is good and, when
+    both are good, the quieter one. Recovers a full picture when each antenna fades on a different part of the frame,
     which whole-field selection cannot. Falls back to coast where neither line is good."""
     cfg = cfg or DemodConfig()
+    if cfg.sample_rate <= 0:                 # one clock feeds both antennas: the rate comes from the better one,
+        import dataclasses                   # a dead antenna gives a wrong rate (b5_0c.iq: 7.68 for 30.72 MS/s)
+        best = demodulate_diversity(lane0, lane1, cfg)
+        if best is None:
+            return None
+        cfg = dataclasses.replace(cfg, sample_rate=best.meta["sample_rate"])
     L0 = _lane_prep(lane0, cfg); L1 = _lane_prep(lane1, cfg)
     rate = L0[3].sample_rate
     # share one line grid so row i of each lane is the same scan line. Use the lane whose own sync found
@@ -467,6 +473,8 @@ if __name__ == "__main__":
     ap.add_argument("--rate", type=float, default=0.0, help="I/Q sample rate in Hz; 0 = auto-detect")
     ap.add_argument("--pair", action="store_true", help="two-antenna pair capture (uses diversity)")
     a = ap.parse_args()
+    if a.rate and not 1e6 <= a.rate <= 1e8:      # 15.36 (MS/s) would never end
+        sys.exit("--rate %g: give it in Hz, for example 15360000, or 0 to detect it" % a.rate)
     cfg = DemodConfig(sample_rate=a.rate)
     try:
         lanes = read_iq_pair(a.input) if a.pair else (read_iq_single(a.input),)
