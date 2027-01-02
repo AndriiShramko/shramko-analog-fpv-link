@@ -34,7 +34,7 @@ For the pulled film the true spot of a gate is the pulled one. The run on the go
 
 ## Numbers of the whole chain
 
-The layer as the goggles get it (its sources, with a list of its poses added), `place.py` and `place_live`; 20 seconds of film. A gate in sight of the film's true camera, and one drawn; px as above. The layer draws for the picture 40 ms after the field it has read, so that one is compared.
+The layer as the goggles get it (its sources, with a list of its poses added), `place.py` and `place_live`; 20 seconds of film. A gate in sight of the film's true camera, and one drawn; px as above. Compared is the picture on the panel 40 ms after the field the layer had read: of 0 to 70 ms that fits best in all three, and the layer does draw ahead. With the picture at 0 ms the half is 9.0, 14.7 and 10.4 px.
 
 | pictures | the film as shown | the film in its true shape |
 |---|---|---|
