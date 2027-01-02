@@ -8,6 +8,7 @@
 #ifndef FAR_TGC_H
 #define FAR_TGC_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 int64_t tgc_mono_ms(void);
@@ -15,5 +16,11 @@ void tgc_sleep_ms(int ms);
 /* One line. It never waits: when nobody takes it, it is lost. */
 void tgc_log(char level, const char *who, const char *text, ...) __attribute__((format(printf, 3, 4)));
 void tgc_log_to(int fd);
+
+/* For screen.c and WhoopGates' panel.c. Only a test has another root, TG_ROOT, as WhoopGates' own tests have it */
+#define TGC_PATH_MAX 512
+#define TG_PATH_DEV_MEM "/dev/mem"
+const char *tgc_path(char *out, size_t size, const char *path);
+long tgc_read(const char *path, char *text, size_t size);       /* all of it that there is room for, with a 0 behind it: how many bytes, or -1 */
 
 #endif

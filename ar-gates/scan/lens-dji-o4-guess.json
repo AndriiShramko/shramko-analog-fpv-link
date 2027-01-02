@@ -1,0 +1,15 @@
+{
+ "note": "A FIRST GUESS for a DJI O4 air unit, to begin a scan with (ar.py setup --lens FILE); ar.py scan then finds the lens of your own. Measured by nobody here. The numbers are those with which WhoopGates tests its programs, 'a 1440 x 1080 picture of a wide lens, about what a DJI O4 shows' (test/support/flight.ts of v0.2.4, commit d9fd41c, Copyright Quintin-Online, AGPL-3.0-or-later, https://github.com/Quintin-Online/tinkerglass-mod-whoopgates): fx 860 fy 850 cx 730 cy 530 k -0.03 0.004, here for the small picture of 180 x 120. For a picture of 4:3, or the middle 1440 x 1080 of 1920 x 1080. An O4 Pro and an O4 Wide see more.",
+ "width": 180,
+ "height": 120,
+ "fx": 107.5,
+ "fy": 94.44444444444444,
+ "cx": 90.75,
+ "cy": 58.38888888888889,
+ "cy0": 58.51388888888889,
+ "cy1": 58.26388888888889,
+ "k": [-0.03, 0.004, 0.0, 0.0],
+ "turn": [0.0, 0.0, 0.0],
+ "eye": [0.0, 0.0, -1.0],
+ "size": [5, 4]
+}

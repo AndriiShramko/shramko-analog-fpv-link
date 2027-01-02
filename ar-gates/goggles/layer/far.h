@@ -137,6 +137,7 @@ typedef struct {
     int lower;                  /* its lines lie half a line below those of the other half */
     int clear;                  /* the receiver could read it */
     const uint8_t *grey;        /* the source's memory, good until the next call */
+    int64_t every_ns;           /* from one to the next, when the source knows it; 0: as its lines say, 59.94 a second with 240, 50 with 288 */
 } far_field;
 typedef struct far_source {
     int (*next)(struct far_source *, int wait_ms, far_field *out);     /* 1: the newest one not yet given; 0: none in this time; -1: no more */
@@ -147,6 +148,14 @@ extern int far_reads_storage;                   /* flight.c: the thread that rea
 enum { FAR_TAP_NOBODY = -1, FAR_TAP_REFUSED = -2 };
 far_source *far_tap_open(const char *name, int *why);                          /* the live receiver, by tap.h; NULL: why, one of the two above */
 far_source *far_flight_open(const char *folder, double by, int rounds);        /* field.gray, truth.txt; by: speed, 1 is the flight's own */
+far_source *far_screen_open(void);                                             /* what the goggles show, a DJI drone's video too: screen.c. NULL: the log says why */
+int far_screen_look(int pictures, const char *folder);                         /* --look: reads so many, draws nothing, prints what they are. What main returns */
+#ifdef FAR_TEST
+/* the same as far_break, for screen.c alone */
+enum { FAR_SCREEN_B_PLACE = 1, FAR_SCREEN_B_ONCE = 2, FAR_SCREEN_B_TORN = 4, FAR_SCREEN_B_OFF = 8, FAR_SCREEN_B_RATE = 16 };
+extern unsigned far_screen_break;
+extern void (*far_screen_between)(void);
+#endif
 
 /* ---- pose.c ---- */
 typedef struct { double r[3][3], t[3]; } far_pose;

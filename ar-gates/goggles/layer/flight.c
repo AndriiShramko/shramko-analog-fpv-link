@@ -123,7 +123,7 @@ static int next(far_source *s, int wait_ms, far_field *out) {
         if (!(f->late++ % 60)) tgc_log('W', "far", "the storage is late: field %lld is lost, %u so far", (long long)number, f->late);
         return 0;
     }
-    *out = (far_field){ (uint32_t)number, at, f->lines, f->lower[number % f->n], 1, f->ring + (size_t)(number % RING) * f->bytes };
+    *out = (far_field){ (uint32_t)number, at, f->lines, f->lower[number % f->n], 1, f->ring + (size_t)(number % RING) * f->bytes, 0 };
     return 1;
 }
 

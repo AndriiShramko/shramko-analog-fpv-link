@@ -131,7 +131,7 @@ static int copy(tap *t, far_field *out) {
     t->any = 1;
     const double age = ((double)far_now_ns() - (double)s.ns) / 1e6;     /* any number can stand there: no subtracting of integers */
     if (!(age > -5 && age < OLD_MS)) return 0;          /* another clock, or a receiver that stands still: how old an answer is could not be told */
-    *out = (far_field){ newest, s.ns, s.lines, s.lower != 0, s.clear != 0, t->grey };
+    *out = (far_field){ newest, s.ns, s.lines, s.lower != 0, s.clear != 0, t->grey, 0 };
     return 1;
 }
 
