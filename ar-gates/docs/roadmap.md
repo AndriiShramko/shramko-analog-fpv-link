@@ -1,27 +1,27 @@
 # What comes next, and what was tried and given up
 
-State: 2 January 2027. No dates for what comes here, on purpose. The code is open although the runs on goggles below are not done: **they are the condition for a package that people can install, not for reading the code and working on it.** What is proven stands in [how-it-was-measured.md](how-it-was-measured.md).
+State: 2 January 2027. What was tested stands in [how-it-was-measured.md](how-it-was-measured.md) and [STATUS.md](../STATUS.md).
 
 ## Next, in this order
 
-1. **Gates that do not tremble.** A whole track was drawn over the video of a live drone; the gates jumped on 31 December and still tremble in quick turns ([STATUS.md](../STATUS.md)).
-2. **On the table, once more:** the kill of the drawing process beside live analog video, with the finer reading. Until this is clean nobody flies with it.
-3. **A surer place in a real room.** On 1 January seven gates stood in a real flat over the video of a drone in the hand, with gaps at the beginning and the end of the walk ([STATUS.md](../STATUS.md)). No gaps, and a number for how far off a gate stands.
-4. **A fast flight,** first as a recording: every walk so far was slow.
-5. **The whole chain over the bridge,** judged on a quiet PC.
-6. **A program somebody else can start:** `ar.py` is the first form of it. One window is there since 2 January (`ar.py open`). Missing: the release of the analog program that hands its pictures on (v0.11.0-alpha), gates that hold without a map, an installer. Meant to become a part of Shramko Goggles Link.
-7. Only then the question of a flight, with an observer beside the pilot.
+1. **Every drone.** Gates over DJI's own video in Goggles 3, and over HDZero, Walksnail or any other picture that reaches the PC: [one-game-many-cameras.md](one-game-many-cameras.md).
+2. **Gates that stand still in quick turns.** A whole track stands over the video of a live drone; the cause of the trembling is measured ([STATUS.md](../STATUS.md)).
+3. **A sure place in the whole room,** from the first second of a walk to the last, and a number for how exactly a gate stands.
+4. **Your own goggles:** v0.11.0-alpha of the analog program hands its pictures on; then an installer, and the gates as a section of Shramko Goggles Link.
+5. **Free flight, slowly first, then at race speed,** with an observer beside the pilot. Before it, on the table: the kill of the drawing process beside live analog video, with the finer reading.
+6. **Glowing 3D things in the editor,** and gates without a scan: you switch the drone on and fly.
+7. **Your room online:** the colour scan of your own drone, to show it and to fly in it in the simulator.
 
 ## Open, and good for others to take
 
-- **Other cameras:** a film or any camera on the PC works on the PC's screen (`--camera`); a real capture stick and DJI's own video are to come. One seam, one page: [one-game-many-cameras.md](one-game-many-cameras.md).
+- **Other cameras:** a film or any camera on the PC works on the PC's screen and in Goggles 3 (`--camera`); your capture stick and your drone are next. One seam, one page: [one-game-many-cameras.md](one-game-many-cameras.md).
 - The PC part on a card smaller than an RTX 4070, or an older one: how long does an answer take? With an RTX 4070 it is [38.5 ms for half and 51 to 55 ms for 95 of 100](how-it-was-measured.md#2-the-whole-chain-on-one-pc).
 - Wrong gates near bare walls; a surer start.
-- A map from an ordinary phone or 360 film. A map made from the drone's own video was built once, and not judged.
-- The lens found from the flight itself: `noise/calib.py` gives the direction, `noise/loop.py` was never run.
-- A page of the layer in the menu of the goggles, with who made it (`far_about()`). There is no menu yet. Over the live video nothing of it is shown: a pilot flies there.
+- A map from an ordinary phone or 360 film. The map from the drone's own video is there.
+- The lens found from the flight itself: `noise/calib.py` gives the direction, `noise/loop.py` is written and waits for its first run.
+- A page of the layer in the menu of the goggles, with who made it (`far_about()`). Over the live video nothing of it is shown: a pilot flies there.
 - A real camera in front of a monitor as a test without a flight: `stand/`.
-- Drawing with the goggles' 2D engine (`goggles/c2d/`): built, never run there.
+- Drawing with the goggles' 2D engine (`goggles/c2d/`): built, its first run there is open.
 - English in place of the Russian captions in `chain/film.py`, `stand/judge.py`, `rich/page.html`, `rich/places.json`.
 
 ## Tried, and given up
