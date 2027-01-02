@@ -228,7 +228,7 @@ python -X utf8 analog_cli.py <verb> --json [--accept-risk] --adb <the program's 
 ### While the goggles must stay on (v0.11.0 and later)
 
 `try`, `end`, `install` and `remove` write to `/vendor`, where DJI's own start files are too. Goggles that lose power just then
-may never start again. If the goggles still start, DJI Assistant 2 can write their firmware again. If they do not start any more,
+may never start again. If the goggles still start, DJI Assistant 2 should be able to write their firmware again; we have not tried it on Goggles 3. If they do not start any more,
 nobody has shown a way to repair Goggles 3. They keep a second copy of the firmware and may change to it by themselves after a few
 failed starts; that was seen once on Goggles 2, not on Goggles 3. So the pilot has to know when not to switch them off.
 

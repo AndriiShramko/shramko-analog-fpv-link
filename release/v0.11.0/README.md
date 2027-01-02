@@ -38,7 +38,9 @@ is about earlier versions and a draft.
 - **The row in Select Aircraft** is now spelled `Analog`.
 - **Power save** and **Power off after** are experiments of theirs. Both are off, and we do not switch them on.
 
-**Measured with this version** on DJI Goggles 3, 1 and 2 January 2027:
+**Measured with this version** on DJI Goggles 3, 31 December 2026 to 2 January 2027:
+- **One crash in 13 starts:** DJI's media services crashed during one Temporary start. That start and its `end` went through all
+  the same. It did not come again, and the cause is not known.
 - **With a live drone:** 5 minutes at 59.9 fields a second, no field lost.
 - **Recording works.** Starting it by pushing Back twice did not work when a program pressed the keys. A real finger has not been
   tried.
@@ -177,7 +179,7 @@ of the two start files is refused when they already hold a tinkerglass start, an
 
 `try`, `end`, `install` and `remove` write to the goggles' system memory (`/vendor`) for some seconds. DJI's own start files are in
 the same memory. If the goggles lose power just then, these files can be damaged, and such goggles may never start again. We have
-not seen this happen. If the goggles still start, DJI Assistant 2 can write their firmware again. If they do not start any more,
+not seen this happen. If the goggles still start, DJI Assistant 2 should be able to write their firmware again; we have not tried it on Goggles 3. If they do not start any more,
 nobody has shown a way to repair Goggles 3. They keep a second copy of the firmware and may change to it by themselves after a few
 failed starts; that was seen once on Goggles 2, not on Goggles 3. So keep them on until you read `OVER`. What to do:
 
@@ -348,7 +350,7 @@ camera shots. The runs of v0.5.2 (`status`, `install`, `pause`, `resume`, `remov
 
 ## If something goes wrong
 
-If the goggles still start, DJI Assistant 2 can write their firmware again. If they do not start any more, nobody has shown a way
+If the goggles still start, DJI Assistant 2 should be able to write their firmware again; we have not tried it on Goggles 3. If they do not start any more, nobody has shown a way
 to repair Goggles 3 ("Keep the goggles on while it writes" above says more). So everything here is built to fall back
 to the stock DJI menu by itself (tinkerglass `docs/safety.md`, its recovery ladder):
 
