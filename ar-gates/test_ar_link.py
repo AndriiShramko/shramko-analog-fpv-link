@@ -146,6 +146,31 @@ with ar.Flight(map=None):
 w.end.set()
 check('without a map: asked once, the engine is told so, ours.json stands from before its start till after its end', len(w.asks) == 1 and ran == [('start', True, True, True), ('state', True, True, True), ('stop', True, True, True)] and not ar.OURS.exists(), (w.asks, ran))
 
+# Stop while the engine still begins: it waits up to 5 min for a person to pick analog in the goggles, and its start comes back only when it is told to stop
+ran.clear()
+told = threading.Event()
+
+
+def begins(*w):
+    ran.append(w)
+    if w[0] == 'start':
+        threading.Timer(0.2, ar.ASK.touch).start()
+        return 3 if told.wait(8) else 1
+    if w[0] == 'stop':
+        told.set()
+    return 0
+
+
+ar.free_words = lambda p, lent=False: begins
+w, before = Window(), time.monotonic()
+try:
+    with ar.Flight(map=None):
+        ar.fly_free(argparse.Namespace(near=1, far=2, number=4, track=None, recording=None, camera=None, video='analog'), dict(adb='nowhere', analog='x', lens='scan/lens-example.json'))
+finally:
+    w.end.set()
+    ar.ASK.unlink(missing_ok=True)
+check('Stop is heard while the engine begins, and the goggles are given back', told.is_set() and time.monotonic() - before < 6 and ran[1][:2] == ('stop', '--landed') and not ar.OURS.exists(), (ran, time.monotonic() - before))
+
 # the way back after a flight that broke off
 ran.clear(), said.clear()
 ar.OURS.write_text('{"flight": true}')
