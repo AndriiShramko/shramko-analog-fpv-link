@@ -4,6 +4,8 @@
 
 **Only want to fix your own copy?** [docs/your-own-copy.md](docs/your-own-copy.md): you do not have to send us anything.
 
+**Something does not work, or you want it different?** [Connect your own AI agent first](README.md#with-your-ai-agent): it finds the fault on your PC, and when the fix works it can send it here after your yes. That makes you a contributor, by name.
+
 This is an open, community project. Programmers and non-programmers are both welcome: if you have an AI coding
 agent (Claude Code, Codex, Cursor…), open this repo with it, pick a prompt from
 [Discussion #14](https://github.com/AndriiShramko/shramko-analog-fpv-link/discussions/14) or an issue, and send the result as a pull
