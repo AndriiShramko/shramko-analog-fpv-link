@@ -635,6 +635,11 @@ def recorded_by(far):
     return (m['camera'], *m['full'], m['shape'], m.get('angle')) if m.get('camera') and m.get('full') else None
 
 
+def by_screen(far):
+    """was it --video screen that made the recording: its first lens says so"""
+    return Path(str(rec.Rec(str(far)).meta.get('lens') or '')).name in [x.name for x in SCREEN_LENSES]
+
+
 def fly_map(a, p):
     """the layer, or a recording in its place; the place program with the map; both looked at until Ctrl+C"""
     folder, port = (ROOMS / a.map if NAME.fullmatch(a.map) and not os.path.exists(a.map) else Path(a.map)).resolve(), C['layer']['port'] if not a.recording and not a.camera else LINE
@@ -759,7 +764,7 @@ def scan(a):
         raise Stop('the name of the room: Latin letters, digits, - and _ only')
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
-    if a.recording and Path(str(rec.Rec(a.recording).meta.get('lens') or '')).name in [x.name for x in SCREEN_LENSES]:
+    if a.recording and by_screen(a.recording):
         a.video = 'screen'                  # a map that goes on: its pass says which picture it was
     if a.video == 'screen':
         p['lens'] = str(next((x for x in SCREEN_LENSES if x.is_file()), SCREEN_LENSES[1]))
@@ -991,7 +996,6 @@ def size(a):
         raise Stop('the recording of that room is not where it was, name it: --recording FILE (%s)' % far.name)
     if flying() is not None:
         raise Stop('a flight is on: ar.py stop')
-    need(p, 'scan')
     if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), '--port', str(folders.PORT + 7), *(['--things', a.things] if a.things else [] if a.no_window else ['--open'])]).returncode:
         raise Stop('no size was given, the room stays as it was')
     found = json.loads((folder / 'tape.json').read_text('utf-8'))
