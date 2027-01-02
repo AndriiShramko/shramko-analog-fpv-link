@@ -1,0 +1,199 @@
+{
+ "note": "The parts of the program. ar.py fly --no-map writes the places of this PC into a copy of this file, data/ar/parts.json; whoever starts app/ by hand changes the lines here.",
+ "adb": [
+  "adb"
+ ],
+ "goggles_lock": "data/ar/goggles-lock",
+ "usb": [
+  "powershell.exe",
+  "-NoProfile",
+  "-Command",
+  "Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object InstanceId -like '*VID_2CA3*' | Select-Object -First 1 -ExpandProperty InstanceId"
+ ],
+ "tasks": [
+  "tasklist.exe",
+  "/FO",
+  "CSV",
+  "/NH"
+ ],
+ "analog": {
+  "cli": [
+   "python",
+   "-X",
+   "utf8",
+   "analog_cli.py"
+  ],
+  "version": "",
+  "tap": false,
+  "needs": "v0.11.0-alpha",
+  "setup": "",
+  "lock": ""
+ },
+ "layer": {
+  "file": "data/build/far-layer-21/far-layer",
+  "name": "far-layer-21",
+  "sha256": "",
+  "cleared": false,
+  "port": 42431,
+  "button": "/dev/input/event3:103",
+  "words": [
+   "--send",
+   "180x120",
+   "--gates",
+   "1",
+   "--glow",
+   "0",
+   "--back",
+   "3",
+   "--alone-min",
+   "5"
+  ]
+ },
+ "memory": {
+  "note": "start_kb: free memory the goggles must have before the layer starts; floor_kb: under it the layer is told to go",
+  "start_kb": 80000,
+  "floor_kb": 60000,
+  "gap_s": 2
+ },
+ "card": {
+  "look": [
+   "nvidia-smi.exe",
+   "--query-gpu=memory.free",
+   "--format=csv,noheader,nounits"
+  ],
+  "free_mb": 4000
+ },
+ "place": {
+  "wsl": [
+   "wsl.exe",
+   "-d",
+   "fpv-ar",
+   "-u",
+   "root",
+   "-e"
+  ],
+  "bridge": [
+   "python",
+   "-X",
+   "utf8",
+   "{app}/../bridge/bridge.py"
+  ],
+  "room": "/root/chain-room/room",
+  "room_name": "",
+  "lens_measured": false,
+  "files": [
+   "map.npz",
+   "room.ply",
+   "cam.json",
+   "course.txt",
+   "lens"
+  ]
+ },
+ "limits": {
+  "try": 300,
+  "service": 800,
+  "pilot": 300,
+  "place_ready": 180,
+  "place_lives": 5,
+  "gate_seen": 180,
+  "gate": 600,
+  "end": 120,
+  "cable": 60
+ },
+ "around": {
+  "note": "The mode without a scan (around.py). source: imitation, recording or live; bridge: stand-in (Windows only) or wsl (bridge/bridge.py); program: stand-in, or the SLAM with its adapter when it is there. live stays shut until the lead writes the SHA-256 of a layer that both safety reviewers have cleared for this mode into approved_layers; lens: the file of the drone's own lens, for live only.",
+  "approved_layers": [],
+  "source": "imitation",
+  "source_note": "The only word to change, or --source / --recording FILE of window.py and fpv_ar.py. What goes with each source stands under its name in with; a bridge or a program named beside source holds for all of them.",
+  "with": {
+   "imitation": {
+    "bridge": "stand-in",
+    "program": "stand-in"
+   },
+   "recording": {
+    "bridge": "wsl",
+    "program": "slam"
+   },
+   "live": {
+    "bridge": "wsl",
+    "program": "slam"
+   }
+  },
+  "sources": {
+   "imitation": [
+    "python",
+    "-X",
+    "utf8",
+    "{app}/stand_in/goggles.py"
+   ],
+   "recording": [
+    "python",
+    "-X",
+    "utf8",
+    "{app}/stand_in/recording.py",
+    "--player",
+    "{app}/../record/play.py"
+   ],
+   "live": [
+    "the goggles"
+   ]
+  },
+  "recording": "",
+  "bridges": {
+   "stand-in": [
+    "python",
+    "-X",
+    "utf8",
+    "{app}/stand_in/bridge.py"
+   ],
+   "wsl": [
+    "python",
+    "-X",
+    "utf8",
+    "{app}/../bridge/bridge.py"
+   ]
+  },
+  "programs": {
+   "stand-in": "{app}/stand_in/place.py",
+   "adapter": "{app}/place_slam.py",
+   "slam": "{app}/place_slam.py"
+  },
+  "settings": {
+   "adapter": [
+    "PLAY=made",
+    "METRES=known"
+   ],
+   "slam": [
+    "SLAM=/root/run/ar/live_stella {app}/live_slam.yaml /root/run/ar/orb_vocab.fbow",
+    "METRES={app}/../metres/give.py"
+   ]
+  },
+  "settings_note": "slam: the real parts; LENS comes from lens below, the same file that the layer gets. PLAY and METRES=known are stand-ins and never go to real goggles.",
+  "wsl_python": "/root/venv-bridge/bin/python3",
+  "gates": [
+   "python",
+   "-X",
+   "utf8",
+   "{app}/../gates/around.py"
+  ],
+  "numbers": {
+   "near": 3,
+   "far": 5,
+   "number": 8,
+   "size": 1.5
+  },
+  "tracks": {},
+  "tracks_first": "",
+  "drone": {
+   "camera_height": 0.04,
+   "tilt": 25
+  },
+  "tracks_note": "tracks: the sets of track files, name and folder, the first one is shown until the person takes another (gates/tracks.py says how the files are written; the program only reads them; one folder alone is a set too). tracks_first: this file is on top of the list. drone: metres from the floor to the camera of the standing drone, and degrees it looks up; both are estimates and not measured on ours.",
+  "ports": [
+   42433,
+   42434
+  ],
+  "lens": "",
+  "limits": {}
+ }
+}

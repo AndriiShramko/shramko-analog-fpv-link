@@ -87,7 +87,7 @@ static void same_picture(const uint32_t *a, const uint32_t *b) {
 /* A gate of 0.7 m so far ahead and so far aside, turned that much; its tube between thin and cap. Its beads */
 static int beads(wg_bead *bead, int kind, double away, double aside, double turn, double thin, double cap, int *closed) {
     double at[FAR_LINE][3];
-    const far_obstacle o = { kind, 0, 0.7, 0.7, far_pose_from((double[]){ turn / 3, turn, turn / 2 }, (double[]){ aside, 0, away }) };
+    const far_obstacle o = { kind, 0, 0.7, 0.7, far_pose_from((double[]){ turn / 3, turn, turn / 2 }, (double[]){ aside, 0, away }), 0 };
     const int n = far_outline(&o, away, at, closed);
     for (int i = 0; i < n; i++) {
         double x[3], px[2];
@@ -192,7 +192,7 @@ static long equal(void) {
         /* the same taken away without looking at what is lit */
         memcpy(masked, flat, px * 4);
         for (int y = 0; y < FAR_PH; y++) for (int x = 0; x < FAR_PW; x++)
-            if ((abs(2 * x + 1 - FAR_PW) < FAR_WINDOW_W && abs(2 * y + 1 - FAR_PH) < FAR_WINDOW_H) || text[y / WG_TILE * FAR_TW + x / WG_TILE]) masked[(size_t)y * FAR_CW + (size_t)(x + FAR_LEFT)] = 0;
+            if ((abs(2 * x + 1 - FAR_PW) < far_middle[0] && abs(2 * y + 1 - FAR_PH) < far_middle[1]) || text[y / WG_TILE * FAR_TW + x / WG_TILE]) masked[(size_t)y * FAR_CW + (size_t)(x + FAR_LEFT)] = 0;
         if (k % 7 == 3) for (size_t i = 0; i < px; i++) { const uint32_t a = (masked[i] >> 24) * 128 >> 8; masked[i] = a ? a << 24 | (masked[i] & 0xffffff) : 0; }
         canvas_mask(&was, text);
         if (k % 7 == 3) canvas_dim(&was, 0.5);
@@ -213,7 +213,8 @@ static void following(void) {
     static float a[FAR_SW * FAR_SH];
     static const int MANY[] = { 60, 40, 20, 12 };
     step shrink = { 0 }, text = { 0 }, shrink1 = { 0 }, text1 = { 0 }, carry[4] = { { 0 } }, solve[4] = { { 0 } }, together = { 0 }, went = { 0 };
-    long bytes = 0, tile = 0, texts = 0;
+    static far_text strokes;
+    long bytes = 0, texts = 0, had_texts = 0;
     float off = 0;
     for (int k = 30; k < 30 + ROUNDS; k++) {
         const uint8_t *f = F.grey + (size_t)k * (size_t)F.lines * FAR_FIELD_W;
@@ -222,9 +223,9 @@ static void following(void) {
         old_shrink(f + (size_t)F.lines * FAR_FIELD_W, F.lines, a, before); took(&shrink1, at); at = far_work_ms();
         far_shrink(f + (size_t)F.lines * FAR_FIELD_W, F.lines, &s[1], out); took(&shrink, at); at = far_work_ms();
         old_text(f, F.lines, was); took(&text1, at); at = far_work_ms();
-        far_text_find(f, F.lines, tiles); took(&text, at);
+        far_text_find(&strokes, f, F.lines, FAR_TEXT_FIELDS, tiles); took(&text, at);
         for (int i = 0; i < FAR_SW * FAR_SH; i++) { bytes += out[i] != before[i]; off = fmaxf(off, fabsf(a[i] - s[1].a[i])); }
-        for (int i = 0; i < FAR_TW * FAR_TH; i++) { tile += tiles[i] != was[i]; texts += tiles[i]; }
+        for (int i = 0; i < FAR_TW * FAR_TH; i++) { had_texts += was[i]; texts += tiles[i]; }
         const far_answer from = answer(k, 0);
         for (int i = 0; i < 4; i++) {
             far_anchor to[FAR_ANCHORS];
@@ -251,9 +252,9 @@ static void following(void) {
             far_went(&F.lens, far_half(F.lower[k], F.lines), &F.pose[k], half1, from.anchor, to, 8, 1, &h); took(&went, at);
         }
     }
-    printf("small picture %.3f -> %.3f ms, of %d bytes %ld are not the same, at most %.4f grey levels off\nlooking for text %.3f -> %.3f ms, %ld tiles with text, %ld not the same\n",
-           half(&shrink1), half(&shrink), ROUNDS * FAR_SW * FAR_SH, bytes, (double)off, half(&text1), half(&text), texts, tile);
-    printf("NUMBER small_picture_off %.4f\nNUMBER text_tiles_wrong %ld\n", (double)off, tile);
+    printf("small picture %.3f -> %.3f ms, of %d bytes %ld are not the same, at most %.4f grey levels off\nlooking for text %.3f -> %.3f ms, %ld -> %ld tiles with text\n",
+           half(&shrink1), half(&shrink), ROUNDS * FAR_SW * FAR_SH, bytes, (double)off, half(&text1), half(&text), had_texts, texts);
+    printf("NUMBER small_picture_off %.4f\n", (double)off);
     for (int i = 0; i < 4; i++) printf("%2d points: carry %.3f ms, solve %.3f\n", MANY[i], half(&carry[i]), half(&solve[i]));
     printf("one camera by 16 points %.3f ms, by 8 points and the movement %.3f\n", half(&together), half(&went));
 }
@@ -263,6 +264,8 @@ int main(int argc, char **argv) {
     if (argc < 2) return 2;
     load(argv[1]);
     C = sheet_new();
+    far_middle[0] = 240;                                /* as --middle 240x180: the emptying is compared too */
+    far_middle[1] = 180;
     following();
     const long wrong = equal();
     printf("400 pictures: %ld of %ld lit pixels are not the same as neon.c's, a channel by %d of 255 at most\nNUMBER tube_differ_ppm %.1f\nNUMBER tube_most_off %d\nNUMBER copy_wrong %ld\nNUMBER sheet_wrong %ld\n",

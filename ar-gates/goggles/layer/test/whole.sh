@@ -8,8 +8,15 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 W=/root/gog/whole
-rm -rf "${W:?}"; mkdir -p "$W/bin"
-cp -r "$ROOT/goggles" "$ROOT/checks" "$W/"
+# the same source as last time: what came to its end then is not run again (it had to make way). Nobody builds host or stand by hand in between, far-stand-NAME does no harm
+OF=$(cd "$ROOT" && find goggles checks -type f ! -path '*/.log/*' ! -path '*/__pycache__/*' -print0 | sort -z | xargs -0 sha256sum | sha256sum)
+if [ "$(cat "$W/of" 2> /dev/null)" != "$OF" ]; then
+  rm -rf "${W:?}"; mkdir -p "$W/bin"
+  cp -r "$ROOT/goggles" "$ROOT/checks" "$W/"
+  rm -rf "$W/checks/.log"
+  echo "$OF" > "$W/of"
+fi
+cp "$ROOT/checks/list.jsonl" "$W/checks/"
 cat > "$W/bin/wsl" <<'E'
 #!/bin/bash
 [ "$1 $2 $3" = "-d fpv-ar --" ] || { echo "wsl $*: not for here" >&2; exit 2; }
@@ -18,6 +25,9 @@ exec "$@"
 E
 chmod 755 "$W/bin/wsl"
 export PATH="$W/bin:$PATH"
+# all of this run in one control group: stand.py says for each case what others took of the processor beside it, and checks/run.py runs a disturbed one again
+for g in /sys/fs/cgroup/far-own-*; do rmdir "$g" 2> /dev/null || true; done
+if mkdir "/sys/fs/cgroup/far-own-$$" 2> /dev/null && echo $$ > "/sys/fs/cgroup/far-own-$$/cgroup.procs"; then export FAR_OWN=far-own-$$; fi
 cd "$W"
 python3 - <<'E'
 import json
@@ -34,6 +44,6 @@ E
 cc -O2 -o "$W/bin/hold" goggles/layer/test/hold.c -lpthread
 "$W/bin/hold" watch "$W/stood" & meter=$!       # when did the machine itself stand? checks/run.py runs a row that was bad just then again
 trap 'kill $meter 2> /dev/null' EXIT
-r=0; sleep 0.2; FAR_STOOD="$W/stood" python3 checks/run.py --jobs 4 "$@" || r=$?
+r=0; sleep 0.2; FAR_STOOD="$W/stood" python3 checks/run.py --resume --jobs 4 "$@" || r=$?
 kill $meter; wait $meter || true
 exit $r

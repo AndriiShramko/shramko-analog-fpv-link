@@ -90,7 +90,12 @@ def relay_frozen():
     need(8 < time.monotonic() - t < 15, f"relay frozen: WSL's side ended after {time.monotonic() - t:.1f} s"); subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True); gone(f, 2, "the frozen one ended by number")
 
 
-for t in [commands, relay_killed, place_killed, inner_killed, wsl_killed, port_closed, adb, layer_late, half_message, garbage, silent, place_frozen, inner_frozen, relay_frozen]:
+def own_place():                                      # a program of another lane in echo.py's place, under another name
+    bridge.RUN.mkdir(parents=True, exist_ok=True); own = bridge.RUN / "own_place.py"; own.write_text(f"import runpy\nrunpy.run_path({bridge.wsl_path(HERE / 'echo.py')!r}, run_name='__main__')\n", "utf-8")
+    f, *_ = start("--place", str(own), "--gone", "3"); t = stand(3).communicate()[0]; m = re.search(r"STAND (\d+) fields, (\d+) answers", t); need(bool(m) and int(m[2]) > 150, t.splitlines()[0][:200]); need("own_place.py" in (f / "start.json").read_text("utf-8"), "it is that program that was started"); gone(f, 6, "and then the layer goes")
+
+
+for t in [own_place, commands, relay_killed,place_killed, inner_killed, wsl_killed, port_closed, adb, layer_late, half_message, garbage, silent, place_frozen, inner_frozen, relay_frozen]:
     if len(sys.argv) > 1 and t.__name__ not in sys.argv[1:]: continue
     print(t.__name__, flush=True)
     try: t()
