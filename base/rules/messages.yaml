@@ -1,0 +1,182 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What the program says and what to do. All messages, word for word: docs/pilots/MESSAGES.md. One card = one message.
+
+- id: messages.three_endings
+  kind: rule
+  title:
+    en: "DONE, REFUSED or FAILED: read the last line first"
+    es: "DONE, REFUSED o FAILED: lee primero la última línea"
+    pl: "DONE, REFUSED albo FAILED: najpierw przeczytaj ostatnią linię"
+    ru: "DONE, REFUSED или FAILED: сначала прочтите последнюю строку"
+    uk: "DONE, REFUSED або FAILED: спершу прочитайте останній рядок"
+  text:
+    en: "DONE: it did what you asked. REFUSED: it stopped before it changed anything on the goggles, so mend the reason it names and start again. FAILED: it began and stopped on the way; the words behind it say what to do next. STOPPED repeats the reason."
+    es: "DONE: hizo lo que pediste. REFUSED: se detuvo antes de cambiar nada en las gafas; arregla el motivo que nombra y empieza de nuevo. FAILED: empezó y se paró a medio camino; las palabras que siguen dicen qué hacer. STOPPED repite el motivo."
+    pl: "DONE: zrobione. REFUSED: program zatrzymał się, zanim cokolwiek zmienił w goglach; usuń podaną przyczynę i zacznij od nowa. FAILED: zaczął i stanął po drodze; słowa za tym mówią, co dalej. STOPPED powtarza przyczynę."
+    ru: "DONE: сделано. REFUSED: программа остановилась до любых изменений в очках; уберите названную причину и начните снова. FAILED: начала и остановилась по пути; слова дальше говорят, что делать. STOPPED повторяет причину."
+    uk: "DONE: зроблено. REFUSED: програма зупинилася до будь-яких змін в окулярах; приберіть названу причину й почніть знову. FAILED: почала й зупинилася дорогою; слова далі кажуть, що робити. STOPPED повторює причину."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "it stopped **before changing anything** on the goggles"
+  checked: 2027-01-02
+  status: verified
+
+- id: messages.adb_does_not_see_the_goggles
+  kind: rule
+  title:
+    en: "\"adb does not see the goggles\": cable, port, service mode"
+    es: "\"adb does not see the goggles\": cable, puerto, modo de servicio"
+    pl: "„adb does not see the goggles”: kabel, port, tryb serwisowy"
+    ru: "«adb does not see the goggles»: кабель, порт, сервисный режим"
+    uk: "«adb does not see the goggles»: кабель, порт, сервісний режим"
+  text:
+    en: "The PC has no line to the goggles yet. Is DJI Assistant 2 updating them? Let it finish first, then close it and other programs that use adb. Was a run cut off halfway? Leave the goggles on for one more minute. Then plug a USB-C data cable into the PC itself and not into a hub, switch the goggles off and on and wait for the DJI picture. In the panel press Check my goggles again."
+    es: "El PC aún no tiene línea con las gafas. ¿DJI Assistant 2 las está actualizando? Deja primero que termine; luego ciérralo, junto con otros programas que usen adb. ¿Una ejecución se cortó a medias? Deja las gafas encendidas un minuto más. Después conecta un cable USB-C de datos al propio PC y no a un concentrador, apaga y enciende las gafas y espera la imagen de DJI. En el panel pulsa otra vez Check my goggles."
+    pl: "Komputer nie ma jeszcze połączenia z goglami. DJI Assistant 2 właśnie je aktualizuje? Najpierw pozwól mu skończyć, potem zamknij go i inne programy używające adb. Uruchomienie przerwało się w połowie? Zostaw gogle włączone jeszcze przez minutę. Potem podłącz kabel USB-C do danych wprost do komputera, a nie do huba, wyłącz i włącz gogle i poczekaj na obraz DJI. W panelu naciśnij jeszcze raz Check my goggles."
+    ru: "У компьютера ещё нет связи с очками. DJI Assistant 2 сейчас их обновляет? Сначала дайте ему закончить, потом закройте его и другие программы с adb. Запуск оборвался на полпути? Оставьте очки включёнными ещё на минуту. Потом вставьте кабель USB-C для данных прямо в компьютер, а не в хаб, выключите и включите очки и дождитесь картинки DJI. В панели снова нажмите Check my goggles."
+    uk: "У комп'ютера ще немає зв'язку з окулярами. DJI Assistant 2 зараз їх оновлює? Спершу дайте йому закінчити, потім закрийте його та інші програми з adb. Запуск обірвався на півдорозі? Лишіть окуляри ввімкненими ще на хвилину. Потім вставте кабель USB-C для даних прямо в комп'ютер, а не в хаб, вимкніть і ввімкніть окуляри й дочекайтеся картинки DJI. У панелі знову натисніть Check my goggles."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "close DJI Assistant 2 and other programs that use adb, switch the goggles off and on, and use a USB port on the PC itself (not a hub)."
+  checked: 2027-01-02
+  status: verified
+
+- id: messages.earlier_version_installed
+  kind: rule
+  title:
+    en: "\"an earlier version of this package installed tinkerglass\": remove, then install"
+    es: "\"an earlier version of this package installed tinkerglass\": remove y después install"
+    pl: "„an earlier version of this package installed tinkerglass”: remove, potem install"
+    ru: "«an earlier version of this package installed tinkerglass»: remove, затем install"
+    uk: "«an earlier version of this package installed tinkerglass»: remove, потім install"
+  text:
+    en: "The goggles still hold an older analog. Remove takes it off together with its settings, then install or try puts the new one on. Was it running? Then switch the goggles off and on after remove, and run remove once more before you install. An install made by v0.5.4 is the same as in v0.6.0 and can stay."
+    es: "Las gafas aún tienen un analógico más antiguo. Remove lo quita junto con sus ajustes y luego install o try pone el nuevo. ¿Estaba funcionando? Entonces, tras remove, apaga y enciende las gafas y ejecuta remove otra vez antes de instalar. La instalación hecha con v0.5.4 es igual que en v0.6.0 y puede quedarse."
+    pl: "W goglach jest jeszcze starszy analog. Remove zdejmuje go razem z ustawieniami, a potem install albo try wgrywa nowy. Działał? Wtedy po remove wyłącz i włącz gogle i uruchom remove jeszcze raz, zanim zainstalujesz nowy. Instalacja z v0.5.4 jest taka sama jak w v0.6.0 i może zostać."
+    ru: "В очках ещё стоит более старая версия аналога. Remove снимает его вместе с настройками, затем install или try ставит новый. Он работал? Тогда после remove выключите и включите очки и запустите remove ещё раз, прежде чем ставить новый. Установка от v0.5.4 такая же, как в v0.6.0, и может остаться."
+    uk: "В окулярах ще стоїть старіша версія аналога. Remove знімає його разом із налаштуваннями, потім install або try ставить новий. Він працював? Тоді після remove вимкніть і ввімкніть окуляри й запустіть remove ще раз, перш ніж ставити новий. Встановлення від v0.5.4 таке саме, як у v0.6.0, і може лишитися."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "A Permanent install made by v0.5.4 is the same tinkerglass and can stay."
+  version: "v0.6.0-alpha"
+  checked: 2027-01-02
+  status: verified
+
+- id: messages.firmware_not_supported
+  kind: rule
+  title:
+    en: "\"this firmware is not one the goggles' own analog menu supports\": keep it, and tell us the number"
+    es: "\"this firmware is not one the goggles' own analog menu supports\": consérvalo y dinos el número"
+    pl: "„this firmware is not one the goggles' own analog menu supports”: zostaw je i podaj nam numer"
+    ru: "«this firmware is not one the goggles' own analog menu supports»: оставьте её и сообщите номер"
+    uk: "«this firmware is not one the goggles' own analog menu supports»: залиште її й повідомте номер"
+  text:
+    en: "The program stopped before any change. Its menu version is built for 01.00.1600; on 01.00.1400 there is the session from a PC. status, end, remove and boot-off start on every firmware. Still, take analog off before a DJI update: on a firmware it does not know yet, remove may stop and change nothing, and the goggles then show DJI's own menu. Write your number into GitHub issue #27."
+    es: "El programa se detuvo antes de cambiar nada. Su versión con menú es para 01.00.1600; en 01.00.1400 hay una sesión desde el PC. status, end, remove y boot-off arrancan con cualquier firmware. Aun así, quita el analógico antes de una actualización de DJI: con un firmware que aún no conoce, remove puede detenerse sin cambiar nada, y las gafas muestran entonces el menú de DJI. Escribe tu número en el tema #27 de GitHub."
+    pl: "Program zatrzymał się przed jakąkolwiek zmianą. Wersja z menu jest dla 01.00.1600; na 01.00.1400 jest sesja z komputera. status, end, remove i boot-off uruchamiają się na każdym firmware. Mimo to zdejmij analog przed aktualizacją DJI: na firmware, którego jeszcze nie zna, remove może się zatrzymać i nic nie zmienić, a gogle pokazują wtedy menu DJI. Wpisz swój numer w zgłoszeniu #27 na GitHub."
+    ru: "Программа остановилась до любых изменений. Её версия с меню сделана под 01.00.1600, а на 01.00.1400 есть сеанс с компьютера. status, end, remove и boot-off запускаются на любой прошивке. И всё же снимайте аналог до обновления DJI: на прошивке, которую она ещё не знает, remove может остановиться и ничего не изменить, а очки тогда показывают меню DJI. Напишите свой номер в задаче #27 на GitHub."
+    uk: "Програма зупинилася до будь-яких змін. Її версія з меню зроблена під 01.00.1600, а на 01.00.1400 є сеанс із комп'ютера. status, end, remove і boot-off запускаються на будь-якій прошивці. І все ж знімайте аналог до оновлення DJI: на прошивці, якої вона ще не знає, remove може зупинитися й нічого не змінити, а окуляри тоді показують меню DJI. Напишіть свій номер у задачі #27 на GitHub."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "`try`, `install`, `resume`, `boot-on` and `usb-on` refuse on any firmware but 01.00.1600."
+  version: "v0.6.0-alpha"
+  checked: 2027-01-02
+  status: verified
+
+- id: messages.files_differ
+  kind: rule
+  title:
+    en: "\"these files differ from the pinned SHA-256\": download the release again"
+    es: "\"these files differ from the pinned SHA-256\": descarga la versión de nuevo"
+    pl: "„these files differ from the pinned SHA-256”: pobierz wydanie jeszcze raz"
+    ru: "«these files differ from the pinned SHA-256»: скачайте выпуск заново"
+    uk: "«these files differ from the pinned SHA-256»: завантажте випуск знову"
+  text:
+    en: "A file of the package is damaged or was changed. Unzip a fresh download into a new, empty folder. This check protects your goggles, so a change of your own is tried on the PC, and it reaches goggles with an official release."
+    es: "Un archivo del paquete está dañado o fue modificado. Descomprime una descarga nueva en una carpeta nueva y vacía. Esta comprobación protege tus gafas; por eso un cambio tuyo se prueba en el PC y llega a las gafas con una versión oficial."
+    pl: "Plik pakietu jest uszkodzony albo zmieniony. Rozpakuj świeże pobranie do nowego, pustego folderu. Ta kontrola chroni Twoje gogle, dlatego własną zmianę sprawdzasz na komputerze, a do gogli trafia z oficjalnym wydaniem."
+    ru: "Файл пакета повреждён или изменён. Распакуйте свежую загрузку в новую пустую папку. Эта проверка бережёт ваши очки, поэтому свою правку пробуют на компьютере, а в очки она приходит с официальным выпуском."
+    uk: "Файл пакета пошкоджений або змінений. Розпакуйте свіже завантаження в нову порожню теку. Ця перевірка береже ваші окуляри, тому власну правку пробують на комп'ютері, а в окуляри вона приходить з офіційним випуском."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "download the release zip again and unzip it into a new, empty folder."
+  checked: 2027-01-02
+  status: verified
+
+- id: messages.another_session
+  kind: rule
+  title:
+    en: "\"another session holds ...\": let the other run finish"
+    es: "\"another session holds ...\": deja que termine la otra ejecución"
+    pl: "„another session holds ...”: pozwól skończyć drugiemu uruchomieniu"
+    ru: "«another session holds ...»: дайте закончить другому запуску"
+    uk: "«another session holds ...»: дайте завершитися іншому запуску"
+  text:
+    en: "One program at a time works on the goggles. Look for a second window of the panel or of PowerShell and wait for its DONE. When surely none runs, delete the folder the message names and start again. From v0.11.0 on a run that was cut off gives way by itself."
+    es: "Solo un programa a la vez trabaja con las gafas. Busca otra ventana del panel o de PowerShell y espera su DONE. Si con seguridad no hay ninguna, borra la carpeta que nombra el mensaje y empieza de nuevo. Desde v0.11.0 una ejecución interrumpida cede el paso sola."
+    pl: "Na goglach pracuje jeden program naraz. Poszukaj drugiego okna panelu albo PowerShell i poczekaj na jego DONE. Jeśli na pewno żadne nie działa, usuń folder podany w komunikacie i zacznij od nowa. Od v0.11.0 przerwane uruchomienie ustępuje samo."
+    ru: "С очками работает одна программа за раз. Найдите второе окно панели или PowerShell и дождитесь его DONE. Если точно ничего не работает, удалите папку, названную в сообщении, и начните снова. Начиная с v0.11.0 оборванный запуск уступает место сам."
+    uk: "З окулярами працює одна програма за раз. Знайдіть друге вікно панелі або PowerShell і дочекайтеся його DONE. Якщо точно нічого не працює, видаліть теку, названу в повідомленні, і почніть знову. Починаючи з v0.11.0 обірваний запуск поступається місцем сам."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "wait for it to end; if none is running, delete that folder and start again."
+  version: "v0.6.0-alpha"
+  checked: 2027-01-02
+  status: verified
+
+- id: messages.did_not_start_healthy
+  kind: rule
+  title:
+    en: "\"did not start healthy\": the goggles are on DJI's own screen again, so try once more"
+    es: "\"did not start healthy\": las gafas han vuelto a la pantalla de DJI; prueba otra vez"
+    pl: "„did not start healthy”: gogle wróciły do ekranu DJI, spróbuj jeszcze raz"
+    ru: "«did not start healthy»: очки уже снова на экране DJI, попробуйте ещё раз"
+    uk: "«did not start healthy»: окуляри вже знову на екрані DJI, спробуйте ще раз"
+  text:
+    en: "The program watched the start, saw that it was not right and took it back by itself. Switch the goggles off and on, wait for the DJI picture and start once more. When it comes again, let your agent read the log of that run, or send it in GitHub issue #57."
+    es: "El programa vigiló el arranque, vio que algo iba mal y lo deshizo solo. Apaga y enciende las gafas, espera la imagen de DJI y prueba de nuevo. Si se repite, deja que tu agente lea el registro de esa ejecución o envíalo en el tema #57 de GitHub."
+    pl: "Program pilnował startu, zobaczył, że coś jest nie tak, i sam go cofnął. Wyłącz i włącz gogle, poczekaj na obraz DJI i spróbuj znowu. Jeśli się powtórzy, daj swojemu agentowi log tego uruchomienia albo wyślij go w zgłoszeniu #57 na GitHub."
+    ru: "Программа следила за запуском, увидела неладное и сама его откатила. Выключите и включите очки, дождитесь картинки DJI и запустите снова. Если повторится, пусть ваш агент прочтёт лог этого запуска, или пришлите его в задачу #57 на GitHub."
+    uk: "Програма стежила за запуском, побачила, що щось не так, і сама все повернула. Вимкніть і ввімкніть окуляри, дочекайтеся картинки DJI й запустіть знову. Якщо повториться, нехай ваш агент прочитає лог цього запуску, або надішліть його в задачу #57 на GitHub."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "the goggles are back to stock. **Do:** switch them off and on and try once more"
+  checked: 2027-01-02
+  status: verified
+
+- id: messages.needs_power_cycle
+  kind: rule
+  title:
+    en: "needs_power_cycle: when the writing is over, switch the goggles off and on, and they are right again"
+    es: "needs_power_cycle: cuando haya terminado de escribir, apaga y enciende las gafas y todo vuelve a su sitio"
+    pl: "needs_power_cycle: gdy zapis się skończy, wyłącz i włącz gogle, a wszystko wróci do normy"
+    ru: "needs_power_cycle: когда запись в очки закончилась, выключите и включите их, и всё встанет на место"
+    uk: "needs_power_cycle: коли запис в окуляри закінчився, вимкніть і ввімкніть їх, і все стане на місце"
+  text:
+    en: "Was the program cut off while it wrote, or does it say NOT SURE? Then first leave the goggles on and connected for a minute. After that switch them off and on. Analog stopped, and DJI's screen or radio did not come back by itself in time; the power-off starts both anew. In result.json the same word is also true while a good try runs: then there is nothing to do."
+    es: "¿El programa se cortó mientras escribía, o dice NOT SURE? Entonces deja antes las gafas encendidas y conectadas un minuto. Después apágalas y enciéndelas. El analógico se detuvo y la pantalla o la radio de DJI no volvió sola a tiempo; al apagar y encender, ambas arrancan de nuevo. En result.json la misma palabra también es true mientras funciona bien un try: entonces no hay que hacer nada."
+    pl: "Program przerwano w trakcie zapisu albo pisze NOT SURE? Wtedy najpierw zostaw gogle włączone i podłączone przez minutę. Potem wyłącz je i włącz. Analog się zatrzymał, a ekran lub radio DJI nie wróciło samo na czas; wyłączenie i włączenie uruchamia oba od nowa. W result.json to samo słowo ma wartość true także wtedy, gdy try działa dobrze: wtedy nic nie trzeba robić."
+    ru: "Программу оборвали во время записи, или она пишет NOT SURE? Тогда сначала оставьте очки включёнными и на кабеле на минуту. Потом выключите их и включите. Аналог остановился, а экран или радио DJI вовремя не вернулись сами; выключение и включение запускает их заново. В result.json это же слово стоит с true и пока хорошо работает try: тогда делать ничего не надо."
+    uk: "Програму обірвали під час запису, або вона пише NOT SURE? Тоді спершу лишіть окуляри ввімкненими й на кабелі на хвилину. Потім вимкніть їх і ввімкніть. Аналог зупинився, а екран або радіо DJI вчасно не повернулися самі; вимкнення й увімкнення запускає їх заново. У result.json це саме слово стоїть із true і поки добре працює try: тоді робити нічого не треба."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: README of v0.6.0, Pause and resume"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/release/v0.6.0/README.md"
+    quote: "the answer is `needs_power_cycle`: switch the goggles off and on"
+  checked: 2027-01-02
+  status: verified

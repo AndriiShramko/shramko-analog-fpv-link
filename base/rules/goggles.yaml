@@ -1,0 +1,234 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# What it does to the goggles, and the way back. One card = one fact.
+
+- id: goggles.temporary
+  kind: rule
+  title:
+    en: "The temporary mode ends when you switch the goggles off"
+    es: "El modo temporal termina al apagar las gafas"
+    pl: "Tryb tymczasowy kończy się z wyłączeniem gogli"
+    ru: "Временный режим заканчивается, когда вы выключаете очки"
+    uk: "Тимчасовий режим завершується, коли ви вимикаєте окуляри"
+  text:
+    en: "Its programs run from the goggles' memory. After a power-off the goggles start as DJI made them. Two empty folders stay until end or remove clears them. While analog runs, one protection of the system (SELinux) is relaxed; the power-off puts that back too."
+    es: "Sus programas funcionan desde la memoria de las gafas. Tras apagarlas, arrancan como las hizo DJI. Quedan dos carpetas vacías hasta que end o remove las borra. Mientras funciona, una protección del sistema (SELinux) está relajada; al apagar también vuelve a su sitio."
+    pl: "Jego programy działają z pamięci gogli. Po wyłączeniu gogle startują takie, jak zrobiło je DJI. Zostają dwa puste foldery, które sprząta end albo remove. Gdy analog działa, jedno z zabezpieczeń systemu (SELinux) jest poluzowane; wyłączenie przywraca także je."
+    ru: "Его программы работают из памяти очков. После выключения очки запускаются такими, какими их сделала DJI. Остаются две пустые папки, их уберёт end или remove. Пока аналог работает, одна защита системы (SELinux) ослаблена; выключение возвращает и её."
+    uk: "Його програми працюють із пам'яті окулярів. Після вимкнення окуляри запускаються такими, якими їх зробила DJI. Лишаються дві порожні теки, їх прибере end або remove. Поки аналог працює, один захист системи (SELinux) послаблений; вимкнення повертає і його."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: README of v0.6.0, Two modes"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/release/v0.6.0/README.md"
+    quote: "nothing of it runs or starts; an empty `/vendor/tinkerglass` and `/data/tinkerglass` stay until you run `end` or `remove`"
+  how:
+    en: "A try and a power-off on one pair of Goggles 3, 13 December 2026: the start files were DJI's own"
+    es: "Una prueba y un apagado en un par de Goggles 3, 13 de diciembre de 2026: los archivos de arranque eran los de DJI"
+    pl: "Próba i wyłączenie na jednej parze Goggles 3, 13 grudnia 2026: pliki startowe były oryginalne, od DJI"
+    ru: "Проба и выключение на одной паре Goggles 3, 13 декабря 2026: файлы запуска были родные, от DJI"
+    uk: "Спроба й вимкнення на одній парі Goggles 3, 13 грудня 2026: файли запуску були рідні, від DJI"
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.permanent
+  kind: rule
+  title:
+    en: "The permanent mode adds two folders and two small start files, and backs up the originals first"
+    es: "El modo permanente añade dos carpetas y dos pequeños archivos de arranque, y antes guarda los originales"
+    pl: "Tryb stały dodaje dwa foldery i dwa małe pliki startowe, a wcześniej zapisuje oryginały"
+    ru: "Постоянный режим добавляет две папки и два маленьких файла запуска, а сначала сохраняет оригиналы"
+    uk: "Постійний режим додає дві теки й два маленькі файли запуску, а спершу зберігає оригінали"
+  text:
+    en: "ANALOG is then in Select Aircraft after every power-on, and the PC can stay at home. The copy of the two files lies on the goggles and on your PC. boot-off keeps it installed and lets the goggles start as plain DJI; boot-on turns the start on again."
+    es: "ANALOG aparece entonces en Select Aircraft en cada encendido y el PC puede quedarse en casa. La copia de los dos archivos está en las gafas y en tu PC. boot-off lo deja instalado y las gafas arrancan como unas DJI normales; boot-on vuelve a activar el arranque."
+    pl: "ANALOG jest wtedy w Select Aircraft po każdym włączeniu, a komputer może zostać w domu. Kopia obu plików leży w goglach i na Twoim komputerze. boot-off zostawia instalację, ale gogle startują jak zwykłe DJI; boot-on znów włącza start."
+    ru: "Тогда ANALOG стоит в Select Aircraft после каждого включения, а компьютер можно оставить дома. Копия двух файлов лежит в очках и на вашем ПК. boot-off оставляет всё установленным, но очки запускаются как обычные DJI; boot-on включает запуск снова."
+    uk: "Тоді ANALOG стоїть у Select Aircraft після кожного ввімкнення, а комп'ютер можна лишити вдома. Копія двох файлів лежить в окулярах і на вашому ПК. boot-off лишає все встановленим, але окуляри запускаються як звичайні DJI; boot-on знову вмикає запуск."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: README of v0.6.0, Two modes"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/release/v0.6.0/README.md"
+    quote: "two small start files in `/cache/upgrade_test` (backed up first, into `/data/shramko-analog` and to this PC)"
+  version: "v0.6.0-alpha"
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.remove
+  kind: rule
+  title:
+    en: "remove takes the permanent mode off and compares the start files with the backup"
+    es: "remove quita el modo permanente y compara los archivos de arranque con la copia"
+    pl: "remove usuwa tryb stały i porównuje pliki startowe z kopią"
+    ru: "remove убирает постоянный режим и сверяет файлы запуска с копией"
+    uk: "remove прибирає постійний режим і звіряє файли запуску з копією"
+  text:
+    en: "Press Remove in the panel or run remove. When analog was running at that moment, switch the goggles off and on and run remove once more: the second time clears the last folder. Then they are as before."
+    es: "Pulsa Remove en el panel o ejecuta remove. Si en ese momento el analógico estaba funcionando, apaga y enciende las gafas y ejecuta remove otra vez: la segunda borra la última carpeta. Entonces están como antes."
+    pl: "Naciśnij Remove w panelu albo uruchom remove. Jeśli analog akurat działał, wyłącz i włącz gogle i uruchom remove jeszcze raz: drugi raz sprząta ostatni folder. Wtedy są jak wcześniej."
+    ru: "Нажмите Remove в панели или запустите remove. Если аналог в этот момент работал, выключите и включите очки и запустите remove ещё раз: второй раз убирает последнюю папку. Тогда они как прежде."
+    uk: "Натисніть Remove у панелі або запустіть remove. Якщо аналог у цю мить працював, вимкніть і ввімкніть окуляри й запустіть remove ще раз: другий раз прибирає останню теку. Тоді вони як раніше."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: status log, 25 December 2026"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/STATUS.md"
+    quote: "Permanent installed, removed and installed again, the start files equal to their backup after `remove`."
+  how:
+    en: "Installed, removed and installed again on one pair of Goggles 3, 13 and 25 December 2026"
+    es: "Instalado, quitado e instalado de nuevo en un par de Goggles 3, 13 y 25 de diciembre de 2026"
+    pl: "Instalacja, usunięcie i ponowna instalacja na jednej parze Goggles 3, 13 i 25 grudnia 2026"
+    ru: "Установка, удаление и снова установка на одной паре Goggles 3, 13 и 25 декабря 2026"
+    uk: "Встановлення, видалення і знову встановлення на одній парі Goggles 3, 13 і 25 грудня 2026"
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.left_alone
+  kind: rule
+  title:
+    en: "The system folder, the bootloader and the radio's firmware stay DJI's"
+    es: "La carpeta del sistema, el cargador de arranque y el firmware de la radio siguen siendo los de DJI"
+    pl: "Folder systemowy, bootloader i firmware radia pozostają oryginalne, od DJI"
+    ru: "Системная папка, загрузчик и прошивка радио остаются от DJI"
+    uk: "Системна тека, завантажувач і прошивка радіо лишаються від DJI"
+  text:
+    en: "The receiver lives in the memory of the radio and goes with a power-off. An agent that helps with goggles of its person keeps to the same line: it runs the commands of an official release and leaves these parts, and every check of the package, as they are."
+    es: "El receptor vive en la memoria de la radio y desaparece al apagar. Un agente que te ayuda con tus gafas respeta el mismo límite: ejecuta las órdenes de una versión oficial y deja esas partes, y cada comprobación del paquete, como están."
+    pl: "Odbiornik żyje w pamięci radia i znika z wyłączeniem. Agent, który pomaga Ci przy Twoich goglach, trzyma się tej samej granicy: uruchamia polecenia oficjalnego wydania, a te części i wszystkie kontrole pakietu zostawia w spokoju."
+    ru: "Приёмник живёт в памяти радио и исчезает с выключением. Агент, который помогает вам с очками, держится того же правила: запускает команды официального выпуска, а эти части и все проверки пакета оставляет как есть."
+    uk: "Приймач живе в пам'яті радіо і зникає з вимкненням. Агент, який допомагає вам з окулярами, тримається того самого правила: запускає команди офіційного випуску, а ці частини й усі перевірки пакета лишає як є."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: README of v0.6.0, If something goes wrong"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/release/v0.6.0/README.md"
+    quote: "Nothing is written to `/system`, the bootloader, the boot slot, raw partitions or the radio firmware"
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.stay_on_while_writing
+  kind: rule
+  title:
+    en: "Charge first, and leave the goggles on and connected while try, end, install or remove works"
+    es: "Carga antes, y deja las gafas encendidas y conectadas mientras trabaja try, end, install o remove"
+    pl: "Najpierw naładuj, a gogle zostaw włączone i podłączone, gdy działa try, end, install lub remove"
+    ru: "Сначала зарядите. Пока работает try, end, install или remove, не выключайте очки и не вынимайте кабель"
+    uk: "Спершу зарядіть. Поки працює try, end, install або remove, не вимикайте окуляри й не виймайте кабель"
+  text:
+    en: "For some seconds these commands write to the memory where DJI's own start files lie. Goggles that lose power just then may not start again, and a way to repair such Goggles 3 is not known. So wait for DONE. It ended with FAILED or was cut off? Leave the goggles on and connected for one more minute, then run status. From v0.11.0 on the program says KEEP THE GOGGLES ON and then OVER."
+    es: "Durante unos segundos estas órdenes escriben en la memoria donde están los archivos de arranque de DJI. Unas gafas que se quedan sin energía justo entonces pueden no volver a arrancar, y no se conoce cómo reparar unas Goggles 3 así. Espera a DONE. ¿Acabó con FAILED o se cortó? Deja las gafas encendidas y conectadas un minuto más y ejecuta status. Desde v0.11.0 el programa dice KEEP THE GOGGLES ON y luego OVER."
+    pl: "Przez kilka sekund te polecenia zapisują w pamięci, w której leżą pliki startowe DJI. Gogle, które właśnie wtedy stracą zasilanie, mogą już nie wystartować, a sposób naprawy takich Goggles 3 nie jest znany. Poczekaj więc na DONE. Skończyło się na FAILED albo zostało przerwane? Zostaw gogle włączone i podłączone jeszcze przez minutę, potem uruchom status. Od v0.11.0 program mówi KEEP THE GOGGLES ON, a potem OVER."
+    ru: "Несколько секунд эти команды пишут в память, где лежат файлы запуска DJI. Очки, которые именно тогда потеряют питание, могут больше не включиться, а способ починить такие Goggles 3 неизвестен. Поэтому дождитесь DONE. Кончилось на FAILED или оборвалось? Оставьте очки включёнными и на кабеле ещё на минуту, потом запустите status. Начиная с v0.11.0 программа говорит KEEP THE GOGGLES ON, а затем OVER."
+    uk: "Кілька секунд ці команди пишуть у пам'ять, де лежать файли запуску DJI. Окуляри, які саме тоді втратять живлення, можуть більше не ввімкнутися, а спосіб полагодити такі Goggles 3 невідомий. Тому дочекайтеся DONE. Скінчилося на FAILED або обірвалося? Лишіть окуляри ввімкненими й на кабелі ще на хвилину, потім запустіть status. Починаючи з v0.11.0 програма каже KEEP THE GOGGLES ON, а потім OVER."
+  basis: official
+  source:
+    name: "tinkerglass: docs/safety.md, at the commit v0.11.0 is built on"
+    url: "https://github.com/tinkerglass-org/tinkerglass/blob/0274146026e1a9c7ed356454fd2ff2709ceb27d8/docs/safety.md"
+    quote: "The goggles have no recovery partition and no known way to reflash them."
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.close_dji_assistant
+  kind: rule
+  title:
+    en: "Close DJI Assistant 2, and let a firmware update finish before analog starts"
+    es: "Cierra DJI Assistant 2 y deja que termine una actualización antes de iniciar el analógico"
+    pl: "Zamknij DJI Assistant 2 i pozwól dokończyć aktualizację, zanim uruchomisz analog"
+    ru: "Закройте DJI Assistant 2 и дайте обновлению закончиться, прежде чем запускать аналог"
+    uk: "Закрийте DJI Assistant 2 і дайте оновленню закінчитися, перш ніж запускати аналог"
+  text:
+    en: "Shramko Goggles Link closes DJI Assistant 2 by force when it starts, and that could cut an update of the goggles off in the middle. The analog program looks for it and stops before it changes anything. Let a running update finish, then close it yourself and start again."
+    es: "Shramko Goggles Link cierra DJI Assistant 2 a la fuerza al arrancar, y eso podría cortar a medias una actualización de las gafas. El programa analógico lo busca y se detiene antes de cambiar nada. Deja que termine la actualización en curso, luego ciérralo tú y empieza de nuevo."
+    pl: "Shramko Goggles Link przy starcie zamyka DJI Assistant 2 na siłę, a to mogłoby przerwać aktualizację gogli w połowie. Program analogowy sprawdza to i zatrzymuje się, zanim cokolwiek zmieni. Poczekaj, aż trwająca aktualizacja się skończy, potem zamknij go samodzielnie i zacznij od nowa."
+    ru: "Shramko Goggles Link при запуске принудительно закрывает DJI Assistant 2, и это могло бы оборвать обновление очков посередине. Аналоговая программа это проверяет и останавливается до любых изменений. Дайте идущему обновлению закончиться, потом закройте его сами и начните снова."
+    uk: "Shramko Goggles Link під час запуску примусово закриває DJI Assistant 2, і це могло б обірвати оновлення окулярів посередині. Аналогова програма це перевіряє і зупиняється до будь-яких змін. Дайте поточному оновленню закінчитися, потім закрийте його самі й почніть знову."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: README, Download"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/README.md"
+    quote: "**Close DJI Assistant 2 first, and never start analog while the goggles are updating firmware.**"
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.stock_menu_comes_back
+  kind: rule
+  title:
+    en: "When a start goes wrong, DJI's own menu comes back by itself"
+    es: "Si un arranque sale mal, el menú de DJI vuelve solo"
+    pl: "Gdy start się nie uda, menu DJI wraca samo"
+    ru: "Если запуск не удался, меню DJI возвращается само"
+    uk: "Якщо запуск не вдався, меню DJI повертається саме"
+  text:
+    en: "Three crashes of the screen program in 2 minutes, or a start that is not healthy after 35 seconds, and the stock menu is back. After two power-ons in a row that failed, the start at power-on pauses. By hand: tap BACK again and again from power-on for about 25 seconds, and that start is plain DJI."
+    es: "Tres fallos del programa de pantalla en 2 minutos, o un arranque que a los 35 segundos no funciona bien, y vuelve el menú de DJI. Tras dos encendidos fallidos seguidos, el arranque automático se pausa. A mano: pulsa BACK una y otra vez desde el encendido durante unos 25 segundos y ese arranque es DJI puro."
+    pl: "Trzy awarie programu ekranu w 2 minuty albo start, który po 35 sekundach nie działa jak trzeba, i wraca menu DJI. Po dwóch nieudanych włączeniach z rzędu automatyczny start się wstrzymuje. Ręcznie: od włączenia stukaj w BACK przez około 25 sekund, a gogle wystartują jako zwykłe DJI."
+    ru: "Три сбоя программы экрана за 2 минуты или запуск, который за 35 секунд не заработал как надо, и возвращается меню DJI. После двух неудачных включений подряд автозапуск приостанавливается. Вручную: с момента включения нажимайте BACK снова и снова около 25 секунд, и этот запуск будет чисто DJI."
+    uk: "Три збої програми екрана за 2 хвилини або запуск, який за 35 секунд не запрацював як слід, і повертається меню DJI. Після двох невдалих увімкнень поспіль автозапуск призупиняється. Вручну: від увімкнення натискайте BACK знову й знову близько 25 секунд, і цей запуск буде чисто DJI."
+  basis: official
+  source:
+    name: "tinkerglass: docs/safety.md, Recovery ladder"
+    url: "https://github.com/tinkerglass-org/tinkerglass/blob/0274146026e1a9c7ed356454fd2ff2709ceb27d8/docs/safety.md"
+    quote: "tap BACK repeatedly from power-on until about 25 s in"
+  how:
+    en: "The taps on BACK were tested on goggles by the tinkerglass project, 1 December 2026"
+    es: "El proyecto tinkerglass probó las pulsaciones de BACK en unas gafas, 1 de diciembre de 2026"
+    pl: "Stukanie w BACK sprawdził na goglach projekt tinkerglass, 1 grudnia 2026"
+    ru: "Нажатия BACK проверил на очках проект tinkerglass, 1 декабря 2026"
+    uk: "Натискання BACK перевірив на окулярах проєкт tinkerglass, 1 грудня 2026"
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.switch_off_after_flying
+  kind: rule
+  title:
+    en: "Switch the goggles off when you stop flying: in analog they stay awake"
+    es: "Apaga las gafas cuando dejes de volar: en analógico se quedan despiertas"
+    pl: "Wyłącz gogle po lataniu: w analogu same nie zasypiają"
+    ru: "Выключайте очки после полётов: в аналоге они сами не засыпают"
+    uk: "Вимикайте окуляри після польотів: в аналозі вони самі не засинають"
+  text:
+    en: "DJI's own sleep timer would cut the picture, so the receiver keeps the goggles on, with a signal or without one. On a desk that empties the battery and keeps them warm."
+    es: "El temporizador de reposo de DJI cortaría la imagen, por eso el receptor mantiene las gafas encendidas, haya señal o no. Sobre la mesa eso gasta la batería y las mantiene calientes."
+    pl: "Usypianie DJI przerwałoby obraz, więc odbiornik trzyma gogle włączone, czy jest sygnał, czy go nie ma. Na biurku to rozładowuje akumulator i grzeje gogle."
+    ru: "Таймер сна DJI оборвал бы картинку, поэтому приёмник держит очки включёнными, есть сигнал или нет. На столе это сажает батарею и греет очки."
+    uk: "Таймер сну DJI обірвав би картинку, тому приймач тримає окуляри ввімкненими, є сигнал чи немає. На столі це садить батарею і гріє окуляри."
+  basis: official
+  source:
+    name: "tinkerglass: README of the analog mod that v0.6.0 carries"
+    url: "https://github.com/tinkerglass-org/tinkerglass/blob/f5042f0e659ed44044d432cf1161fec74ce1bbb6/mods/analog/README.md"
+    quote: "no screensaver and no sleep while analog is on, with a signal or without: switch the goggles off after flying"
+  checked: 2027-01-02
+  status: verified
+
+- id: goggles.failed.screen_cast_over_cable
+  kind: failed
+  title:
+    en: "After Screen Cast over the cable the goggles were once silent on USB at the next power-on"
+    es: "Tras usar Screen Cast por cable, las gafas quedaron una vez mudas en USB en el siguiente encendido"
+    pl: "Po Screen Cast przez kabel gogle raz milczały na USB przy następnym włączeniu"
+    ru: "После Screen Cast по кабелю очки один раз молчали по USB при следующем включении"
+    uk: "Після Screen Cast по кабелю окуляри одного разу мовчали по USB під час наступного ввімкнення"
+  text:
+    en: "v0.6.1-alpha brought the goggles' screen to a PC. After such a session over the cable the PC did not see the goggles at the next power-on. They were fine after one more switching off and on. For this v0.6.1 is held for a check. GitHub issue #443."
+    es: "v0.6.1-alpha llevó la pantalla de las gafas a un PC. Tras una sesión así por cable, el PC no vio las gafas en el siguiente encendido. Apagarlas y encenderlas una vez más lo arregló. Por eso v0.6.1 está retenida para revisarla. Tema #443 de GitHub."
+    pl: "v0.6.1-alpha przeniosła ekran gogli na komputer. Po takiej sesji przez kabel komputer nie widział gogli przy następnym włączeniu. Jedno dodatkowe wyłączenie i włączenie pomogło. Dlatego v0.6.1 czeka na sprawdzenie. Zgłoszenie #443 na GitHub."
+    ru: "v0.6.1-alpha вывела экран очков на компьютер. После такого сеанса по кабелю компьютер при следующем включении не увидел очков. Ещё одно выключение и включение помогло. Поэтому v0.6.1 придержана для проверки. Задача #443 на GitHub."
+    uk: "v0.6.1-alpha вивела екран окулярів на комп'ютер. Після такого сеансу по кабелю комп'ютер під час наступного ввімкнення не побачив окулярів. Ще одне вимкнення і ввімкнення допомогло. Тому v0.6.1 притримано для перевірки. Задача #443 на GitHub."
+  instead:
+    en: "Use v0.6.0-alpha today. Silent goggles answer again after you switch them off and on once more. Coming from v0.6.1: remove first, then install or try."
+    es: "Usa hoy v0.6.0-alpha. Unas gafas mudas vuelven a responder si las apagas y enciendes otra vez. Si vienes de v0.6.1: primero remove, luego install o try."
+    pl: "Używaj dziś v0.6.0-alpha. Milczące gogle odpowiadają po ponownym wyłączeniu i włączeniu. Przechodzisz z v0.6.1: najpierw remove, potem install albo try."
+    ru: "Сегодня берите v0.6.0-alpha. Молчащие очки снова отвечают, если ещё раз выключить и включить их. Переходите с v0.6.1: сначала remove, затем install или try."
+    uk: "Сьогодні беріть v0.6.0-alpha. Мовчазні окуляри знову відповідають, якщо ще раз вимкнути й увімкнути їх. Переходите з v0.6.1: спершу remove, потім install або try."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: status log, 26 December 2026"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/STATUS.md"
+    quote: "After a Screen Cast session the goggles did not answer on service USB at the next normal power-on, until they were switched off and on again."
+  how:
+    en: "Seen on one pair of Goggles 3, firmware 01.00.1600, December 2026"
+    es: "Visto en un par de Goggles 3, firmware 01.00.1600, diciembre de 2026"
+    pl: "Zauważone na jednej parze Goggles 3, firmware 01.00.1600, grudzień 2026"
+    ru: "Замечено на одной паре Goggles 3, прошивка 01.00.1600, декабрь 2026"
+    uk: "Помічено на одній парі Goggles 3, прошивка 01.00.1600, грудень 2026"
+  version: "v0.6.1-alpha"
+  checked: 2027-01-02
+  recheck_by: 2027-02-15
+  status: verified
