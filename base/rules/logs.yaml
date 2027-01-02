@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Where a log lies, how to read it, how to mend a copy and send the mend. One card = one fact.
+
+- id: logs.where_they_lie
+  kind: rule
+  title:
+    en: "Every run keeps its log in a folder of its own on your PC"
+    es: "Cada ejecución guarda su registro en una carpeta propia de tu PC"
+    pl: "Każde uruchomienie ma swój log w osobnym folderze na Twoim komputerze"
+    ru: "Каждый запуск кладёт свой лог в отдельную папку на вашем компьютере"
+    uk: "Кожен запуск кладе свій лог в окрему теку на вашому комп'ютері"
+  text:
+    en: "From the zip: runs, beside the scripts, one folder per run with timeline.txt and result.json. From the Analog panel: %LOCALAPPDATA%\\ShramkoGogglesLink\\analog\\runs, one folder per run with run.log. Firmware 01.00.1400: shramko-analog-runs in your home folder, with summary.txt. Take the newest folder and check its time."
+    es: "Desde el zip: runs, junto a los scripts, una carpeta por ejecución con timeline.txt y result.json. Desde el panel Analog: %LOCALAPPDATA%\\ShramkoGogglesLink\\analog\\runs, una carpeta por ejecución con run.log. Firmware 01.00.1400: shramko-analog-runs en tu carpeta personal, con summary.txt. Toma la más nueva y mira su hora."
+    pl: "Z paczki zip: runs obok skryptów, jeden folder na uruchomienie z timeline.txt i result.json. Z panelu Analog: %LOCALAPPDATA%\\ShramkoGogglesLink\\analog\\runs, jeden folder na uruchomienie z run.log. Firmware 01.00.1400: shramko-analog-runs w folderze domowym, z summary.txt. Weź najnowszy i sprawdź godzinę."
+    ru: "Из zip: runs рядом со скриптами, на каждый запуск папка с timeline.txt и result.json. Из панели Analog: %LOCALAPPDATA%\\ShramkoGogglesLink\\analog\\runs, на каждый запуск папка с run.log. Прошивка 01.00.1400: shramko-analog-runs в домашней папке, там summary.txt. Берите самую новую и сверьте время."
+    uk: "Із zip: runs поруч зі скриптами, на кожен запуск тека з timeline.txt і result.json. Із панелі Analog: %LOCALAPPDATA%\\ShramkoGogglesLink\\analog\\runs, на кожен запуск тека з run.log. Прошивка 01.00.1400: shramko-analog-runs у домашній теці, там summary.txt. Беріть найновішу і звірте час."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "Each run keeps its log in its own folder, `runs/<date>-<time>-<command>` next to the scripts"
+  checked: 2027-01-02
+  status: verified
+
+- id: logs.read_the_end_first
+  kind: rule
+  title:
+    en: "Read the end of the log first, then go back to the first line that went wrong"
+    es: "Lee primero el final del registro y luego vuelve a la primera línea que falló"
+    pl: "Najpierw czytaj koniec logu, potem wróć do pierwszej linii, która poszła źle"
+    ru: "Сначала читайте конец лога, потом вернитесь к первой строке, где пошло не так"
+    uk: "Спершу читайте кінець логу, потім поверніться до першого рядка, де пішло не так"
+  text:
+    en: "The end says DONE, REFUSED or FAILED with its reason. In result.json look at code, text, state and needs_power_cycle. The last message is often only what followed from an earlier one. No folder from that time at all? Then the program had not reached the goggles yet: look at the cable and service mode."
+    es: "El final dice DONE, REFUSED o FAILED con su motivo. En result.json mira code, text, state y needs_power_cycle. El último mensaje suele ser solo consecuencia de uno anterior. ¿No hay ninguna carpeta de esa hora? Entonces el programa aún no había llegado a las gafas: mira el cable y el modo de servicio."
+    pl: "Koniec mówi DONE, REFUSED albo FAILED z przyczyną. W result.json sprawdź code, text, state i needs_power_cycle. Ostatni komunikat często tylko wynika z wcześniejszego. Brak folderu z tej godziny? Wtedy program jeszcze nie dotarł do gogli: sprawdź kabel i tryb serwisowy."
+    ru: "Конец говорит DONE, REFUSED или FAILED и причину. В result.json смотрите code, text, state и needs_power_cycle. Последнее сообщение часто лишь следствие более раннего. Папки с этим временем нет совсем? Значит, программа ещё не дошла до очков: проверьте кабель и сервисный режим."
+    uk: "Кінець каже DONE, REFUSED або FAILED і причину. У result.json дивіться code, text, state і needs_power_cycle. Останнє повідомлення часто лише наслідок ранішого. Теки з цим часом немає зовсім? Отже, програма ще не дійшла до окулярів: перевірте кабель і сервісний режим."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: what every message means"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/MESSAGES.md"
+    quote: "read the reason, it says what to do"
+  checked: 2027-01-02
+  status: verified
+
+- id: logs.mend_your_copy
+  kind: rule
+  title:
+    en: "Want it different, or found a fault? Mend your own copy with your AI, on the PC"
+    es: "¿Lo quieres distinto o viste un fallo? Arregla tu propia copia con tu IA, en el PC"
+    pl: "Chcesz inaczej albo widzisz usterkę? Napraw swoją kopię ze swoim AI, na komputerze"
+    ru: "Хотите иначе или нашли ошибку? Чините свою копию вместе с ИИ, на компьютере"
+    uk: "Хочете інакше чи знайшли помилку? Лагодьте свою копію разом із ШІ, на комп'ютері"
+  text:
+    en: "You need Git and Python 3.11. See the fault, write a test that fails because of it, make the smallest change, see the test pass, and say yourself whether it is right. The tests use stand-ins, so no goggles are needed. Your goggles go on with the official release, whose checks protect them, and your fix reaches them with the next one."
+    es: "Necesitas Git y Python 3.11. Mira el fallo, escribe una prueba que falle por él, haz el cambio más pequeño, mira cómo pasa la prueba y di tú si está bien. Las pruebas usan sustitutos, así que no hacen falta gafas. Tus gafas siguen con la versión oficial, cuyas comprobaciones las protegen, y tu arreglo les llega con la siguiente."
+    pl: "Potrzebujesz Git i Pythona 3.11. Zobacz usterkę, napisz test, który przez nią nie przechodzi, zrób najmniejszą zmianę, zobacz, że test przechodzi, i sam powiedz, czy jest dobrze. Testy używają atrap, więc gogle są zbędne. Gogle zostają przy oficjalnym wydaniu, którego kontrole je chronią, a Twoja poprawka trafi do nich z następnym."
+    ru: "Нужны Git и Python 3.11. Увидьте ошибку, напишите тест, который из-за неё падает, сделайте самую маленькую правку, убедитесь, что тест прошёл, и сами скажите, хорошо ли вышло. Тесты работают с заменителями, очки для них не нужны. Сами очки остаются на официальном выпуске, его проверки их берегут, а ваша правка придёт в них со следующим."
+    uk: "Потрібні Git і Python 3.11. Побачте помилку, напишіть тест, який через неї падає, зробіть найменшу правку, переконайтеся, що тест пройшов, і самі скажіть, чи добре вийшло. Тести працюють із замінниками, окуляри для них не потрібні. Самі окуляри лишаються на офіційному випуску, його перевірки їх бережуть, а ваша правка прийде в них із наступним."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: your own copy"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/your-own-copy.md"
+    quote: "A fix that we take into `main` reaches goggles only with an official release."
+  checked: 2027-01-02
+  status: verified
+
+- id: logs.send_your_fix
+  kind: rule
+  title:
+    en: "Share the fix: one fix, one pull request, and your name stands in the project"
+    es: "Comparte el arreglo: un arreglo, un pull request, y tu nombre queda en el proyecto"
+    pl: "Podziel się poprawką: jedna poprawka, jeden pull request, a Twoje imię zostaje w projekcie"
+    ru: "Поделитесь правкой: одна правка, один pull request, и ваше имя остаётся в проекте"
+    uk: "Поділіться правкою: одна правка, один pull request, і ваше ім'я лишається в проєкті"
+  text:
+    en: "First look whether somebody has it already. Your AI shows you every line that becomes public and waits for your yes. Serial numbers, names of people and computers, folder paths and raw logs stay at home, and the commits carry your noreply address from GitHub. Say what was wrong, what changed, how you checked it, and which AI helped."
+    es: "Mira primero si alguien ya lo hizo. Tu IA te enseña cada línea que se hará pública y espera tu sí. Números de serie, nombres de personas y equipos, rutas de carpetas y registros completos se quedan en casa, y los commits llevan tu dirección noreply de GitHub. Di qué fallaba, qué cambió, cómo lo comprobaste y qué IA ayudó."
+    pl: "Najpierw sprawdź, czy ktoś już tego nie zrobił. Twoje AI pokazuje Ci każdą linię, która stanie się publiczna, i czeka na Twoje „tak”. Numery seryjne, nazwiska, nazwy komputerów, ścieżki folderów i surowe logi zostają w domu, a commity mają Twój adres noreply z GitHub. Napisz, co było źle, co się zmieniło, jak to sprawdzono i jakie AI pomogło."
+    ru: "Сначала посмотрите, не сделал ли это уже кто-то. Ваш ИИ показывает каждую строку, которая станет публичной, и ждёт вашего «да». Серийные номера, имена людей и компьютеров, пути папок и сырые логи остаются дома, а в коммитах стоит ваш адрес noreply с GitHub. Напишите, что было не так, что изменилось, как проверили и какой ИИ помогал."
+    uk: "Спершу подивіться, чи не зробив це вже хтось. Ваш ШІ показує кожен рядок, який стане публічним, і чекає на ваше «так». Серійні номери, імена людей і назви комп'ютерів, шляхи тек і сирі логи лишаються вдома, а в комітах стоїть ваша адреса noreply з GitHub. Напишіть, що було не так, що змінилося, як перевірили і який ШІ допомагав."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: your own copy, Offer the fix to everybody"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/your-own-copy.md"
+    quote: "**One fix, one pull request, to `main`.** Say what was wrong, what changed, how you checked it"
+  checked: 2027-01-02
+  status: verified

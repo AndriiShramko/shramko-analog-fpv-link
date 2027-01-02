@@ -21,8 +21,23 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
-#include <io.h>
 #include <fcntl.h>
+#ifdef _WIN32
+#include <io.h>
+#else
+/* Linux and Mac have the same functions without the underscore, and no text mode to switch off. */
+#include <unistd.h>
+#define _open open
+#define _close close
+#define _read read
+#define _write write
+#define _lseek lseek
+#define _chsize ftruncate
+#define _O_RDWR O_RDWR
+#define _O_CREAT O_CREAT
+#define _O_TRUNC O_TRUNC
+#define _O_BINARY 0
+#endif
 
 /* The daemon's wrappers and types, provided here so the vendored header
  * compiles unchanged on the host. */

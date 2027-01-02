@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Analog and Shramko Goggles Link (the PC screen in the goggles) on one pair of goggles. One card = one fact.
+
+- id: beside.both_live_on_one_pair
+  kind: rule
+  title:
+    en: "The PC screen and analog live on the same goggles: install each once"
+    es: "La pantalla del PC y el analógico conviven en las mismas gafas: instala cada uno una sola vez"
+    pl: "Ekran komputera i analog mieszkają w tych samych goglach: każdy z nich instalujesz raz"
+    ru: "Экран компьютера и аналог живут в одних очках: каждое ставится один раз"
+    uk: "Екран комп'ютера й аналог живуть в одних окулярах: кожне ставиться один раз"
+  text:
+    en: "Shramko Goggles Link shows your PC in the goggles, and its Analog panel starts this project. ANALOG stays in Select Aircraft while you use the one or the other, and nothing has to be installed again. The package leaves tinkerglass' own USB mode off for this; keep it so, because with it on any program on the PC can change files on the goggles."
+    es: "Shramko Goggles Link muestra tu PC en las gafas, y su panel Analog inicia este proyecto. ANALOG sigue en Select Aircraft uses uno u otro, y nada se reinstala. Para eso el paquete deja apagado el modo USB propio de tinkerglass; déjalo así, porque con él encendido cualquier programa del PC puede cambiar archivos de las gafas."
+    pl: "Shramko Goggles Link pokazuje w goglach Twój komputer, a jego panel Analog uruchamia ten projekt. ANALOG zostaje w Select Aircraft, czegokolwiek używasz, i niczego nie instalujesz od nowa. Dlatego pakiet zostawia własny tryb USB tinkerglass wyłączony; niech tak zostanie, bo po włączeniu każdy program na komputerze może zmieniać pliki w goglach."
+    ru: "Shramko Goggles Link показывает в очках ваш компьютер, а его панель Analog запускает этот проект. ANALOG остаётся в Select Aircraft, чем бы вы ни пользовались, и заново ничего ставить не надо. Для этого пакет держит собственный режим USB у tinkerglass выключенным; пусть так и будет: с ним любая программа на ПК может менять файлы в очках."
+    uk: "Shramko Goggles Link показує в окулярах ваш комп'ютер, а його панель Analog запускає цей проєкт. ANALOG лишається в Select Aircraft, чим би ви не користувалися, і заново нічого ставити не треба. Для цього пакет тримає власний режим USB у tinkerglass вимкненим; хай так і буде: з ним будь-яка програма на ПК може змінювати файли в окулярах."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: README of v0.6.0, tinkerglass' USB mode and Shramko Goggles Link"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/release/v0.6.0/README.md"
+    quote: "ANALOG stays in Select Aircraft and Goggles Link works with the goggles."
+  version: "v0.6.0-alpha"
+  checked: 2027-01-02
+  status: verified
+
+- id: beside.newest_goggles_link
+  kind: rule
+  title:
+    en: "Take the newest Shramko Goggles Link: it hands the goggles over by itself"
+    es: "Usa el Shramko Goggles Link más reciente: cede las gafas por sí solo"
+    pl: "Używaj najnowszego Shramko Goggles Link: sam oddaje gogle"
+    ru: "Берите самый новый Shramko Goggles Link: он сам передаёт очки"
+    uk: "Беріть найновіший Shramko Goggles Link: він сам передає окуляри"
+  text:
+    en: "Newer versions pause analog when you start the PC screen and wake it when you stop. The Analog panel needs 1.7.1 or newer. With 1.7.0 you switch the goggles off and on once after the PC screen, and ANALOG is complete again."
+    es: "Las versiones nuevas ponen el analógico en pausa al iniciar la pantalla del PC y lo despiertan al terminar. El panel Analog necesita 1.7.1 o posterior. Con 1.7.0 apaga y enciende las gafas una vez después de usar la pantalla del PC y ANALOG vuelve a estar completo."
+    pl: "Nowsze wersje wstrzymują analog, gdy uruchamiasz ekran komputera, i budzą go, gdy kończysz. Panel Analog wymaga 1.7.1 lub nowszej. Przy 1.7.0 po użyciu ekranu komputera raz wyłącz i włącz gogle, a ANALOG znów działa w pełni."
+    ru: "Новые версии ставят аналог на паузу, когда вы включаете экран компьютера, и будят его, когда заканчиваете. Панели Analog нужна версия 1.7.1 или новее. С 1.7.0 после экрана компьютера один раз выключите и включите очки, и ANALOG снова в полном порядке."
+    uk: "Нові версії ставлять аналог на паузу, коли ви вмикаєте екран комп'ютера, і будять його, коли закінчуєте. Панелі Analog потрібна версія 1.7.1 або новіша. З 1.7.0 після екрана комп'ютера один раз вимкніть і ввімкніть окуляри, і ANALOG знову в повному порядку."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: README of v0.6.0, tinkerglass' USB mode and Shramko Goggles Link"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/release/v0.6.0/README.md"
+    quote: "Later Goggles Link versions pause tinkerglass first and resume it afterwards."
+  checked: 2027-01-02
+  status: verified
+
+- id: beside.pause_and_resume
+  kind: rule
+  title:
+    en: "pause gives DJI's screen and O4 back at once, resume brings ANALOG again"
+    es: "pause devuelve enseguida la pantalla de DJI y el O4; resume trae de nuevo ANALOG"
+    pl: "pause od razu oddaje ekran DJI i O4, resume przywraca ANALOG"
+    ru: "pause сразу возвращает экран DJI и O4, resume снова включает ANALOG"
+    uk: "pause одразу повертає екран DJI та O4, resume знову вмикає ANALOG"
+  text:
+    en: "Both belong to the permanent mode, and everything stays installed. In our run pause took 5 seconds and resume 53. A resumed session lives until the USB line to the PC changes; the next power-on starts ANALOG as always. Land and disarm an O4 drone before resume. Does it answer o4_armed? Disarm, then switch the goggles off and on."
+    es: "Ambas son del modo permanente y todo sigue instalado. En nuestra prueba pause tardó 5 segundos y resume 53. Una sesión reanudada dura hasta que cambia la conexión USB con el PC; el siguiente encendido inicia ANALOG como siempre. Aterriza y desarma el dron O4 antes de resume. ¿Responde o4_armed? Desarma y luego apaga y enciende las gafas."
+    pl: "Oba polecenia należą do trybu stałego i wszystko zostaje zainstalowane. W naszej próbie pause trwało 5 sekund, a resume 53. Wznowiona sesja żyje, póki nie zmieni się połączenie USB z komputerem; następne włączenie startuje ANALOG jak zwykle. Przed resume wyląduj i rozbrój drona O4 (disarm). Odpowiada o4_armed? Rozbrój go, potem wyłącz i włącz gogle."
+    ru: "Обе команды относятся к постоянному режиму, и всё остаётся установленным. В нашей пробе pause заняла 5 секунд, resume 53. Продолженный сеанс живёт, пока не сменится связь USB с компьютером; следующее включение запускает ANALOG как всегда. Перед resume посадите дрон O4 и выключите моторы (disarm). Ответ o4_armed? Сделайте disarm, потом выключите и включите очки."
+    uk: "Обидві команди належать до постійного режиму, і все лишається встановленим. У нашій пробі pause тривала 5 секунд, resume 53. Продовжений сеанс живе, поки не зміниться зв'язок USB з комп'ютером; наступне ввімкнення запускає ANALOG як завжди. Перед resume посадіть дрон O4 і вимкніть мотори (disarm). Відповідь o4_armed? Зробіть disarm, потім вимкніть і ввімкніть окуляри."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: status log, v0.5.2-alpha, 13 December 2026"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/STATUS.md"
+    quote: "`pause` (5 s, both DJI services running), `resume` (53 s, healthy)"
+  how:
+    en: "Timed once on one pair of Goggles 3, firmware 01.00.1600, 13 December 2026"
+    es: "Cronometrado una vez en un par de Goggles 3, firmware 01.00.1600, 13 de diciembre de 2026"
+    pl: "Zmierzone raz na jednej parze Goggles 3, firmware 01.00.1600, 13 grudnia 2026"
+    ru: "Замерено один раз на одной паре Goggles 3, прошивка 01.00.1600, 13 декабря 2026"
+    uk: "Заміряно один раз на одній парі Goggles 3, прошивка 01.00.1600, 13 грудня 2026"
+  version: "v0.5.2-alpha and newer"
+  checked: 2027-01-02
+  status: verified

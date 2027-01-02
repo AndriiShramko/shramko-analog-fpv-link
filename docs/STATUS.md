@@ -7,7 +7,25 @@ progress is in the [open pull requests](https://github.com/AndriiShramko/shramko
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2026-12-26): v0.6.0-alpha is the version to use on Goggles 3
+## Now (2027-01-02): v0.6.0-alpha is the version to use on Goggles 3, v0.11.0-alpha is in its last checks
+
+- **Goggles 3, firmware 01.00.1600:** v0.6.0-alpha, in colour, in the goggles' own menu. v0.6.1-alpha (Screen Cast) is
+  held for a check, [#443](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/443).
+- **v0.11.0-alpha comes next, on the newest TinkerGlass receiver. Measured on our Goggles 3 (01.00.1600):**
+  - **Temporary, 31 December:** 13 starts, and every one came up. After each `end` the program found DJI's screen and
+    radio running again. On noise: 56.5 fields per second, 0 lost.
+  - **With a live drone, 2 January:** 5 minutes at 59.9 fields per second, 0 lost.
+  - **Recording works.** Stop it first, then leave analog: a film that is still running at that moment needs a repair
+    before it opens (seen on noise on 1 January and with a live drone on 2 January). Closing it by itself is [#441](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/441).
+  - **Permanent, 2 January:** installed in 51 s, and after a restart of the goggles analog came up by itself. After
+    `remove` and one more restart the files in `/vendor` equal those from before the install, by SHA-256.
+- **Next for v0.11.0-alpha:** the release, together with Shramko Goggles Link 1.10.4, which knows this version. Beside it: start and stop of a recording
+  with two pushes of Back ([#442](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/442)), and the cause of one crash of DJI's media services during one of the 13 starts; that
+  start and its `end` went through ([#440](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/440)).
+- **DJI Goggles N3:** the fix is written and checked on a PC. It comes with v0.11.0 and the next
+  Shramko Goggles Link, so wait for these two.
+
+## 2026-12-26: v0.6.0-alpha is the version to use on Goggles 3
 
 - **Goggles 3, firmware 01.00.1600:** v0.6.0-alpha is recommended on the signed channel (serial 10) and is Latest.
 - **v0.6.1-alpha is held back (`test`).** After a Screen Cast session the goggles did not answer on service USB at the

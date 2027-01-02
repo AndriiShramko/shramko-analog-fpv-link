@@ -1,0 +1,112 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Recording analog in the goggles. One card = one fact.
+
+- id: recording.the_record_button
+  kind: rule
+  title:
+    en: "Press the goggles' own Record button: your analog flight lands on the card as a film"
+    es: "Pulsa el botón Record de las gafas: tu vuelo analógico queda en la tarjeta como vídeo"
+    pl: "Naciśnij przycisk Record w goglach: Twój analogowy lot zapisze się na karcie jako film"
+    ru: "Нажмите кнопку Record на очках: аналоговый полёт запишется на карту как видео"
+    uk: "Натисніть кнопку Record на окулярах: аналоговий політ запишеться на карту як відео"
+  text:
+    en: "DJI's recorder does the work, so the film shows what you saw, menus included. The same button stops it, and the shortcut bar has one too. Our check was a film of 29 seconds with a live drone."
+    es: "Trabaja la grabadora de DJI, así que el vídeo muestra lo que viste, menús incluidos. El mismo botón la detiene y la barra de accesos también tiene uno. Nuestra prueba fue un vídeo de 29 segundos con un dron en directo."
+    pl: "Pracuje rejestrator DJI, więc na filmie jest to, co było widać, razem z menu. Ten sam przycisk zatrzymuje nagranie, jest też na pasku skrótów. Nasza próba to film 29 sekund z działającym dronem."
+    ru: "Работает запись от DJI, поэтому в видео будет то, что вы видели, вместе с меню. Та же кнопка останавливает, есть она и на панели быстрых действий. Наша проверка: видео на 29 секунд с живым дроном."
+    uk: "Працює запис від DJI, тож у відео буде те, що ви бачили, разом із меню. Та сама кнопка зупиняє, є вона й на панелі швидких дій. Наша перевірка: відео на 29 секунд із живим дроном."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: FAQ for pilots, question 7"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/pilots/FAQ.md"
+    quote: "a 29 s recording was saved"
+  how:
+    en: "One film with a live drone on one pair of Goggles 3, v0.6.0-alpha, 18 December 2026"
+    es: "Un vídeo con un dron en directo en un par de Goggles 3, v0.6.0-alpha, 18 de diciembre de 2026"
+    pl: "Jeden film z działającym dronem na jednej parze Goggles 3, v0.6.0-alpha, 18 grudnia 2026"
+    ru: "Одно видео с живым дроном на одной паре Goggles 3, v0.6.0-alpha, 18 декабря 2026"
+    uk: "Одне відео з живим дроном на одній парі Goggles 3, v0.6.0-alpha, 18 грудня 2026"
+  version: "v0.6.0-alpha"
+  checked: 2027-01-02
+  status: verified
+
+- id: recording.pictures_a_second
+  kind: rule
+  title:
+    en: "29.97 pictures a second with NTSC today; every field, 59.94, comes with v0.11.0"
+    es: "Hoy 29,97 imágenes por segundo en NTSC; cada campo, 59,94, llega con v0.11.0"
+    pl: "Dziś 29,97 obrazu na sekundę w NTSC; każde pole, 59,94, przychodzi z v0.11.0"
+    ru: "Сегодня 29,97 кадра в секунду с NTSC; каждое поле, 59,94, придёт с v0.11.0"
+    uk: "Сьогодні 29,97 кадру на секунду з NTSC; кожне поле, 59,94, прийде з v0.11.0"
+  text:
+    en: "Set your video editor to the same number, so that the film stays smooth. With a PAL camera v0.11.0 records 50. The new receiver can also begin a film by itself when the picture locks (its setting auto_rec)."
+    es: "Pon tu editor de vídeo en el mismo número para que el vídeo se vea fluido. Con una cámara PAL, v0.11.0 graba 50. El receptor nuevo también puede empezar a grabar solo cuando la imagen se engancha (ajuste auto_rec)."
+    pl: "Ustaw w programie do montażu tę samą liczbę, wtedy film jest płynny. Z kamerą PAL v0.11.0 nagrywa 50. Nowy odbiornik potrafi też sam zacząć film, gdy złapie obraz (ustawienie auto_rec)."
+    ru: "Поставьте в видеоредакторе то же число, и видео останется плавным. С камерой PAL v0.11.0 пишет 50. Новый приёмник умеет и сам начинать запись видео, когда поймал картинку (настройка auto_rec)."
+    uk: "Поставте у відеоредакторі те саме число, і відео лишиться плавним. З камерою PAL v0.11.0 пише 50. Новий приймач уміє й сам починати запис відео, коли спіймав картинку (налаштування auto_rec)."
+  basis: official
+  source:
+    name: "TinkerGlass: README of the analog receiver v0.11.0"
+    url: "https://github.com/tinkerglass-org/tinkerglass-mod-analog/blob/aa861f961c38309f946aae69f21e63e66662eec0/README.md"
+    quote: "every field, 59.94 fps with NTSC and 50 with PAL"
+  checked: 2027-01-02
+  recheck_by: 2027-02-15
+  status: verified
+
+- id: recording.unplug_the_usb_cable
+  kind: rule
+  title:
+    en: "Want to record? Wait for DONE, then unplug the goggles from the PC"
+    es: "¿Quieres grabar? Espera a DONE y luego desconecta las gafas del PC"
+    pl: "Chcesz nagrywać? Poczekaj na DONE, potem odłącz gogle od komputera"
+    ru: "Хотите записать? Дождитесь DONE, затем отсоедините очки от компьютера"
+    uk: "Хочете записати? Дочекайтеся DONE, потім від'єднайте окуляри від комп'ютера"
+  text:
+    en: "On firmware 01.00.1600: start analog and wait until the program says DONE (in the panel: Running or Done). Only then pull the cable, look that the picture is still there, fly and record. TinkerGlass writes of the Goggles N3 that on a PC's USB they hand their card to the PC and record nothing meanwhile, so unplug Goggles 3 as well. On 01.00.1400 the session runs from the PC, so the cable stays in."
+    es: "Con el firmware 01.00.1600: inicia el analógico y espera a que el programa diga DONE (en el panel: Running o Done). Solo entonces quita el cable, mira que la imagen siga ahí, vuela y graba. TinkerGlass escribe de las Goggles N3 que, por USB, entregan la tarjeta al PC y mientras tanto no graban nada, así que desconecta también las Goggles 3. En 01.00.1400 la sesión funciona desde el PC, así que el cable se queda puesto."
+    pl: "Na firmware 01.00.1600: uruchom analog i poczekaj, aż program powie DONE (w panelu: Running albo Done). Dopiero wtedy odłącz kabel, sprawdź, że obraz nadal jest, lataj i nagrywaj. TinkerGlass pisze o Goggles N3, że przez USB oddają kartę komputerowi i nic wtedy nie nagrywają, więc Goggles 3 też odłącz. Na 01.00.1400 sesja działa z komputera, więc kabel zostaje podłączony."
+    ru: "На прошивке 01.00.1600: запустите аналог и дождитесь, пока программа скажет DONE (в панели: Running или Done). Только тогда выньте кабель, посмотрите, что картинка осталась, летайте и записывайте. TinkerGlass пишет о Goggles N3, что по USB они отдают карту компьютеру и в это время ничего не записывают, поэтому отсоединяйте от компьютера и Goggles 3. На 01.00.1400 сеанс идёт с компьютера, поэтому кабель остаётся на месте."
+    uk: "На прошивці 01.00.1600: запустіть аналог і дочекайтеся, поки програма скаже DONE (у панелі: Running або Done). Лише тоді вийміть кабель, подивіться, що картинка лишилася, літайте й записуйте. TinkerGlass пише про Goggles N3, що через USB вони віддають карту комп'ютеру й тим часом нічого не записують, тому від'єднуйте від комп'ютера й Goggles 3. На 01.00.1400 сеанс іде з комп'ютера, тому кабель лишається на місці."
+  basis: official
+  source:
+    name: "TinkerGlass: README of the analog receiver v0.11.0"
+    url: "https://github.com/tinkerglass-org/tinkerglass-mod-analog/blob/aa861f961c38309f946aae69f21e63e66662eec0/README.md"
+    quote: "On a PC's USB DJI hands the card to the PC, and nothing can be recorded meanwhile."
+  checked: 2027-01-02
+  status: verified
+
+- id: recording.failed.left_running
+  kind: failed
+  title:
+    en: "A film that was still recording when analog ended did not open until it was repaired"
+    es: "Un vídeo que seguía grabándose al terminar el analógico no se abrió hasta repararlo"
+    pl: "Film, który wciąż się nagrywał przy wyjściu z analogu, otworzył się dopiero po naprawie"
+    ru: "Видео, которое ещё писалось при выходе из аналога, открылось только после починки"
+    uk: "Відео, яке ще писалося під час виходу з аналога, відкрилося лише після лагодження"
+  text:
+    en: "We left analog with the recorder running, twice: once on noise and once with a live drone. Both times a player refused the film, and both films opened after a repair, so the flight itself was in the file. A next version is to close it by itself. GitHub issue #441."
+    es: "Salimos del analógico con la grabadora en marcha dos veces: una con ruido y otra con un dron en directo. Las dos veces el reproductor rechazó el vídeo, y los dos se abrieron tras repararlos: el vuelo sí estaba en el archivo. Una próxima versión debe cerrarlo sola. Tema #441 de GitHub."
+    pl: "Dwa razy wyszliśmy z analogu przy działającym nagrywaniu: raz na szumie, raz z dronem na żywo. Za każdym razem odtwarzacz odrzucił film, a po naprawie oba się otworzyły: lot był w pliku. Następna wersja ma zamykać go sama. Zgłoszenie #441 na GitHub."
+    ru: "Мы дважды вышли из аналога с идущей записью: один раз на шуме, другой с живым дроном. Оба раза проигрыватель не взял видео, и оба открылись после починки: сам полёт в файле был. Одна из следующих версий должна закрывать его сама. Задача #441 на GitHub."
+    uk: "Ми двічі вийшли з аналога з увімкненим записом: один раз на шумі, інший із живим дроном. Обидва рази програвач не взяв відео, і обидва відкрилися після лагодження: сам політ у файлі був. Одна з наступних версій має закривати його сама. Задача #441 на GitHub."
+  instead:
+    en: "Stop the recording first, then leave analog. Does a film of yours not open? Keep the file and ask in the GitHub issues: the flight is most likely in it and can be brought back."
+    es: "Detén primero la grabación y después sal del analógico. ¿Un vídeo tuyo no se abre? Conserva el archivo y pregunta en los temas de GitHub: lo más probable es que el vuelo esté ahí y se pueda recuperar."
+    pl: "Najpierw zatrzymaj nagrywanie, potem wyjdź z analogu. Twój film się nie otwiera? Zachowaj plik i zapytaj w zgłoszeniach na GitHub: lot najpewniej w nim jest i da się go odzyskać."
+    ru: "Сначала остановите запись, потом выходите из аналога. Ваше видео не открывается? Сохраните файл и спросите в задачах на GitHub: полёт в нём скорее всего есть, и его можно вернуть."
+    uk: "Спершу зупиніть запис, потім виходьте з аналога. Ваше відео не відкривається? Збережіть файл і запитайте в задачах на GitHub: політ у ньому найімовірніше є, і його можна повернути."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: status log, 2 January 2027"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/STATUS.md"
+    quote: "a recording that is still running when analog ends does not open without a repair"
+  how:
+    en: "Two runs of v0.11.0 on one pair of Goggles 3, 1 and 2 January 2027"
+    es: "Dos pruebas de v0.11.0 en un par de Goggles 3, 1 y 2 de enero de 2027"
+    pl: "Dwie próby v0.11.0 na jednej parze Goggles 3, 1 i 2 stycznia 2027"
+    ru: "Две пробы v0.11.0 на одной паре Goggles 3, 1 и 2 января 2027"
+    uk: "Дві проби v0.11.0 на одній парі Goggles 3, 1 і 2 січня 2027"
+  checked: 2027-01-02
+  recheck_by: 2027-02-15
+  status: verified
