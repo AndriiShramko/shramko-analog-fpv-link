@@ -235,7 +235,9 @@ Notes `remove` may print before it finishes (`analog_menu.py`). They are not err
   (not a hub), switch the goggles off and on, wait for the DJI picture, start again. `goggles_link.txt` in the run
   folder has the installer's own report.
 - `REFUSED: adb does not see the goggles: turn on service mode first; nothing was started` (`analog_cli.py`): only
-  when a program started it with `--no-service-mode`; that program turns service mode on itself.
+  when a program started it with `--no-service-mode`; that program turns service mode on itself. **Do:** press *Check my
+  goggles* in the Analog panel again. If it repeats: close DJI Assistant 2 and other programs that use adb, switch the
+  goggles off and on, and use a USB port on the PC itself (not a hub).
 - `adb does not see the goggles: switch them on, connect the USB cable and try again` (`analog_menu.py`): the goggles
   dropped off USB. **Do:** what it says.
 - `REFUSED: more than one adb device: leave only the DJI goggles connected` (`analog_cli.py`), or `... leave only the DJI

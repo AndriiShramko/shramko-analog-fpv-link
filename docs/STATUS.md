@@ -11,8 +11,8 @@ usable: everything we run on them is volatile or reversible.
 
 - **Goggles 3, firmware 01.00.1600:** still v0.6.0-alpha. v0.6.1-alpha stays held back.
 - **v0.11.0-alpha, not released yet, measured on our Goggles 3 (01.00.1600) from 31 December to 2 January:**
-  - **Temporary, 31 December:** 13 starts, every one came up, and the goggles were back to stock after each `end`. On
-    noise, without a drone: 56.5 fields per second, none lost.
+  - **Temporary, 31 December:** 13 starts, every one came up, and after each `end` the program found DJI's screen and
+    radio running again. On noise, without a drone: 56.5 fields per second, none lost.
   - **With a live drone, 2 January:** 5 minutes at 59.9 fields per second, no loss.
   - **One crash:** DJI's media services crashed during one of the 13 starts. That start and its `end` went through all
     the same. It did not come again, and the cause is not known.

@@ -20,7 +20,7 @@ All addresses below begin with this, called RAW from here on:
 - **DJI Goggles N3:** v0.7.0-alpha is an experiment, and analog does not start on the N3 at the moment. The fault is ours and its cause is known. The repair comes with the next versions of both programs. Your person does not have to try again and did nothing wrong.
 - **DJI Goggles 2:** an experiment that we have not run ourselves. Read question 17 of the FAQ first.
 
-Is there a newer version? Look at the [releases](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases). A release and its README are right when they disagree with this page. Nobody needs another firmware for analog: do not tell your person to change theirs.
+Is there a newer version? Look at the [releases](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases). If a release came out after 2 January 2027, it and its README are right when they disagree with this page. For older releases this page is right: the pages of v0.7.0 still say that analog starts on the N3, and it does not. Nobody needs another firmware for analog: do not tell your person to change theirs.
 
 ## Ask first
 
@@ -62,9 +62,9 @@ Messages of Shramko Goggles Link itself belong to [its own repository](https://g
 | the Analog panel of Goggles Link | `%LOCALAPPDATA%\ShramkoGogglesLink\analog\runs\`, one folder for each run, in it `run.log` |
 | `analog_menu.ps1` or `analog_cli.py` from a zip | `runs\<date>-<time>-<command>\` beside the scripts: `timeline.txt` and `result.json` |
 | `analog_menu.sh` | the same folder, `run.txt` |
-| `analog_start.sh` (firmware 01.00.1400) | `~/shramko-analog-runs/<date-time>/summary.txt` |
+| `analog_v04.sh` or `analog_start.sh` (firmware 01.00.1400) | `~/shramko-analog-runs/<date-time>/summary.txt` |
 
-1. Take the newest folder, and check that its time fits what the person says.
+1. Take the newest folder, and check that its time fits what the person says. No folder of that time, or one without `run.log`? Then Goggles Link started nothing on the goggles. Go by the words on the screen: most often adb did not see the goggles.
 2. Read the end first. `DONE` means it did it. `REFUSED` means it stopped before it changed anything. `FAILED` means it did not finish and may have stopped halfway: the reason says what to do.
 3. In `result.json`, or in the last JSON line of the log, read `code`, `text`, `state` and `needs_power_cycle`. When `needs_power_cycle` is true, the goggles have to be switched off and on.
 4. Then go back to the first line that went wrong. The last message is often only what followed from it.
