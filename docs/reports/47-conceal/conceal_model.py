@@ -73,8 +73,9 @@ def pan(photo, ink, dx, dy):
 
 
 def hole_mask(rng, n_bands):
-    """Which of the 240 rows are missing this field: 1-2 contiguous bands covering ~14 % of the rows, the rest
-    arrived. ~14 % matches the issue's replay (12.2 % one field old + 2.2 % two fields old)."""
+    """Which of the 240 rows are missing this field: 1-2 contiguous bands, the rest arrived. They cover 23.5 % of the
+    rows on average (7 to 33 %, measured over 20000 masks): a band is at least as tall as the target. The issue's replay had
+    14.4 % (12.2 % one field old + 2.2 % two fields old). The errors are counted on the missing rows alone."""
     missing = np.zeros(FIELD_H, bool)
     target = int(0.14 * FIELD_H)
     placed = 0
