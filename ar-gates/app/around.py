@@ -523,13 +523,22 @@ class Around(Engine):
     def lens(self):
         return Path(self.a['lens']).read_bytes()
 
+    def osd(self):
+        """The text of the drone in the picture: one file for this flight, and what an earlier scan has found with this lens"""
+        if not any(x.startswith('SLAM=') for x in self.settings()):
+            return []
+        side = (lambda p: re.sub(r'^([A-Za-z]):', lambda m: '/mnt/' + m[1].lower(), p)) if self.a['bridge'] == 'wsl' else str
+        return ['OSD=' + side(self.text.as_posix()), *(['OSD_BEFORE=' + side(self.a['osd'])] if self.a.get('osd') else [])]
+
     def start_place(self):
         self.starts += 1
         a = self.a
-        self.place = Place({'place': {'bridge': filled(a['bridges'][a['bridge']]), 'room': '/none', 'more': [*(['--native'] if a['bridge'] == 'native' else []), '--place', filled([a['programs'][a['program']]])[0], *self.settings()]}, 'layer': {'port': self.middle.port}, 'limits': self.c['limits']}, self.dir)
+        self.place = Place({'place': {'bridge': filled(a['bridges'][a['bridge']]), 'room': '/none', 'more': [*(['--native'] if a['bridge'] == 'native' else []), '--place', filled([a['programs'][a['program']]])[0], *self.settings(), *self.osd()]}, 'layer': {'port': self.middle.port}, 'limits': self.c['limits']}, self.dir)
 
     def work(self):
         self.stood_here, self.anew, self.sized, self.sized_said, self.gone_at = False, False, (None, False), None, None
+        self.looks, self.looks_said, self.text = False, False, self.dir / 'osd.png'
+        self.text.unlink(missing_ok=True)   # another drone, another text
         self.wanted, self.seen, self.fell, self.map, self.stood, self.phase, self.since, self.overdue = True, False, False, None, False, None, time.monotonic(), False
         self.step_checks()
         if self.live_source:
@@ -568,7 +577,7 @@ class Around(Engine):
         if p != self.phase:
             self.phase, self.since, self.overdue = p, time.monotonic(), False
             self.enter(p)
-        elif p in ('a_lost', 'a_bad') and self.reason != self.reason_said and not self.overdue or p == 'a_stand' and self.sized != self.sized_said:
+        elif p in ('a_lost', 'a_bad') and self.reason != self.reason_said and not self.overdue or p == 'a_stand' and self.sized != self.sized_said or p == 'a_move' and self.looks != self.looks_said:
             self.enter(p)
         if self.lap and p == 'a_stand':
             self.follow()
@@ -612,6 +621,7 @@ class Around(Engine):
         self.seen = self.seen or f['picture']
         why = says.get('why') or ''
         self.reason = next((k for x, k in NO_METRES if x in why), why or 'too_little') if says.get('state') == 'place' else NO_PLACE.get(why, why)
+        self.looks = bool(says.get('looks'))
         self.late, self.sized = f['late'], (says.get('size') if f['good'] else None, bool(says.get('better')))
         if f['good'] and f['known']:
             self.good_at = self.good_at or time.monotonic()
@@ -648,13 +658,15 @@ class Around(Engine):
         if self.lift and p == 'a_stand':
             say = 'a_stand_better' if self.sized == ('guess', True) else 'a_stand_anew' if self.anew else 'a_stand_guess' if self.sized[0] == 'guess' else say
             self.sized_said, self.stood_here = self.sized, True
+        elif self.lift and p == 'a_move' and self.looks and not say:
+            say = 'a_move_look'
         elif self.lift and self.anew and p + '_anew' in words.WORDS:
             say = p + '_anew'
         elif self.lift:
             say = 'a_put_down' if p == 'a_bad' and self.reason == 'not_down' and not say else next((x for x in ((say or p) + '_lift',) if x in words.WORDS), say)
         if (self.placed or self.choice['track'] and say == 'a_put_down') and (say or p) + '_track' in words.WORDS:
             say = (say or p) + '_track'
-        self.reason_said = self.reason
+        self.reason_said, self.looks_said = self.reason, self.looks
         with_ = {'why': {'key': 'why_' + self.reason, 'with': {}} if 'why_' + self.reason in words.WORDS else self.reason, 'ms': self.late, **self.shown()}
         for at, s in enumerate(STEPS):
             here = STEPS.index(name)

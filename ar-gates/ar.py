@@ -76,7 +76,7 @@ RISK = ('An alpha. Starting analog video lifts a protection of the goggles\' sys
         'When the receiver begins and when it ends, about a minute each, it writes into the system memory of the goggles: charge them before, and do not switch them off or pull the cable then.\n'
         'The gates do not know your walls, lamps and people. Propellers off and the drone in your hand: that is how it was tested, and how to begin.')
 
-TRIAL = ('No scan before: move calmly. Lift the drone to your eyes, turn around once with it and put it on the floor: the gates stand around that place. '
+TRIAL = ('No scan before: move calmly. The gates stand as soon as the place is known. Their size is a first guess: lift the drone from the floor to your eyes and press Place the track again for the true one. '
          'On 1 January 2027, in a calm walk with our drone, the PC knew its place 98 % of the time, after 40 seconds within 1.4 degrees and 4 cm. To fly faster, scan the room: with its map (fly --map) the gates hold best.')
 WALK = ('Now the walk, propellers off, as long as you like. It begins and ends on the floor: that tells the program where the floor is.\n'
         '  1. Put the drone on the floor in the middle of the room, switched on. Press Enter. Take your time.\n'
@@ -876,6 +876,11 @@ def free_lens(p, video='analog', by=None):
     return Path(p['lens']), not p['lens'].endswith('lens-example.json')
 
 
+def writing(lens):
+    """the text of the drone in the picture as a scan has found it, beside the lens of that scan"""
+    return Path(lens).with_name(Path(lens).stem + '-osd.png')
+
+
 def lens_row(p):
     """the lens of this PC as the layer reads it -> the file"""
     c, lens = json.loads(Path(p['lens']).read_text('utf-8')), DATA / 'ar' / 'lens.txt'
@@ -909,6 +914,7 @@ def free_words(p, lent=False):
     parts['around'].update(approved_layers=C['cleared'], lens=str(lens).replace('\\', '/'), tracks={k: str(v).replace('\\', '/') for k, v in TRACKS.items()}, tracks_first='',
                            source='live' if engine_left() else 'recording' if now.get('recording') else 'camera' if now.get('camera') else 'live', recording=now.get('recording') or '', line=LINE)
     w, (slam, words_, windows) = C['no_map'], free_program()
+    parts['around']['osd'] = writing(p['lens']).as_posix() if writing(p['lens']).is_file() else ''
     parts['around'].update(program='slam', bridge='native' if windows else 'wsl')
     parts['around']['settings']['slam'] = ['SLAM=' + ' '.join(map(shlex.quote, (slam, (HERE / w['settings']).as_posix(), words_))), *w['more']]         # quoted: a person's folder may have a space in its name
     file = DATA / 'ar' / 'parts.json'
@@ -944,7 +950,7 @@ def fly_free(a, p):
         print(TRIAL, flush=True)
         print(LENS_FOUND if found else LENS_GUESS, flush=True)
         view(a, DATA / 'ar' / 'around' / 'without-a-map', DATA / 'ar' / 'around' / 'bridge')
-        print('Walk slowly through the room for 45 seconds, the drone at the height of your eyes, and let it see the floor. Then put it on the floor: the gates stand round that place. %s ends it' % ('Esc in the window of the camera' if play else 'Ctrl+C'), flush=True)
+        print('Move the drone slowly from side to side first, then walk slowly through the room with it at the height of your eyes: the gates stand before the camera as soon as the place is known. %s ends it' % ('Esc in the window of the camera' if play else 'Ctrl+C'), flush=True)
         if play:                        # Esc in its window ends the flight at every step, also while the place is still looked for
             closed = threading.Thread(target=lambda: (play.wait(), over.is_set() or word('stop')), daemon=True)
             closed.start()
@@ -1075,17 +1081,24 @@ def scan(a):
         (folder / 'camera.json').write_text(json.dumps(dict(camera=by[0], full=by[1:3], shape=by[3])), encoding='utf-8')
         if (folder / 'lens.json').is_file():
             shutil.copyfile(folder / 'lens.json', lens)
+            keep_writing(folder, lens)
             print('The lens of this camera was found in this pass. It is kept for its next rooms: %s' % lens)
     elif (folder / 'lens.json').is_file():      # the map has found another lens than the one of this PC: that one from now on
         mine = SCREEN_LENSES[0] if a.video == 'screen' else DATA / 'ar' / 'own-lens.json'
         mine.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / 'lens.json', mine)
+        keep_writing(folder, mine)
         a.video == 'screen' or pc(lens=mine)
         print('The lens of your drone was found in this pass. It is kept for the next times: %s' % mine)
     if json.loads((folder / 'room.json').read_text('utf-8')).get('doubt'):
         print('The size of this room is a guess. With a tape measure it gets right: ar.py size %s' % a.room)
     print('Now: ar.py fly --map %s%s' % (a.room, ' --camera "%s"' % by[0] if by else ''))
     return 0 if clean else 1
+
+
+def keep_writing(folder, lens):
+    found = next((f for f in (folder / 'work' / 'osd-raw.png', folder / 'osd-raw.png') if f.is_file()), None)
+    shutil.copyfile(found, writing(lens)) if found else writing(lens).unlink(missing_ok=True)
 
 
 def unit(folder):
