@@ -15,7 +15,7 @@
  * End     of stdin: the field that waits is still looked at, then all ends, 0. Half a field at the end is no error. Bytes that are no field: 2, for nothing after them can be trusted.
  *         A setup that cannot work (no such file, pictures of another size than the settings say): 2. Three starts without one record: 3
  *
- * Windows (place_live.exe, scan/build_win.py; stella is not built there): the same two processes, the same messages and exit codes. There the inner one stands in a job that ends with the outer one, as PR_SET_PDEATHSIG does
+ * Windows (place_live.exe, scan/build_win.py; live_stella.exe, build_win.py): the same two processes, the same messages and exit codes. There the inner one stands in a job that ends with the outer one, as PR_SET_PDEATHSIG does
  *         here, and a pipe cannot be asked with a time limit: Child's own watch ends an inner one that is over its time, and then the pipe is at its end
  *
  * SPDX-FileCopyrightText: 2026 Andrii Shramko, Shramko FPV AR, https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates

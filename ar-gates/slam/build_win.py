@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import importlib.util
 import os
+import re
 import shutil
 import sys
 import zipfile
@@ -76,6 +77,16 @@ def sources(w):
     return at
 
 
+def of_others(folder):
+    """the licences at the top of single files of OpenCV: FAST, FLANN, softfloat and more, each once"""
+    seen = {}
+    for f in sorted(folder.rglob('*.[ch]pp')):
+        for c in re.findall(r'/\*.*?\*/', f.read_text('utf-8', 'replace')[:12000], re.S):
+            if re.search(r'Redistribution and use|Permission (to use|is hereby)', c) and 'Open Source Computer Vision Library' not in c:
+                seen.setdefault(' '.join(c.split()), '%s\n%s' % (f.relative_to(folder).as_posix(), c))
+    return '\n\n'.join(seen.values()) + '\n'
+
+
 def licences(at, out):
     """beside the program: the licence of every library in it, and the source of the two that ask for that"""
     text = lambda n, *files: '\n\n'.join((at[n] / f).read_text('utf-8', 'replace').strip() for f in files) + '\n'
@@ -86,14 +97,14 @@ def licences(at, out):
         'FBoW': 'The library FBoW, and the file orb_vocab.fbow (https://github.com/stella-cv/FBoW_orb_vocab).\n\n' + text('fbow', 'LICENSE'), 'tinycolormap': text('tinycolormap', 'LICENSE'),
         'g2o': text('g2o', 'doc/license-bsd.txt') + '\n\ng2o/EXTERNAL/ceres:\n\n' + text('g2o', 'g2o/EXTERNAL/ceres/LICENSE'),
         'LGPL-CSparse': LGPL + '\n\n' + text('suitesparse', 'CXSparse/Doc/License.txt', 'CXSparse/Doc/lesser.txt') + '\n\n' + text('g2o', 'doc/license-lgpl.txt', 'doc/license-gpl.txt'),
-        'yaml-cpp': text('yaml', 'LICENSE'), 'SQLite': (at['sqlite'] / 'sqlite3.h').read_text('utf-8').split('****', 1)[0] + '*/\n', 'Eigen': text('eigen', 'COPYING.MPL2'), 'OpenCV': text('opencv', 'LICENSE'),
+        'yaml-cpp': text('yaml', 'LICENSE'), 'SQLite': (at['sqlite'] / 'sqlite3.h').read_text('utf-8').split('****', 1)[0] + '*/\n', 'Eigen': text('eigen', 'COPYING.MPL2'), 'OpenCV': text('opencv', 'LICENSE', 'COPYRIGHT') + '\n\nParts of it have licences of their own:\n\n' + of_others(at['opencv'] / 'modules'),
         **{n: f.read_text('utf-8', 'replace') for n, f in cv.items()}}
     for n, t in gives.items():
         (out / ('LICENSE-%s.txt' % n)).write_text(t, 'utf-8', newline='\n')
     with zipfile.ZipFile(out / 'SOURCE-LGPL.zip', 'w', zipfile.ZIP_DEFLATED) as z:
         for top, part in ((at['suitesparse'], 'CXSparse'), (at['suitesparse'], 'SuiteSparse_config'), (at['g2o'], 'g2o/solvers/csparse')):
             for f in sorted((top / part).rglob('*')):
-                if f.is_file() and not {'Matrix', 'MATLAB'} & set(f.parts):
+                if f.is_file() and not {'Matrix', 'MATLAB', 'build'} & set(f.relative_to(top).parts):
                     z.writestr(zipfile.ZipInfo(top.name + '/' + f.relative_to(top).as_posix(), (1980, 1, 1, 0, 0, 0)), f.read_bytes(), zipfile.ZIP_DEFLATED)
 
 
