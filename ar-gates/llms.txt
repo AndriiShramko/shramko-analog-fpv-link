@@ -17,7 +17,7 @@ This is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The an
 ## Do something
 - [Start in one minute](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/README.md): one button in [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), or [the zip of the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/ar-gates-v0.2.0-alpha) and `start.cmd`. The way for every newcomer
 - [For developers](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/for-developers.md): from a clone, with Python, WSL and every command
-- [Try it without goggles](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/try-without-goggles.md): a real bedroom in the browser, gates to move with the mouse, a recorded flight over it, then more
+- [Try it without goggles](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/try-without-goggles.md): your own room on the screen of your PC, with any camera; then, for an AI agent, a test room with a recorded flight
 - Work it for your person: `claude mcp add fpv-ar-control -- FOLDER\python\python.exe -X utf8 FOLDER\ar-gates\ar_mcp.py`, in a clone `python -X utf8 FOLDER/ar-gates/ar_mcp.py` (a local MCP server over stdio, 16 tools `gates_...`)
 - [Connect the knowledge as an MCP server](https://fpv-ar.skills.flyreelstudio.eu/en/#connect): the same base, searched by rule
 - [Your own copy](https://raw.githubusercontent.com/AndriiShramko/shramko-analog-fpv-link/main/ar-gates/docs/your-own-copy.md): change it for yourself, send nothing
