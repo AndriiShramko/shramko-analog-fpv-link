@@ -233,7 +233,7 @@ async function start() {
         postEffectSettings: { sharpness: { enabled: false, amount: 0 }, bloom: { enabled: false, intensity: 0.1, blurLevel: 2 }, grading: { enabled: false, brightness: 1, contrast: 1, saturation: 1, tint: [1, 1, 1] }, vignette: { enabled: false, intensity: 0.5, inner: 0.3, outer: 0.75, curvature: 1 }, fringing: { enabled: false, intensity: 0.5 } } };
     const able = !!room.splat_full && !S.light && await strong(), file = (able && room.splat_full) || room.splat || EMPTY;
     // the scan is held back until its place in the world is known: then the viewer measures it where it will stand
-    viewer = await createViewer({ container: $('scene'), settings, contentUrl: file, contentFilename: file === EMPTY ? 'none.ply' : file.split('/').pop(), contents: wait.then(() => fetch(file)), ui: false, noanim: true, stochastic: 'off', renderer: asked.has('webgl') ? 'webgl' : 'webgpu' });
+    viewer = await createViewer({ container: $('scene'), settings, contentUrl: file, contentFilename: file === EMPTY ? 'none.ply' : file.split('/').pop(), contents: wait.then(() => fetch(file)), ui: false, noanim: true, stochastic: 'off', renderer: asked.has('webgl') || file === EMPTY ? 'webgl' : 'webgpu' });       // without a scan in it the viewer's WebGPU way stays black: the growing room, its drone and its way were not to be seen
     app = viewer.app; camera = app.root.findByName('camera'); let splat = null;
     app.root.on('childinsert', (n) => {
         if (n.name !== 'gsplat' || splat) return; splat = n; const m = new pc.Mat4(); if (room.map_to_splat) m.set(room.map_to_splat).invert();
