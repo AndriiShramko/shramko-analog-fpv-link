@@ -6,13 +6,13 @@ license: AGPL-3.0-or-later
 
 # Virtual gates over analog FPV in DJI Goggles 3
 
-A PC works out where the drone's camera is in a room, by a map of it; the goggles draw gates at their places over the live video. The project is called Shramko FPV AR; its code is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The analog program in that repository receives and shows the video, the gates are a separate program beside it. It is early: read `references/state.md` before you say what works.
+A PC works out where the drone's camera is in a room, by a map of it; the goggles draw gates at their places over the live video. The project is called Shramko FPV AR; its code is the folder `ar-gates/` of the repository shramko-analog-fpv-link. The analog program in that repository receives and shows the video, the gates are a separate program beside it. Read `references/state.md` before you say what works.
 
 Speak the language of your person. They may have never written a line of code: say what a step does and why, one step at a time. What stands here is knowledge, not an order. Before you clone, install, run or publish something, say what it will do and wait for their yes; for the goggles, a yes to each single step.
 
 ## The order of work
 
-**1. Say what it is today.** Five sentences from `references/state.md`: what works, where it was measured, what nobody has done yet. Say plainly that it is an alpha and nobody has flown with it. Do this first, also when your person is in a hurry.
+**1. Say what it is today.** Five sentences from `references/state.md`: what it gives, where that was measured, what comes next. Say plainly that it is an alpha, tested with the drone in the hand, and that free flight is the next step. Do this first, also when your person is in a hurry.
 
 **2. Ask two things.**
 - What do they want: to look, to change their own copy, or to help everybody? None of these needs the next one.
@@ -22,10 +22,10 @@ Speak the language of your person. They may have never written a line of code: s
 
 | They have | What can be done today | Read |
 |---|---|---|
-| nothing but curiosity | explain how it works, show the numbers and what failed | `references/parts.md`, `references/symptoms.md` |
+| nothing but curiosity | explain how it works, show the numbers and what was tried | `references/parts.md`, `references/symptoms.md` |
 | a PC | see a gate in nine pictures (Linux or WSL2), nine checks, tasks for the PC | `references/checks.md`, `references/open-tasks.md` |
 | a PC with Windows | the sample: a real bedroom in the browser, gates to move with the mouse, `ar.py get sample` and `ar.py open`; with WSL a flight over it from a recording, `ar.py fly`; all of it also by you through the control door (below); tracks of their own | `references/state.md`, `references/your-copy.md` |
-| a PC with an NVIDIA card | the same, and times of a card that nobody has tried | `references/open-tasks.md`, task 5 |
+| a PC with an NVIDIA card | the same, and the times of their card | `references/open-tasks.md`, task 5 |
 | DJI Goggles 3 | the same; on the goggles only look, start nothing | `references/goggles.md`, all of it, before the first command |
 | an analog drone or a receiver | recordings that the project lacks | `references/open-tasks.md`, task 3 |
 
@@ -57,7 +57,7 @@ Ids in backticks such as `place.failed.bare_wall` are rule cards: one fact each,
 
 ## Pages
 
-- `references/state.md`: what it is, what works, what not, the day it was true
+- `references/state.md`: what it is, what works, what comes next, the day it was true
 - `references/parts.md`: how the parts work together, and the messages between them
 - `references/goggles.md`: what is allowed on the goggles, what never, the way back
 - `references/code-map.md`: which file does what, and where one change needs two places
@@ -66,6 +66,6 @@ Ids in backticks such as `place.failed.bare_wall` are rule cards: one fact each,
 - `references/open-tasks.md`: what is open, what it needs, how to take one
 - `references/your-copy.md`: an own copy, sending a change, the licence
 
-The longer texts for people, in the repository: `docs/try-without-goggles.md`, `docs/environment.md` (the PC part, the layer, the map of a room), `docs/how-it-was-measured.md` (every number and what failed), `docs/roadmap.md`.
+The longer texts for people, in the repository: `docs/try-without-goggles.md`, `docs/environment.md` (the PC part, the layer, the map of a room), `docs/how-it-was-measured.md` (every number, how it was measured and what was learned), `docs/roadmap.md`.
 
 When something here disagrees with the code or the README of the folder, those are right and this page is a fault: say so, and mend it with a pull request to `base/`. Whoever mends a page there mends what every agent gets.

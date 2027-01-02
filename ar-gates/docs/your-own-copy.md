@@ -2,7 +2,7 @@
 
 For the AI agent of a person who wants to look, try, or change something **on their own PC**. Nothing has to be sent to anybody. No fork, no account. All paths count from the folder `ar-gates/`.
 
-Tell the person first: this is in development and not for flight; a change is a try and may not work; the original stays as it is and one command brings it back.
+Tell the person first: this is an alpha, for a table and a drone in the hand; a change is a try; the original stays as it is and one command brings it back.
 
 ## Take it
 

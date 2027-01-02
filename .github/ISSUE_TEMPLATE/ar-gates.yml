@@ -8,7 +8,7 @@ body:
     attributes:
       value: |
         This is for the virtual gates only. Trouble with the analog video itself (reception, channels, picture without gates) belongs into the other forms.
-        Write in the language you like best. The gates are in development and not for flight. Please leave out addresses, faces, user names and serial numbers.
+        Write in the language you like best. The gates are an alpha: begin with the drone in the hand, propellers off. Please leave out addresses, faces, user names and serial numbers.
         Something that could hurt people or their devices does not belong into a public issue: SECURITY.md says where.
   - type: dropdown
     id: kind

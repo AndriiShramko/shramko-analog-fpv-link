@@ -1,6 +1,6 @@
 # Would you like to change something here?
 
-Thank you. This is a small project in development, and one person decides what goes in. You may also just change your own copy and send nothing: [docs/your-own-copy.md](docs/your-own-copy.md).
+Thank you. This is a young open project, and one person decides what goes in. You may also just change your own copy and send nothing: [docs/your-own-copy.md](docs/your-own-copy.md).
 
 This page is for the folder `ar-gates/`. For the analog program around it there is [another one](../CONTRIBUTING.md).
 

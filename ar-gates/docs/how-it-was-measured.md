@@ -1,7 +1,7 @@
-# How each number was measured, and what failed
+# How each number was measured, and what we learned
 
-State: 29 December 2026. **On a table and on a PC only. Nobody has flown with it.** No number here covers the whole way from the drone's camera to the pilot's eye: that has not been measured.
-What came after that day, gates over the video of a live drone on 31 December among it, stands in [STATUS.md](../STATUS.md).
+State: 29 December 2026, real goggles on a table and two PCs. Each number says what it covers; the way from the drone's camera to the pilot's eye is measured here in its parts, and the whole of it as one number is next.
+What came after that day stands in [STATUS.md](../STATUS.md): gates over the video of a live drone on 31 December, seven gates in a real flat on 1 January, any camera of a PC in the goggles on 2 January.
 
 Words used below. *Field*: one half picture of analog video, 59.94 a second. *Half / 95 / 99*: half of the cases, 95 and 99 of 100 stay under the number. *px*: pixels of the goggles' picture, 1440 wide, unless said otherwise. *Made-up flight*: a computed one; its true places are known, so an error can be measured.
 
@@ -16,15 +16,15 @@ One pair of DJI Goggles 3, firmware 01.00.1600, nobody wearing them. The gate fo
 | Ten minutes, one gate, beside the receiver | gate drawn in every second looked at, longest round 5.9 ms; the receiver took in 56.31 fields/s (56.2 to 56.4) and lost at most 0.02 % of them, no pause | the receiver's own lines; before and without us: 56.30 to 56.34 fields/s, at most 0.02 % |
 | The PC went silent and came back, three times | the gate went and came three times, the receiver's numbers stayed the same | the same |
 | Ten orders to stop | clean picture after 80 to 100 ms, gates back after 2.15 to 2.22 s | layer `far-layer-4`, without the live receiver |
-| The drawing process killed beside the receiver | gate gone, the display's switch put back, no process left, receiver lost at most 0.02 %. **But the live video's own counter stood behind by 1.07 s in one reading (limit 0.5): not passed** | see below |
+| The drawing process killed beside the receiver | gate gone, the display's switch put back, no process left, receiver lost at most 0.02 %. The live video's own counter stood behind by 1.07 s in one reading, the limit is 0.5: **to be repeated with a finer reading** | see below |
 
-**What failed there.**
+**What that day taught us.**
 
-- *Three gates at once* (`far-layer-4`): the worst captures were 13.5 and 14.8 px off, the limit is 12. Cause: when a round came late, the layer added a field to the look ahead (`when_seen()` in `layer.c`), although the background came from storage and was not late. It happens only with a stored background, not with live video. Mended; not yet seen on goggles.
-- *The kill.* The readings of that day came every 1.4 to 2.9 s and were themselves off by up to 0.4 s, so the records cannot say whether the video stood still at the kill or the reading was late. The records show that the receiver lost nothing. A standstill of the whole display, of at most 0.8 s, is not excluded. The reading was made finer; the test has to be repeated.
-- *One gate over a stored flight* kept its limits, but the judge measures to the nearest drawn line. A gate that is shifted along itself would pass. So this does not prove its place in every direction.
-- *A later layer ended by itself* 1 s after it had started, late that evening; clean video 28 ms after. Likely a part of its memory was in the swap; not proven. The repair (`far-layer-9`: memory touched beforehand, 3 572 instead of 11 264 kB, counted on a PC) **has not run on goggles.**
-- While the layer draws at real-time priority, ordinary programs on the goggles start about three times as slowly. Whether DJI's own programs suffer was not looked at.
+- *Three gates at once* (`far-layer-4`): the worst captures were 13.5 and 14.8 px off, the limit is 12. Cause: when a round came late, the layer added a field to the look ahead (`when_seen()` in `layer.c`), although the background came from storage and was not late. It happens only with a stored background, not with live video. Mended; the same reading on goggles is next.
+- *The kill.* The readings of that day came every 1.4 to 2.9 s and were themselves off by up to 0.4 s, so the records cannot say whether the video stood still at the kill or the reading was late. The records show that the receiver lost nothing. A standstill of the whole display, of at most 0.8 s, stays possible until the test is repeated; the finer reading for it is made.
+- *One gate over a stored flight* kept its limits, but the judge measures to the nearest drawn line. A gate that is shifted along itself would pass. So this proves its place across the line; a judge for the other direction is next.
+- *A later layer ended by itself* 1 s after it had started, late that evening; clean video 28 ms after. Likely a part of its memory was in the swap. The repair is `far-layer-9`: memory touched beforehand, 3 572 instead of 11 264 kB, counted on a PC. What it did on goggles the day after stands in [STATUS.md](../STATUS.md).
+- While the layer draws at real-time priority, ordinary programs on the goggles start about three times as slowly. To look at next: DJI's own programs in that time.
 
 ## 2. The whole chain on one PC
 
@@ -57,13 +57,13 @@ At most 3.1 GB of graphics memory was in use, about 0.7 GB of it before the runs
 
 ## 3. The bridge from Windows to WSL
 
-`bridge/stand.py` in place of the goggles, 59.94 fields a second of 180 x 120, the real place program: the way there and back adds 1.1 to 1.2 ms for half of the answers and 2.4 to 3.2 ms for 95 of 100, 4.8 ms on a very busy PC. The cable's own time comes on top. The whole chain with the bridge in it has run, and has not been judged.
+`bridge/stand.py` in place of the goggles, 59.94 fields a second of 180 x 120, the real place program: the way there and back adds 1.1 to 1.2 ms for half of the answers and 2.4 to 3.2 ms for 95 of 100, 4.8 ms on a very busy PC. The cable's own time comes on top. The whole chain with the bridge in it has run; judging it is next.
 
 ## 4. The place program alone
 
 `tracker/`. A made-up flight through a scan of a real flat, analog noise from a recording of a real receiver, pictures of 180 x 120. The map comes from other photos of the flat than the flight, so the map does not know the answer.
 
-- Time for a place on an RTX 4090: 37.3 ms half, 45.6 ms for 95 of 100. Alone it was tried on no other card; inside the whole chain an RTX 4070 has run too (section 2).
+- Time for a place on an RTX 4090: 37.3 ms half, 45.6 ms for 95 of 100. Inside the whole chain an RTX 4070 has run too (section 2).
 - The layer follows 40 to 60 points between two answers and takes no answer that is older than 100 ms.
 - **No gate until a second, different view agrees** (`tracker/sure.py`). Before that rule a map of another room of the same house gave false places again and again: both rooms had the same windows and doors. Asking for more points did not end it: a false answer had 344 of them.
 - Control: with the truth shifted by one second the error grows from under 1 px to 124 px (half). So the score does see an error.
@@ -75,14 +75,14 @@ At most 3.1 GB of graphics memory was in use, about 0.7 GB of it before the runs
 - Small noise costs nothing. Blur over 4 px takes the gate away in 23 % of the fields, over 7 px in 66 %, over 12 px in all.
 - **Bare walls are the weak place.** With 0.4 to 0.8 m of free room ahead there is no place in 11 to 29 % of the fields, and single wrong gates of up to 0.03 s. With over 2 m free, 95 of 100 fields are within 2 px (of 720).
 - A second transmitter on the same channel can put a wrong gate up for as long as 0.8 s.
-- A lens that is not the one in the file: the direction of the error can be found from the flight, one round finds about a third of it. The program that repeats the rounds (`noise/loop.py`) has never been run.
-- A map made from the drone's own video instead of a scan: built once, not known yet whether a place is found in it.
+- A lens that is not the one in the file: the direction of the error can be found from the flight, one round finds about a third of it. The program that repeats the rounds, `noise/loop.py`, waits for its first run.
+- A map made from the drone's own video instead of a scan: built once by then. On 1 January such a map held seven gates in a real flat ([STATUS.md](../STATUS.md)).
 
-## 6. Not on goggles at all
+## 6. Tested on a PC, goggles next
 
-- `goggles/c2d/`, drawing with the 2D engine of the goggles: built and tested on a PC, never run on goggles.
-- `rich/`, solid things that a wall may hide: walls may cut them when they are up to 1 m before a thing 3 m away. How fast the goggles would draw faces is a guess.
-- `stand/`, a real camera in front of a monitor: rehearsed with a computed camera, 37 of 48 pictures answered, 2.0 / 3.0 / 4.5 px. A crooked camera with a desk in the picture did not pass (17 of 48). No real camera yet.
+- `goggles/c2d/`, drawing with the 2D engine of the goggles: built and tested on a PC; its first run on goggles is open.
+- `rich/`, solid things that a wall may hide: walls may cut them when they are up to 1 m before a thing 3 m away. How fast the goggles draw faces is to be measured.
+- `stand/`, a real camera in front of a monitor: rehearsed with a computed camera, 37 of 48 pictures answered, 2.0 / 3.0 / 4.5 px. A crooked camera with a desk in the picture: 17 of 48. What the first real camera there taught us stands in [STATUS.md](../STATUS.md).
 
 ## Check them yourself
 

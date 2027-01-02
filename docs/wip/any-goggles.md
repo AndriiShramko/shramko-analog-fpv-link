@@ -10,10 +10,11 @@ Branch `ar-gates-screen`. Goal: a third picture source for the layer, `far-layer
 - [x] `ar.py fly --map | scan --video analog|screen`; `scan/lens-dji-o4-guess.json`.
 - [x] The whole layer with `--screen` on the PC (`test/line.sh screen`), build for the goggles, `test_ar_video.py`, documents, credits, `checks/list.jsonl`.
 
-## Left
+## On goggles, and next
 
-- [ ] On goggles, by the lead: `far-layer --screen --look 300 --folder .`, then `ar.py scan` and `fly --map` with `--video screen`. The build is not under "cleared" in `ar.json`.
-- [ ] `fly --no-map --video screen`: `app/engine.py` (look_analog, step_receiver, step_layer) still wants the analog receiver. ar.py refuses these words together.
+- [x] On goggles, 2 January 2027, beside Shramko Goggles Link: `far-layer --screen --look 300 --folder .`, 300 of 300 pictures clear, 53.5 a second, half of them read in 3.8 ms; begun and ended cleanly with the whole program over it.
+- [ ] `ar.py scan` and `fly --map` with `--video screen` and a DJI drone.
+- [ ] `fly --no-map --video screen`: `app/engine.py` (look_analog, step_receiver, step_layer) asks for the analog receiver, so ar.py refuses these words together.
 - [ ] The choice of the video in the window (`home/`) and for agents (`ar_mcp.py`).
 - [ ] A measured lens of an O4.
 - [ ] A film of the album on plane 4 is taken for a camera.
@@ -23,9 +24,7 @@ Branch `ar-gates-screen`. Goal: a third picture source for the layer, `far-layer
 - `goggles/layer/build.sh` forbade the text "/dev/mem" in the program. Now it must be there once, opened for reading only. That is the price of this source.
 - The field is the middle 1440 x 1080 of the panel. Of 16:9 an eighth on each side is neither read nor drawn on.
 
-## What nobody has seen yet
-
-Nothing of this has run on goggles. First run `--look`, which takes no plane and stops no service.
+On a new pair of goggles run `--look` first: it takes no plane and stops no service.
 
 ## Cost notes
 

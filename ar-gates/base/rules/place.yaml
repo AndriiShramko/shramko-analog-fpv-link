@@ -13,11 +13,11 @@
     ru: "Место находится по карте: из скана, из прохода с дроном или построенной на ходу"
     uk: "Місце знаходиться за картою: зі скану, з проходу з дроном або збудованою на ходу"
   text:
-    en: "A map made before is for one room, and the person chooses it. The map of a pass may tear where the drone was turned fast, then it is refused and recorded again. Without a map before, half a metre of movement to the side comes first; the gates stand round the place where the drone was put down. That way has run on a PC only."
-    es: "Un mapa hecho antes vale para una habitación y lo elige la persona. El de una pasada puede romperse donde el dron giró rápido; entonces se rechaza y se graba otra vez. Sin mapa previo, primero hay que moverse medio metro a un lado; las puertas rodean el sitio donde se dejó el dron. Esa vía solo ha corrido en un PC."
-    pl: "Mapa zrobiona wcześniej jest dla jednego pokoju i wybiera ją człowiek. Mapa z przelotu może pęknąć tam, gdzie dron szybko się obracał; wtedy jest odrzucana i nagrywa się ponownie. Bez mapy najpierw trzeba przesunąć się pół metra w bok; bramki stoją wokół miejsca, gdzie odłożono drona. Ta droga działała tylko na komputerze."
-    ru: "Карта, сделанная заранее, годится для одной комнаты, выбирает её человек. Карта прохода может порваться там, где дрон быстро повернули, тогда её не берут и пишут заново. Без карты сначала нужно сдвинуться на полметра вбок; ворота встают вокруг места, куда поставили дрон. Этот путь работал только на компьютере."
-    uk: "Карта, зроблена наперед, годиться для однієї кімнати, обирає її людина. Карта проходу може порватися там, де дрон швидко повернули, тоді її не беруть і пишуть заново. Без карти спершу треба зсунутися на пів метра вбік; ворота стають навколо місця, куди поставили дрон. Цей шлях працював лише на комп'ютері."
+    en: "A map made before is for one room, and the person chooses it. The map of a pass may tear where the drone was turned fast, then it is refused and recorded again. Without a map before, half a metre of movement to the side comes first; the gates stand round the place where the drone was put down. That way is tested on a PC, goggles are next."
+    es: "Un mapa hecho antes vale para una habitación y lo elige la persona. El de una pasada puede romperse donde el dron giró rápido; entonces se rechaza y se graba otra vez. Sin mapa previo, primero hay que moverse medio metro a un lado; las puertas rodean el sitio donde se dejó el dron. Esa vía está probada en un PC; siguen las gafas."
+    pl: "Mapa zrobiona wcześniej jest dla jednego pokoju i wybiera ją człowiek. Mapa z przelotu może pęknąć tam, gdzie dron szybko się obracał; wtedy jest odrzucana i nagrywa się ponownie. Bez mapy najpierw trzeba przesunąć się pół metra w bok; bramki stoją wokół miejsca, gdzie odłożono drona. Ta droga jest sprawdzona na komputerze, następne są gogle."
+    ru: "Карта, сделанная заранее, годится для одной комнаты, выбирает её человек. Карта прохода может порваться там, где дрон быстро повернули, тогда её не берут и пишут заново. Без карты сначала нужно сдвинуться на полметра вбок; ворота встают вокруг места, куда поставили дрон. Этот путь проверен на компьютере, дальше очки."
+    uk: "Карта, зроблена наперед, годиться для однієї кімнати, обирає її людина. Карта проходу може порватися там, де дрон швидко повернули, тоді її не беруть і пишуть заново. Без карти спершу треба зсунутися на пів метра вбік; ворота стають навколо місця, куди поставили дрон. Цей шлях перевірено на комп'ютері, далі окуляри."
   basis: measured
   how:
     en: "Run on one laptop with recordings of a drone in the hand, without goggles, 1 January 2027"
@@ -59,11 +59,11 @@
     ru: "На карте другой комнаты программа не показала ворот ни в одном из 17 626 кадров"
     uk: "На карті іншої кімнати програма не показала воріт у жодному з 17 626 кадрів"
   text:
-    en: "Before the rule of the two views there were thousands of false ones, for two rooms of one house resemble each other. Two rooms that are still more alike were not tried, and neither was a real flight."
-    es: "Antes de la regla de las dos vistas había miles de falsas, porque dos habitaciones de una casa se parecen. No se probaron dos habitaciones aún más parecidas ni un vuelo real."
-    pl: "Przed zasadą dwóch widoków były tysiące fałszywych, bo dwa pokoje jednego domu są do siebie podobne. Nie próbowano pokoi jeszcze bardziej podobnych ani prawdziwego lotu."
-    ru: "До правила двух видов ложных были тысячи: две комнаты одного дома похожи друг на друга. Ещё более похожие комнаты не пробовали, настоящий полёт тоже."
-    uk: "До правила двох видів хибних були тисячі: дві кімнати одного будинку схожі одна на одну. Ще схожіші кімнати не пробували, справжній політ теж."
+    en: "Before the rule of the two views there were thousands of false ones, for two rooms of one house resemble each other. Next to test: two rooms that are still more alike, and a real flight. Choose the map of the right room."
+    es: "Antes de la regla de las dos vistas había miles de falsas, porque dos habitaciones de una casa se parecen. Lo siguiente por probar: dos habitaciones aún más parecidas y un vuelo real. Elige el mapa de la habitación correcta."
+    pl: "Przed zasadą dwóch widoków były tysiące fałszywych, bo dwa pokoje jednego domu są do siebie podobne. Następne do sprawdzenia: pokoje jeszcze bardziej podobne i prawdziwy lot. Wybierz mapę właściwego pokoju."
+    ru: "До правила двух видов ложных были тысячи: две комнаты одного дома похожи друг на друга. Дальше проверим ещё более похожие комнаты и настоящий полёт. Выбирайте карту нужной комнаты."
+    uk: "До правила двох видів хибних були тисячі: дві кімнати одного будинку схожі одна на одну. Далі перевіримо ще схожіші кімнати й справжній політ. Обирайте карту потрібної кімнати."
   basis: measured
   how:
     en: "Four whole drawn flights, each room in the other's map, medium and strong noise; 1442, 398, 1637 and 562 false before, 29 December 2026"
@@ -359,11 +359,11 @@
     ru: "Ворота бегут вместе с картинкой. Из 442 неверных кадров после правил против ненадёжных ответов осталось 260, самый долгий отрезок около 0,3 с. На глаз пилота большинство верны: прыгает весь кадр; кто берёт само положение, тот обманут."
     uk: "Ворота біжать разом із картинкою. З 442 хибних кадрів після правил проти ненадійних відповідей лишилося 260, найдовший відрізок близько 0,3 с. На око пілота більшість правильні: стрибає весь кадр; хто бере саме положення, той обманутий."
   instead:
-    en: "Proposed and not built in: look for the dark, even bar between two pictures. It found 346 of 348 such answers in made-up pictures. A recording of a real rolling picture is needed first."
-    es: "Propuesto y sin incorporar: buscar la franja oscura y uniforme entre dos imágenes. Encontró 346 de 348 respuestas así en imágenes simuladas. Antes hace falta una grabación de una imagen real que ruede."
-    pl: "Zaproponowane, niewbudowane: szukać ciemnego, równego paska między dwoma obrazami. Znalazł 346 z 348 takich odpowiedzi w sztucznych obrazach. Najpierw potrzebne jest nagranie prawdziwego przewijającego się obrazu."
-    ru: "Предложено, но не встроено: искать тёмную ровную полосу между двумя кадрами. На искусственных кадрах она нашла 346 из 348 таких ответов. Сначала нужна запись настоящей бегущей картинки."
-    uk: "Запропоновано, але не вбудовано: шукати темну рівну смугу між двома кадрами. На штучних кадрах вона знайшла 346 з 348 таких відповідей. Спершу потрібен запис справжньої картинки, що біжить."
+    en: "The proposed way: look for the dark, even bar between two pictures. It found 346 of 348 such answers in made-up pictures. The next step is a recording of a real rolling picture: yours would help."
+    es: "La vía propuesta: buscar la franja oscura y uniforme entre dos imágenes. Encontró 346 de 348 respuestas así en imágenes simuladas. El siguiente paso es una grabación de una imagen real que ruede: la tuya ayudaría."
+    pl: "Proponowana droga: szukać ciemnego, równego paska między dwoma obrazami. Znalazł 346 z 348 takich odpowiedzi w sztucznych obrazach. Następny krok to nagranie prawdziwego przewijającego się obrazu: Twoje by pomogło."
+    ru: "Предложенный путь: искать тёмную ровную полосу между двумя кадрами. На искусственных кадрах она нашла 346 из 348 таких ответов. Следующий шаг: запись настоящей бегущей картинки, ваша поможет."
+    uk: "Запропонований шлях: шукати темну рівну смугу між двома кадрами. На штучних кадрах вона знайшла 346 з 348 таких відповідей. Наступний крок: запис справжньої картинки, що біжить, ваш допоможе."
   basis: measured
   how:
     en: "Three strengths of rolling in one scanned room, two seeds each, made-up pictures, 29 December 2026"

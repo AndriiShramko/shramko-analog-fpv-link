@@ -39,7 +39,7 @@ They are in `NOTICE` and in what the layer says of itself (`ABOUT` in `goggles/l
 | WhoopGates v0.2.4, d9fd41c | AGPL-3.0-or-later | yes | its `lens.c`, `hal.c`, `panel.c`, `half.c`, `torn.c` and `pace.c` in the layer, `neon.c` in the benches and tests, `lines.h` in `goggles/c2d/`. Its tag finder (NAPA, GPL-3.0-only; tag codes from AprilTag, BSD-2-Clause) is **not** used |
 | [Shramko Analog Link](https://github.com/AndriiShramko/shramko-analog-fpv-link), 8a6a9b5 | AGPL-3.0-or-later | yes | the analog receiver, for the tests of the whole chain and later on the goggles. Its own list of authors goes with it |
 | [tinkerglass](https://github.com/tinkerglass-org/tinkerglass), f5042f0 (Zuim; the analog mod by MacieGx) | AGPL-3.0-or-later, same term about toolya | yes | the receiver runs on it. From its `mods/analog/view/picture.c` we learned where the two halves of a frame lie and how its text blocks are told; no file is taken |
-| `gatereplay`, [pull request 14](https://github.com/dominikbundz-ui/shramko-analog-fpv-link/pull/14) of a fork of Analog Link | AGPL-3.0 | yes | `goggles/offline/gatereplay_offline.sh` would run it. It was never run |
+| `gatereplay`, [pull request 14](https://github.com/dominikbundz-ui/shramko-analog-fpv-link/pull/14) of a fork of Analog Link | AGPL-3.0 | yes | `goggles/offline/gatereplay_offline.sh` is written to run it |
 
 ## Used while it runs, installed by whoever uses the tracker, not in this repository
 

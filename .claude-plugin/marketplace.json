@@ -12,7 +12,7 @@
     {
       "name": "fpv-ar-gates",
       "source": "./ar-gates/base",
-      "description": "Add virtual AR racing gates to the analog FPV video in DJI Goggles 3, or help build it: your agent learns what works today, what failed, how to treat the goggles, how to run the checks and how to send a change. Knowledge only: nothing in it starts by itself.",
+      "description": "Add virtual AR racing gates to the analog FPV video in DJI Goggles 3, or help build it: your agent learns what works today, how it was tested, how to treat the goggles, how to run the checks and how to send a change. Knowledge only: nothing in it starts by itself.",
       "homepage": "https://github.com/AndriiShramko/shramko-analog-fpv-link/tree/main/ar-gates",
       "repository": "https://github.com/AndriiShramko/shramko-analog-fpv-link",
       "license": "AGPL-3.0-or-later",

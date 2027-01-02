@@ -67,6 +67,6 @@ What you need: a scan of the room as Gaussian splats, **in true metres**, close 
 | the camera | `cam.json`: the lens of the drone's camera, see `tracker/map_poses.py` | |
 | the map | `bash rooms/run.sh map <name> light` | `maps/light.npz`; ours for the drawn room is 292 MB |
 
-What is awkward today, and an open task: `prep` reads only streamed SOG scans (`lod-meta.json`, as superspl.at gives them out), so an ordinary `.ply` needs a converter; the route has to be written by hand; and there is no way yet from an ordinary phone or 360 film to a map in one go.
+Three open tasks that make this way shorter: a converter for an ordinary `.ply` (`prep` reads streamed SOG scans, `lod-meta.json`, as superspl.at gives them out); a route that the program works out (today it is written by hand); and a map in one go from an ordinary phone or 360 film. Without a scan there is the quicker way: `ar.py scan` makes the map from a walk with the drone itself.
 
 **Things to know before you scan:** a room with much bare wall gives wrong or no places near those walls. Two rooms with the same windows and doors look alike to the program: use the map of the right room. Light and furniture may differ a little; how much is in [how-it-was-measured.md](how-it-was-measured.md).

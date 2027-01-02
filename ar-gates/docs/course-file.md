@@ -2,7 +2,7 @@
 
 A course is a text file in [TOML](https://toml.io) that says which gates there are, where they stand and in which order they are flown. An example with a cube: [courses/example.toml](../courses/example.toml).
 
-**What it can do today:** it can be written, read, passed on and checked. No program here turns it into gates yet. The layer draws the three nearest gates at most, on goggles only one has been drawn in its place so far ([#377](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/377)), and nothing draws a cube. So a file may say more than can be shown. Not for flight.
+**What it can do today:** it is written, checked, passed on, and put into your room: `python -X utf8 gates/room_course.py ROOM --track FILE.toml`, or out of the list of tracks in the window of `ar.py open`. Ten tracks of the RaceGOW home races lie in `gates/racegow/` as such files. A cube is shown as the side to go in by and the side to go out by.
 
 ```bash
 python -X utf8 tools/course_check.py courses/example.toml

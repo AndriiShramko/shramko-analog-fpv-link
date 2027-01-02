@@ -58,11 +58,11 @@
     ru: "Такой запуск аналогового видео снимает SELinux, защиту системы очков, до их выключения"
     uk: "Такий запуск аналогового відео знімає SELinux, захист системи окулярів, до їх вимкнення"
   text:
-    en: "Tell your person this before the first start and wait for a clear yes. Switching the goggles off and on brings the protection back. The question is not built into any program yet, so today it is the agent who has to ask."
-    es: "Díselo a la persona antes del primer arranque y espera un sí claro. Apagar y encender las gafas devuelve la protección. La pregunta todavía no está en ningún programa, así que hoy tiene que hacerla el agente."
-    pl: "Powiedz o tym człowiekowi przed pierwszym startem i poczekaj na wyraźne tak. Wyłączenie i włączenie gogli przywraca ochronę. Żaden program jeszcze o to nie pyta, więc dziś musi zapytać agent."
-    ru: "Скажите об этом человеку до первого запуска и дождитесь ясного «да». Выключить и включить очки достаточно, чтобы защита вернулась. Ни одна программа об этом пока не спрашивает, поэтому сегодня спросить должен агент."
-    uk: "Скажіть про це людині до першого запуску й дочекайтеся ясного «так». Щоб захист повернувся, досить вимкнути й увімкнути окуляри. Жодна програма про це поки не питає, тож сьогодні запитати має агент."
+    en: "Tell your person this before the first start and wait for a clear yes. Switching the goggles off and on brings the protection back. ar.py asks it too before a start with goggles; the agent asks first, in the language of its person."
+    es: "Díselo a la persona antes del primer arranque y espera un sí claro. Apagar y encender las gafas devuelve la protección. ar.py también lo pregunta antes de un inicio con gafas; el agente pregunta primero, en el idioma de la persona."
+    pl: "Powiedz o tym człowiekowi przed pierwszym startem i poczekaj na wyraźne tak. Wyłączenie i włączenie gogli przywraca ochronę. ar.py też o to pyta przed startem z goglami; agent pyta pierwszy, w języku swojego człowieka."
+    ru: "Скажите об этом человеку до первого запуска и дождитесь ясного «да». Выключить и включить очки достаточно, чтобы защита вернулась. ar.py тоже спрашивает об этом перед пуском с очками; агент спрашивает первым, на языке своего человека."
+    uk: "Скажіть про це людині до першого запуску й дочекайтеся ясного «так». Щоб захист повернувся, досить вимкнути й увімкнути окуляри. ar.py теж питає про це перед пуском з окулярами; агент питає першим, мовою своєї людини."
   basis: official
   source:
     name: "README of Shramko FPV AR, What it does to the goggles"
@@ -126,11 +126,11 @@
     ru: "По команде «стоп» ворота исчезали с экрана за 80–100 мс, десять раз из десяти"
     uk: "За командою «стоп» ворота зникали з екрана за 80–100 мс, десять разів із десяти"
   text:
-    en: "One gate over a stored flight, the goggles on a table, nobody wearing them. The same test beside the live analog receiver is not finished, so do not carry this number over to a flight."
-    es: "Una puerta sobre un vuelo grabado, con las gafas en una mesa y sin nadie que las llevara. La misma prueba junto al receptor analógico en directo no está terminada: no traslades este número a un vuelo."
-    pl: "Jedna bramka na zapisanym locie, gogle na stole, nikt ich nie nosił. Ten sam test obok działającego odbiornika analogowego nie jest skończony, więc nie przenoś tej liczby na lot."
-    ru: "Одни ворота поверх записанного полёта, очки на столе, на голове их никто не держал. Та же проба рядом с работающим аналоговым приёмником не закончена, поэтому не переносите это число на полёт."
-    uk: "Одні ворота поверх записаного польоту, окуляри на столі, ніхто їх не вдягав. Та сама проба поруч із працюючим аналоговим приймачем не завершена, тож не переносьте це число на політ."
+    en: "One gate over a stored flight, the goggles on a table, nobody wearing them. The number holds for this test on a table, not for a flight; the same beside the live analog receiver is next."
+    es: "Una puerta sobre un vuelo grabado, con las gafas en una mesa y sin nadie que las llevara. El número vale para esta prueba en una mesa, no para un vuelo; lo siguiente es la misma junto al receptor analógico en directo."
+    pl: "Jedna bramka na zapisanym locie, gogle na stole, nikt ich nie nosił. Liczba dotyczy tego testu na stole, nie lotu; następny jest ten sam test obok działającego odbiornika analogowego."
+    ru: "Одни ворота поверх записанного полёта, очки на столе, на голове их никто не держал. Число верно для этой пробы на столе, а не для полёта; дальше та же проба рядом с работающим аналоговым приёмником."
+    uk: "Одні ворота поверх записаного польоту, окуляри на столі, ніхто їх не вдягав. Число правдиве для цієї спроби на столі, а не для польоту; далі та сама проба поруч із працюючим аналоговим приймачем."
   basis: measured
   how:
     en: "Ten stops on DJI Goggles 3 on a table, firmware 01.00.1600, 29 December 2026"
@@ -195,11 +195,11 @@
     ru: "Десять минут одних ворот рядом с аналоговым приёмником стоили ему не больше 0,02 % кадров"
     uk: "Десять хвилин одних воріт поруч з аналоговим приймачем коштували йому не більше 0,02 % кадрів"
   text:
-    en: "The goggles lay on a table and the gate was drawn over a stored flight while the receiver worked. It does not show what happens when the drawing is ended by force beside live video: that step is open."
-    es: "Las gafas estaban en una mesa y la puerta se dibujó sobre un vuelo grabado mientras trabajaba el receptor. No muestra qué ocurre si el dibujo se cierra a la fuerza junto al vídeo en directo: ese paso sigue abierto."
-    pl: "Gogle leżały na stole, a bramka była rysowana na zapisanym locie, gdy odbiornik pracował. Nie pokazuje to, co się dzieje, gdy rysowanie zostanie zakończone siłą przy żywym obrazie: ten krok jest otwarty."
-    ru: "Очки лежали на столе, ворота рисовались поверх записанного полёта, пока работал приёмник. Это не показывает, что будет, если рисование завершить силой рядом с живым видео: этот шаг открыт."
-    uk: "Окуляри лежали на столі, ворота малювалися поверх записаного польоту, поки працював приймач. Це не показує, що буде, якщо малювання завершити силою поруч із живим відео: цей крок відкритий."
+    en: "The goggles lay on a table and the gate was drawn over a stored flight while the receiver worked. The next step is to end the drawing by force beside live video and to count the same."
+    es: "Las gafas estaban en una mesa y la puerta se dibujó sobre un vuelo grabado mientras trabajaba el receptor. El siguiente paso es cerrar el dibujo a la fuerza junto al vídeo en directo y contar lo mismo."
+    pl: "Gogle leżały na stole, a bramka była rysowana na zapisanym locie, gdy odbiornik pracował. Następny krok: zakończyć rysowanie siłą przy żywym obrazie i policzyć to samo."
+    ru: "Очки лежали на столе, ворота рисовались поверх записанного полёта, пока работал приёмник. Следующий шаг: завершить рисование силой рядом с живым видео и посчитать то же самое."
+    uk: "Окуляри лежали на столі, ворота малювалися поверх записаного польоту, поки працював приймач. Наступний крок: завершити малювання силою поруч із живим відео й порахувати те саме."
   basis: measured
   how:
     en: "One run of ten minutes on DJI Goggles 3, fourth build of the layer, 29 December 2026"
@@ -242,17 +242,17 @@
     ru: "Через 25 минут после включения рядом с аналогом рисование зависло на первой секунде и было завершено"
     uk: "Через 25 хвилин після ввімкнення поруч з аналогом малювання зависло на першій секунді й було завершене"
   text:
-    en: "The clean video stayed. The likely cause, not proven on the goggles: little free memory, and the drawing waited for a piece of itself that the system had put away. On a PC with memory taken away on purpose the two older sources were ended in all 8 runs."
-    es: "Quedó el vídeo limpio. La causa probable, no demostrada en las gafas: poca memoria libre, y el dibujo esperó una parte de sí mismo que el sistema había retirado. En un PC, quitando memoria a propósito, las dos versiones antiguas se cerraron en las 8 pruebas."
-    pl: "Został czysty obraz. Prawdopodobna przyczyna, nieudowodniona na goglach: mało wolnej pamięci, a rysowanie czekało na własny fragment, który system odłożył. Na komputerze, przy celowo zabranej pamięci, obie starsze wersje kończyły we wszystkich 8 próbach."
-    ru: "Чистое видео осталось. Вероятная причина, на очках не доказана: мало свободной памяти, и рисование ждало свой же кусок, который система убрала. На компьютере, где память отбирали нарочно, обе прежние версии завершались во всех 8 прогонах."
-    uk: "Чисте відео лишилося. Імовірна причина, на окулярах не доведена: мало вільної пам'яті, і малювання чекало на власний шматок, який система прибрала. На комп'ютері, де пам'ять відбирали навмисно, обидві попередні версії завершувалися в усіх 8 прогонах."
+    en: "The clean video stayed. The likely cause: little free memory, and the drawing waited for a piece of itself that the system had put away. On a PC with memory taken away on purpose the two older sources were ended in all 8 runs."
+    es: "Quedó el vídeo limpio. La causa probable: poca memoria libre, y el dibujo esperó una parte de sí mismo que el sistema había retirado. En un PC, quitando memoria a propósito, las dos versiones antiguas se cerraron en las 8 pruebas."
+    pl: "Został czysty obraz. Prawdopodobna przyczyna: mało wolnej pamięci, a rysowanie czekało na własny fragment, który system odłożył. Na komputerze, przy celowo zabranej pamięci, obie starsze wersje kończyły we wszystkich 8 próbach."
+    ru: "Чистое видео осталось. Вероятная причина: мало свободной памяти, и рисование ждало свой же кусок, который система убрала. На компьютере, где память отбирали нарочно, обе прежние версии завершались во всех 8 прогонах."
+    uk: "Чисте відео лишилося. Імовірна причина: мало вільної пам'яті, і малювання чекало на власний шматок, який система прибрала. На комп'ютері, де пам'ять відбирали навмисно, обидві попередні версії завершувалися в усіх 8 прогонах."
   instead:
-    en: "Hold in memory all that a round needs before the program says ready, and go through a whole round once. The newer source did not end in 10 of 10 such runs on a PC. On the goggles it has still to be tried."
-    es: "Mantener en memoria todo lo que necesita una vuelta antes de decir que está listo y recorrer una vuelta entera. La versión nueva aguantó 10 de 10 pruebas así en un PC. En las gafas falta probarla."
-    pl: "Trzymać w pamięci wszystko, czego potrzebuje jeden obieg, zanim program powie gotowe, i raz przejść cały obieg. Nowsza wersja wytrzymała 10 z 10 takich prób na komputerze. Na goglach trzeba ją dopiero sprawdzić."
-    ru: "Держать в памяти всё нужное для круга до слова «готово» и один раз пройти круг целиком. Новая версия выдержала 10 из 10 таких прогонов на компьютере. На очках её ещё нужно проверить."
-    uk: "Тримати в пам'яті все потрібне для кола до слова «готово» й один раз пройти коло повністю. Нова версія витримала 10 з 10 таких прогонів на комп'ютері. На окулярах її ще треба перевірити."
+    en: "Hold in memory all that a round needs before the program says ready, and go through a whole round once. The newer source did not end in 10 of 10 such runs on a PC. Next: the same start on the goggles."
+    es: "Mantener en memoria todo lo que necesita una vuelta antes de decir que está listo y recorrer una vuelta entera. La versión nueva aguantó 10 de 10 pruebas así en un PC. Lo siguiente: el mismo arranque en las gafas."
+    pl: "Trzymać w pamięci wszystko, czego potrzebuje jeden obieg, zanim program powie gotowe, i raz przejść cały obieg. Nowsza wersja wytrzymała 10 z 10 takich prób na komputerze. Następne: taki sam start na goglach."
+    ru: "Держать в памяти всё нужное для круга до слова «готово» и один раз пройти круг целиком. Новая версия выдержала 10 из 10 таких прогонов на компьютере. Дальше: такой же пуск на очках."
+    uk: "Тримати в пам'яті все потрібне для кола до слова «готово» й один раз пройти коло повністю. Нова версія витримала 10 з 10 таких прогонів на комп'ютері. Далі: такий самий пуск на окулярах."
   basis: measured
   how:
     en: "One hang on DJI Goggles 3; on a PC 4 and 4 runs of the older sources, 8 and 2 of the newer ones, 29 December 2026"
@@ -273,11 +273,11 @@
     ru: "Проверка сказала, что видео стояло около секунды, но сама читала счётчик слишком медленно"
     uk: "Перевірка сказала, що відео стояло близько секунди, але сама читала лічильник надто повільно"
   text:
-    en: "When the drawing was ended by force beside live analog, the counter seemed to miss 0.7 to 1.1 s; the limit was 0.5. The time was noted first and the counter read 1.0 to 1.9 s later. A line without any gap fits all readings, but a standstill of the whole display is not ruled out. The step is not passed."
-    es: "Al cerrar el dibujo a la fuerza junto al vídeo analógico, al contador parecían faltarle de 0,7 a 1,1 s; el límite era 0,5. Se anotaba la hora y el contador se leía de 1,0 a 1,9 s después. Una línea sin huecos encaja con todo, pero no se descarta que se parara toda la pantalla. El paso no está superado."
-    pl: "Gdy zakończono rysowanie siłą obok żywego analogu, licznikowi zdawało się brakować 0,7 do 1,1 s; limit to 0,5. Najpierw zapisywano czas, a licznik czytano 1,0 do 1,9 s później. Linia bez przerwy pasuje do wszystkich odczytów, ale postoju całego ekranu nie wykluczono. Krok nie jest zaliczony."
-    ru: "Когда рисование завершили силой рядом с живым аналогом, у счётчика будто пропало 0,7–1,1 с при пределе 0,5. Время записывали сразу, а счётчик читали на 1,0–1,9 с позже. Линия без разрыва подходит ко всем чтениям, но остановка всего экрана не исключена. Шаг не пройден."
-    uk: "Коли малювання завершили силою поруч із живим аналогом, у лічильника ніби зникло 0,7–1,1 с при межі 0,5. Час записували одразу, а лічильник читали на 1,0–1,9 с пізніше. Лінія без розриву підходить до всіх читань, але зупинку всього екрана не виключено. Крок не пройдено."
+    en: "When the drawing was ended by force beside live analog, the counter seemed to miss 0.7 to 1.1 s; the limit was 0.5. The time was noted first and the counter read 1.0 to 1.9 s later. A line without any gap fits all readings, and a standstill of the whole display stays possible until the step is repeated."
+    es: "Al cerrar el dibujo a la fuerza junto al vídeo analógico, al contador parecían faltarle de 0,7 a 1,1 s; el límite era 0,5. Se anotaba la hora y el contador se leía de 1,0 a 1,9 s después. Una línea sin huecos encaja con todo, y que se parara toda la pantalla sigue siendo posible hasta repetir el paso."
+    pl: "Gdy zakończono rysowanie siłą obok żywego analogu, licznikowi zdawało się brakować 0,7 do 1,1 s; limit to 0,5. Najpierw zapisywano czas, a licznik czytano 1,0 do 1,9 s później. Linia bez przerwy pasuje do wszystkich odczytów, a postój całego ekranu pozostaje możliwy, dopóki krok nie zostanie powtórzony."
+    ru: "Когда рисование завершили силой рядом с живым аналогом, у счётчика будто пропало 0,7–1,1 с при пределе 0,5. Время записывали сразу, а счётчик читали на 1,0–1,9 с позже. Линия без разрыва подходит ко всем чтениям, а остановка всего экрана остаётся возможной, пока шаг не повторён."
+    uk: "Коли малювання завершили силою поруч із живим аналогом, у лічильника ніби зникло 0,7–1,1 с при межі 0,5. Час записували одразу, а лічильник читали на 1,0–1,9 с пізніше. Лінія без розриву підходить до всіх читань, а зупинка всього екрана лишається можливою, доки крок не повторено."
   instead:
     en: "Read time and counter in one program, in one go, and count the pictures of the display against the clock as well. Then repeat the step on a table before anybody wears the goggles."
     es: "Lee la hora y el contador en un mismo programa, a la vez, y cuenta también las imágenes de la pantalla con el reloj. Después repite el paso en una mesa antes de que nadie se ponga las gafas."

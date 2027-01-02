@@ -59,7 +59,7 @@ CASES = [      # what is broken, how, the words that have to come
     ('an answer names a rule that is not there', swap('base/answers.yaml', 'today.what_you_need', 'today.what_you_want'), 'names today.what_you_want'),
     ('a file that is not in the repository', swap(SKILL + 'references/code-map.md', '`tracker/tell.py`', '`tracker/told.py`'), 'names tracker/told.py, which is not in this folder'),
     ('a text without one language', swap('base/rules/work.yaml', '    pl: "Zmiana przynosi test', '    xx: "Zmiana przynosi test'), 'missing or too much'),
-    ('a quotation with one other word', swap('base/rules/today.yaml', 'Nobody has flown with it, and nobody', 'Somebody has flown with it, and nobody'), 'its quotation does not stand in README.md'),
+    ('a quotation with one other word', swap('base/rules/today.yaml', 'The live video never goes through the PC.', 'The live video sometimes goes through the PC.'), 'its quotation does not stand in README.md'),
     ('two commits in the links', lambda r: swap('base/rules/work.yaml', commit_of(r), '0' * 40)(r), 'the links name 2 commits'),
     ('a commit that is not there', lambda r: swap('base/rules/work.yaml', commit_of(r), '0' * 40)(r), 'is not in commit 000000000000'),
     ('a branch in place of a commit', lambda r: swap('base/rules/work.yaml', commit_of(r), 'main')(r), 'main: not a whole commit id'),
@@ -261,7 +261,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
     empty = Path(t) / 'empty'
     subprocess.run(['git', 'init', '-q', '--bare', str(empty)], check=True)
     judge('--online: red where he does not', any('a stranger cannot fetch it' in g for g in b.online(root, empty.as_posix())[0]))
-    swap('base/rules/today.yaml', 'Nobody has flown with it, and nobody', 'Somebody has flown with it, and nobody')(root)
+    swap('base/rules/today.yaml', 'The live video never goes through the PC.', 'The live video sometimes goes through the PC.')(root)
     judge('--online: red when what came does not hold the quotation', any('does not stand in README.md' in g for g in b.online(root, top, 'HEAD')[0]))
 print(f'NUMBER base_check_skipped {skipped}')
 print(f'NUMBER base_check_bad {bad}')

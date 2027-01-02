@@ -2,12 +2,12 @@
 
 State: 2 January 2027. This is one program with one seam for the picture, not one program for each kind of video. Gates, tracks, map, scan, the 3D page and the door for AI agents do not know where a picture came from. **Whoever adds a camera adds one source and a lens, and touches nothing else.** Whoever makes a better gate makes it for everybody.
 
-| Video | How far it is |
+| Video | What it does today, and what comes next |
 |---|---|
-| Analog 5.8 GHz, received by DJI Goggles 3 through Shramko Analog FPV Link | works in tests with a live drone; not released for flying ([STATUS.md](../STATUS.md)) |
-| DJI's own video (O4 and others) in Goggles 3 | written and built, `ar.py scan` and `fly --map` with `--video screen` (below). Tested on a PC with made-up pictures only: **nobody has run it on goggles yet** |
-| The same in Goggles N3 | the layer starts on Goggles 3 only so far; its source is the same |
-| Any camera on the PC: HDZero, Walksnail or analog through a receiver and a USB capture stick, a phone, a webcam, a film | `ar.py fly --map ROOM --camera X`: the gates stand in a full-screen window of the PC. Tried with films and a network stream; a real capture stick and a real drone have not been tried yet |
+| Analog 5.8 GHz, received by DJI Goggles 3 through Shramko Analog FPV Link | seven gates stood in a real flat over the video of a live drone, carried by hand, in real Goggles 3 ([STATUS.md](../STATUS.md)). Next: free flight |
+| DJI's own video (O4 and others) in Goggles 3 | `ar.py scan` and `fly --map` with `--video screen` (below). In real Goggles 3 the layer read the goggles' own picture, 300 of 300 clear, 53.5 a second. Next: the gates over it, with a DJI drone |
+| The same in Goggles N3 | the source is the same; the layer starts on Goggles 3 today, N3 is open to take |
+| Any camera on the PC: HDZero, Walksnail or analog through a receiver and a USB capture stick, a phone, a webcam, a film | `ar.py fly --map ROOM --camera X`: the gates stand in a full-screen window of the PC, and Shramko Goggles Link brings it into the goggles: seen in real Goggles 3 at 55 pictures a second, with a film as the camera. Next: your capture stick and your drone |
 
 ## The parts, and where the seam is
 
@@ -34,12 +34,12 @@ There are two places to come in. Take the one that fits:
 4. A lens much wider or narrower than usual: say so with `--angle 150`, the degrees on its box. The map finds the exact lens by itself and keeps it for this camera. A stick that pulls a 4:3 picture to 16:9 (people look fat): `--shape 4:3`; this the map cannot find, it tears.
 5. `python -X utf8 ar.py look living-room`: put up the gates.
 6. `python -X utf8 ar.py fly --map living-room --camera "USB Video"`: the picture with the gates fills the screen, the next gate shines, Esc ends it. `--screen 1` takes the second monitor.
-7. Into the goggles: start [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), it shows the main monitor in them. Nothing of it was changed for this, and the two together have not been tried yet.
+7. Into the goggles: start [Shramko Goggles Link](https://github.com/AndriiShramko/shramko-goggles-link), it shows the main monitor in them. Seen together in real DJI Goggles 3 on 2 January 2027: version 1.10.4, a film of 1280 x 720 at 60 pictures a second as the camera, and the gates stood in the goggles at 55.1 pictures a second.
 8. **Which goggles:** Goggles Link shows the PC's screen in DJI Goggles 3 and Integra; in Goggles 2 and N3 it is a beta, at your own risk. What works today is in its README. Without goggles you fly by the monitor.
-9. **The delay:** from the picture's arrival on the PC to the window 22 ms in the middle and up to 53 ms in 95 of 100 pictures, measured with a film of 1280 x 720 at 60 a second on one laptop, 58 of them shown. Your receiver, the stick and Goggles Link come on top, and nobody has measured the sum. So: slow flight, a drone in the hand, propellers off. It is no way to race yet.
-10. **A DJI drone's own video does not come out of the goggles this way:** they have no output for it. For O3 and O4 see "DJI's video" below.
+9. **The delay:** from the picture's arrival on the PC to the window 22 ms in the middle and up to 53 ms in 95 of 100 pictures, measured with a film of 1280 x 720 at 60 a second on one laptop, 58 of them shown; with Goggles Link beside it 27.5 and 57.2 ms. Your receiver, the stick and the way into the goggles come on top; the whole of it as one number is next. So begin with the drone in the hand, propellers off, and then slowly.
+10. **A DJI drone, O3 or O4, takes the other way,** for its goggles have no output for the picture: "DJI's video" below.
 
-Scan and fly with the same camera in the same setting (`--camera-size 1280x720` asks for another): a picture of another shape has another lens, and `ar.py` says so. When the place is lost the gates go after 200 ms, after 60 ms while the camera turns, as in the goggles. `--camera` needs a map; `fly --no-map` takes the goggles only.
+Scan and fly with the same camera in the same setting (`--camera-size 1280x720` asks for another): a picture of another shape has another lens, and `ar.py` says so. When the place is lost the gates go after 200 ms, after 60 ms while the camera turns, as in the goggles. `--camera` works with a map; `fly --no-map` takes its pictures from the goggles.
 
 ## What a new source must deliver
 
@@ -57,7 +57,7 @@ Places come out wrong with the lens of another camera, and nothing warns you. `s
 
 In Goggles 3 DJI's program puts the camera's picture on display plane 4, and [WhoopGates](https://github.com/Quintin-Online/tinkerglass-mod-whoopgates) by Quintin-Online draws its gates over it with an O4 drone, on Goggles 3 and N3. It reads the picture out of memory and touches nothing of DJI's.
 
-[`goggles/layer/screen.c`](../goggles/layer/screen.c) does the same, for reading only, through WhoopGates' own files for it (AGPL like this folder, its author is named in [`CREDITS.md`](../CREDITS.md)). **It has not run on goggles yet.**
+[`goggles/layer/screen.c`](../goggles/layer/screen.c) does the same, for reading only, through WhoopGates' own files for it (AGPL like this folder, its author is named in [`CREDITS.md`](../CREDITS.md)). In real Goggles 3, beside Goggles Link, it read 300 of 300 pictures clear, 53.5 a second, half of them in 3.8 ms, and began and ended cleanly with the whole program over it (2 January 2027). The gates over such a picture come next.
 
 - The display's registers name the picture that is shown. A new address there is a new picture; its time is between the last look at the old one and the first at the new, at most 3 to 4 ms apart.
 - Whole pictures, so `lower` is always 0; 30 to 100 a second. From 16:9 the middle 4:3 is taken, and gates are drawn there only.
@@ -72,9 +72,9 @@ python -X utf8 ar.py scan ROOM --stature 1.75 --video screen
 python -X utf8 ar.py fly --map ROOM --video screen
 ```
 
-The analog receiver is neither asked nor needed. That lens is a first guess for an O4 and measured by nobody here; the scan finds your own. `fly --no-map` works with the analog receiver only so far.
+The analog receiver is neither asked nor needed. That lens is a first guess for an O4, to begin with; the scan finds your own. `fly --no-map` works with the analog receiver; with this source it is open to take, see below.
 
-- Without root nothing can be drawn in the goggles. Goggles 2 and Integra: at most the PC's screen for now.
+- Drawing in the goggles themselves needs root on them. Goggles 2 and Integra take the way over the PC's screen, above.
 
 The goggles of other people are not for experiments. Write it against a stored flight first; **we try it on ours.** What may never be done to goggles stands in [CONTRIBUTING.md](../CONTRIBUTING.md#what-we-do-not-take).
 
@@ -91,7 +91,7 @@ The layer itself runs on a PC too: [try-without-goggles.md](try-without-goggles.
 
 ## Open, take one
 
-- **`fly --no-map` with `--video screen`:** `app/engine.py` still calls the analog receiver before each flight.
+- **`fly --no-map` with `--video screen`:** `app/engine.py` calls the analog receiver before each flight; this source does without it.
 - **Your receiver and your capture stick** with `--camera`: does it open, what size and rate does it give, how late is it? Write us the numbers and its name. The smallest task here, no goggles needed.
 - **`fly --no-map` with a camera** of the PC.
 - **Lenses of common cameras:** run `scan/own_lens.py` with yours and send the file, with the name of the camera and its setting.

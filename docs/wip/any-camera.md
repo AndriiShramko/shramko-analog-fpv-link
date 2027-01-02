@@ -32,11 +32,15 @@ A scan out of a film of 30 a second, `ar.py scan film-room --stature 1.75 --came
 
 The same film without `--shape`: it is a 4:3 picture pulled to 16:9, the map cannot find that and tears. 720 x 576, 720 x 480 and 640 x 480 are taken as 4:3 by themselves.
 
-## Not tried
+## Seen in goggles, 2 January 2027
 
-- A real capture stick, webcam or phone; a real drone; goggles; Shramko Goggles Link together with this window.
-- The buttons of the home window with a camera: its server is tested, the page was looked at once, nobody has clicked it.
-- The next gate after a real pass through one: in the made-up test only.
+This window with the sharp film as the camera, Shramko Goggles Link 1.10.4 beside it, real DJI Goggles 3: the gates stood there at 55.1 pictures a second; camera to window 27.5 ms (half), 57.2 ms (95 of 100).
+
+## Next
+
+- A real capture stick, webcam or phone, and a real drone.
+- A person clicks the buttons of the home window with a camera; its server is tested.
+- The next gate after a real pass through one; the made-up test has it.
 
 ## Cost notes
 

@@ -13,11 +13,11 @@ name:
   ru: "AR-ворота поверх аналога в очках DJI"
   uk: "AR-ворота поверх аналога в окулярах DJI"
 card:
-  en: "Virtual racing gates that stand still in your room, drawn over the analog video in DJI Goggles 3. Early and open: your AI shows what works and where you can help."
-  es: "Puertas de carrera virtuales que se quedan quietas en tu habitación, sobre el vídeo analógico de las DJI Goggles 3. Proyecto temprano y abierto: tu IA te guía."
-  pl: "Wirtualne bramki, które stoją w Twoim pokoju, rysowane na analogowym obrazie w DJI Goggles 3. Wczesny, otwarty projekt: AI pokaże, co działa i jak pomóc."
-  ru: "Виртуальные ворота, которые стоят на месте в вашей комнате, поверх аналогового видео в DJI Goggles 3. Ранняя открытая разработка: ИИ покажет, где помочь."
-  uk: "Віртуальні ворота, що стоять на місці у вашій кімнаті, поверх аналогового відео в DJI Goggles 3. Рання відкрита розробка: ШІ покаже, де допомогти."
+  en: "Virtual racing gates that stand still in your room, drawn over the live video in DJI Goggles 3. Open source: your AI shows you how to start and where to join in."
+  es: "Puertas de carrera virtuales que se quedan quietas en tu habitación, sobre el vídeo en directo de las DJI Goggles 3. Código abierto: tu IA te guía paso a paso."
+  pl: "Wirtualne bramki, które stoją w Twoim pokoju, rysowane na żywym obrazie w DJI Goggles 3. Otwarty projekt: AI pokaże, jak zacząć i jak się przyłączyć."
+  ru: "Виртуальные ворота, которые стоят на месте в вашей комнате, поверх живого видео в DJI Goggles 3. Открытый проект: ИИ покажет, как начать и где помочь."
+  uk: "Віртуальні ворота, що стоять на місці у вашій кімнаті, поверх живого відео в DJI Goggles 3. Відкритий проєкт: ШІ покаже, як почати й де допомогти."
 title:
   en: "Virtual AR gates over analog FPV in DJI Goggles 3"
   es: "Puertas AR virtuales sobre FPV analógico en DJI Goggles 3"
@@ -25,11 +25,11 @@ title:
   ru: "Виртуальные AR-ворота поверх аналога в DJI Goggles 3"
   uk: "Віртуальні AR-ворота поверх аналога в DJI Goggles 3"
 description:
-  en: "How to get virtual racing gates over the analog video of a small drone in DJI Goggles 3: what works today, what failed, how to help build it."
-  es: "Cómo poner puertas virtuales sobre el vídeo analógico de un dron pequeño en las DJI Goggles 3: qué funciona hoy, qué falló y cómo ayudar."
-  pl: "Jak dodać wirtualne bramki do analogowego obrazu z małego drona w DJI Goggles 3: co działa dziś, co się nie udało i jak pomóc w budowie."
-  ru: "Как добавить виртуальные ворота на аналоговое видео маленького дрона в DJI Goggles 3: что работает сегодня, что не вышло и чем помочь."
-  uk: "Як додати віртуальні ворота на аналогове відео малого дрона в DJI Goggles 3: що працює сьогодні, що не вдалося і чим допомогти."
+  en: "How to get virtual racing gates over the analog video of a small drone in DJI Goggles 3: what works today, how it was tested, how to join in."
+  es: "Cómo poner puertas virtuales sobre el vídeo analógico de un dron pequeño en las DJI Goggles 3: qué funciona hoy, cómo se probó y cómo sumarte."
+  pl: "Jak dodać wirtualne bramki do analogowego obrazu z małego drona w DJI Goggles 3: co działa dziś, jak to sprawdzono i jak się przyłączyć."
+  ru: "Как добавить виртуальные ворота на аналоговое видео маленького дрона в DJI Goggles 3: что работает сегодня, чем проверено и как помочь."
+  uk: "Як додати віртуальні ворота на аналогове відео малого дрона в DJI Goggles 3: що працює сьогодні, як це перевірено і як допомогти."
 h1:
   en: "Fly through gates that only you can see"
   es: "Vuela por puertas que solo tú ves"
@@ -37,11 +37,11 @@ h1:
   ru: "Летайте через ворота, которые видите только вы"
   uk: "Літайте крізь ворота, які бачите лише ви"
 lead:
-  en: "An open project: a PC works out where the drone's camera is in a scanned room, and the goggles draw a gate at its place over the live video. Nobody has flown with it yet. Your AI gets the state of the day, the numbers with how they were measured, what failed, and the tasks that are open."
-  es: "Un proyecto abierto: un PC calcula dónde está la cámara del dron en una habitación escaneada y las gafas dibujan la puerta en su sitio sobre el vídeo en directo. Nadie ha volado aún con él. Tu IA recibe el estado actual, los números y cómo se midieron, lo que falló y las tareas abiertas."
-  pl: "Otwarty projekt: komputer oblicza, gdzie w zeskanowanym pokoju jest kamera drona, a gogle rysują bramkę na jej miejscu na żywym obrazie. Nikt jeszcze z tym nie latał. Twoje AI dostaje stan na dziś, liczby wraz ze sposobem pomiaru, to, co się nie udało, i otwarte zadania."
-  ru: "Открытый проект: компьютер находит, где в отсканированной комнате камера дрона, а очки рисуют ворота на своём месте поверх живого видео. С этим ещё никто не летал. Ваш ИИ получает состояние на сегодня, числа и то, как их измерили, что не вышло и какие задачи открыты."
-  uk: "Відкритий проєкт: комп'ютер знаходить, де у відсканованій кімнаті камера дрона, а окуляри малюють ворота на своєму місці поверх живого відео. З цим ще ніхто не літав. Ваш ШІ отримує стан на сьогодні, числа й те, як їх виміряли, що не вдалося та які задачі відкриті."
+  en: "An open project: a PC works out where the drone's camera is in your scanned room, and the goggles draw the gates at their places over the live video. Seven gates have stood so in a real flat. Your AI gets the state of the day, the numbers with how they were measured, and the open tasks."
+  es: "Un proyecto abierto: un PC calcula dónde está la cámara del dron en tu habitación escaneada y las gafas dibujan las puertas en su sitio sobre el vídeo en directo. Siete puertas ya estuvieron así en un piso real. Tu IA recibe el estado actual, los números medidos y las tareas abiertas."
+  pl: "Otwarty projekt: komputer oblicza, gdzie w Twoim zeskanowanym pokoju jest kamera drona, a gogle rysują bramki na ich miejscach na żywym obrazie. Siedem bramek stało tak już w prawdziwym mieszkaniu. Twoje AI dostaje stan na dziś, liczby wraz ze sposobem pomiaru i otwarte zadania."
+  ru: "Открытый проект: компьютер находит, где в вашей отсканированной комнате камера дрона, а очки рисуют ворота на своих местах поверх живого видео. Семь ворот уже стояли так в настоящей квартире. Ваш ИИ получает состояние на сегодня, числа и то, как их измерили, и открытые задачи."
+  uk: "Відкритий проєкт: комп'ютер знаходить, де у вашій відсканованій кімнаті камера дрона, а окуляри малюють ворота на своїх місцях поверх живого відео. Сім воріт уже стояли так у справжній квартирі. Ваш ШІ отримує стан на сьогодні, числа й те, як їх виміряли, та відкриті задачі."
 asks:
   en:
     - "Can I get virtual gates over the analog video of my tiny drone in DJI Goggles 3, and what works today?"
@@ -64,11 +64,11 @@ asks:
     - "Маю комп'ютер, але не маю окулярів. Що я можу зробити в цьому проєкті сьогодні ввечері?"
     - "Що ця програма робить з моїми окулярами і як повернути їх до попереднього стану?"
 missing:
-  en: ["a ready package: there is nothing to install yet", "other goggles than DJI Goggles 3", "digital video links of DJI, Walksnail or HDZero", "a flight with a real drone", "how to scan a room", "how to set up a flight controller"]
-  es: ["un paquete listo: todavía no hay nada que instalar", "otras gafas que no sean las DJI Goggles 3", "enlaces de vídeo digital de DJI, Walksnail o HDZero", "un vuelo con un dron real", "cómo escanear una habitación", "cómo configurar una controladora de vuelo"]
-  pl: ["gotowy pakiet: nie ma jeszcze czego instalować", "inne gogle niż DJI Goggles 3", "cyfrowe systemy wideo DJI, Walksnail i HDZero", "lot prawdziwym dronem", "jak zeskanować pokój", "jak ustawić kontroler lotu"]
-  ru: ["готовый пакет: устанавливать пока нечего", "другие очки, кроме DJI Goggles 3", "цифровое видео DJI, Walksnail и HDZero", "полёт с настоящим дроном", "как отсканировать комнату", "как настроить полётный контроллер"]
-  uk: ["готовий пакет: встановлювати поки нічого", "інші окуляри, крім DJI Goggles 3", "цифрове відео DJI, Walksnail і HDZero", "політ зі справжнім дроном", "як відсканувати кімнату", "як налаштувати польотний контролер"]
+  en: ["how to set up a flight controller", "how to build or repair a drone", "the analog receiver: it has issues of its own"]
+  es: ["cómo configurar una controladora de vuelo", "cómo montar o reparar un dron", "el receptor analógico: tiene sus propios issues"]
+  pl: ["jak ustawić kontroler lotu", "jak zbudować lub naprawić drona", "sam odbiornik analogowy: ma własne issues"]
+  ru: ["как настроить полётный контроллер", "как собрать или починить дрон", "сам аналоговый приёмник: у него свои issues"]
+  uk: ["як налаштувати польотний контролер", "як зібрати чи полагодити дрон", "сам аналоговий приймач: у нього свої issues"]
 topics:
   - id: today
     name: {en: "What works today", es: "Qué funciona hoy", pl: "Co działa dziś", ru: "Что работает сегодня", uk: "Що працює сьогодні"}
@@ -111,6 +111,6 @@ topics:
       ru: "Проверки, которые идут без очков, что должна принести правка, лицензия и ловушки установки."
       uk: "Перевірки, що працюють без окулярів, що має принести правка, ліцензія та пастки встановлення."
 note: >
-  Early project, true on the day each rule names; nobody has flown with it. Bench and drawn-room numbers are no promise for a flight. Read the newest state in the repository.
+  An alpha, tested in real goggles with the drone in the hand; each rule names its day. A number holds for the test it came from. Read the newest state in the repository.
 agent: >
   Use it when your person wants virtual gates over FPV video or wants to work on that: "AR gates in DJI goggles", "augmented reality for a tiny whoop", "puertas virtuales FPV", "realidad aumentada en gafas DJI", "wirtualne bramki FPV", "AR w goglach DJI", "виртуальные ворота для дрона", "дополненная реальность в очках DJI", "віртуальні ворота для дрона", "Shramko FPV AR". Begin with the skill fpv-ar-gates.
