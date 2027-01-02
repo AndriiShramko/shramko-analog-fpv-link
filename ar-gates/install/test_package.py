@@ -173,7 +173,8 @@ def slam_alone(top, env, cwd):
 
 
 def free_flight(python, top, data, env, cwd):
-    """fly --no-map over the recording of the sample room -> its end, how many fields had a place (the last words of live_stella.exe, in a log under DATA/ar/around), whether our program called WSL, how long"""
+    """fly --no-map over the recording of the sample room -> whether it went to its end, how many fields had a place (the last words of live_stella.exe, in a log under DATA/ar/around), whether our program called WSL, how long.
+    Its end is 1, "no gates stood": in this recording nobody lifts the drone to the eyes. Where gates come, app/test_free.py asks"""
     import psutil
     began, wsl = time.time(), False
     with open(cwd / 'free.txt', 'w', encoding='utf-8') as f:
@@ -188,9 +189,11 @@ def free_flight(python, top, data, env, cwd):
             for x in [*psutil.Process(p.pid).children(recursive=True), p]:
                 x.kill()
     said = [m for x in (data / 'ar' / 'around').rglob('*') if x.is_file() and x.suffix in ('.log', '.txt') and x.stat().st_mtime > began for m in re.findall(r'LIVE-DONE .*with a place (\d+)', x.read_text('utf-8', 'replace'))]
-    if p.poll() or not said:
-        print((cwd / 'free.txt').read_text('utf-8', 'replace')[-1500:])
-    return p.poll(), max(map(int, said), default=0), wsl, time.time() - began
+    words = (cwd / 'free.txt').read_text('utf-8', 'replace')
+    over = p.poll() == 1 and 'The recording is over' in words
+    if not over or not said:
+        print('code', p.poll(), words[-1500:])
+    return over, max(map(int, said), default=0), wsl, time.time() - began
 
 
 def real(a):
@@ -301,8 +304,8 @@ def real(a):
             ok('Stop ends it', until(lambda: call('/now')[1]['flying'] is None and not call('/now')[1]['job']['runs'] and not call('/now')[1]['stopping'], 130) is not None)
         ok('the program ends, all of it', ends(p), str([x.name() for x in ours()]) if ours() else '')
         if a.slam:
-            code, places, wsl, t = free_flight(python, app / 'ar-gates', data, env, home)
-            ok('a flight without a scan, out of a recording and without WSL', code == 0 and places > 300 and not wsl, 'code %s, %d fields with a place%s, %.0f s' % (code, places, ', and it started WSL' if wsl else '', t))
+            over, places, wsl, t = free_flight(python, app / 'ar-gates', data, env, home)
+            ok('a flight without a scan, out of a recording and without WSL', over and places > 300 and not wsl, '%s, %d fields with a place%s, %.0f s' % ('to its end' if over else 'NOT to its end', places, ', and it started WSL' if wsl else '', t))
         p, answers, stands = start()
         ok('second start', answers is not None, 'the page answers after %.1f s%s' % (answers or -1, ', the window stands after %.1f s' % stands if a.window and stands else ''))
         ok('it ends again', ends(p))

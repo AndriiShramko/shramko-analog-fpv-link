@@ -141,7 +141,7 @@ async function copy(text, told) { try { await navigator.clipboard.writeText(text
 $('lang').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; keep('lang', lang); speak(); };
 $('track').onchange = () => { keep('track', $('track').value); trackSize(); };
 $('source').onchange = () => { keep('source', $('source').selectedOptions[0]?.dataset.name ?? ''); tip(); draw(); };
-$('goFree').onclick = async () => { const track = $('track').value, c = cam(); if (ready('fly', null) && (c || await sure(true))) await ask('free', { track, ...(c || theirs()) }); };
+$('goFree').onclick = async () => { const track = $('track').value, c = cam(); if (ready('fly', c) && (c || await sure(true))) await ask('free', { track, ...(c || theirs()) }); };
 $('goScan').onclick = async () => {
     const name = $('name').value.trim(), h = $('stature').value.trim().replace(',', '.'), m = /^[12]\d\d$/.test(h) ? h[0] + '.' + h.slice(1) : h;
     if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) return note(W.badName, true); if (now.rooms.some((r) => r.name === name)) return note(W.taken, true); if (!/^[12]\.\d{1,2}$/.test(m)) { $('stature').focus(); return note(W.badStature, true); }
