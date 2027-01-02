@@ -7,21 +7,20 @@ progress is in the [open pull requests](https://github.com/AndriiShramko/shramko
 and a glass-to-glass latency of at most 20 ms (ideally under 10 ms, 5 ms as the dream). The goggles must stay
 usable: everything we run on them is volatile or reversible.
 
-## Now (2027-01-02): v0.6.0-alpha is the version to use on Goggles 3, v0.11.0-alpha is being checked
+## Now (2027-01-02): v0.6.0-alpha is the version to use on Goggles 3, v0.11.0-alpha is in its last checks
 
-- **Goggles 3, firmware 01.00.1600:** still v0.6.0-alpha. v0.6.1-alpha stays held back.
-- **v0.11.0-alpha, not released yet, measured on our Goggles 3 (01.00.1600) from 31 December to 2 January:**
-  - **Temporary, 31 December:** 13 starts, every one came up, and after each `end` the program found DJI's screen and
-    radio running again. On noise, without a drone: 56.5 fields per second, none lost.
-  - **With a live drone, 2 January:** 5 minutes at 59.9 fields per second, no loss.
-  - **One crash:** DJI's media services crashed during one of the 13 starts. That start and its `end` went through all
-    the same. It did not come again, and the cause is not known.
-  - **Recording:** a recording that is still running when analog ends does not open without a repair (on noise on
-    1 January, with a live drone on 2 January). So stop the recording first, then leave analog.
-  - **Not tried yet:** the Permanent mode of this version.
-- **DJI Goggles N3:** v0.7.0-alpha is an experiment, and analog on the N3 does not start at the moment. The cause is
-  known, and the fault is ours. The fix comes with the next versions of both programs, this one and Shramko Goggles
-  Link. Nobody has to try again.
+- **Goggles 3, firmware 01.00.1600:** v0.6.0-alpha, in colour, in the goggles' own menu. v0.6.1-alpha (Screen Cast) is
+  held for a check, #NEW-4.
+- **v0.11.0-alpha comes next, on the newest TinkerGlass receiver. Measured on our Goggles 3 (01.00.1600):**
+  - **Temporary, 31 December:** 13 starts, and every one came up. After each `end` the program found DJI's screen and
+    radio running again. On noise: 56.5 fields per second, 0 lost.
+  - **With a live drone, 2 January:** 5 minutes at 59.9 fields per second, 0 lost.
+  - **Recording works.** Stop it first, then leave analog: a film that is still running at that moment needs a repair
+    before it opens (seen on noise on 1 January and with a live drone on 2 January). Closing it by itself is #NEW-2.
+- **Next for v0.11.0-alpha:** the Permanent mode on goggles, then the release. Beside it: start and stop of a recording
+  with two pushes of Back (#NEW-3), and the cause of one crash of DJI's media services during one of the 13 starts; that
+  start and its `end` went through (#NEW-1).
+- **DJI Goggles N3:** the fix is ready and comes with v0.11.0 and the next Shramko Goggles Link, so wait for these two.
 
 ## 2026-12-26: v0.6.0-alpha is the version to use on Goggles 3
 

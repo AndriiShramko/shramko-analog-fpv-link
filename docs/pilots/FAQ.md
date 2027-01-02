@@ -278,17 +278,17 @@ contract](../goggles-link-contract.md))
 
 **17. I have DJI Goggles N3 or DJI Goggles 2. Is there something for me?**
 
-Only experiments so far. The project owns neither and has not run its packages on them; owners are asked to report.
-Both are Temporary only: there is no permanent mode.
+Yes, both are on their way, and owners test on theirs. Each has the Temporary mode: a power-off ends it.
 
-- **DJI Goggles N3, firmware 01.00.0900 only:** v0.7.0-alpha of 23 December is an experiment, and **analog on the N3
-  does not start at the moment** (2 January 2027). I know the cause, and the fault is ours, not yours. The fix comes
-  with the next versions of both programs, this one and Shramko Goggles Link. You do not have to try again. If you
-  tried it: its files stay in one folder on the goggles until `end` removes them.
-- **DJI Goggles 2:** `try` and `end` only. You need your own root access, and after every power-on the radio chip has
-  to be brought up from a PC with a step from another project (OpenDJI).
+- **DJI Goggles N3, firmware 01.00.0900:** the fix is ready and comes with v0.11.0 and the next Shramko Goggles Link, so
+  wait for these two. If you tried v0.7.0-alpha of 23 December: `end` removes its files, they are in one folder on the
+  goggles.
+- **DJI Goggles 2:** `try` and `end`, for people who like to tinker. The receiver comes from
+  [OpenDJI](https://github.com/LAP87/OpenDJI) and showed live colour on its maintainer's own Goggles 2 in December 2026.
+  You bring your own root access, and after every power-on a step of OpenDJI brings the radio chip up from a PC.
 
-Do not change your firmware for this. Reports: [issue
+Here both packages are checked on a PC; the first reports from real goggles are yours to write. Keep the firmware you
+have. Reports: [issue
 #73](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/73) for N3, [issue
 #75](https://github.com/AndriiShramko/shramko-analog-fpv-link/issues/75) for Goggles 2. ([v0.7.0 release
 page](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases/tag/v0.7.0-alpha), [signed list of
