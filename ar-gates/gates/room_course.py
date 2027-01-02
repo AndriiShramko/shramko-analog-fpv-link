@@ -18,6 +18,7 @@ import math
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -76,7 +77,11 @@ def text_of(gates):
 def swap(file, text):
     new = file.with_suffix('.new')                              # whole or not at all: a flight may read it at this moment
     new.write_text(text, 'ascii', newline='\n')
-    os.replace(new, file)
+    for left in range(20, -1, -1):
+        try: return os.replace(new, file)
+        except PermissionError:                                 # Windows, while another program reads it: a moment later
+            if not left: raise
+            time.sleep(0.02)
 
 
 def write(room, gates):
