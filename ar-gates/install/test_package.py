@@ -233,7 +233,8 @@ def real(a):
             shutil.copy2(a.analog, down / 'my analog.zip')
             ok('the receiver is taken out of Downloads', (s := until(lambda: call('/now')[1]['rows'] and next(r for r in call('/now')[1]['rows'] if r['what'].startswith('Shramko Analog'))['there'], 120)) is not None, 'after %.1f s' % (s or -1))
         p2 = subprocess.run([str(app / 'python' / 'pythonw.exe'), '-X', 'utf8', str(app / 'ar-gates' / 'ar.py'), 'open', '--no-window'], env=env, cwd=str(home), timeout=60)
-        ok('a second double click finds the one that is open', p2.returncode == 0 and len([x for x in ours() if 'serve.py' in ' '.join(x.cmdline())]) == 1)
+        open_ones = [x.pid for x in ours() if 'serve.py' in ' '.join(x.cmdline())]
+        ok('a second double click finds the one that is open', p2.returncode == 0 and len(open_ones) == 1, 'code %s, open %s' % (p2.returncode, open_ones))
         t = time.time()
         code, text = call('/do', dict(what='look', room='sample'))
         page = 'http://127.0.0.1:%d/' % (PORTS + 3)

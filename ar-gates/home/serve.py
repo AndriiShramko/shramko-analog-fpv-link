@@ -548,7 +548,7 @@ def main():
         server = Server(('127.0.0.1', a.port), Home)
     except OSError:
         try:
-            other = json.load(urllib.request.urlopen(url + 'now', timeout=5)).get('app')
+            other = json.load(urllib.request.urlopen(url + 'who', timeout=5)).get('app')       # not /now: that one may take seconds while the PC works
         except (OSError, ValueError, AttributeError):
             other = None
         if other == str(ar.HERE):
