@@ -224,7 +224,7 @@ class Gate:
     def through(self, a, b):
         """the camera went from a to b: through the opening?"""
         p, q = (a - self.at) @ self.R, (b - self.at) @ self.R
-        if p[2] * q[2] >= 0 or self.kind == 3:
+        if (p[2] < 0) == (q[2] < 0) or self.kind == 3:
             return False
         x = p + (q - p) * p[2] / (p[2] - q[2])
         return abs(x[0]) < self.w / 2 and abs(x[1]) < self.h / 2
@@ -367,7 +367,7 @@ class Window:
     NAME = 'Shramko FPV AR: picture with gates'
 
     def __init__(self, screen=0, whole=True):
-        self.at, self.size, self.room, self.fit = (0, 0), (1920, 1080), None, None
+        self.at, self.size, self.room, self.fit, self.own, self.whole = (0, 0), (1920, 1080), None, None, None, whole
         if os.name == 'nt':
             from ctypes import wintypes as w
             u, found = ctypes.windll.user32, []
@@ -385,8 +385,14 @@ class Window:
         cv2.moveWindow(self.NAME, *self.at)
         if whole:
             cv2.setWindowProperty(self.NAME, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+            cv2.setWindowProperty(self.NAME, cv2.WND_PROP_TOPMOST, 1)
         else:
             cv2.resizeWindow(self.NAME, self.size[0] // 2, self.size[1] // 2)
+
+    def front(self):
+        """once, when it has a picture: the keys belong to it"""
+        self.own = ctypes.windll.user32.FindWindowW(None, self.NAME)
+        ctypes.windll.user32.SetForegroundWindow(self.own)
 
     def put(self, full):
         """-> the part of the window's picture that the camera's picture has, to draw into"""
@@ -403,6 +409,8 @@ class Window:
     def show(self):
         """-> the key"""
         cv2.imshow(self.NAME, self.room)
+        if self.own is None and os.name == 'nt':
+            self.front()
         return self.keys()
 
     def keys(self):
@@ -544,7 +552,8 @@ class Show:
 
 def record(a):
     """a walk: what the camera sees, small and grey, with its times -> OUT.far"""
-    s, new, out = Source(a.camera, a.size, a.rate), collections.deque(maxlen=2), Writer(a.out, dict(what='a camera on a PC, record/camera.py', camera=s.name, full=[s.w, s.h], angle=a.angle))
+    s, new = Source(a.camera, a.size, a.rate), collections.deque(maxlen=2)
+    out = Writer(a.out, dict(what='a camera on a PC, record/camera.py', camera=s.name, full=[s.w, s.h], angle=a.angle))
     w, on, n, began, more = None if a.no_window else Window(a.screen, not a.small), threading.Event(), 0, None, threading.Event()
 
     def came(x):

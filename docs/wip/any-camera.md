@@ -7,8 +7,8 @@ Branch `ar-gates-camera`, folder `ar-gates/`. Goal: camera -> PC -> the same map
 - [ ] negative control: a wrong lens
 - [ ] numbers on a sharp film at 60 pictures a second, nothing else running
 - [ ] `ar.py scan ROOM --camera X`, tried with a film of 30 a second
-- [ ] home window and MCP: choice of the picture
-- [ ] tests `record/test_camera.py`
+- [x] home window and MCP: choice of the picture
+- [x] tests `record/test_camera.py`
 - [ ] docs: one-game-many-cameras.md, README table
 
 Tests use `FPVAR_LINE=42631 BRIDGE_TAP=0`; `FPVAR_CAMERA_WORDS="--log FILE --keep 300,900"` writes down each picture shown.
