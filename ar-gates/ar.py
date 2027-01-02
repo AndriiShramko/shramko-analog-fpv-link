@@ -7,7 +7,7 @@
   python -X utf8 ar.py open                          everything in one window, for a person: scan, fly, gates, size, how far the map is, stop. The file "Shramko FPV AR.cmd" does the same by a double click
   python -X utf8 ar.py setup [--adb FILE] [--analog ZIP] [--lens FILE] [--layer FILE]     what is there, what is missing and what needs it. What you name is remembered
   python -X utf8 ar.py get sample                    a scanned room of ours with its gates and the recording of a flight through it: all of this without goggles and a drone. get layer: the program for the goggles, built (tools/get.py)
-  python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar" (slam/setup_wsl.sh: every source by its commit)
+  python -X utf8 ar.py setup --build                 builds our programs in the WSL distro "fpv-ar", on Linux in data/linux (slam/setup_wsl.sh: every source by its commit)
   python -X utf8 ar.py scan ROOM --stature 1.75      makes the map of your room: you walk through it with the drone in your hand, propellers off, as long as you like, and see the room grow on the screen; then 5 to 15 minutes of work for the PC. --stature: your height in metres, it gives the room its size
   python -X utf8 ar.py size ROOM                     the true size of that room with a tape measure: a page opens, you click the two ends of a wall, type its length, then the same with a second thing (scan/tape.py)
   python -X utf8 ar.py fly --no-map                  (a trial, slow flight only) no map before: it is made while the drone moves, the gates stand round the place where the drone was put down
@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -48,6 +49,7 @@ import about  # noqa: E402
 import folders  # noqa: E402
 import get  # noqa: E402
 import goggles  # noqa: E402
+import inside  # noqa: E402
 import open_page  # noqa: E402
 import work  # noqa: E402
 
@@ -104,13 +106,7 @@ def ask(text):
 
 def grab(f):
     """the flight's lock: whoever has it flies; it goes with the process, however that ends"""
-    try:
-        import msvcrt
-        f.seek(0)
-        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
-    except ImportError:
-        import fcntl
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    inside.lock(f)
 
 
 def flying():
@@ -161,13 +157,14 @@ def go_on():
 
 
 def wsl_path(p):
-    return re.sub(r'^([A-Za-z]):/', lambda m: '/mnt/%s/' % m[1].lower(), str(p).replace('\\', '/'))
+    """as our Linux programs see it; on Linux it is the same"""
+    return str(p) if not inside.WINDOWS else re.sub(r'^([A-Za-z]):/', lambda m: '/mnt/%s/' % m[1].lower(), str(p).replace('\\', '/'))
 
 
 def wsl(line, most=60):
-    """a line for the distro -> (exit code, text)"""
+    """a line for the distro, on Linux for this PC -> (exit code, text)"""
     try:
-        r = subprocess.run(['wsl.exe', '-d', C['distro'], '-u', 'root', '-e', 'bash', '-c', line], stdin=subprocess.DEVNULL, capture_output=True, timeout=most, creationflags=goggles.HIDDEN)
+        r = subprocess.run(inside.line('bash', '-c', line, distro=C['distro']), stdin=subprocess.DEVNULL, capture_output=True, timeout=most, creationflags=goggles.HIDDEN)
         return r.returncode, r.stdout.decode('utf-8', 'replace').replace('\0', '').strip()
     except (OSError, subprocess.TimeoutExpired) as e:
         return -1, str(e)
@@ -195,13 +192,15 @@ def rows(p):
     """-> [(is it there, what, who needs it: fly, scan or goggles, what to do)]"""
     there = lambda f: bool(f) and os.path.isfile(f)
     lack = [m for m in ('numpy', 'scipy', 'cv2', 'psutil') if not find_spec(m)]
-    out = [(sys.version_info >= (3, 12) and not lack, 'Python 3.13 (3.12 or newer flies, only 3.13 makes maps) with numpy, scipy, opencv-python, psutil' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python psutil')]
-    files = [C['in_wsl'] + '/place_live', C['no_map']['slam'], C['no_map']['words'], '/root/venv-bridge/bin/python3']
-    code, text = wsl('for f in %s; do [ -e $f ] || echo "$f"; done; echo said' % ' '.join(files))
-    out.append((code == 0 and text.endswith('said'), 'WSL with a distro named "%s"' % C['distro'], 'fly', 'wsl --install Ubuntu-24.04 --name %s' % C['distro']))
-    if out[-1][0]:
+    out = [(sys.version_info >= (3, 12) and not lack, 'Python 3.13 (3.12 or newer flies, only 3.13 makes maps) with numpy, scipy, opencv-python, psutil' + (': missing ' + ', '.join(lack) if lack else ''), 'fly', 'python -m pip install numpy scipy opencv-python psutil' if inside.WINDOWS else 'python3 -m venv .venv && .venv/bin/pip install numpy scipy opencv-python psutil   and from then on .venv/bin/python in place of python')]
+    files = [inside.path(x) for x in (C['in_wsl'] + '/place_live', C['no_map']['slam'], C['no_map']['words'], '/root/venv-bridge/bin/python3')]
+    code, text = wsl('for f in %s; do [ -e $f ] || echo "$f"; done; echo said' % ' '.join(map(shlex.quote, files)))
+    there_is = code == 0 and text.endswith('said')
+    if inside.WINDOWS:
+        out.append((there_is, 'WSL with a distro named "%s"' % C['distro'], 'fly', 'wsl --install Ubuntu-24.04 --name %s' % C['distro']))
+    if there_is:
         lacks = [os.path.basename(x) for x in text.splitlines()[:-1]]
-        out.append((not lacks, 'our programs in it' + (': missing ' + ', '.join(lacks) if lacks else ''), 'fly', 'ar.py setup --build   (long the first time: it builds OpenCV, g2o and stella_vslam)'))
+        out.append((not lacks, ('our programs in it' if inside.WINDOWS else 'our programs in ' + inside.HOME) + (': missing ' + ', '.join(lacks) if lacks else ''), 'fly', 'ar.py setup --build   (long the first time: it builds OpenCV, g2o and stella_vslam)'))
     example = '   (THE EXAMPLE, the lens of our drone: ar.py scan finds yours in the pass)' if p['lens'].endswith('lens-example.json') else ''
     out += [(there(p['lens']), 'the lens of your drone: ' + p['lens'] + example, 'fly', 'ar.py setup --lens FILE'),
             (there(p['adb']), 'adb: ' + (p['adb'] or 'not found'), 'goggles', 'Android platform-tools from developer.android.com, then ar.py setup --adb FILE'),
@@ -237,7 +236,7 @@ def version_of(file):
 def setup(a):
     p = pc(adb=a.adb, analog=analog_of(a.analog), lens=a.lens, layer=a.layer)
     if a.build:
-        r = subprocess.run(['wsl.exe', '-d', C['distro'], '-u', 'root', '-e', 'bash', wsl_path(HERE / 'slam' / 'setup_wsl.sh'), C['in_wsl']])
+        r = subprocess.run(inside.line('bash', wsl_path(HERE / 'slam' / 'setup_wsl.sh'), inside.path(C['in_wsl']), distro=C['distro']), env=None if inside.WINDOWS else dict(os.environ, FPV_AR_HOME=inside.HOME))
         if r.returncode:
             raise Stop('the build ended with %d' % r.returncode)
     if a.grow:
@@ -543,7 +542,7 @@ def fly_map(a, p):
     try:
         if a.recording:         # a group of its own: Ctrl+C is for us, we end it
             play = subprocess.Popen([*PY, str(HERE / 'record' / 'play.py'), a.recording, '--port', str(port), '--wait', '240', '--answers', str(DATA / 'ar' / 'answers.npz')],
-                                    stdout=subprocess.PIPE, text=True, encoding='utf-8', creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
+                                    stdout=subprocess.PIPE, text=True, encoding='utf-8', **inside.flags(getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)))
             print(play.stdout.readline().strip(), flush=True)
         else:
             agreed()
@@ -554,7 +553,7 @@ def fly_map(a, p):
             g.begin()
             go_on()
             g.layer(folder / 'lens.txt')
-        r = subprocess.run(room('fly', folder, *C['place_words'], port=port, program=C['in_wsl'] + '/place_live'), capture_output=True, text=True, encoding='utf-8')
+        r = subprocess.run(room('fly', folder, *C['place_words'], port=port, program=inside.path(C['in_wsl'] + '/place_live')), capture_output=True, text=True, encoding='utf-8')
         if r.returncode:
             raise Stop('the place program did not start:\n' + said(r))
         print('THE PLACE PROGRAM RUNS. Ctrl+C ends it', flush=True)

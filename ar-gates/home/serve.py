@@ -116,7 +116,7 @@ def get(m):
     def go():
         last = ''
         try:
-            with subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), 'get', thing], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=door.QUIET) as p:
+            with subprocess.Popen([*ar.PY, str(ar.HERE / 'ar.py'), 'get', thing], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **door.QUIET) as p:
                 for line in p.stdout:
                     last = line.decode('utf-8', 'replace').strip() or last
                     if done := re.search(r'fetched ([\d.]+) of ([\d.]+) MB', last):
@@ -378,6 +378,9 @@ def main():
         signal.signal(signal.SIGBREAK, close)
         CROSSED = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)(crossed)
         ctypes.windll.kernel32.SetConsoleCtrlHandler(CROSSED, 1)
+    else:
+        signal.signal(signal.SIGHUP, close)         # Linux: the window of this program is closed
+        signal.signal(signal.SIGTERM, close)
     LOOK.start()
     print('SHRAMKO FPV AR: %s\nLeave this window open, it is the program itself. Closing it ends the flight' % url, flush=True)
     show()

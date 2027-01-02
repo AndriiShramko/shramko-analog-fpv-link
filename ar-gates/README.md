@@ -102,6 +102,19 @@ python -X utf8 ar.py setup --build
 
 The second line builds our programs in WSL2, every source by its fixed commit.
 
+**On Ubuntu 24.04, without Windows and WSL**, the same commands, in this folder:
+
+```bash
+sudo apt install python3-venv
+python3 -m venv .venv
+.venv/bin/pip install numpy scipy opencv-python psutil
+.venv/bin/python -X utf8 ar.py get sample
+.venv/bin/python -X utf8 ar.py setup --build                # asks for your password once, for Ubuntu's packages; the rest goes to data/linux and needs no root
+.venv/bin/python -X utf8 ar.py open
+```
+
+`setup`, `get sample`, `open`, `look` and `fly --map sample --recording FILE` are what was tried there. Goggles on the cable, `scan`, `setup --grow` and `fly --no-map` were not. The page opens in Chrome or Chromium; without them, in your usual browser.
+
 Everything there also goes by words: `ar.py look sample`, `ar.py fly --map sample --recording FILE.far --view`, or through [your AI agent](#with-your-ai-agent).
 
 ## One command for the PC

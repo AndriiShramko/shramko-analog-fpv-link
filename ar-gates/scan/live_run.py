@@ -19,6 +19,7 @@ from scipy.spatial.transform import Rotation as Rot
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent; sys.path[:0] = [str(ROOT / x) for x in ("record", "screen", "video", "scan")]
 import play                                           # record/play.py: before the others, screen/ has a play.py too and puts itself in front
 import adapt, find, over
+sys.path.append(str(ROOT / "tools")); import inside
 CM, DEG, HOLD_MS, OLD_MS = 10.0, 2.0, 100.0, 100.0; NO_WINDOW = 0x08000000
 wsl = lambda p: re.sub(r"^([A-Za-z]):/", lambda m: f"/mnt/{m[1].lower()}/", str(p).replace("\\", "/"))
 now = time.perf_counter
@@ -88,7 +89,7 @@ class Door(play.Door):                                # the player's end of the 
     act, killed = None, None
 
 
-def bridge(run, *w): r = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "bridge" / "bridge.py"), *w], capture_output=True, text=True, env=dict(os.environ, BRIDGE_ROOT=str(run.parent), BRIDGE_RUN=str(run), BRIDGE_PYTHON="/root/venv-bridge/bin/python3")); s = (r.stdout + r.stderr).strip(); return r.returncode, s
+def bridge(run, *w): r = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "bridge" / "bridge.py"), *w], capture_output=True, text=True, env=dict(os.environ, BRIDGE_ROOT=str(run.parent), BRIDGE_RUN=str(run), BRIDGE_PYTHON=inside.path("/root/venv-bridge/bin/python3"))); s = (r.stdout + r.stderr).strip(); return r.returncode, s
 
 
 def main():
