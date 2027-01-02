@@ -90,6 +90,20 @@ def quickest(looks):
     return best, lost
 
 
+def quick_now(looks):
+    """the turn that ends with the last picture, degrees a second as quickest() counts it: the middle two of four pictures that span at most 0.6 s (the same window as quickest()); None while there is no such window, e.g. during a picture dropout"""
+    w = looks[-4:]
+    if len(w) < 4 or w[3]["t"] - w[0]["t"] > 0.6: return None
+    s = sorted(l["turn"] for l in w); return (s[1] + s[2]) / 2
+
+
+def word(fast, v, now, since):
+    """the live word for one look: fast is whether TOO QUICK is on; v is quick_now() (None: no window, nothing changes); -> (fast, the line to say or None)"""
+    if v is None or now < since or (v > QUICK) == fast: return fast, None
+    fast = v > QUICK
+    return fast, (f"TOO QUICK at {now:.1f} s: turning {v:.0f} degrees a second. Carry it slower" if fast else None)
+
+
 def faults(rows, looks, now, seconds, since=0.0):
     """rows: (came s, clear, lines, number, ns) since the begin; since: from this second on the drone is carried, before it stands and films a screen; what is wrong, by the page above"""
     out = []; walk = now >= since; looks = [l for l in looks if l["t"] >= since] if since else looks; pal = bool(rows) and rows[-1][2] == 288
@@ -168,7 +182,7 @@ def record(out, seconds=60.0, port=42431, cam="tests", note="", gone=10.0, wait=
     if free - need < floor: tell(f"RECORD-DONE no room: {free:.2f} GB free, {need:.2f} are needed and {floor:g} have to stay"); return 3
     if floor_first: since, whole, seconds = 1e9, seconds, float("inf") if hand else LIFT
     H = Hand(hand) if hand else None
-    w = Writer(out, dict(note=note, port=port, lens=str(cam))); q = queue.Queue(); bad = []; begin = None; rows = [] if rows is None else rows; count = 0; judge = Judge(cam, since); told = 0; verdicts = [] if floor_first else [FIRST] + [since + FIRST] * (since > 0); plan = sorted(plan); marks = []; stop = stop or threading.Event(); ended = threading.Event()
+    w = Writer(out, dict(note=note, port=port, lens=str(cam))); q = queue.Queue(); bad = []; begin = None; rows = [] if rows is None else rows; count = 0; judge = Judge(cam, since); told = 0; verdicts = [] if floor_first else [FIRST] + [since + FIRST] * (since > 0); plan = sorted(plan); marks = []; stop = stop or threading.Event(); ended = threading.Event(); fast = False
 
     def writing():
         t = time.monotonic()
@@ -183,13 +197,16 @@ def record(out, seconds=60.0, port=42431, cam="tests", note="", gone=10.0, wait=
     pen = threading.Thread(target=writing, daemon=True); pen.start(); came0 = time.perf_counter_ns(); at = lambda ns: (ns - came0) / 1e9; last = time.monotonic(); tell(f"RECORD waits for fields on 127.0.0.1:{port}; {free:.1f} GB free")
 
     def tick():
-        nonlocal told, since, seconds, last
+        nonlocal told, since, seconds, last, fast
         ns = time.perf_counter_ns(); now = at(ns) - (begin or 0) if not H else rows[-1][0] if rows else 0.0
         if H:
             if H.state != "live": last = time.monotonic()                    # a drone that is off while it is paused ends nothing
             if (new := H.look(now)): tell({"live": f"THE RECORDING GOES ON at {now:.1f} s" if rows else "THE RECORDING BEGINS", "pause": f"PAUSED at {now:.1f} s", "end": f"ENDED by the person at {now:.1f} s"}[new]); q.put((w.event, f"{new} at {now:.2f} s", ns)) if rows else None
             if H.state == "end": stop.set()
         if begin is None or H and H.state != "live": return
+        v = quick_now(judge.looks)                   # the word at the moment the turn is seen, not a second later
+        fast, said = word(fast, v, now, since)
+        if said: tell(said)
         while plan and now >= plan[0][0]: name = plan.pop(0)[1]; marks.append((round(now, 2), name)); q.put((w.event, f"mark {name}", ns)); tell(f"MARK {now:.1f} {name}")
         if now < told + 1: return
         told = int(now); looks = list(judge.looks)
