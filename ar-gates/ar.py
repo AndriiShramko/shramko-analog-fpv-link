@@ -388,7 +388,7 @@ class Goggles:
     """What of ours is in the goggles stands in ours.json before it is done: whoever comes after a crash knows what to take back (ar.py stop)."""
 
     def __init__(self, p):
-        self.p, self.dir, self.eyes = p, DATA / 'ar' / 'goggles', None
+        self.p, self.dir, self.eyes, self.asked = p, DATA / 'ar' / 'goggles', None, 0
         self.dir.mkdir(parents=True, exist_ok=True)
         self.adb = goggles.Adb([p['adb']], self.dir / 'said-to-goggles.log')
         self.analog = goggles.Analog({'cli': [*PY, p.get('analog', '')]}, self.adb, self.dir.as_posix())
@@ -464,6 +464,18 @@ class Goggles:
     def gone(self):
         """-> why it cannot go on, '' when all is well"""
         e = self.eyes
+        if e.seen:
+            self.asked = 0
+        if not e.low and e.silent() and self.asked < 2:         # one late line is no reason to end a flight: on 02.01.2027 it took one from a pilot while 60 fields a second came
+            try:
+                self.adb.need()
+            except goggles.Cable:
+                return 'the goggles are not on the cable any more'
+            self.asked += 1
+            e.end()
+            self.eyes = goggles.Eyes(self.adb, C['layer']['floor_kb'])
+            print('  the goggles were slow to answer and are asked again', flush=True)
+            return ''
         return ('the goggles have less than %d MB free' % (C['layer']['floor_kb'] // 1024) if e.low else 'the goggles do not answer' if e.silent() else
                 'the layer in the goggles has ended by itself' if e.seen and not e.layer else '')
 
@@ -495,10 +507,20 @@ class Goggles:
             self.note(forward=None)
         return left
 
+    def film_off(self):
+        """A film of the goggles' own recorder that still runs when analog is left cannot be played. The receiver's own words for it, its README, "Recording from another mod"; none runs: nothing happens"""
+        try:
+            self.adb.need()
+            self.adb.sh('cd %s 2>/dev/null && printf off >rec-toggle.ar && mv rec-toggle.ar rec-toggle && sleep 2 && rm -f rec-toggle; echo said' % goggles.ANALOG, 20, 1)
+        except (goggles.Cable, RuntimeError):
+            pass                        # the way back does not wait for a film
+
     def end(self):
         """everything back. True: nothing of ours is left"""
         if not self.ours:
             return True
+        if self.ours.get('analog'):
+            self.film_off()
         left = self.gates_off()
         print('GATES OFF' if not left else 'NOT OFF: ' + ', '.join(left), flush=True)
         if self.ours.get('analog') and not any(x.startswith('the layer') for x in left):             # also when they were switched off meanwhile: its settings lie there until its own end. Not while the person is told to switch them off: the end writes into their system memory

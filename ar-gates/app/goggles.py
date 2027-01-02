@@ -12,6 +12,7 @@ import time
 
 HIDDEN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 F = '/data/local/tmp/fpvar'
+ANALOG = '/data/tinkerglass/data/analog'     # the receiver's own folder; of ours only its rec-toggle, as its README offers it
 OURS = ('far-layer', 'far-layer.tmp', 'lens', 'lens.tmp', 'log', 'far-[0-9][0-9][0-9].log', 'stop', 'ar.note')      # far-NNN.log: the layer's own copy of its log, since far-layer-5
 TAP = 'shramko-fpv-ar-tap'
 
@@ -120,6 +121,7 @@ class Adb:
 
 class Eyes:
     """The one line a second. `at` is when the last one came."""
+    QUIET = 6                           # s without a line
 
     def __init__(self, adb, floor):
         self.memory, self.layer, self.view, self.synced, self.gates, self.answers, self.low, self.at, self.seen = 0, '', '', None, 0, 0, False, time.monotonic(), 0
@@ -144,7 +146,7 @@ class Eyes:
         return None if self.synced is None else bool(self.view) and self.synced >= 50
 
     def silent(self):
-        return self.p.poll() is not None or time.monotonic() - self.at > 6
+        return self.p.poll() is not None or time.monotonic() - self.at > self.QUIET
 
     def end(self):
         if self.p.poll() is None:
