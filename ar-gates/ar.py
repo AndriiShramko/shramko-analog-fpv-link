@@ -275,7 +275,9 @@ def rows(p):
             (version_of(p.get('analog')) >= tuple(map(int, re.findall(r'\d+', C['analog_needs']))), ANALOG + ': ' + ('%s, v%d.%d.%d' % (p['analog'], *version_of(p['analog'])) if p.get('analog') else 'not named'), 'goggles', 'put %s into Downloads, this window finds it there by itself: %s' % (get.PINS['analog'][0], get.ELSEWHERE['analog'].replace('/download/', '/tag/').strip('/')) if folders.PACKAGE else 'its zip, %s or newer (the first ones hand no pictures on), then ar.py setup --analog FILE.zip' % C['analog_needs']),
             (there(p['layer']), 'the layer: ' + p['layer'], 'goggles', 'ar.py get layer   (or build it: N=%s goggles/layer/build.sh goggles, in Git Bash, Android NDK r27d, WhoopGates: tools/folders.py)' % C['layer']['name'].split('-')[-1])]
     out.insert(1, ((Path(folders.DATA) / 'pycolmap_lib' / 'pycolmap').is_dir() or bool(find_spec('pycolmap')), 'pycolmap, it makes the map of a room (Python 3.13 only)', 'scan', 'python -m pip install --only-binary :all: --require-hashes --no-deps --target "%s/pycolmap_lib" -r "%s"' % (folders.DATA, (HERE / 'slam' / 'build_map.req').as_posix())))
-    if out[-1][0]:
+    if len(folders.PACKAGE) > 140:      # Windows does not load the library of the map out of a longer path
+        out.append((False, 'the folder of this program: its path has %d characters, the map of a room is made up to about 140' % len(folders.PACKAGE), 'scan', 'move the folder nearer to the disk, like C:/ShramkoFpvAr, and open it there'))
+    if there(p['layer']):
         out.append((sha(p['layer']) in C['cleared'], 'its SHA-256 %s... is cleared for goggles (ar.json)' % sha(p['layer'])[:12], 'goggles', 'this build waits for its safety look; until then it stays off the goggles'))
     return out
 
