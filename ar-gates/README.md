@@ -80,21 +80,27 @@ How each of these was measured, with the numbers and what failed: [docs/how-it-w
 
 ## A room to begin with: no goggles, no drone
 
-A scan of a real room of ours, a made-up flight through it that looks like the picture of an analog drone, and three gates. Windows, Python 3.13 (64-bit), this folder in a place without spaces in its path. In the folder `ar-gates/`:
+A scan of a real room of ours, a made-up flight through it that looks like the picture of an analog drone, and three gates. Windows, Python 3.13 (64-bit), this folder in a place without spaces in its path.
+
+Get the folder first: download [the ZIP of this repository](https://github.com/AndriiShramko/shramko-analog-fpv-link/archive/refs/heads/main.zip) and unpack it, for example into `C:\fpv`. Python comes from [python.org](https://www.python.org/downloads/windows/); in its installer tick "Add python.exe to PATH". Then open the folder `ar-gates` in the Explorer, type `powershell` into its address line, press Enter, and give these lines one by one:
 
 ```bash
 python -m pip install numpy scipy opencv-python psutil
-python -X utf8 ar.py get sample      # 107 MB out of our release, checked by its SHA-256
-python -X utf8 ar.py open            # everything in one window; the same: a double click on "Shramko FPV AR.cmd"
+python -X utf8 ar.py get sample
+python -X utf8 ar.py open
 ```
+
+The second line fetches 107 MB out of our release and checks its SHA-256. The third opens everything in one window; next time a double click on `Shramko FPV AR.cmd` does the same.
 
 In the window: **Gates and size** shows the room in 3D. Take a gate with the mouse, move it, turn it, make it bigger, add one, or take a whole track out of the list. Saved is saved: a flight that runs takes the new gates at once.
 To let the recorded flight run through them (**Replay**), the program that finds the place of the camera is needed too, once:
 
 ```bash
 wsl --install Ubuntu-24.04 --name fpv-ar
-python -X utf8 ar.py setup --build   # builds our programs in WSL2, every source by its fixed commit
+python -X utf8 ar.py setup --build
 ```
+
+The second line builds our programs in WSL2, every source by its fixed commit.
 
 Everything there also goes by words: `ar.py look sample`, `ar.py fly --map sample --recording FILE.far --view`, or through [your AI agent](#with-your-ai-agent).
 
