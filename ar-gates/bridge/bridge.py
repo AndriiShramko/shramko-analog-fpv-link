@@ -91,7 +91,7 @@ class Relay:
     def __init__(self, folder):
         self.folder, self.a, self.t0 = folder, json.loads((folder / "start.json").read_text("utf-8")), time.monotonic(); self.log = open(folder / "relay.log", "a", encoding="utf-8", buffering=1); self.place = open(folder / "place.log", "ab", buffering=0)
         self.s, self.n, self.heard, self.write, self.last, self.pids = None, 0, time.monotonic(), threading.Lock(), "", None
-        self.ends = False; self.native = bool(self.a.get("native")); self.side = "the place program's side" if self.native else "WSL"
+        self.ends, self.cut = False, None; self.native = bool(self.a.get("native")); self.side = "the place program's side" if self.native else "WSL"
         self.tap = Tap(self.a.get("tap", 0), folder.name, self.t0); self.fields, self.answers = Count(1, self.tap.field), Count(2, self.tap.answer); self.state = dict(phase="starting", run=folder.name, pid=os.getpid(), warm=None, fields=0, answers=0, gates=0, lines=0, first_answer=None, first_gate=None, code=None, why=None); self.at = None; self.over = threading.Event()
 
     def note(self, t): self.log.write(f"{time.strftime('%H:%M:%S')} {time.monotonic() - self.t0:8.3f} {t}\n")
@@ -148,7 +148,7 @@ class Relay:
                     try: s = socket.create_connection(("127.0.0.1", self.a["port"]), 1)
                     except OSError:
                         try: self.piece("C", n)
-                        except OSError: pass          # it ended in that second: its last words are in the pipe
+                        except OSError: self.cut = self.cut or time.monotonic()          # it ended in that second: its last words are in the pipe
                         continue
                     s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1); s.settimeout(None); s.setsockopt(socket.SOL_SOCKET, socket.SO_SNDTIMEO, struct.pack("<I", int(STUCK_S * 1000))); self.n = n; self.fields.new(); self.answers.new(); self.s = s; self.state["lines"] += 1
                     threading.Thread(target=self.goggles, args=(s, n), daemon=True).start()
@@ -175,10 +175,11 @@ class Relay:
         def alive():                                  # a thread of its own: a full pipe holds up this one only
             try:
                 while not told.wait(0.5): self.piece("H")
-            except OSError: pass
+            except OSError: self.cut = self.cut or time.monotonic()
         threading.Thread(target=alive, daemon=True).start()
         while not self.over.wait(0.1):
             if (self.folder / "stop").exists(): why = "asked to"; break
+            if self.cut and time.monotonic() - self.cut > 0.3: break          # nobody takes our bytes any more, and what was said before is read. Its pipe to us may stay open: a wsl.exe has another one under it
             most = HANG_S if self.pids else 60.0      # WSL itself may have to come up first; on a busy PC one wsl.exe took 30 s
             if time.monotonic() - self.heard > most: why = f"nothing heard from {self.side} for {most:g} s"; break
             if time.monotonic() - beat > 0.5: beat = time.monotonic(); self.tap.beat(self.state["phase"]); self.save()
@@ -187,7 +188,7 @@ class Relay:
         if why: threading.Thread(target=self.ask, daemon=True).start()
         try: self.p.wait(9 if why == "asked to" else 3)
         except subprocess.TimeoutExpired: self.note("it did not go by itself"); self.p.kill(); self.p.wait(5)
-        self.over.wait(2); self.state["phase"] = "ended"; self.tap.beat("ended")
+        self.over.wait(0.3 if self.cut else 2); self.state["phase"] = "ended"; self.tap.beat("ended")
         if why: self.state.update(code=0 if why == "asked to" else 1, why=why)
         elif self.state["code"] is None: self.state.update(code=1, why=self.side + " or its end of the bridge was killed" + (": " + self.last[:200] if self.last else ""))
         self.save(); self.note(f"ended {self.state['code']}: {self.state['why']}"); held.close()

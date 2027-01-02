@@ -11,7 +11,7 @@ PY, bad = [sys.executable, "-X", "utf8"], []; NATIVE = "native" in sys.argv[1:];
 
 def call(*w): r = subprocess.run([*PY, str(HERE / "bridge.py"), *w], capture_output=True, text=True, timeout=60); return r.returncode, dict(x.split("=", 1) for x in re.findall(r"\w+=\S+", r.stdout)), r.stdout.strip()
 def start(*w):
-    if NATIVE: bridge.RUN.mkdir(parents=True, exist_ok=True); g = bridge.RUN / "course.txt"; g.write_text("0 0 0 0 0 0 0 2 0.7 0.7\n", "ascii"); w = (*w, "--course", str(g))            # in WSL the room of the lab has one
+    bridge.RUN.mkdir(parents=True, exist_ok=True); g = bridge.RUN / "course.txt"; g.write_text("0 0 0 0 0 0 0 2 0.7 0.7\n", "ascii"); w = (*w, "--course", str(g))            # its own: not every distro has the room of the lab, and without the file no line stands
     c, s, t = call("start", *WAY, *([] if "--place" in w else ["--echo"]), "--port", PORT, *w); f = bridge.RUN / s.get("run", "none"); l = bridge.left(f); need(c == 0 and len(l.split()) == 2, f"start: {c} {t}, seen in {OUR}: {l}"); return f, int(s["pid"]), (f / "wsl.pids").read_text().split()
 def stand(seconds, *w): return subprocess.Popen([*PY, str(HERE / "stand.py"), "run", str(bridge.RUN / "stand"), "--port", PORT, "--seconds", str(seconds), *w], stdout=subprocess.PIPE, text=True)
 def need(ok, what): print(f"  {'ok ' if ok else 'BAD'} {what}", flush=True); ok or bad.append(what)
