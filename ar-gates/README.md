@@ -31,7 +31,7 @@ A Windows PC, 64-bit, with a processor of 2015 or newer. All it needs is inside:
 **What you see first is our sample room:** the scan of a real bedroom, three gates, and a flight through it that looks like the picture of an analog drone. No goggles, no drone.
 
 - **Gates and size** shows the room in 3D. Take a gate with the mouse, move it, turn it, make it bigger, add one, or take a whole race track out of the list. Saved is saved: a flight that runs takes the new gates at once.
-- **Replay** lets the recorded flight run through your gates. Your PC finds the place of the camera from the pictures alone, as it does with a real drone.
+- **Watch a flight** lets the recorded flight run through your gates. Your PC finds the place of the camera from the pictures alone, as it does with a real drone.
 - **Your own room:** a walk with your drone in your hand, propellers off, as long as you like, then 5 to 15 minutes of work for the PC. Your room stands there in 3D, ready for gates.
 - **Your own goggles and your analog drone:** put the zip of [Shramko Analog FPV Link](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases) v0.11.0-alpha (in its last checks on our Goggles 3) into your Downloads folder, the window finds it by itself. Nothing has to be taken off your goggles: the analog program, Goggles Link and the gates live side by side. Before the first time, read [what it does to the goggles](#what-it-does-to-the-goggles-and-how-they-get-back).
 - **Any other camera:** choose it under **Picture from**.

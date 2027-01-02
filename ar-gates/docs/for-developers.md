@@ -16,7 +16,7 @@ python -X utf8 ar.py open
 
 `get sample` fetches 107 MB out of our release and checks its SHA-256. `open` shows everything in one window; next time a double click on `Shramko FPV AR.cmd` does the same.
 
-To let the recorded flight run through the gates (**Replay**), the program that finds the place of the camera has to lie in `place/`. It is a program for Windows, one file, no WSL. Take the folder `ShramkoFpvAr/ar-gates/place/` out of the [zip of the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases), or build it, about 6 minutes with the C++ tools of Visual Studio 2019 or newer:
+To let the recorded flight run through the gates (**Watch a flight**), the program that finds the place of the camera has to lie in `place/`. It is a program for Windows, one file, no WSL. Take the folder `ShramkoFpvAr/ar-gates/place/` out of the [zip of the release](https://github.com/AndriiShramko/shramko-analog-fpv-link/releases), or build it, about 6 minutes with the C++ tools of Visual Studio 2019 or newer:
 
 ```bash
 python -X utf8 scan/build_win.py
