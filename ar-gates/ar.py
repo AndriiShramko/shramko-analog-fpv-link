@@ -64,8 +64,9 @@ ROOMS, RECORDINGS, TRACKS = DATA / 'rooms-own', DATA / 'ar' / 'recordings', {'mi
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}')
 C = json.loads((HERE / 'ar.json').read_text('utf-8'))
 PY = [sys.executable, '-X', 'utf8']
-PAGE = 'http://127.0.0.1:42483/'
-LINE = int(os.environ.get('FPVAR_LINE', 42447))          # the port of a recording or a camera in place of the goggles; the tests take another
+PAGE = 'http://127.0.0.1:%d/' % (folders.PORTS + 3)
+os.environ['BRIDGE_TAP'] = os.environ.get('BRIDGE_TAP') or str(folders.PORTS + 2)
+LINE = int(os.environ.get('FPVAR_LINE') or folders.PORTS - 33)          # the port of a recording or a camera in place of the goggles; the tests take another
 HELP = 'Help: connect your own AI agent, it can find and mend this with you: https://fpv-ar.skills.flyreelstudio.eu/en/#connect'
 RISK = ('Experimental. Starting analog video lifts a protection of the goggles\' system (SELinux) until they are switched off. What you do to your goggles is at your own risk.\n'
         'When the receiver begins and when it ends, about a minute each, it writes into the system memory of the goggles: charge them before, and do not switch them off or pull the cable then.\n'
@@ -979,7 +980,7 @@ def size(a):
     if flying() is not None:
         raise Stop('a flight is on: ar.py stop')
     need(p, 'scan')
-    if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), *(['--things', a.things] if a.things else [] if a.no_window else ['--open'])]).returncode:
+    if subprocess.run([*PY, str(HERE / 'scan' / 'tape.py'), str(folder), '--port', str(folders.PORTS + 7), *(['--things', a.things] if a.things else [] if a.no_window else ['--open'])]).returncode:
         raise Stop('no size was given, the room stays as it was')
     found = json.loads((folder / 'tape.json').read_text('utf-8'))
     print('By the tape %s. Putting it into the room, about a minute' % ', '.join('%.2f m (%.2f on the map)' % (t['by_tape'], t['on_the_map']) for t in found['things']), flush=True)

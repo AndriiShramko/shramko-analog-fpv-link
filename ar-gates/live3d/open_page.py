@@ -8,11 +8,13 @@ import os
 import subprocess
 import sys
 import time
+import urllib.request
 from ctypes import wintypes
 from pathlib import Path
 
 CHROME = Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Google/Chrome/Application/chrome.exe'
 
+UNSEEN = os.environ.get('FPVAR_CHROME_WORDS', '').split()      # a check of the pages: --headless=new --remote-debugging-port=0 --window-size=1536,864. Nobody's screen is taken, tools find the port in the profile's DevToolsActivePort
 STRONG = '--force_high_performance_gpu'      # a laptop with two graphics cards: without it Chrome draws the room on the weak one
 
 
@@ -58,8 +60,14 @@ def _ours(pid, own):
 def _begin(words, own):
     """Chrome begins and its window comes to the front: without that Windows leaves a window of a program in the background behind the others, and the press of a button looks like nothing.
     An older window of the same profile goes first: a Chrome that runs already would not take the words for the screen and the graphics card"""
-    if sys.platform != 'win32':
-        return subprocess.Popen([str(CHROME), *words])
+    if UNSEEN and own:
+        try:                            # without a screen Chrome goes on after its last window, and opens no other one by itself
+            port = (Path(own) / 'DevToolsActivePort').read_text('ascii').split()[0]
+            return urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:%s/json/new?%s' % (port, words[-1].removeprefix('--app=')), method='PUT'), timeout=5).close()
+        except (OSError, IndexError):
+            pass
+    if sys.platform != 'win32' or UNSEEN:
+        return subprocess.Popen([str(CHROME), *UNSEEN, *words], creationflags=0x00000008 if sys.platform == 'win32' else 0)
     user, note, there = ctypes.WinDLL('user32'), own and Path(own) / 'our-window.json', _windows()
     try:
         old, pid = json.loads(note.read_text('ascii')) if note else (0, 0)

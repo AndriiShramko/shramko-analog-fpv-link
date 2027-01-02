@@ -361,8 +361,8 @@ def stop():
 
 
 def main():
-    p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="what", required=True); q = sub.add_parser("start"); q.add_argument("--room", default="/root/chain/room"); q.add_argument("--web", default=str(HERE.parent / "web")); q.add_argument("--port", type=int, default=42480)
-    q.add_argument("--tap", type=int, default=42482); q.add_argument("--page"); q.add_argument("--page-port", type=int, default=42481); q.add_argument("--play"); q.add_argument("--idle", type=float, default=12.0); q.add_argument("--most", type=int, default=flight.MOST, help=argparse.SUPPRESS); sub.add_parser("state"); sub.add_parser("stop"); r = sub.add_parser("_run"); r.add_argument("a"); a = p.parse_args()
+    p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="what", required=True); q = sub.add_parser("start"); q.add_argument("--room", default="/root/chain/room"); q.add_argument("--web", default=str(HERE.parent / "web")); q.add_argument("--port", type=int, default=folders.PORTS)
+    q.add_argument("--tap", type=int, default=folders.PORTS + 2); q.add_argument("--page"); q.add_argument("--page-port", type=int, default=folders.PORTS + 1); q.add_argument("--play"); q.add_argument("--idle", type=float, default=12.0); q.add_argument("--most", type=int, default=flight.MOST, help=argparse.SUPPRESS); sub.add_parser("state"); sub.add_parser("stop"); r = sub.add_parser("_run"); r.add_argument("a"); a = p.parse_args()
     if a.what == "start": return start(a)
     if a.what == "_run": return serve(argparse.Namespace(**json.loads(a.a)))
     if a.what == "stop": return stop()

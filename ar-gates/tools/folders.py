@@ -48,6 +48,7 @@ ANALOG = side(_said.get('ANALOG') or (_around if os.path.isfile(_around + '/addo
 NDK = side(_said.get('NDK') or os.environ.get('ANDROID_NDK_HOME') or DATA + '/tools/android-ndk-r27d')
 FFMPEG = side(_said.get('FFMPEG') or os.environ.get('FFMPEG') or 'ffmpeg')
 SPIRULA = side(_said.get('SPIRULA', DATA + '/tools/spirula'))
+PORTS = int(os.environ.get('FPVAR_PORTS') or 42480)  # of this PC only: +0 places, +2 the bridge's copy, +3 the 3D page, +4 the home page, +7 the tape. Another copy of the program beside this one takes others
 
 
 def main():

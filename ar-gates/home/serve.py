@@ -11,6 +11,7 @@ Standard library only, so that it opens on a PC where the rest is still missing 
 import argparse
 import ctypes
 import json
+import os
 import re
 import signal
 import subprocess
@@ -31,7 +32,7 @@ import open_page  # noqa: E402
 import words  # noqa: E402
 import work  # noqa: E402
 
-PORT, NO = 42484, door.No
+PORT, NO = ar.folders.PORTS + 4, door.No
 WEB = HERE.parent / 'live3d' / 'web'
 FILES = {'/': HERE / 'index.html', '/home.js': HERE / 'home.js', '/words.js': HERE / 'words.js', '/home.css': HERE / 'home.css', '/work.js': WEB / 'work.js', '/words3d.js': WEB / 'words.js'}
 KIND = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json'}
@@ -385,6 +386,8 @@ def main():
         if other == str(ar.HERE):
             print('It is open already: ' + url, flush=True)
             return show() or 0
+        if a.port == PORT and ar.folders.PORTS < 42580:         # another copy of this program, or a stranger: this one has all its ports a little further on
+            return subprocess.run([*ar.PY, str(HERE / 'serve.py'), *(['--no-window'] if a.no_window else [])], env=dict(os.environ, FPVAR_PORTS=str(ar.folders.PORTS + 20), BRIDGE_TAP='')).returncode
         print('STOP: the port %d is taken%s' % (a.port, ' by another copy of this program: ' + other if other else ''))
         return 1
     signal.signal(signal.SIGINT, close)
