@@ -287,14 +287,14 @@ def map_work(a):
 def next_step(a, question):
     if not a['confirm']:
         raise No('then wait, or gates_stop')
-    if not child or child.poll() is not None or not told().endswith(question):
+    if not child or child.poll() is not None or not told().endswith(question):       # one sentence, or any of several
         raise No('nothing waits for it')
     child.stdin.write(b'\n')
     child.stdin.flush()
     return 'Said. gates_state says how it goes.'
 
 
-picture, walk = (lambda a: next_step(a, ar.PICK)), (lambda a: next_step(a, ar.WALK.splitlines()[-1]))
+picture, walk = (lambda a: next_step(a, (ar.PICK, ar.SHOWN_THERE))), (lambda a: next_step(a, ar.WALK.splitlines()[-1]))
 
 
 def let_go():

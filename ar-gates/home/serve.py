@@ -49,11 +49,11 @@ LINKS = {'agent': 'https://fpv-ar.skills.flyreelstudio.eu/en/#connect', 'bug': '
 
 # What the programs say -> where the person is. The one that was said last counts
 SAYS = {
-    'fly': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('layer', 'The layer runs in the goggles'), ('runs', 'THE PLACE PROGRAM RUNS'), ('ending', '\nCtrl+C')),
+    'fly': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('runs', 'THE PLACE PROGRAM RUNS'), ('ending', '\nCtrl+C')),
     'free': (('analog', 'turning analog on'), ('pick', 'put the goggles on and pick ANALOG'), ('layer', 'sending it to the goggles'), ('load', 'The place program is loading'), ('ending', '\nCtrl+C'),
              *((word, words.WORDS[key][1].split('{')[0]) for word, keys in dict(drone=['a_picture'], nodrone=['a_no_picture'], lift=['a_move', 'a_move_lift'], metres=['a_anchor'], down=['a_put_down', 'a_put_down_track'], ready=['a_ready'],
                                                                                stand=['a_stand', 'a_stand_track'], lost=['a_lost', 'a_lost_long'], gone=['a_gone'], anew=['a_not_found_lift', 'a_refused_lift', 'a_bad_lift']).items() for key in keys)),
-    'scan': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('layer', 'The layer runs in the goggles'), ('opens', 'THE ROOM GROWS HERE'), ('walk', ar.WALK.splitlines()[-1]), ('record', ar.BUTTONS.splitlines()[-1]),
+    'scan': (('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('opens', 'THE ROOM GROWS HERE'), ('walk', ar.WALK.splitlines()[-1]), ('record', ar.BUTTONS.splitlines()[-1]),
              ('camwalk', ar.CAMERA_WALK.splitlines()[-1]), ('map', 'The map is being made'), ('ready', 'Now: ar.py fly'), ('ending', '\nCtrl+C')),
 }
 
@@ -67,7 +67,7 @@ def where(what, text):
 
 def asks(text):
     """the question that stands open"""
-    return 'picture' if text.endswith(ar.PICK) else 'walk' if text.endswith(ar.WALK.splitlines()[-1]) else None
+    return 'picture' if text.endswith((ar.PICK, ar.SHOWN_THERE)) else 'walk' if text.endswith(ar.WALK.splitlines()[-1]) else None
 
 
 def rooms():
@@ -88,7 +88,7 @@ class Look(threading.Thread):
 
     def __init__(self):
         super().__init__(daemon=True)
-        self.cable, self.rows, self.asked, self.again, self.cameras, self.card, self.has = None, None, 0, threading.Event(), [], None, 0
+        self.cable, self.rows, self.asked, self.again, self.cameras, self.card, self.has, self.screen = None, None, 0, threading.Event(), [], None, 0, False
 
     def run(self):
         while True:
@@ -103,6 +103,7 @@ class Look(threading.Thread):
                     if self.again.is_set() or self.rows is None:
                         self.again.clear()
                         self.rows = [dict(there=bool(r[0]), what=r[1], who=r[2], do=r[3]) for r in ar.rows(p)]
+                        self.screen = ar.sees_screen(p)
                     if not Path(p['adb']).is_file():
                         self.cable = 'noadb'
                     else:
@@ -215,9 +216,9 @@ def now():
         what = 'free' if what == 'fly' and '--no-map' in door.begun else what
         code = door.child.poll()
         word, holds = where(what, '\n' + text) if what in SAYS else ('begin', None)
-        job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun, camera='--camera' in door.begun,
+        job = dict(what=what, room=None if what == 'free' else door.begun[1 if what == 'scan' else 2], runs=code is None, code=code, at=word, holds=holds, asks=asks(text) if code is None else None, dry='--recording' in door.begun, camera='--camera' in door.begun, screen='--video' in door.begun,
                    page='THE 3D PAGE: ' in text or word in ('opens', 'record'), said=text.splitlines()[-14:], why=next((x[6:] for x in reversed(text.splitlines()) if x.startswith('STOP: ')), None))
-    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, grow=grows(), cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL)
+    return dict(app=str(ar.HERE), job=job, can=flight is None and not (job and job['runs'] and not door.only_map()), flying=flight, stopping=STOPPING.is_set(), left=flight is None and ar.OURS.exists() and not (job and job['runs']), rooms=rooms(), gets=GETS, grow=grows(), cameras=LOOK.cameras, cable=LOOK.cable, rows=LOOK.rows, risk=ar.RISK, trial=ar.TRIAL, screen=LOOK.screen, risk_screen=ar.RISK_SCREEN)
 
 
 def track_rows():
@@ -247,6 +248,15 @@ def a_camera(m):
     return ['--camera', str(n)]
 
 
+def a_screen(m):
+    """whatever the goggles show in place of the analog receiver: any drone they fly -> words for ar.py"""
+    if m.get('screen') is not True:
+        return []
+    if not LOOK.screen:
+        raise NO('the layer that is here does not know this way yet')
+    return ['--video', 'screen']
+
+
 def a_track(m):
     name = m.get('track')
     if not name:
@@ -257,13 +267,17 @@ def a_track(m):
 
 
 def scan(m):
-    cam = a_camera(m)
+    cam, screen = a_camera(m), a_screen(m)
     cam or yes(m)
     if any(w['runs'] for w in work.every()):
         raise NO('a map is being made: this PC can do one at a time')
     if not isinstance(m.get('room'), str) or not isinstance(m.get('stature'), str):
         raise NO('room, stature')
+    if screen and (not ar.NAME.fullmatch(m['room']) or not re.fullmatch(r'[12]\.\d{1,2}', m['stature'])):
+        raise NO('room, stature')
     aside()
+    if screen:
+        return door.begin('scan', [m['room'], '--stature', m['stature'], *screen], False)
     return door.scan(dict(room=m['room'], stature=m['stature'], confirm=True, **({'camera': cam[1]} if cam else {})))
 
 
@@ -284,8 +298,9 @@ def fly(m):
         aside()
         return door.begin('fly', ['--map', room, *cam], True)
     yes(m)
+    screen = a_screen(m)
     aside()
-    return door.begin('fly', ['--map', room, '--view', 'window'], False)
+    return door.begin('fly', ['--map', room, '--view', 'window', *screen], False)
 
 
 def free(m):

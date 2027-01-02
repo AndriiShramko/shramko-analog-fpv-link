@@ -36,13 +36,13 @@ const part = (r) => (W.parts.find(([k]) => r.what.includes(k)) || [0, r.what])[1
 /** the step that comes before this one: the goggles on the cable, or what has to be put on this PC once. Said, and false, before anybody reads about risks */
 function ready(what, c, dry = false) {
     if (!c && !dry && ['none', 'many', 'other'].includes(now.cable)) { note(W.plug[now.cable], true); return false; }
-    const who = ['fly', ...(what === 'scan' ? ['scan'] : []), ...(c || dry ? [] : ['goggles'])], lack = (now.rows || []).filter((r) => !r.there && who.includes(r.who)); if (!lack.length) return true;
+    const who = ['fly', ...(what === 'scan' ? ['scan'] : []), ...(c || dry ? [] : ['goggles'])], lack = (now.rows || []).filter((r) => !r.there && who.includes(r.who) && !(shown() && !dry && r.what.startsWith('Shramko Analog FPV Link'))); if (!lack.length) return true;
     $('setup').open = true; $('setup').scrollIntoView({ behavior: 'smooth', block: 'center' }); note(W.first(lack.map(part).join(', ')), true); return false;
 }
 
 /** the risk in words, and a yes, before anything touches the goggles */
 function sure(trial) {
-    const d = $('sure'), box = $('sureText'); put(d.querySelector('h2'), W.sure); box.replaceChildren(...[...(W.risk || now.risk).split('\n'), ...(trial ? [W.trial || now.trial] : [])].map((t) => make('p', t)));
+    const d = $('sure'), box = $('sureText'); put(d.querySelector('h2'), W.sure); box.replaceChildren(...[...(shown() ? W.riskScreen || now.risk_screen : W.risk || now.risk).split('\n'), ...(trial ? [W.trial || now.trial] : [])].map((t) => make('p', t)));
     return new Promise((done) => { const end = (yes) => { d.close(); done(yes); }; $('yes').onclick = () => end(true); $('no').onclick = () => end(false); d.oncancel = () => done(false); d.showModal(); $('no').focus(); });
 }
 
@@ -64,14 +64,16 @@ function lists() {
 }
 function trackSize() { const t = tracks.find((x) => x.file === $('track').value); put($('trackSize'), t ? size(t) : ''); }
 
-// ---- where the picture comes from: '' the goggles, else a camera of this PC
-const cam = () => { const o = $('source').selectedOptions[0]; return o?.value ? { camera: Number(o.value), name: o.dataset.name } : null; };
+// ---- where the picture comes from: '' the goggles with the analog receiver, 'screen' whatever the goggles show, else a camera of this PC
+const shown = () => $('source').value === 'screen', theirs = () => ({ yes: true, ...(shown() ? { screen: true } : {}) });
+const cam = () => { const o = $('source').selectedOptions[0]; return o?.value && !shown() ? { camera: Number(o.value), name: o.dataset.name } : null; };
 function sources(n) {
-    const key = JSON.stringify([lang, n.cameras]); if (drawn.sources === key) return; drawn.sources = key; const s = $('source'), had = s.selectedOptions[0]?.dataset.name ?? kept('source') ?? '';
-    s.replaceChildren(make('option', W.goggles, { value: '' }), ...(n.cameras || []).map((name, i) => { const o = make('option', `${W.camera} ${i}: ${name}`, { value: String(i) }); o.dataset.name = name; return o; }));
+    const key = JSON.stringify([lang, n.cameras, n.screen]); if (drawn.sources === key) return; drawn.sources = key; const s = $('source'), had = s.selectedOptions[0]?.dataset.name ?? kept('source') ?? '';
+    const any = make('option', W.screen, { value: 'screen' }); any.dataset.name = '*screen';
+    s.replaceChildren(make('option', W.goggles, { value: '' }), ...(n.screen ? [any] : []), ...(n.cameras || []).map((name, i) => { const o = make('option', `${W.camera} ${i}: ${name}`, { value: String(i) }); o.dataset.name = name; return o; }));
     s.selectedIndex = Math.max(0, [...s.options].findIndex((o) => (o.dataset.name ?? '') === had)); tip();
 }
-const tip = () => put($('fromTip'), cam() ? W.cameraTip : W.gogglesTip);
+const tip = () => put($('fromTip'), cam() ? W.cameraTip : shown() ? W.screenTip : W.gogglesTip);
 
 // ---- the picture of now
 function draw() {
@@ -80,16 +82,16 @@ function draw() {
     const over = j && !going ? [j.what, j.room, j.code, (j.said || []).length].join() : ''; $('shut').onclick = () => { shut = over; draw(); }; hide($('shut'), !over);
     hide($('job'), (over && over === shut) || !(flies || (j && !going && !(j.what === 'scan' && j.code === 0 && j.room && !n.rooms.some((r) => r.name === j.room))) || (n.flying && !j) || (n.flying && mapping)));
     hide($('maps'), !works.some((w) => w.runs)); if (!$('job').hidden) job(n, mapping ? null : j, going);
-    const no = !n.can || waits || n.stopping || n.left; sources(n); $('goFree').disabled = no || !!cam(); $('goFree').title = cam() ? W.freeCamera : ''; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); sample(n, no); grow(n); mean(works.some((w) => w.runs));
+    const no = !n.can || waits || n.stopping || n.left; sources(n); $('goFree').disabled = no || !!cam() || shown(); $('goFree').title = cam() || shown() ? W.freeCamera : ''; $('goScan').disabled = no || works.some((w) => w.runs); rooms(n, no); lacks(n); sample(n, no); grow(n); mean(works.some((w) => w.runs));
 }
 const mean = (yes) => { const s = $('name'); if (!s.value && !s.matches(':focus')) { let i = 1; while (now.rooms.some((r) => r.name === 'room-' + i)) i++; s.value = 'room-' + i; } $('maps').lastElementChild.hidden = !yes || !now.can; };
 
 function job(n, j, going) {
     const what = j?.what, dry = j?.dry, title = !j ? W.elsewhere : (dry && what === 'fly' ? W.dryJob : W.job[what] || what) + (j.room ? ': ' + called(j.room) : ''), t = $('tell');
     put($('job').querySelector('h2'), title); hide($('see'), !(j?.page && (going || what === 'size')) || ['opens', 'record'].includes(j?.at)); hide($('stop'), !(going || !j)); $('stop').disabled = n.stopping;
-    const list = STEPS[(dry || j?.camera) && what === 'fly' ? 'dry' : j?.camera && what === 'scan' ? 'camscan' : what] || [], alias = { opens: 'record', walk: 'record', camwalk: 'record', metres: 'lift', down: 'lift', ready: what === 'free' ? 'lift' : 'ready', lost: 'stand', gone: 'drone', anew: 'lift', nodrone: 'drone', begin: list[0] }, at = list.indexOf(alias[j?.at] || j?.at), key = JSON.stringify([lang, what, dry, at, going]);
+    const list = (STEPS[(dry || j?.camera) && what === 'fly' ? 'dry' : j?.camera && what === 'scan' ? 'camscan' : what] || []).filter((s) => !(j?.screen && s === 'analog')), alias = { opens: 'record', walk: 'record', camwalk: 'record', metres: 'lift', down: 'lift', ready: what === 'free' ? 'lift' : 'ready', lost: 'stand', gone: 'drone', anew: 'lift', nodrone: 'drone', begin: list[0] }, at = list.indexOf(alias[j?.at] || j?.at), key = JSON.stringify([lang, what, dry, at, going]);
     if (drawn.steps !== key) { drawn.steps = key; $('steps').replaceChildren(...list.map((s, i) => make('li', W.step[s], { className: i < at || (!going && j.code === 0) ? 'done' : i === at && going ? 'now' : '' }))); }
-    let says = !j ? '' : W.at[j.camera && ['runs', 'ending'].includes(j.at) ? 'cam_' + j.at : j.at === 'ready' && what === 'free' ? 'ready_free' : j.at === 'runs' && j.holds ? 'holds' : j.at] || '', bad = false;
+    let says = !j ? '' : W.at[j.screen && j.at === 'picture' ? 'screen_picture' : j.camera && ['runs', 'ending'].includes(j.at) ? 'cam_' + j.at : j.at === 'ready' && what === 'free' ? 'ready_free' : j.at === 'runs' && j.holds ? 'holds' : j.at] || '', bad = false;
     if (n.stopping) says = W.stopping; else if (j && !going) { bad = j.code !== 0; says = j.at === 'nodrone' ? W.at.nodrone : j.at === 'ready' && what === 'scan' && !bad ? W.at.ready : bad ? plain(j.why) : W.ended; }
     put(t, says); t.className = bad ? 'bad' : j?.holds || j?.at === 'stand' ? 'sure' : '';
     const e = $('enter'); hide(e, !j?.asks || n.stopping); if (j?.asks) { put(e, W.enter[j.asks]); e.dataset.what = j.asks; e.disabled = waits; }
@@ -108,7 +110,7 @@ function rooms(n, no) {
 }
 async function room(what, r) {
     if (['fly', 'dry'].includes(what) && !ready('fly', cam(), what === 'dry')) return;
-    if (what === 'fly') { const c = cam(); if (c || await sure(false)) await ask('fly', { room: r.name, ...(c || { yes: true }) }); } else if (what === 'dry') { note(W.opening, false, 15000); await ask('fly', { room: r.name, dry: true }); }
+    if (what === 'fly') { const c = cam(); if (c || await sure(false)) await ask('fly', { room: r.name, ...(c || theirs()) }); } else if (what === 'dry') { note(W.opening, false, 15000); await ask('fly', { room: r.name, dry: true }); }
     else if (what === 'look') { note(W.opening, false, 60000); if (await ask('look', { room: r.name })) note(W.opened); } else await ask(what, { room: r.name });
 }
 
@@ -143,12 +145,12 @@ async function copy(text, told) { try { await navigator.clipboard.writeText(text
 // ---- the hands
 $('lang').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; keep('lang', lang); speak(); };
 $('track').onchange = () => { keep('track', $('track').value); trackSize(); };
-$('source').onchange = () => { keep('source', cam()?.name ?? ''); tip(); draw(); };
+$('source').onchange = () => { keep('source', $('source').selectedOptions[0]?.dataset.name ?? ''); tip(); draw(); };
 $('goFree').onclick = async () => { const track = $('track').value; if (ready('fly', null) && await sure(true)) await ask('free', { track, yes: true }); };
 $('goScan').onclick = async () => {
     const name = $('name').value.trim(), h = $('stature').value.trim().replace(',', '.'), m = /^[12]\d\d$/.test(h) ? h[0] + '.' + h.slice(1) : h;
     if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) return note(W.badName, true); if (now.rooms.some((r) => r.name === name)) return note(W.taken, true); if (!/^[12]\.\d{1,2}$/.test(m)) { $('stature').focus(); return note(W.badStature, true); }
-    keep('stature', m); const c = cam(); if (ready('scan', c) && (c || await sure(false)) && await ask('scan', { room: name, stature: m, ...(c || { yes: true }) })) $('name').value = '';
+    keep('stature', m); const c = cam(); if (ready('scan', c) && (c || await sure(false)) && await ask('scan', { room: name, stature: m, ...(c || theirs()) })) $('name').value = '';
 };
 $('enter').onclick = () => ask($('enter').dataset.what); $('stop').onclick = $('clean').onclick = () => ask('stop'); $('see').onclick = () => ask('page'); $('again').onclick = () => ask('again');
 $('moves').onclick = (e) => { const by = e.target.dataset?.by; if (by) ask('move', by === 'track' ? { by, track: $('other').value } : { by }); };
