@@ -9,6 +9,7 @@
 It does what ar_mcp.py does, through the same functions: the page and an AI agent have one door, and every step is a command of ar.py. It listens on this PC only, takes orders from its own page only, and runs nothing that is not in DO below.
 Standard library only, so that it opens on a PC where the rest is still missing and says what. It ends with its window: Ctrl+C. A flight that was begun here ends then too, the gates first."""
 import argparse
+import ctypes
 import json
 import re
 import signal
@@ -65,7 +66,7 @@ def rooms():
     for f in ar.ROOMS.glob('*/room.json'):
         try:
             note = json.loads(f.read_text('utf-8'))
-            scale, far, there, course = note.get('scale') or {}, Path(note.get('far') or '-'), (f.parent / 'room.map').is_file(), f.parent / 'course.txt'
+            scale, far, there, course = note.get('scale') or {}, Path(note.get('far') or '-'), (f.parent / 'room.map').is_file() and (note.get('ready', True) or (f.parent / 'before-size').is_dir()), f.parent / 'course.txt'
             out.append(dict(name=f.parent.name, map=there, at=round((f.parent / 'room.map' if there else f).stat().st_mtime), gates=sum(1 for x in course.read_text('ascii').splitlines() if x.strip()) if course.is_file() else 0,
                             tape=bool(scale.get('metres')), stature=scale.get('stature'), replay=far.is_file(), doubt=bool(note.get('doubt')), sample=bool(note.get('sample'))))
         except (OSError, ValueError, AttributeError):
@@ -333,12 +334,23 @@ class Server(ThreadingHTTPServer):
     daemon_threads, allow_reuse_address = True, sys.platform != 'win32'      # on Windows that word would let two of them have one port
 
 
-def close(*_):
-    """the window goes: nobody is left who could press Stop"""
+def told_to_end():
+    """nobody is left who could press Stop: the flight or the scan that was begun here ends the regular way"""
     if door.child and door.child.poll() is None and not door.only_map():
         ar.ASK.touch()
         door.let_go()
+
+
+def close(*_):
+    told_to_end()
     raise KeyboardInterrupt
+
+
+def crossed(kind):
+    """the cross of the window (2), a log-off (5), the PC goes off (6): Windows ends this program as soon as it has been told, so a signal of Python would come too late"""
+    if kind in (2, 5, 6):
+        told_to_end()
+    return 0
 
 
 def main():
@@ -361,8 +373,11 @@ def main():
         print('STOP: the port %d is taken%s' % (a.port, ' by another copy of this program: ' + other if other else ''))
         return 1
     signal.signal(signal.SIGINT, close)
-    if hasattr(signal, 'SIGBREAK'):
-        signal.signal(signal.SIGBREAK, close)       # on Windows also: the window was closed with its cross
+    if sys.platform == 'win32':
+        global CROSSED                              # kept: Windows calls it later
+        signal.signal(signal.SIGBREAK, close)
+        CROSSED = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)(crossed)
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(CROSSED, 1)
     LOOK.start()
     print('SHRAMKO FPV AR: %s\nLeave this window open, it is the program itself. Closing it ends the flight' % url, flush=True)
     show()

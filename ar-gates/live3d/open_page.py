@@ -43,6 +43,18 @@ def _windows():
     return out
 
 
+def _ours(pid, own):
+    """other programs have windows of this kind too (Electron): only Chrome with our profile"""
+    try:
+        import psutil
+        p = psutil.Process(pid)
+        return p.name().lower() == 'chrome.exe' and (not own or '--user-data-dir=%s' % own in p.cmdline())
+    except ImportError:
+        return True
+    except psutil.Error:
+        return False
+
+
 def _begin(words, own):
     """Chrome begins and its window comes to the front: without that Windows leaves a window of a program in the background behind the others, and the press of a button looks like nothing.
     An older window of the same profile goes first: a Chrome that runs already would not take the words for the screen and the graphics card"""
@@ -63,7 +75,7 @@ def _begin(words, own):
     t = time.time()
     while time.time() - t < 8:
         time.sleep(.1)
-        if new := [(h, pid) for h, pid in _windows().items() if h not in there]:
+        if new := [(h, pid) for h, pid in _windows().items() if h not in there and _ours(pid, own)]:
             break
     else:
         return

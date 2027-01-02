@@ -84,7 +84,20 @@ def swap(file, text):
             time.sleep(0.02)
 
 
-def write(room, gates):
+def free(room):
+    """A room that gets its map or another size at this moment: its gates are made anew there, a change in between would be lost"""
+    if (Path(room) / 'progress.json').is_file():
+        sys.path.append(str(Path(__file__).resolve().parents[1] / 'tools'))
+        import work
+        if (work.state(room) or {}).get('runs'):
+            raise ValueError('this room is being worked at, its gates can be changed when that has ended')
+    if (Path(room) / 'before-size').is_dir():
+        raise ValueError('a change of the size of this room was cut off. ar.py look %s puts the room back first' % Path(room).name)
+
+
+def write(room, gates, ours=False):
+    if not ours:
+        free(room)
     text, now, first = text_of(gates), Path(room) / 'course.txt', Path(room) / 'course-walk.txt'
     if not first.exists():
         swap(first, now.read_text('ascii'))                     # what the walk gave, once
@@ -92,6 +105,7 @@ def write(room, gates):
 
 
 def back_to_walk(room):
+    free(room)
     first = Path(room) / 'course-walk.txt'
     if first.exists():
         os.replace(first, Path(room) / 'course.txt')

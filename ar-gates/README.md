@@ -70,7 +70,7 @@ The newest state, what failed and what comes next: [STATUS.md](STATUS.md). Whoev
 - **The layer in this folder, `far-layer-21`,** is for a table, a drone in the hand and sitting, **not for flying.** `ar.py` sends only builds to goggles whose SHA-256 stands in `ar.json` under `cleared`: today this one.
 - 3D things with faces and light are drawn too, but their look changes from second to second when the time for drawing runs out.
 - **Without a map (`fly --no-map`) is a trial, for a slow flight only.** The map is made while the drone moves. In a calm walk with our drone the place was known 98 % of the time, after 40 s within 1.4 degrees and 4 cm; in a quick one it was lost for good after 10 s (two recordings, 1 January 2027). With live goggles it was tried for a few minutes only.
-- **With a map out of the drone's own pass:** the map may tear where the drone was turned fast; then the program tries a second way by itself, and when that fails too it has to be recorded again. What the program that makes it (`scan/my_room.py`) prints is in Russian only so far; the window on the PC speaks English and Russian.
+- **With a map out of the drone's own pass:** the map may tear where the drone was turned fast; then the program tries a second way by itself, and when that fails too it has to be recorded again. The window on the PC speaks English and Russian, the programs behind it English.
 - What the live video does when our program breaks off beside it is not tested to the end: in one reading the counter of the video stood behind by up to 1.07 s. That is one reason not to fly.
 - Close to a bare wall a wrong gate can flash up for a moment.
 - How long the whole way takes, from the drone's camera to your eye, has not been measured. So we give no number.

@@ -83,7 +83,7 @@ def sample(file, rooms, recordings):
         with zipfile.ZipFile(file) as z:
             for n in z.namelist():
                 top, _, rest = n.partition('/')
-                to = far.with_suffix('.part') if n == 'sample.far' else new / rest if top == 'room' and rest and '..' not in n and ':' not in n else None
+                to = far.with_suffix('.part') if n == 'sample.far' else new / rest if top == 'room' and rest and rest[0] != '/' and '..' not in n and ':' not in n else None
                 if to and not n.endswith('/'):
                     to.parent.mkdir(parents=True, exist_ok=True)
                     with z.open(n) as i, open(to, 'wb') as o:

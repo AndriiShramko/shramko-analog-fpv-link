@@ -531,6 +531,9 @@ def fly_map(a, p):
     folder = folder if folder.is_dir() else folder.parent
     if not (folder / 'room.map').is_file() or not (folder / 'room.json').is_file():
         raise Stop('no map: %s. It is the room.map in the folder that scan/my_room.py has made' % a.map)
+    mended(folder)
+    if not noted(folder).get('ready', True):
+        raise Stop('the map of the room %s is not finished: ar.py scan %s --recording FILE goes on with it' % (folder.name, folder.name))
     LAST.parent.mkdir(parents=True, exist_ok=True)
     LAST.write_text(str(folder), encoding='utf-8')
     g, play, clean = None, None, True
@@ -641,7 +644,9 @@ def scan(a):
     if a.recording and not os.path.isfile(a.recording):
         raise Stop('there is no ' + a.recording)
     folder, far, clean = ROOMS / a.room, Path(a.recording or RECORDINGS / (a.room + time.strftime('-%Y%m%d-%H%M%S.far'))).resolve(), True
-    if (folder / 'room.map').is_file():
+    mended(folder)
+    note = noted(folder)
+    if (folder / 'room.map').is_file() and note.get('ready', True) or not a.recording and 'slam' in note.get('done', []):
         raise Stop('there is a room "%s" already: take another name' % a.room)
     need(p, 'fly', 'scan', *([] if a.recording else ['goggles']))
     grow = None
@@ -726,6 +731,45 @@ def unit(folder):
         return float(z['metres'])
 
 
+def noted(folder):
+    """room.json: what the room was made of, and how far it is"""
+    return json.loads((folder / 'room.json').read_text('utf-8')) if (folder / 'room.json').is_file() else {}
+
+
+def moved(file, to):
+    for left in range(40, -1, -1):
+        try:
+            return os.replace(file, to)
+        except PermissionError:         # Windows, while another program reads it: a moment later
+            if not left:
+                raise
+            time.sleep(.05)
+
+
+def keep(folder):
+    """the room as it is, its gates too, beside it, whole or not at all: another size makes all of its files anew"""
+    new = folder / 'before-size.new'
+    shutil.rmtree(new, ignore_errors=True)
+    new.mkdir()
+    for f in folder.iterdir():
+        if f.is_file():
+            shutil.copy2(f, new / f.name)
+    moved(new, folder / 'before-size')
+
+
+def mended(folder):
+    """a change of the size that was refused, stopped, or cut off with its window: the room is again what it was before. Not while somebody works at it"""
+    if (work.state(folder) or {}).get('runs'):
+        raise Stop('the room %s is being worked at: wait for the end, or ar.py work stop %s' % (folder.name, folder.name))
+    old = folder / 'before-size'
+    if old.is_dir():
+        if not (old / 'progress.json').is_file():
+            (folder / 'progress.json').unlink(missing_ok=True)
+        for f in list(old.iterdir()):
+            moved(f, folder / f.name)
+        old.rmdir()
+
+
 def look_of(folder):
     """the room for the 3D page"""
     return subprocess.run([*PY, str(HERE / 'live3d' / 'room_look.py'), str(folder), '--shows', str(DATA / 'live3d' / 'rooms'), '--room', str(folder)], stdin=subprocess.DEVNULL).returncode
@@ -744,6 +788,7 @@ def look(a):
         raise Stop('there is no finished room "%s" here: ar.py scan makes one' % a.room)
     if flying() is not None:
         raise Stop('a flight is on, its room is on the page: ' + PAGE)
+    mended(folder)
     page = argparse.Namespace(view='address')
     view(page, None)                # another room's page goes
     if not shown(folder):
@@ -784,7 +829,8 @@ def size(a):
     folder, p = ROOMS / a.room, pc()
     if not NAME.fullmatch(a.room) or not (folder / 'work' / 'map' / 'walk.npz').is_file():
         raise Stop('there is no finished room "%s" here: ar.py scan makes one' % a.room)
-    note = json.loads((folder / 'room.json').read_text('utf-8'))
+    mended(folder)
+    note = noted(folder)
     far = Path(a.recording or note.get('far') or RECORDINGS / note['same']['recording'][0])
     if not far.is_file():
         raise Stop('the recording of that room is not where it was, name it: --recording FILE (%s)' % far.name)
@@ -797,12 +843,17 @@ def size(a):
     print('By the tape %s. Putting it into the room, about a minute' % ', '.join('%.2f m (%.2f on the map)' % (t['by_tape'], t['on_the_map']) for t in found['things']), flush=True)
     words, own = [x for k in ('stature', 'high') if (v := note['scale'].get(k)) for x in ('--' + k, str(v))], folder / 'course-walk.txt'
     import room_course
+    mended(folder)                      # the tape may have lain there for an hour
+    keep(folder)
     mine, was, low = room_course.read((folder / 'course.txt').read_text('ascii')) if own.is_file() else None, unit(folder), room_course.floor(folder)
     if subprocess.run([*PY, str(HERE / 'scan' / 'my_room.py'), str(far), a.room, '--rooms', str(ROOMS), '--lens', p['lens'], *words, '--metres', repr(found['metres'])]).returncode not in (0, 3):
-        raise Stop('the size did not get into the room: the lines above say why')
+        mended(folder)
+        raise Stop('the size did not get into the room, it is as it was: the lines above say why')
     if mine is not None:                # the gates a person has put up stay where they stood in the room; those of the walk are new ones now
         own.unlink()
-        room_course.write(folder, room_course.resized(mine, unit(folder) / was, low, room_course.floor(folder)))
+        room_course.write(folder, room_course.resized(mine, unit(folder) / was, low, room_course.floor(folder)), ours=True)
+    moved(folder / 'before-size', folder / 'before-size.new')        # from here on the new size is the room
+    shutil.rmtree(folder / 'before-size.new', ignore_errors=True)
     if (DATA / 'live3d' / 'rooms' / folder.name / 'show.json').is_file():       # the page has this room: it gets the new size too
         look_of(folder)
     print('Now: ar.py fly --map %s' % a.room)

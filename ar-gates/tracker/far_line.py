@@ -25,14 +25,20 @@ def stamp(path): s = os.stat(path); return s.st_mtime_ns, s.st_size, s.st_ino
 class Line:
     def __init__(self, port):
         import tell; self.tell = tell             # now: it brings scipy, 0.7 s, and the first answer is no moment for that
-        self.port, self.s, self.lower = int(port), None, {}; self.log = os.environ.get("FAR_LOG"); self.course = os.environ.get("COURSE"); self.had = None; self.fields, self.answers, self.small, self.said, self.meets, self.ns = [], [], [], [], 0, 0       # ns: the receiver's own time of the field that give() gets
+        self.port, self.s, self.lower = int(port), None, {}; self.log = os.environ.get("FAR_LOG"); self.course = os.environ.get("COURSE"); self.had = self.good = None; self.fields, self.answers, self.small, self.said, self.meets, self.ns = [], [], [], [], 0, 0       # ns: the receiver's own time of the field that give() gets
 
     def meet(self, most):
         end = time.monotonic() + most
         while time.monotonic() < end:
             try:
                 s = socket.create_connection(("127.0.0.1", self.port), 1); s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-                if self.course: self.had = stamp(self.course); s.sendall(course(self.course))
+                if self.course:
+                    self.had = stamp(self.course)
+                    try: self.good = course(self.course)
+                    except (ValueError, IndexError, struct.error) as e:
+                        if not self.good: raise
+                        print(f"the gates were changed, but the file cannot be read: {e}. The old ones stay", flush=True)
+                    s.sendall(self.good)
                 self.s = s; self.meets += 1; return True
             except OSError: time.sleep(0.05)         # not there yet
         return False
@@ -43,7 +49,7 @@ class Line:
             time.sleep(0.5)
             try:
                 if not self.s or self.had in (None, now := stamp(self.course)): continue
-                m = course(self.course); self.had = now
+                m = self.good = course(self.course); self.had = now
                 if self.out(m): print(f"GATES changed: {(len(m) - HEAD.size - 8) // 36} went to the goggles", flush=True)
             except OSError: continue                          # it is being replaced: the next look
             except (ValueError, IndexError, struct.error) as e: self.had = now; print(f"the gates were changed, but the file cannot be read: {e}. The old ones stay", flush=True)
