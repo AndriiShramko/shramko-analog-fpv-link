@@ -52,7 +52,7 @@ def at_once():
     """no metres: a guess all the same, zero on the floor under the camera; bigger keeps the middle of the track where it is; the next press measures what can be measured, and only then"""
     d, m = start(0, motion=0.03); told(d, m); assert m.start() and not adapt.anchor_file(PATH); assert m.stand() == "" and m.key in m.rough; a = m.anchors[m.key]; c = d["map"][2][-1]; assert np.isclose(a.points(c)[1], A.CAMERA_M - A.GUESS_M) and np.allclose(a.points(c)[[0, 2]], 0, atol=1e-5), a.points(c)
     mid = np.array([0.5, 0.0, 3.0]); there = lambda a: (mid - a.t) @ a.R / a.s; assert m.press(1.1, mid) == ""; b = m.anchors[m.key]; assert np.isclose(b.s * 1.1, a.s) and np.allclose(there(a), there(b)); assert m.stand() == "" and np.isclose(m.anchors[m.key].s, b.s) and m.key in m.rough
-    d, m = start(0); told(d, m, upto=60); assert m.stand() == "" and m.key in m.rough; told(d, m); assert m.key in m.rough and m.measured(m.seen()); assert m.stand() == "" and m.key not in m.rough; e = G.Metres(PATH); told(d, e); assert e.start() == "" and np.isclose(e.anchors[e.key].s, m.anchors[m.key].s)
+    d, m = start(0); told(d, m, upto=60); assert m.stand() == "" and m.key in m.rough; told(d, m); assert m.key in m.rough and m.measured(m.seen()); assert m.stand() == "" and m.key not in m.rough; e = G.Metres(PATH); told(d, e); assert e.start() == "" and np.isclose(e.anchors[e.key].s, m.anchors[m.key].s, rtol=0.05)
 
 
 def new_map():

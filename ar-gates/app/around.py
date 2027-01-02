@@ -572,7 +572,7 @@ class Around(Engine):
             self.enter(p)
         if self.lap and p == 'a_stand':
             self.follow()
-        if self.lift and p in ('a_move', 'a_lost') and self.map and not self.map.endswith('.0') and time.monotonic() - self.since > self.a.get('limits', {}).get('fresh', FRESH_S):
+        if self.lift and p in ('a_move', 'a_lost') and f['says'].get('state') == 'lost' and time.monotonic() - self.since > self.a.get('limits', {}).get('fresh', FRESH_S):
             return self.fresh()
         most, after = PHASES[p][2:]
         most = self.a.get('limits', {}).get(p, most and most * (2 if self.lift and p == 'a_bad' else 1))         # to lift it, turn round and put it down takes longer than a move to the side
