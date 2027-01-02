@@ -405,6 +405,11 @@ def over(words, more):
     return out + list(more)
 
 
+# The goggles show a DJI picture up to 90 times a second. By the clock a round of the layer is 1.48 times its work (goggles/layer/far.h, FAR_CLOCK), so 7.5 ms of work are done before the next picture comes, and each picture keeps
+# its gates; the 11.5 of ar.json are for the 60 fields a second of the analog receiver. What does not fit gets thinner lines, as there
+SCREEN_WORK_MS = '7.5'
+
+
 class Goggles:
     """What of ours is in the goggles stands in ours.json before it is done: whoever comes after a crash knows what to take back (ar.py stop)."""
 
@@ -481,6 +486,8 @@ class Goggles:
         if not self.adb.forward(a['port']):
             raise Stop('no line over adb')
         self.note(forward=a['port'])
+        if self.video == 'screen' and '--target-ms' not in more:
+            more = ('--target-ms', SCREEN_WORK_MS, *more)
         out = self.adb.sh(goggles.START % (goggles.F, ' '.join(['--lens lens --%s --folder' % ('screen' if self.video == 'screen' else 'tap'), goggles.F, '--button', a['button'], '--port', str(a['port']), *over(a['words'], more)])), times=1)
         if 'BOTH' not in out:
             raise Stop('the layer did not come up: ' + ' | '.join(out.strip().splitlines()[-3:]))

@@ -80,10 +80,14 @@ check('screen: the layer starts with --screen and not with --tap', '--lens lens 
 check('screen: the analog receiver is not called, and nothing of it is noted', not g.analog.called and 'analog' not in g.ours, (g.analog.called, g.ours))
 check('screen: the person is asked for the picture, not for ANALOG', asked == [ar.SHOWN_THERE], asked)
 check('screen: the button and the port are as with the receiver', '--button %s --port %s' % (ar.C['layer']['button'], ar.C['layer']['port']) in line, line)
+work = [float(b.strip(';')) for a, b in zip(line.split(), line.split()[1:]) if a == '--target-ms']
+check('screen: a round of the layer, 1.48 times its work by the clock, is over before the next of 90 pictures a second', len(work) == 1 and 4 <= work[0] and 1.48 * work[0] <= 1000 / 90, work)
 check('screen: no goggles on the cable is said', 'adb does not see' in stops(lambda: start('screen', 'none')))
 
 g, asked = start('analog')
 line = next(x for x in g.adb.said if '--lens lens' in x)
+words = ar.C['layer']['words']
+check('analog: the work of a field is the one of ar.json', '--target-ms %s' % words[words.index('--target-ms') + 1] in line and line.count('--target-ms') == 1, line)
 check('analog: as before', '--lens lens --tap --folder' in line and g.analog.called == ['try'] and asked == [ar.PICK] and g.ours.get('analog'), (line, g.analog.called, asked))
 
 real, ar.rows = ar.rows, lambda p: [(False, ar.ANALOG + ': not there', 'goggles', 'get it'), (True, 'adb', 'goggles', '')]
