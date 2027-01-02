@@ -84,7 +84,9 @@ def doors(listener):                                  # one line at a time, as t
             s = listener.accept()[0]; s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1); s.settimeout(STUCK_S); number = number % 65535 + 1; n = number; line = s; say("O", n)
             while True:
                 try: b = s.recv(1 << 16)
-                except TimeoutError: continue
+                except TimeoutError:
+                    if line is s: continue
+                    b = b""                           # shut by the other thread: Windows does not wake the one that waits here
                 except OSError: b = b""
                 if not b: break
                 say("D", n, b)
@@ -100,8 +102,7 @@ if __name__ == "__main__":
         if kind != ord("A") or size > MOST: sys.exit("not started by bridge.py")
         a = json.loads(read(size)); gone = [p for p in a["need"] if not os.path.exists(p)]
         if gone: say("X", 0, (("2 no such file: " if WINDOWS else "2 no such file in WSL: ") + " ".join(gone)).encode()); time.sleep(0.2); os._exit(0)
-        l = socket.create_server(("127.0.0.1", 0 if WINDOWS else a["port"])); WINDOWS and l.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 17)       # Windows takes many seconds of fields for a program that reads nothing any more, and STUCK_S would never come
-        a["run"] = [str(l.getsockname()[1]) if w == "PORT" else w for w in a["run"]]; os.makedirs(a["env"]["OUT"], exist_ok=True)
+        l = socket.create_server(("127.0.0.1", 0 if WINDOWS else a["port"])); a["run"] = [str(l.getsockname()[1]) if w == "PORT" else w for w in a["run"]]; os.makedirs(a["env"]["OUT"], exist_ok=True)
         if WINDOWS: place = subprocess.Popen(a["run"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, **a["env"]), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP, cwd=os.path.dirname(os.path.abspath(__file__))); one_end(place.pid)
         else: place = subprocess.Popen(["bash", "-c", '. /root/env.sh; exec "$@"', "place", *a["run"]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, **a["env"]), preexec_fn=die_with_me, cwd="/")
         WINDOWS or os.nice(-10); say("I", 0, f"{os.getpid()} {place.pid}".encode()); heard = time.monotonic()
@@ -115,8 +116,9 @@ if __name__ == "__main__":
             if n != number or s is None: continue     # of a line that is no more
             try:
                 if kind == ord("D"): s.sendall(b)
-                elif kind == ord("C"): s.shutdown(socket.SHUT_RDWR)
+                elif kind == ord("C"): line = None; s.shutdown(socket.SHUT_RDWR)
             except OSError:                           # it takes nothing for STUCK_S, or has gone
+                line = None
                 try: s.shutdown(socket.SHUT_RDWR)
                 except OSError: pass
     except EOFError: end("Windows has gone")

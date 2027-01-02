@@ -22,6 +22,7 @@ import adapt, find, over
 CM, DEG, HOLD_MS, OLD_MS = 10.0, 2.0, 100.0, 100.0; NO_WINDOW = 0x08000000
 wsl = lambda p: re.sub(r"^([A-Za-z]):/", lambda m: f"/mnt/{m[1].lower()}/", str(p).replace("\\", "/"))
 native = lambda program: str(program).lower().endswith(".exe")          # place_live.exe: no WSL (scan/build_win.py)
+HERE_IT_IS = ROOT / "place" / "place_live.exe"; PROGRAM = HERE_IT_IS.as_posix() if os.name == "nt" and HERE_IT_IS.is_file() else "/root/run/ar/place_live"
 side = lambda program: (lambda p: Path(p).as_posix()) if native(program) else wsl          # a file as that place program sees it
 now = time.perf_counter
 

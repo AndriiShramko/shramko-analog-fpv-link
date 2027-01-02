@@ -7,7 +7,7 @@
 
 Needs the C++ tools of Visual Studio 2019 or newer (its own cmake and ninja are taken) and about 400 MB of room for the time of the build. Fetches Eigen and OpenCV from their own pages, each looked at by its SHA-256,
 and builds of OpenCV only core, imgproc and imgcodecs with PNG. The processor needs AVX2 (Intel since 2013, AMD since 2015); ar.py setup looks for it.
-Without --keep the sources and the built OpenCV are deleted at the end: 400 MB. --place: place.exe too, the program for a file of fields (place.cc), for tests."""
+Without --keep the sources and the built OpenCV are deleted at the end: 400 MB. --place: place.exe too, the program for a file of fields (place.cc), for tests; it stays in the work folder, with --keep."""
 import argparse
 import hashlib
 import os
@@ -29,7 +29,7 @@ MODULES = 'core', 'imgproc', 'imgcodecs'
 OFF = '''BUILD_SHARED_LIBS BUILD_TESTS BUILD_PERF_TESTS BUILD_EXAMPLES BUILD_opencv_apps BUILD_JAVA BUILD_opencv_python2 BUILD_opencv_python3 BUILD_PACKAGE OPENCV_GENERATE_SETUPVARS WITH_IPP WITH_ITT BUILD_ITT CV_TRACE WITH_OPENCL
 WITH_DIRECTX WITH_DIRECTML WITH_WIN32UI WITH_MSMF WITH_DSHOW WITH_FFMPEG WITH_GSTREAMER WITH_1394 WITH_VTK WITH_LAPACK WITH_EIGEN WITH_PROTOBUF BUILD_PROTOBUF WITH_ADE WITH_FLATBUFFERS WITH_QUIRC WITH_OBSENSOR WITH_JPEG WITH_TIFF WITH_WEBP
 WITH_OPENJPEG WITH_JASPER WITH_OPENEXR WITH_IMGCODEC_HDR WITH_IMGCODEC_SUNRASTER WITH_IMGCODEC_PXM WITH_IMGCODEC_PFM WITH_SPNG WITH_AVIF WITH_CUDA WITH_VULKAN WITH_OPENVINO'''.split()
-# /fp:fast and what it takes for granted: nothing is not a number. Eigen's allFinite() asks by the bits and holds (test_win.py looks at it)
+# /fp:fast and what it takes for granted: nothing is not a number. Eigen's allFinite() asks by the bits and holds: built with these words it said no to nan, -nan, inf and -inf, 2 January 2027
 WORDS = '/nologo /std:c++17 /O2 /Ob3 /Oi /GL /Gy /arch:AVX2 /fp:fast /EHsc /MT /bigobj /utf-8 /DNDEBUG /D_USE_MATH_DEFINES /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /wd4244 /wd4267 /wd4305 /wd4018'.split()
 
 
@@ -119,7 +119,7 @@ def main():
         new = w / (name + '.new.exe')
         run(w / (name + '.log'), env, path, 'cl', *WORDS, '/I', w / 'eigen', '/I', include, HERE / (name + '.cc'), '/Fo' + str(w / (name + '.obj')), '/Fe' + str(new), '/link', '/LTCG', '/OPT:REF', '/OPT:ICF', '/STACK:8388608', '/Brepro',
             '/MANIFEST:EMBED', '/MANIFESTINPUT:' + str(HERE / 'place_live.manifest'), *libs, 'kernel32.lib', 'user32.lib', 'advapi32.lib', cwd=w)
-        os.replace(new, out / (name + '.exe'))
+        os.replace(new, (out if name == 'place_live' else w) / (name + '.exe'))
     exe = out / 'place_live.exe'
     sha = hashlib.sha256(exe.read_bytes()).hexdigest()
     (out / 'SHA256').write_text('%s  place_live.exe\n' % sha, encoding='ascii')
