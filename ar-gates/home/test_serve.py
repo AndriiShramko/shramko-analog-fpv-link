@@ -95,7 +95,7 @@ def checks(s):
         ok('the picture of the goggles needs a yes', call('/do', dict(what='fly', room='my-room', screen=True))[0] == 409 and not begun)
         ok('a flight with the picture of the goggles', call('/do', dict(what='fly', room='my-room', yes=True, screen=True))[0] == 200 and begun and begun.pop() == ('fly', '--map', 'my-room', '--view', 'window', '--video', 'screen', False))
         ok('a scan with the picture of the goggles', call('/do', dict(what='scan', room='new-room', stature='1.80', yes=True, screen=True))[0] == 200 and begun and begun.pop() == ('scan', 'new-room', '--stature', '1.80', '--video', 'screen', False))
-        ok('its question', s.asks('x ' + s.ar.SHOWN_THERE) == 'picture' and s.where('fly', '\n' + s.ar.SHOWN_THERE)[0] == 'picture')
+        ok('its question', s.asks('x ' + s.ar.SHOWN_THERE) == 'picture' and {s.where(w, '\n' + s.ar.LINK + '\n' + s.ar.SHOWN_THERE)[0] for w in ('fly', 'free', 'scan')} == {'picture'})
         ok('a walk with a camera', call('/do', dict(what='scan', room='new-room', stature='1.80', camera=0, name='Made-up Camera'))[0] == 200 and begun and begun.pop() == ('scan', 'new-room', '--stature', '1.80', '--camera', '0', True))
         ok('a replay asks for no yes and touches no goggles', call('/do', dict(what='fly', room='my-room', dry=True))[0] == 200 and begun[0][-3] == '--recording' and begun.pop()[-1] is True)
         track = json.loads(call('/tracks')[1])[0]

@@ -109,6 +109,11 @@ def told():
     return LOG.read_bytes()[-3000:].decode('utf-8', 'replace').strip()
 
 
+def asks(text):
+    """the question that stands open"""
+    return 'picture' if text.endswith((ar.PICK, ar.SHOWN_THERE)) else 'walk' if text.endswith(ar.WALK.splitlines()[-1]) else None
+
+
 def named(a, key, there):
     """the path behind a name. Only a name, and only what is there"""
     v = a[key]
@@ -176,7 +181,7 @@ def begin(what, words, recording, trial=''):
         child.stdin.write(b'yes\n')
         child.stdin.flush()
     t = time.time()
-    while child.poll() is None and time.time() - t < 10:
+    while child.poll() is None and time.time() - t < 10 and not asks(told()):      # a question can be answered at once
         time.sleep(.2)
     if child.poll() is not None:
         raise No('it did not start, or is through already (exit %d):\n%s' % (child.returncode, told()))

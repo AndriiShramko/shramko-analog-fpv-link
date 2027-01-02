@@ -51,7 +51,7 @@ LINKS = {'agent': 'https://fpv-ar.skills.flyreelstudio.eu/en/#connect', 'bug': '
 # What the programs say -> where the person is. The one that was said last counts
 SAYS = {
     'fly': (('link', ar.LINK), ('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('runs', 'THE PLACE PROGRAM RUNS'), ('ending', '\nCtrl+C')),
-    'free': (('link', ar.LINK), ('analog', 'turning analog on'), ('pick', 'put the goggles on and pick ANALOG'), ('layer', 'sending it to the goggles'), ('load', 'The place program is loading'), ('ending', '\nCtrl+C'),
+    'free': (('link', ar.LINK), ('analog', 'turning analog on'), ('pick', 'put the goggles on and pick ANALOG'), ('picture', ar.SHOWN_THERE), ('layer', 'sending it to the goggles'), ('load', 'The place program is loading'), ('ending', '\nCtrl+C'),
              *((word, words.WORDS[key][1].split('{')[0]) for word, keys in dict(drone=['a_picture'], nodrone=['a_no_picture'], lift=['a_move', 'a_move_lift'], stand_guess=['a_stand_guess'], stand_better=['a_stand_better'], stand_anew=['a_stand_anew'], metres=['a_anchor'], down=['a_put_down', 'a_put_down_track'], ready=['a_ready'],
                                                                                stand=['a_stand', 'a_stand_track'], lost=['a_lost', 'a_lost_long', 'a_lost_lift', 'a_open_anew', 'a_move_anew'], gone=['a_gone'], anew=['a_not_found_lift', 'a_refused_lift', 'a_bad_lift']).items() for key in keys)),
     'scan': (('link', ar.LINK), ('analog', 'Analog is being started'), ('picture', ar.PICK), ('picture', ar.SHOWN_THERE), ('layer', 'The layer runs in the goggles'), ('opens', 'THE ROOM GROWS HERE'), ('walk', ar.WALK.splitlines()[-1]), ('record', ar.BUTTONS.splitlines()[-1]),
@@ -66,9 +66,7 @@ def where(what, text):
     return word if at >= 0 else 'begin', (gates[0] < gates[1] if len(gates) == 2 else None) if what == 'fly' else None
 
 
-def asks(text):
-    """the question that stands open"""
-    return 'picture' if text.endswith((ar.PICK, ar.SHOWN_THERE)) else 'walk' if text.endswith(ar.WALK.splitlines()[-1]) else None
+asks = door.asks
 
 
 def rooms():

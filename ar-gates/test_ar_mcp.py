@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -160,6 +161,20 @@ def main():
             check('without a map: an old receiver stays out', json.loads((d / 'ar' / 'parts.json').read_text('utf-8'))['analog']['tap'] is False)
         finally:
             ar.DATA, ar.C['cleared'] = kept, cleared
+    import ar_mcp as door
+    kept = door.ar.PY, door.ar.DATA
+    for name, q, soon in (('a question ends the wait', door.ar.SHOWN_THERE, True), ('a word that is no question does not', 'on the way', False)):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            door.ar.PY, door.ar.DATA = [sys.executable, '-c', 'import sys, time; sys.stdin.readline(); sys.stdout.write(%r); sys.stdout.flush(); time.sleep(13)' % q], Path(d)
+            t = time.monotonic()
+            try:
+                door.begin('fly', ['--no-map', '--video', 'screen'], False)
+                took = time.monotonic() - t
+            finally:
+                door.child.kill()
+                door.child.wait()
+                door.ar.PY, door.ar.DATA = kept
+            check('begin: ' + name, took < 5 if soon else took > 9, took)
     print('NUMBER ar_mcp_bad %d' % bad)
     return bool(bad)
 
