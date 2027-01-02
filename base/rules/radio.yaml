@@ -1,0 +1,211 @@
+# SPDX-FileCopyrightText: 2026 Andrii Shramko, https://github.com/AndriiShramko/shramko-analog-fpv-link
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The radio and the decoder, for people who want to build. Most of it was measured on firmware 01.00.1400. One card = one fact.
+
+- id: radio.receiver_inside_the_goggles
+  kind: rule
+  title:
+    en: "The goggles need no extra receiver: their own radio hears analog, and software makes the picture"
+    es: "Las gafas no necesitan otro receptor: su propia radio oye el analógico y el software forma la imagen"
+    pl: "Gogle nie potrzebują dodatkowego odbiornika: analog słyszy ich radio, a obraz tworzy program"
+    ru: "Очкам не нужен отдельный приёмник: аналог слышит их радио, а картинку строит программа"
+    uk: "Окулярам не потрібен окремий приймач: аналог чує їхнє радіо, а картинку будує програма"
+  text:
+    en: "The radio chip is tuned to the channel and hands over the raw signal. A program undoes the FM, finds the lines and fields, and draws them on the eyepieces. This is why the radio works for O4 or for analog, one at a time, and why it only listens while analog is on."
+    es: "El chip de radio se sintoniza al canal y entrega la señal en bruto. Un programa deshace la FM, encuentra líneas y campos y los dibuja en los oculares. Por eso la radio trabaja para O4 o para el analógico, uno cada vez, y en analógico solo escucha."
+    pl: "Układ radiowy stroi się na kanał i oddaje surowy sygnał. Program odwraca modulację FM, znajduje linie i pola i rysuje je w okularach. Dlatego radio pracuje albo dla O4, albo dla analogu, a w analogu tylko słucha."
+    ru: "Радиочип настраивается на канал и отдаёт сырой сигнал. Программа снимает FM, находит строки и поля и рисует их в окулярах. Поэтому радио работает либо для O4, либо для аналога, а в аналоге только слушает."
+    uk: "Радіочип налаштовується на канал і віддає сирий сигнал. Програма знімає FM, знаходить рядки й поля та малює їх в окулярах. Тому радіо працює або для O4, або для аналога, а в аналозі лише слухає."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: recorded test inputs"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/demod/data/README.md"
+    quote: "sent by the quad's 5.8 GHz FM video transmitter and received by the RF chip inside DJI goggles"
+  checked: 2027-01-02
+  status: verified
+
+- id: radio.build_without_goggles
+  kind: rule
+  title:
+    en: "Work on the decoder at your desk: real recordings of the goggles' radio are in the repository"
+    es: "Trabaja en el decodificador en tu mesa: hay grabaciones reales de la radio de las gafas"
+    pl: "Pracuj nad dekoderem przy biurku: w repozytorium są prawdziwe nagrania z radia gogli"
+    ru: "Работайте над декодером за столом: в репозитории есть настоящие записи с радио очков"
+    uk: "Працюйте над декодером за столом: у репозиторії є справжні записи з радіо окулярів"
+  text:
+    en: "Folder demod/data: five short recordings of a real NTSC drone, as plain 16-bit I and Q. The reference decoder is Python, demod/fm_ntsc.py, and its C twin is in demod/cvbs_snap. Recordings from other receivers come in through demod/data/external/convert.py."
+    es: "Carpeta demod/data: cinco grabaciones cortas de un dron NTSC real, en I y Q simples de 16 bits. El decodificador de referencia está en Python, demod/fm_ntsc.py, y su gemelo en C está en demod/cvbs_snap. Las grabaciones de otros receptores entran con demod/data/external/convert.py."
+    pl: "Folder demod/data: pięć krótkich nagrań prawdziwego drona NTSC, zwykłe 16-bitowe I i Q. Dekoder wzorcowy jest w Pythonie, demod/fm_ntsc.py, a jego bliźniak w C leży w demod/cvbs_snap. Nagrania z innych odbiorników wczytasz przez demod/data/external/convert.py."
+    ru: "Папка demod/data: пять коротких записей настоящего дрона NTSC, простые 16-битные I и Q. Образцовый декодер написан на Python, demod/fm_ntsc.py, его близнец на C лежит в demod/cvbs_snap. Записи с других приёмников заходят через demod/data/external/convert.py."
+    uk: "Тека demod/data: п'ять коротких записів справжнього дрона NTSC, прості 16-бітні I та Q. Взірцевий декодер написаний на Python, demod/fm_ntsc.py, його близнюк на C лежить у demod/cvbs_snap. Записи з інших приймачів заходять через demod/data/external/convert.py."
+  basis: official
+  source:
+    name: "Shramko Analog FPV Link: recorded test inputs"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/demod/data/README.md"
+    quote: "so you can work on the decoders without goggles or a drone."
+  checked: 2027-01-02
+  status: verified
+
+- id: radio.idle_scan_silenced
+  kind: rule
+  title:
+    en: "Hold DJI's idle scan still, and the radio listens all the time"
+    es: "Detén el barrido en reposo de DJI y la radio escucha todo el tiempo"
+    pl: "Zatrzymaj jałowe skanowanie DJI, a radio słucha cały czas"
+    ru: "Остановите холостой поиск DJI, и радио слушает всё время"
+    uk: "Зупиніть холостий пошук DJI, і радіо слухає весь час"
+  text:
+    en: "The stock radio goes on looking for O4 every half second, and under our tuning about 62 % of the records came out empty. Five words in the radio's memory, published by the AnalG3N project, hold that search. Then there was power in every one of 6951 records. They are gone after a power-off."
+    es: "La radio original sigue buscando O4 cada medio segundo, y con nuestra sintonía un 62 % de los registros salía vacío. Cinco palabras en la memoria de la radio, publicadas por el proyecto AnalG3N, detienen esa búsqueda. Después hubo señal en cada uno de 6951 registros. Al apagar desaparecen."
+    pl: "Fabryczne radio co pół sekundy dalej szuka O4, więc przy naszym strojeniu około 62 % rekordów było pustych. Pięć słów w pamięci radia, opublikowanych przez projekt AnalG3N, wstrzymuje to szukanie. Potem moc była w każdym z 6951 rekordów. Po wyłączeniu znikają."
+    ru: "Штатное радио каждые полсекунды продолжает искать O4, и под нашей настройкой около 62 % записей были пустыми. Пять слов в памяти радио, опубликованных проектом AnalG3N, останавливают этот поиск. После этого мощность была в каждой из 6951 записи. С выключением они исчезают."
+    uk: "Штатне радіо кожні пів секунди далі шукає O4, і під нашим налаштуванням близько 62 % записів були порожніми. П'ять слів у пам'яті радіо, опублікованих проєктом AnalG3N, зупиняють цей пошук. Після цього потужність була в кожному з 6951 запису. З вимкненням вони зникають."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: what works and what we tried, Radio core"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/KNOWLEDGE.md"
+    quote: "Power in 100 % of 6951 records, no 0.5 s cycle."
+  how:
+    en: "Counted on noise on one pair of Goggles 3, firmware 01.00.1400, December 2026"
+    es: "Contado con ruido en un par de Goggles 3, firmware 01.00.1400, diciembre de 2026"
+    pl: "Policzone na szumie na jednej parze Goggles 3, firmware 01.00.1400, grudzień 2026"
+    ru: "Подсчитано на шуме на одной паре Goggles 3, прошивка 01.00.1400, декабрь 2026"
+    uk: "Підраховано на шумі на одній парі Goggles 3, прошивка 01.00.1400, грудень 2026"
+  checked: 2027-01-02
+  status: verified
+
+- id: radio.failed.faster_sync_retake
+  kind: failed
+  title:
+    en: "Catching the sync level faster lost good lines"
+    es: "Recuperar más rápido el nivel de sincronismo hacía perder líneas buenas"
+    pl: "Szybsze łapanie poziomu synchronizacji gubiło dobre linie"
+    ru: "Более быстрый захват уровня синхронизации терял хорошие строки"
+    uk: "Швидше захоплення рівня синхронізації втрачало добрі рядки"
+  text:
+    en: "Many lines were missing on a real recording, so the decoder was made to find its level again sooner. It jumped at noise and threw away 13 % of the clean rows. A second idea, coasting through missing syncs, drew more rows, and the new ones were noise."
+    es: "En una grabación real faltaban muchas líneas, así que hicimos que el decodificador buscara antes su nivel. Saltaba con el ruido y tiraba el 13 % de las filas limpias. Otra idea, seguir por inercia sin sincronismo, dibujaba más filas, y las nuevas eran ruido."
+    pl: "Na prawdziwym nagraniu brakowało wielu linii, więc dekoder miał szybciej odnajdywać swój poziom. Reagował na szum i gubił 13 % czystych wierszy. Drugi pomysł, jechanie z rozpędu przez brakujące impulsy, dawał więcej wierszy, a nowe były szumem."
+    ru: "На настоящей записи не хватало многих строк, и декодер научили быстрее находить свой уровень. Он бросался на шум и терял 13 % чистых строк. Вторая идея, ехать по инерции через пропавшие импульсы, рисовала больше строк, и новые были шумом."
+    uk: "На справжньому записі бракувало багатьох рядків, і декодер навчили швидше знаходити свій рівень. Він кидався на шум і втрачав 13 % чистих рядків. Друга ідея, їхати за інерцією крізь зниклі імпульси, малювала більше рядків, і нові були шумом."
+  instead:
+    en: "Ask for a longer pattern before the picture may jump vertically: jumps fell from 5.7 to 0.8 a second and the clean rows stayed."
+    es: "Exige un patrón más largo antes de permitir un salto vertical: los saltos bajaron de 5,7 a 0,8 por segundo y las filas limpias se mantuvieron."
+    pl: "Wymagaj dłuższego wzoru, zanim obraz wolno przesunąć w pionie: skoków było 0,8 zamiast 5,7 na sekundę, a czyste wiersze zostały."
+    ru: "Требуйте более длинный рисунок импульсов, прежде чем кадру можно прыгнуть по вертикали: скачков стало 0,8 вместо 5,7 в секунду, а чистые строки остались."
+    uk: "Вимагайте довшого малюнка імпульсів, перш ніж кадру можна стрибнути по вертикалі: стрибків стало 0,8 замість 5,7 на секунду, а чисті рядки лишилися."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: what works and what we tried, Decoder and daemon"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/KNOWLEDGE.md"
+    quote: "Loses 13 % of the clean rows on real video"
+  how:
+    en: "Replayed on a PC from real recordings of our drone sessions, December 2026"
+    es: "Reproducido en un PC con grabaciones reales de nuestras sesiones con dron, diciembre de 2026"
+    pl: "Odtworzone na komputerze z prawdziwych nagrań naszych sesji z dronem, grudzień 2026"
+    ru: "Проиграно на компьютере по настоящим записям наших сеансов с дроном, декабрь 2026"
+    uk: "Програно на комп'ютері за справжніми записами наших сеансів із дроном, грудень 2026"
+  checked: 2027-01-02
+  status: verified
+
+- id: radio.failed.count_of_lines
+  kind: failed
+  title:
+    en: "More lines on the screen was not a better picture"
+    es: "Más líneas en la pantalla no era una imagen mejor"
+    pl: "Więcej linii na ekranie nie znaczyło lepszego obrazu"
+    ru: "Больше строк на экране не значило лучшую картинку"
+    uk: "Більше рядків на екрані не означало кращу картинку"
+  text:
+    en: "We judged a change of the decoder by how many lines it drew. One change drew more of them, and every extra line was noise."
+    es: "Juzgábamos un cambio del decodificador por cuántas líneas dibujaba. Un cambio dibujó más, y todas las añadidas eran ruido."
+    pl: "Ocenialiśmy zmianę dekodera po liczbie rysowanych linii. Jedna zmiana rysowała ich więcej, a każda dodatkowa była szumem."
+    ru: "Мы судили о правке декодера по числу нарисованных строк. Одна правка рисовала их больше, и каждая лишняя была шумом."
+    uk: "Ми судили про правку декодера за кількістю намальованих рядків. Одна правка малювала їх більше, і кожен зайвий був шумом."
+  instead:
+    en: "Count the clean rows, and beside them compare with a made signal whose true picture you know."
+    es: "Cuenta las filas limpias y compara además con una señal generada cuya imagen real conoces."
+    pl: "Licz czyste wiersze, a obok porównuj z wytworzonym sygnałem, którego prawdziwy obraz znasz."
+    ru: "Считайте чистые строки, а рядом сверяйтесь с созданным сигналом, у которого вы знаете настоящую картинку."
+    uk: "Рахуйте чисті рядки, а поруч звіряйтеся зі створеним сигналом, у якого ви знаєте справжню картинку."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: what works and what we tried, Decoder and daemon"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/KNOWLEDGE.md"
+    quote: "A higher line count was pure noise. Judge by clean rows and truth on synthetic fades"
+  how:
+    en: "Real recordings and made signals, compared on a PC, December 2026"
+    es: "Grabaciones reales y señales generadas, comparadas en un PC, diciembre de 2026"
+    pl: "Prawdziwe nagrania i wytworzone sygnały, porównane na komputerze, grudzień 2026"
+    ru: "Настоящие записи и созданные сигналы, сравнены на компьютере, декабрь 2026"
+    uk: "Справжні записи й створені сигнали, порівняні на комп'ютері, грудень 2026"
+  checked: 2027-01-02
+  status: verified
+
+- id: radio.failed.delay_from_a_clock_model
+  kind: failed
+  title:
+    en: "\"The receiver adds 28 ms\" came from our own clock, so we took it back"
+    es: "\"El receptor añade 28 ms\" salía de nuestro propio reloj, así que lo retiramos"
+    pl: "„Odbiornik dodaje 28 ms” wzięło się z naszego własnego zegara, więc to wycofaliśmy"
+    ru: "«Приёмник добавляет 28 мс» дали наши же часы, и мы сняли это число"
+    uk: "«Приймач додає 28 мс» дав наш власний годинник, і ми зняли це число"
+  text:
+    en: "The program compared the age of a line with a time model that slowly drifted whenever the writer paused. The median of the drift was the 28 ms. A first film of a blinking band gave 47.5 ms, and 40 blinking plans shifted in time gave nearly the same."
+    es: "El programa comparaba la edad de una línea con un modelo de tiempo que se desviaba en cada pausa del escritor. La mediana de esa desviación eran los 28 ms. Una primera medición con una banda que parpadea dio 47,5 ms, y 40 secuencias desplazadas en el tiempo dieron casi lo mismo."
+    pl: "Program porównywał wiek linii z modelem czasu, który odpływał przy każdej przerwie zapisu. Mediana tego odpływu to właśnie 28 ms. Pierwszy pomiar z migającym paskiem dał 47,5 ms, a 40 planów migania przesuniętych w czasie dało prawie to samo."
+    ru: "Программа сравнивала возраст строки с моделью времени, которая уплывала при каждой паузе записи. Медиана этого ухода и была 28 мс. Первый замер с мигающей полосой дал 47,5 мс, а 40 расписаний миганий со сдвигом во времени дали почти то же."
+    uk: "Програма порівнювала вік рядка з моделлю часу, яка відпливала за кожної паузи запису. Медіана цього відпливу й була 28 мс. Перший замір із миготливою смугою дав 47,5 мс, а 40 розкладів миготіння зі зсувом у часі дали майже те саме."
+  instead:
+    en: "Film the light from the camera's lens to the eyepiece, and run the result through docs/latency/tools/rig_analyze.py. It compares with shifted plans first and prints NO RESPONSE when the number is chance."
+    es: "Filma la luz desde la lente de la cámara hasta el ocular y pasa el resultado por docs/latency/tools/rig_analyze.py. Primero compara con secuencias desplazadas y escribe NO RESPONSE si el número es casualidad."
+    pl: "Filmuj światło od obiektywu kamery do okularu i przepuść wynik przez docs/latency/tools/rig_analyze.py. Najpierw porównuje z przesuniętymi planami i pisze NO RESPONSE, gdy liczba to przypadek."
+    ru: "Снимайте свет от объектива камеры до окуляра и пропускайте результат через docs/latency/tools/rig_analyze.py. Он сначала сравнивает со сдвинутыми расписаниями и пишет NO RESPONSE, если число случайное."
+    uk: "Знімайте світло від об'єктива камери до окуляра і пропускайте результат через docs/latency/tools/rig_analyze.py. Він спершу порівнює зі зсунутими розкладами й пише NO RESPONSE, якщо число випадкове."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: what works and what we tried, Decoder and daemon"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/KNOWLEDGE.md"
+    quote: "the \"age\" is a sawtooth with a median near 28 ms"
+  how:
+    en: "Traced in the program's own time records; the film test had 40 shifted plans, December 2026"
+    es: "Rastreado en los tiempos del propio programa; la prueba tuvo 40 secuencias desplazadas, diciembre de 2026"
+    pl: "Prześledzone w zapisach czasu programu; próba z paskiem miała 40 przesuniętych planów, grudzień 2026"
+    ru: "Прослежено по записям времени самой программы; в пробе было 40 сдвинутых расписаний, декабрь 2026"
+    uk: "Простежено за записами часу самої програми; у пробі було 40 зсунутих розкладів, грудень 2026"
+  checked: 2027-01-02
+  status: verified
+
+- id: radio.failed.rehearsal_on_noise
+  kind: failed
+  title:
+    en: "A rehearsal on noise passed 37 of 37 times, and the drone session failed"
+    es: "El ensayo con ruido salió bien 37 de 37 veces y la sesión con dron falló"
+    pl: "Próba na szumie udała się 37 razy na 37, a sesja z dronem zawiodła"
+    ru: "Репетиция на шуме прошла 37 раз из 37, а сеанс с дроном сорвался"
+    uk: "Репетиція на шумі пройшла 37 разів із 37, а сеанс із дроном зірвався"
+  text:
+    en: "A build of our receiver started 37 times out of 37 with no signal in the air. With the drone on, it failed the first step 5 times out of 5. Noise did not ask the question that a real signal asks."
+    es: "Una versión de nuestro receptor arrancó 37 de 37 veces sin señal en el aire. Con el dron encendido falló el primer paso 5 de 5 veces. El ruido no planteaba la pregunta que plantea una señal real."
+    pl: "Jedna z wersji naszego odbiornika wystartowała 37 razy na 37 bez sygnału w eterze. Z włączonym dronem pierwszy krok nie udał się 5 razy na 5. Szum nie sprawdzał tego, co sprawdza prawdziwy sygnał."
+    ru: "Одна из сборок нашего приёмника запустилась 37 раз из 37 без сигнала в эфире. С включённым дроном первый шаг сорвался 5 раз из 5. Шум не задавал того вопроса, который задаёт настоящий сигнал."
+    uk: "Одна зі збірок нашого приймача запустилася 37 разів із 37 без сигналу в ефірі. З увімкненим дроном перший крок зірвався 5 разів із 5. Шум не ставив того запитання, яке ставить справжній сигнал."
+  instead:
+    en: "Rehearse with a recorded real signal before a session with a drone. The drone's battery is short, and the recording is always there."
+    es: "Ensaya con una señal real grabada antes de una sesión con dron. La batería del dron dura poco y la grabación está siempre ahí."
+    pl: "Przed sesją z dronem rób próbę na nagranym prawdziwym sygnale. Akumulator drona starcza na krótko, a nagranie jest zawsze pod ręką."
+    ru: "Перед сеансом с дроном репетируйте на записанном настоящем сигнале. Батареи дрона хватает ненадолго, а запись всегда под рукой."
+    uk: "Перед сеансом із дроном репетируйте на записаному справжньому сигналі. Батареї дрона вистачає ненадовго, а запис завжди під рукою."
+  basis: measured
+  source:
+    name: "Shramko Analog FPV Link: what works and what we tried, Running it"
+    url: "https://github.com/AndriiShramko/shramko-analog-fpv-link/blob/e51434f3a58b568e3fa32557eefdb10cf6843745/docs/KNOWLEDGE.md"
+    quote: "Rehearse with a real recorded signal (replay on the goggles) before any drone window"
+  how:
+    en: "37 starts on noise and 5 with a live drone, one pair of Goggles 3, December 2026"
+    es: "37 arranques con ruido y 5 con un dron en directo, un par de Goggles 3, diciembre de 2026"
+    pl: "37 startów na szumie i 5 z działającym dronem, jedna para Goggles 3, grudzień 2026"
+    ru: "37 запусков на шуме и 5 с живым дроном, одна пара Goggles 3, декабрь 2026"
+    uk: "37 запусків на шумі і 5 із живим дроном, одна пара Goggles 3, грудень 2026"
+  checked: 2027-01-02
+  status: verified

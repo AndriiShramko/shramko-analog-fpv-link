@@ -1,0 +1,13 @@
+{
+  "name": "analog-fpv-link",
+  "description": "See an analog 5.8 GHz drone inside DJI goggles, received by their own radio: your agent learns which version fits, how to start and go back, what each message means, how to get a good picture, and how to send a fix. Knowledge only: nothing in it starts by itself.",
+  "author": {
+    "name": "Andrii Shramko",
+    "url": "https://github.com/AndriiShramko"
+  },
+  "homepage": "https://github.com/AndriiShramko/shramko-analog-fpv-link",
+  "repository": "https://github.com/AndriiShramko/shramko-analog-fpv-link",
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["fpv", "analog-video", "dji-goggles-3", "dji-goggles", "tiny-whoop", "drone", "5.8ghz", "ntsc", "sdr"],
+  "skills": ["./skills/analog-fpv-link"]
+}
